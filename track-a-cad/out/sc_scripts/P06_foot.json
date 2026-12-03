@@ -764,10 +764,10 @@
    "command": "solid.cylinder",
    "params": {
     "radius": "sweep + 1 mm",
-    "height": "2*ht + 1 mm",
+    "height": "2*py0",
     "base": [
      0,
-     "-ht - 0.5 mm",
+     "-py0",
      "az"
     ],
     "axis": [

@@ -1,0 +1,277 @@
+{
+ "commands": [
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_body_0",
+    "expression": "45.23 mm",
+    "comment": "config servo_sts3215.body[0]"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_body_1",
+    "expression": "24.73 mm",
+    "comment": "config servo_sts3215.body[1]"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_axis_from_shaft_end",
+    "expression": "10.11 mm",
+    "comment": "config servo_sts3215.axis_from_shaft_end"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "print_clearance",
+    "expression": "0.2 mm",
+    "comment": "config print.clearance"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "print_m3_clear",
+    "expression": "3.4 mm",
+    "comment": "config print.m3_clear"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pelvis_yaw_wall",
+    "expression": "3 mm",
+    "comment": "config pelvis.yaw_wall"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pelvis_cap_boss_0",
+    "expression": "9 mm",
+    "comment": "config pelvis.cap_boss[0]"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pelvis_cap_thickness",
+    "expression": "3 mm",
+    "comment": "config pelvis.cap_thickness"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pelvis_cap_rim",
+    "expression": "6 mm",
+    "comment": "config pelvis.cap_rim"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pelvis_cap_rib_0",
+    "expression": "5 mm",
+    "comment": "config pelvis.cap_rib[0]"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pelvis_cap_rib_1",
+    "expression": "8 mm",
+    "comment": "config pelvis.cap_rib[1]"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hw",
+    "expression": "servo_body_1/2 + print_clearance",
+    "comment": "pocket half width"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "xa",
+    "expression": "-(servo_body_0 - servo_axis_from_shaft_end) - print_clearance",
+    "comment": "pocket -X end"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "xb",
+    "expression": "servo_axis_from_shaft_end + print_clearance",
+    "comment": "pocket +X end"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "cbx0",
+    "expression": "xa - pelvis_yaw_wall - pelvis_cap_boss_0/2 + 1 mm",
+    "comment": "boss x rear"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "cbx1",
+    "expression": "xb + pelvis_yaw_wall + pelvis_cap_boss_0/2 - 1 mm",
+    "comment": "boss x front"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "t",
+    "expression": "pelvis_cap_thickness",
+    "comment": "cap thickness"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "xb - xa + 2*pelvis_yaw_wall",
+    "width": "2*(hw + pelvis_yaw_wall)",
+    "height": "t",
+    "center": [
+     "(xa + xb)/2",
+     0,
+     "t/2"
+    ],
+    "operation": "new",
+    "name": "CapPlate",
+    "body_name": "Part"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "pelvis_cap_boss_0",
+    "height": "t",
+    "base": [
+     "cbx0",
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "join",
+    "name": "EarRear"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "pelvis_cap_boss_0",
+    "height": "t",
+    "base": [
+     "cbx1",
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "join",
+    "name": "EarFront"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "xb - xa + 2*pelvis_yaw_wall",
+    "width": "pelvis_cap_rib_0",
+    "height": "pelvis_cap_rib_1",
+    "center": [
+     "(xa + xb)/2",
+     "hw + pelvis_yaw_wall - pelvis_cap_rib_0/2",
+     "t + pelvis_cap_rib_1/2"
+    ],
+    "operation": "join",
+    "name": "RibL"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "xb - xa + 2*pelvis_yaw_wall",
+    "width": "pelvis_cap_rib_0",
+    "height": "pelvis_cap_rib_1",
+    "center": [
+     "(xa + xb)/2",
+     "-(hw + pelvis_yaw_wall - pelvis_cap_rib_0/2)",
+     "t + pelvis_cap_rib_1/2"
+    ],
+    "operation": "join",
+    "name": "RibR"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "xb - xa - 2*pelvis_cap_rim",
+    "width": "2*(hw - pelvis_cap_rim)",
+    "height": "t + 2 mm",
+    "center": [
+     "(xa + xb)/2",
+     0,
+     "t/2"
+    ],
+    "operation": "cut",
+    "name": "ConnectorWindow"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_m3_clear",
+    "height": "t + 2 mm",
+    "base": [
+     "cbx0",
+     0,
+     "-1 mm"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "cut",
+    "name": "ScrewRear"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_m3_clear",
+    "height": "t + 2 mm",
+    "base": [
+     "cbx1",
+     0,
+     "-1 mm"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "cut",
+    "name": "ScrewFront"
+   }
+  }
+ ]
+}

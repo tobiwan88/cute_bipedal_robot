@@ -78,8 +78,8 @@
 
   {"command": "solid.cylinder", "params": {"radius": "servo_horn_diameter/2 + foot_horn_recess_gap", "height": "py0 - ht + 1 mm",
     "base": [0, "ht - 1 mm", "az"], "axis": [0, 1, 0], "operation": "cut", "name": "HornRecess"}},
-  {"command": "solid.cylinder", "params": {"radius": "sweep + 1 mm", "height": "2*ht + 1 mm",
-    "base": [0, "-ht - 0.5 mm", "az"], "axis": [0, 1, 0], "operation": "cut", "name": "AnkleSweepRelief"}},
+  {"command": "solid.cylinder", "params": {"radius": "sweep + 1 mm", "height": "2*py0",
+    "base": [0, "-py0", "az"], "axis": [0, 1, 0], "operation": "cut", "name": "AnkleSweepRelief"}},
   {"command": "solid.cylinder", "params": {"diameter": "print_m3_clear", "height": "foot_tab_wall + 2 mm",
     "base": ["hbc", "py0 - 1 mm", "az + hbc"], "axis": [0, 1, 0], "operation": "cut", "name": "HornBolt"}},
   {"command": "solid.pattern.circular", "params": {"features": ["HornBolt"], "axis": {"origin": [0, 0, "az"], "dir": [0, 1, 0]}, "count": 4, "name": "HornBolts"}},

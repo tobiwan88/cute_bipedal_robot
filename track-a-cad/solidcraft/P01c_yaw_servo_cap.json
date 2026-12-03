@@ -1,0 +1,188 @@
+{
+ "part": "P01c_yaw_servo_cap",
+ "doc": "P01c yaw servo cap (DFM B9): plate + two ribs along X (bending stiffness between the two screws), bolts onto the two P01 boss columns of a pocket (2 x M3 into inserts) and takes the leg load in compression on the servo's upper face. Frame: yaw axis at the origin, cap underside z = 0 (= pocket wall top). Window for the connectors (pending servo #1). Print 2.",
+ "params": [
+  "servo_sts3215.body[0]",
+  "servo_sts3215.body[1]",
+  "servo_sts3215.axis_from_shaft_end",
+  "print.clearance",
+  "print.m3_clear",
+  "pelvis.yaw_wall",
+  "pelvis.cap_boss[0]",
+  "pelvis.cap_thickness",
+  "pelvis.cap_rim",
+  "pelvis.cap_rib[0]",
+  "pelvis.cap_rib[1]"
+ ],
+ "derived": [
+  [
+   "hw",
+   "servo_body_1/2 + print_clearance",
+   "pocket half width"
+  ],
+  [
+   "xa",
+   "-(servo_body_0 - servo_axis_from_shaft_end) - print_clearance",
+   "pocket -X end"
+  ],
+  [
+   "xb",
+   "servo_axis_from_shaft_end + print_clearance",
+   "pocket +X end"
+  ],
+  [
+   "cbx0",
+   "xa - pelvis_yaw_wall - pelvis_cap_boss_0/2 + 1 mm",
+   "boss x rear"
+  ],
+  [
+   "cbx1",
+   "xb + pelvis_yaw_wall + pelvis_cap_boss_0/2 - 1 mm",
+   "boss x front"
+  ],
+  [
+   "t",
+   "pelvis_cap_thickness",
+   "cap thickness"
+  ]
+ ],
+ "steps": [
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "xb - xa + 2*pelvis_yaw_wall",
+    "width": "2*(hw + pelvis_yaw_wall)",
+    "height": "t",
+    "center": [
+     "(xa + xb)/2",
+     0,
+     "t/2"
+    ],
+    "operation": "new",
+    "name": "CapPlate",
+    "body_name": "Part"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "pelvis_cap_boss_0",
+    "height": "t",
+    "base": [
+     "cbx0",
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "join",
+    "name": "EarRear"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "pelvis_cap_boss_0",
+    "height": "t",
+    "base": [
+     "cbx1",
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "join",
+    "name": "EarFront"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "xb - xa + 2*pelvis_yaw_wall",
+    "width": "pelvis_cap_rib_0",
+    "height": "pelvis_cap_rib_1",
+    "center": [
+     "(xa + xb)/2",
+     "hw + pelvis_yaw_wall - pelvis_cap_rib_0/2",
+     "t + pelvis_cap_rib_1/2"
+    ],
+    "operation": "join",
+    "name": "RibL"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "xb - xa + 2*pelvis_yaw_wall",
+    "width": "pelvis_cap_rib_0",
+    "height": "pelvis_cap_rib_1",
+    "center": [
+     "(xa + xb)/2",
+     "-(hw + pelvis_yaw_wall - pelvis_cap_rib_0/2)",
+     "t + pelvis_cap_rib_1/2"
+    ],
+    "operation": "join",
+    "name": "RibR"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "xb - xa - 2*pelvis_cap_rim",
+    "width": "2*(hw - pelvis_cap_rim)",
+    "height": "t + 2 mm",
+    "center": [
+     "(xa + xb)/2",
+     0,
+     "t/2"
+    ],
+    "operation": "cut",
+    "name": "ConnectorWindow"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_m3_clear",
+    "height": "t + 2 mm",
+    "base": [
+     "cbx0",
+     0,
+     "-1 mm"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "cut",
+    "name": "ScrewRear"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_m3_clear",
+    "height": "t + 2 mm",
+    "base": [
+     "cbx1",
+     0,
+     "-1 mm"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "cut",
+    "name": "ScrewFront"
+   }
+  }
+ ]
+}

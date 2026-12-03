@@ -4,6 +4,9 @@
 Rows OK | WARN | FAIL, last line `part_checks: OK|FAILED`. Standard library only.
   link spine torsion: closed thin-walled box (Bredt-Batho), J = 4 A_m^2 t / p_m, twist = T L / (G J),
                       tau = T / (2 A_m t); A_m, p_m on the wall mid-line. Load: servo stall torque (config).
+  P01c cap bending:   simply supported between its two screws, M = F L / 4, section = the two ribs
+                      (cap_rib width x (cap_thickness + rib height)), plate between them ignored. F = 100 N static
+                      (DFM B9: 25 N per M2 screw in single support) and 400 N (4 g, assumed fall factor).
 Material values are the DFM round assumptions (docs/research/2026-12-03-dfm.md): ASA E = 1.8 GPa, nu = 0.35,
 shear allowable 15 MPa (half the 30 MPa in-layer allowable). UNVERIFIED until checked against a TDS or coupon.
 Usage: python3 tools/cad/part_checks.py [--selftest]
@@ -15,6 +18,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 E_MPA, NU, TAU_ALLOW = 1800.0, 0.35, 15.0
+SIGMA_IN_LAYER = 30.0     # MPa, in-layer allowable (DFM assumption)
+CAP_LOADS_N = {"static 1 g": 100.0, "fall 4 g": 400.0}
 TWIST_WARN_DEG = 0.5      # per spine at stall; the open C of v1.3 twisted 6.1 deg (DFM B6)
 
 
@@ -52,6 +57,20 @@ def main(argv):
         failed |= st == "FAIL"
         print(f"{st:7s} {name} spine torsion at stall   J {j:,.0f} mm4, L {ls:.1f} mm, twist {twist:.2f} deg, "
               f"tau {tau:.2f} MPa (allow {TAU_ALLOW}, margin {TAU_ALLOW / tau:.1f})")
+    pv = c["pelvis"]
+    hw = sv["body"][1] / 2 + pr["clearance"]
+    xa = -(sv["body"][0] - sv["axis_from_shaft_end"]) - pr["clearance"]
+    xb = sv["axis_from_shaft_end"] + pr["clearance"]
+    span = (xb + pv["yaw_wall"] + pv["cap_boss"][0] / 2 - 1) - (xa - pv["yaw_wall"] - pv["cap_boss"][0] / 2 + 1)
+    rw, rh = pv["cap_rib"]
+    h = pv["cap_thickness"] + rh
+    z = 2 * rw * h * h / 6
+    for case, f in CAP_LOADS_N.items():
+        sig = f * span / 4 / z
+        st = "OK" if sig <= SIGMA_IN_LAYER else ("WARN" if "fall" in case else "FAIL")
+        failed |= st == "FAIL"
+        print(f"{st:7s} P01c cap bending {case:10s} F {f:.0f} N, span {span:.1f} mm, Z {z:.0f} mm3, sigma {sig:.1f} MPa "
+              f"(allow {SIGMA_IN_LAYER}, margin {SIGMA_IN_LAYER / sig:.2f})")
     print("part_checks:", "FAILED" if failed else "OK")
     return 1 if failed else 0
 

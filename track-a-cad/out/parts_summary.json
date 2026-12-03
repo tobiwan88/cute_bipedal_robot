@@ -1,4 +1,73 @@
 {
+ "P01_pelvis_base": {
+  "area_mm2": 56738.0,
+  "bbox": [
+   120.0,
+   155.0,
+   36.2
+  ],
+  "bbox_max": [
+   60.0,
+   77.5,
+   36.2
+  ],
+  "bbox_min": [
+   -60.0,
+   -77.5,
+   0.0
+  ],
+  "bodies": 1,
+  "checks": [
+   {
+    "detail": "overlap 0.0 mm3 (max 0.5)",
+    "name": "yaw servo body fits each pocket",
+    "status": "OK"
+   },
+   {
+    "detail": "overlap 0.0 mm3 (max 0.5)",
+    "name": "spline boss passes the horn holes",
+    "status": "OK"
+   }
+  ],
+  "closed": true,
+  "feature_errors": [],
+  "mass_model_g": null,
+  "mass_model_profile": "ASA 4w35",
+  "ok": true,
+  "part": "P01_pelvis_base",
+  "slicer_g": 72.9,
+  "volume_mm3": 98491.5,
+  "warnings": []
+ },
+ "P01c_yaw_servo_cap": {
+  "area_mm2": 5286.4,
+  "bbox": [
+   67.6,
+   31.1,
+   11.0
+  ],
+  "bbox_max": [
+   21.31,
+   15.56,
+   11.0
+  ],
+  "bbox_min": [
+   -46.32,
+   -15.56,
+   0.0
+  ],
+  "bodies": 1,
+  "checks": [],
+  "closed": true,
+  "feature_errors": [],
+  "mass_model_g": null,
+  "mass_model_profile": "ASA 3w15",
+  "ok": true,
+  "part": "P01c_yaw_servo_cap",
+  "slicer_g": 5.6,
+  "volume_mm3": 7931.5,
+  "warnings": []
+ },
  "P04_thigh": {
   "area_mm2": 28012.8,
   "bbox": [
@@ -114,7 +183,7 @@
   ]
  },
  "P06_foot": {
-  "area_mm2": 22216.3,
+  "area_mm2": 22249.7,
   "bbox": [
    110.0,
    65.0,
@@ -154,7 +223,8 @@
   "mass_model_profile": "ASA 3w15",
   "ok": true,
   "part": "P06_foot",
-  "volume_mm3": 74634.9,
+  "slicer_g": 30.1,
+  "volume_mm3": 73649.5,
   "warnings": []
  }
 }
