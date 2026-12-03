@@ -1,0 +1,862 @@
+{
+ "commands": [
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "legs_ankle_height",
+    "expression": "22 mm",
+    "comment": "config legs.ankle_height"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "foot_length",
+    "expression": "110 mm",
+    "comment": "config foot.length"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "foot_width",
+    "expression": "65 mm",
+    "comment": "config foot.width"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "foot_thickness",
+    "expression": "14 mm",
+    "comment": "config foot.thickness"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "foot_ankle_aft_of_centre",
+    "expression": "10 mm",
+    "comment": "config foot.ankle_aft_of_centre"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "foot_toe_chamfer_deg",
+    "expression": "15 deg",
+    "comment": "config foot.toe_chamfer_deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "foot_toe_chamfer_len",
+    "expression": "20 mm",
+    "comment": "config foot.toe_chamfer_len"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "foot_pad_pocket_depth",
+    "expression": "2 mm",
+    "comment": "config foot.pad_pocket_depth"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "foot_pad_inset",
+    "expression": "3 mm",
+    "comment": "config foot.pad_inset"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "foot_corner_r",
+    "expression": "5 mm",
+    "comment": "config foot.corner_r"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "foot_plate_thickness_outer",
+    "expression": "12 mm",
+    "comment": "config foot.plate_thickness_outer"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "foot_block_half_length",
+    "expression": "17.6 mm",
+    "comment": "config foot.block_half_length"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "foot_tab_half_x",
+    "expression": "15 mm",
+    "comment": "config foot.tab_half_x"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "foot_tab_wall",
+    "expression": "4.5 mm",
+    "comment": "config foot.tab_wall"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "foot_tab_root_fillet",
+    "expression": "3 mm",
+    "comment": "config foot.tab_root_fillet"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "foot_tab_fillet_x_min",
+    "expression": "8.2 mm",
+    "comment": "config foot.tab_fillet_x_min"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "foot_horn_recess_gap",
+    "expression": "1 mm",
+    "comment": "config foot.horn_recess_gap"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "link_clevis_inner",
+    "expression": "42 mm",
+    "comment": "config link.clevis_inner"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_body_1",
+    "expression": "24.73 mm",
+    "comment": "config servo_sts3215.body[1]"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_body_2",
+    "expression": "35 mm",
+    "comment": "config servo_sts3215.body[2]"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_axis_from_shaft_end",
+    "expression": "10.11 mm",
+    "comment": "config servo_sts3215.axis_from_shaft_end"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_horn_diameter",
+    "expression": "19.95 mm",
+    "comment": "config servo_sts3215.horn_diameter"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_horn_thickness",
+    "expression": "4.5 mm",
+    "comment": "config servo_sts3215.horn_thickness"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_horn_bolt_circle",
+    "expression": "14 mm",
+    "comment": "config servo_sts3215.horn_bolt_circle"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_horn_relief_diameter",
+    "expression": "7 mm",
+    "comment": "config servo_sts3215.horn_relief_diameter"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "print_clearance",
+    "expression": "0.2 mm",
+    "comment": "config print.clearance"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "print_m3_clear",
+    "expression": "3.4 mm",
+    "comment": "config print.m3_clear"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "print_bearing_seat_d",
+    "expression": "10.1 mm",
+    "comment": "config print.bearing_seat_d"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "az",
+    "expression": "legs_ankle_height",
+    "comment": "ankle axis height"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "x0",
+    "expression": "-(foot_length/2 - foot_ankle_aft_of_centre)",
+    "comment": "heel x"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "x1",
+    "expression": "x0 + foot_length",
+    "comment": "toe x"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "py0",
+    "expression": "link_clevis_inner/2",
+    "comment": "tab inner face |y|"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "py1",
+    "expression": "py0 + foot_tab_wall",
+    "comment": "tab outer face |y|"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ht",
+    "expression": "servo_body_2/2 + print_clearance",
+    "comment": "servo half thickness + clearance"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "sweep",
+    "expression": "hypot(servo_axis_from_shaft_end, servo_body_1/2)",
+    "comment": "radius swept by the ankle servo end"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ramp",
+    "expression": "foot_thickness - foot_plate_thickness_outer",
+    "comment": "45 deg ramp length"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "rise",
+    "expression": "(foot_toe_chamfer_len + 1 mm) * tan(foot_toe_chamfer_deg)",
+    "comment": "toe chamfer rise at x1 + 1"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pk_x0",
+    "expression": "x0 + foot_pad_inset",
+    "comment": "pad pocket heel end"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pk_x1",
+    "expression": "x1 - foot_toe_chamfer_len - 2 mm",
+    "comment": "pad pocket toe end"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hbc",
+    "expression": "servo_horn_bolt_circle/2 * cos(45 deg)",
+    "comment": "horn bolt x/z offset"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "foot_length",
+    "width": "foot_width",
+    "height": "foot_thickness",
+    "center": [
+     "x0 + foot_length/2",
+     0,
+     "foot_thickness/2"
+    ],
+    "name": "Plate",
+    "body_name": "Part"
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "edges": [
+     [
+      65,
+      32.5,
+      7
+     ],
+     [
+      65,
+      -32.5,
+      7
+     ],
+     [
+      -45,
+      32.5,
+      7
+     ],
+     [
+      -45,
+      -32.5,
+      7
+     ]
+    ],
+    "radius": "foot_corner_r",
+    "name": "PlateCorners"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0,
+      0,
+      0
+     ],
+     "x_dir": [
+      1,
+      0,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    },
+    "name": "ThinToeSk"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "closed": true,
+    "points": [
+     [
+      "foot_block_half_length",
+      "foot_thickness + 1 mm"
+     ],
+     [
+      "foot_block_half_length",
+      "foot_thickness"
+     ],
+     [
+      "foot_block_half_length + ramp",
+      "foot_plate_thickness_outer"
+     ],
+     [
+      "x1 + 1 mm",
+      "foot_plate_thickness_outer"
+     ],
+     [
+      "x1 + 1 mm",
+      "foot_thickness + 1 mm"
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "ThinToeSk",
+    "distance": "foot_width + 2 mm",
+    "direction": "symmetric",
+    "operation": "cut",
+    "name": "ThinToe"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0,
+      0,
+      0
+     ],
+     "x_dir": [
+      1,
+      0,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    },
+    "name": "ThinHeelSk"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "closed": true,
+    "points": [
+     [
+      "-foot_block_half_length",
+      "foot_thickness + 1 mm"
+     ],
+     [
+      "-foot_block_half_length",
+      "foot_thickness"
+     ],
+     [
+      "-(foot_block_half_length + ramp)",
+      "foot_plate_thickness_outer"
+     ],
+     [
+      "x0 - 1 mm",
+      "foot_plate_thickness_outer"
+     ],
+     [
+      "x0 - 1 mm",
+      "foot_thickness + 1 mm"
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "ThinHeelSk",
+    "distance": "foot_width + 2 mm",
+    "direction": "symmetric",
+    "operation": "cut",
+    "name": "ThinHeel"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0,
+      0,
+      0
+     ],
+     "x_dir": [
+      1,
+      0,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    },
+    "name": "ToeChamferSk"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "closed": true,
+    "points": [
+     [
+      "x1 - foot_toe_chamfer_len",
+      "0 mm"
+     ],
+     [
+      "x1 + 1 mm",
+      "rise"
+     ],
+     [
+      "x1 + 1 mm",
+      "-1 mm"
+     ],
+     [
+      "x1 - foot_toe_chamfer_len",
+      "-1 mm"
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "ToeChamferSk",
+    "distance": "foot_width + 2 mm",
+    "direction": "symmetric",
+    "operation": "cut",
+    "name": "ToeChamfer"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "pk_x1 - pk_x0",
+    "width": "foot_width - 2*foot_pad_inset",
+    "height": "foot_pad_pocket_depth + 1 mm",
+    "center": [
+     "(pk_x0 + pk_x1)/2",
+     0,
+     "(foot_pad_pocket_depth - 1 mm)/2"
+    ],
+    "operation": "cut",
+    "name": "PadPocket"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "2*foot_tab_half_x",
+    "width": "foot_tab_wall",
+    "height": "az - foot_thickness + 1 mm",
+    "center": [
+     0,
+     "py0 + foot_tab_wall/2",
+     "(az + foot_thickness - 1 mm)/2"
+    ],
+    "operation": "join",
+    "name": "TabHornBox"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "radius": "foot_tab_half_x",
+    "height": "foot_tab_wall",
+    "base": [
+     0,
+     "py0",
+     "az"
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "operation": "join",
+    "name": "TabHornRound"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "2*foot_tab_half_x",
+    "width": "foot_tab_wall",
+    "height": "az - foot_thickness + 1 mm",
+    "center": [
+     0,
+     "-(py0 + foot_tab_wall/2)",
+     "(az + foot_thickness - 1 mm)/2"
+    ],
+    "operation": "join",
+    "name": "TabIdlerBox"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "radius": "foot_tab_half_x",
+    "height": "foot_tab_wall",
+    "base": [
+     0,
+     "-py1",
+     "az"
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "operation": "join",
+    "name": "TabIdlerRound"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0,
+      0,
+      0
+     ],
+     "x_dir": [
+      0,
+      1,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    },
+    "name": "GussetSk"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "closed": true,
+    "points": [
+     [
+      "py1 - 0.5 mm",
+      "foot_thickness - 0.5 mm"
+     ],
+     [
+      "py1 + foot_tab_root_fillet",
+      "foot_thickness - 0.5 mm"
+     ],
+     [
+      "py1 + foot_tab_root_fillet",
+      "foot_thickness"
+     ],
+     [
+      "py1",
+      "foot_thickness + foot_tab_root_fillet"
+     ],
+     [
+      "py1 - 0.5 mm",
+      "foot_thickness + foot_tab_root_fillet"
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "closed": true,
+    "points": [
+     [
+      "-(py1 - 0.5 mm)",
+      "foot_thickness - 0.5 mm"
+     ],
+     [
+      "-(py1 + foot_tab_root_fillet)",
+      "foot_thickness - 0.5 mm"
+     ],
+     [
+      "-(py1 + foot_tab_root_fillet)",
+      "foot_thickness"
+     ],
+     [
+      "-py1",
+      "foot_thickness + foot_tab_root_fillet"
+     ],
+     [
+      "-(py1 - 0.5 mm)",
+      "foot_thickness + foot_tab_root_fillet"
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "GussetSk",
+    "start_offset": "foot_tab_fillet_x_min",
+    "distance": "foot_tab_half_x - foot_tab_fillet_x_min",
+    "operation": "join",
+    "name": "GussetsToe"
+   }
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "GussetSk",
+    "start_offset": "-foot_tab_half_x",
+    "distance": "foot_tab_half_x - foot_tab_fillet_x_min",
+    "operation": "join",
+    "name": "GussetsHeel"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "radius": "servo_horn_diameter/2 + foot_horn_recess_gap",
+    "height": "py0 - ht + 1 mm",
+    "base": [
+     0,
+     "ht - 1 mm",
+     "az"
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "operation": "cut",
+    "name": "HornRecess"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "radius": "sweep + 1 mm",
+    "height": "2*ht + 1 mm",
+    "base": [
+     0,
+     "-ht - 0.5 mm",
+     "az"
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "operation": "cut",
+    "name": "AnkleSweepRelief"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_m3_clear",
+    "height": "foot_tab_wall + 2 mm",
+    "base": [
+     "hbc",
+     "py0 - 1 mm",
+     "az + hbc"
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "operation": "cut",
+    "name": "HornBolt"
+   }
+  },
+  {
+   "command": "solid.pattern.circular",
+   "params": {
+    "features": [
+     "HornBolt"
+    ],
+    "axis": {
+     "origin": [
+      0,
+      0,
+      "az"
+     ],
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "count": 4,
+    "name": "HornBolts"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "servo_horn_relief_diameter",
+    "height": "foot_tab_wall + 2 mm",
+    "base": [
+     0,
+     "py0 - 1 mm",
+     "az"
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "operation": "cut",
+    "name": "HornRelief"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_bearing_seat_d",
+    "height": "foot_tab_wall + 2 mm",
+    "base": [
+     0,
+     "-py1 - 1 mm",
+     "az"
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "operation": "cut",
+    "name": "IdlerSeat"
+   }
+  }
+ ]
+}
