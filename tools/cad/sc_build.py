@@ -165,7 +165,7 @@ def main(argv):
     export = "--no-export" not in argv
     sel = [a for a in argv if not a.startswith("--")]
     cfg = sc_params.load_cfg()
-    recs = sorted(sc_params.RECIPES.glob("*.json"))
+    recs = sorted(r for r in sc_params.RECIPES.glob("*.json") if not r.name.startswith("_"))
     if not recs:
         print("no recipes"); return 1
     summary_p = OUT / "parts_summary.json"
@@ -176,7 +176,7 @@ def main(argv):
         slices = json.loads(sl.read_text())
     failed = False
     for rp in recs:
-        rec = json.loads(rp.read_text())
+        rec = sc_params.resolve(json.loads(rp.read_text()))
         if sel and not any(rec["part"].startswith(s) for s in sel):
             continue
         res = build(rec, cfg, export)

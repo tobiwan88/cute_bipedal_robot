@@ -1,0 +1,2 @@
+{"part": "P05_shin", "template": "_link", "params": ["legs.shin"],
+ "derived": [["length", "legs_shin", "link length (axis to axis), config legs.shin"]]}

@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Parametric CadQuery parts for Pebble-Walker v1.3. All numbers come from config/pebble_walker_v13.json.
+"""LEGACY (2026-12-04): the track A generator is now SolidCraft (track-a-cad/README.md, tools/cad/sc_build.py).
+Kept as a cross-check of the v1.3 CadQuery geometry; it does NOT contain the DFM fixes and writes to legacy_out/.
+
+Parametric CadQuery parts for Pebble-Walker v1.3. All numbers come from config/pebble_walker_v13.json.
 
     pip install cadquery
-    python pw_parts.py              # writes out/*.step and out/*.stl
+    python pw_parts.py              # writes legacy_out/*.step and legacy_out/*.stl
     python pw_parts.py P05 P06      # only some parts
 
 Parts: P11a desk clamp, P11b bench leg mount, P04 thigh / P05 shin (same template), P06 foot, P01 pelvis base.
@@ -21,7 +24,7 @@ import cadquery as cq
 HERE = Path(__file__).resolve().parent
 C = json.loads((HERE.parent / "config" / "pebble_walker_v13.json").read_text())
 SV, PR, LK, FT, PV = C["servo_sts3215"], C["print"], C["link"], C["foot"], C["pelvis"]
-OUT = HERE / "out"
+OUT = HERE / "legacy_out"
 
 CL = PR["clearance"]
 SL, SW, ST = SV["body"]                     # 45.23 length, 24.73 width, 35 thickness (shaft axis)

@@ -1,0 +1,853 @@
+{
+ "commands": [
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "legs_thigh",
+    "expression": "95 mm",
+    "comment": "config legs.thigh"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_body_0",
+    "expression": "45.23 mm",
+    "comment": "config servo_sts3215.body[0]"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_body_1",
+    "expression": "24.73 mm",
+    "comment": "config servo_sts3215.body[1]"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_body_2",
+    "expression": "35 mm",
+    "comment": "config servo_sts3215.body[2]"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_main_body_height",
+    "expression": "32 mm",
+    "comment": "config servo_sts3215.main_body_height"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_axis_from_shaft_end",
+    "expression": "10.11 mm",
+    "comment": "config servo_sts3215.axis_from_shaft_end"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_horn_diameter",
+    "expression": "19.95 mm",
+    "comment": "config servo_sts3215.horn_diameter"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_horn_thickness",
+    "expression": "4.5 mm",
+    "comment": "config servo_sts3215.horn_thickness"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_horn_bolt_circle",
+    "expression": "14 mm",
+    "comment": "config servo_sts3215.horn_bolt_circle"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_horn_relief_diameter",
+    "expression": "7 mm",
+    "comment": "config servo_sts3215.horn_relief_diameter"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_mount_grid_top_0",
+    "expression": "20.7 mm",
+    "comment": "config servo_sts3215.mount_grid_top[0]"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_mount_grid_top_1",
+    "expression": "20.5 mm",
+    "comment": "config servo_sts3215.mount_grid_top[1]"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_mount_grid_axis_offset",
+    "expression": "8.3 mm",
+    "comment": "config servo_sts3215.mount_grid_axis_offset"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_connector_window_0",
+    "expression": "14 mm",
+    "comment": "config servo_sts3215.connector_window[0]"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_connector_window_1",
+    "expression": "16 mm",
+    "comment": "config servo_sts3215.connector_window[1]"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_connector_window_z",
+    "expression": "27 mm",
+    "comment": "config servo_sts3215.connector_window_z"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "print_clearance",
+    "expression": "0.2 mm",
+    "comment": "config print.clearance"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "print_wall",
+    "expression": "3.5 mm",
+    "comment": "config print.wall"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "print_m3_clear",
+    "expression": "3.4 mm",
+    "comment": "config print.m3_clear"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "print_m2_clear",
+    "expression": "2.4 mm",
+    "comment": "config print.m2_clear"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "print_bearing_seat_d",
+    "expression": "10.1 mm",
+    "comment": "config print.bearing_seat_d"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "link_clevis_inner",
+    "expression": "42 mm",
+    "comment": "config link.clevis_inner"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "link_spine_width_y",
+    "expression": "38 mm",
+    "comment": "config link.spine_width_y"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "link_spine_depth_x",
+    "expression": "32 mm",
+    "comment": "config link.spine_depth_x"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "link_clevis_depth_x",
+    "expression": "32 mm",
+    "comment": "config link.clevis_depth_x"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "link_spine_wall",
+    "expression": "2.5 mm",
+    "comment": "config link.spine_wall"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "link_spine_cap_hole_0",
+    "expression": "11 mm",
+    "comment": "config link.spine_cap_hole[0]"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "link_spine_cap_hole_1",
+    "expression": "7 mm",
+    "comment": "config link.spine_cap_hole[1]"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "link_cheek_wall",
+    "expression": "3 mm",
+    "comment": "config link.cheek_wall"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "link_cradle_below",
+    "expression": "3.5 mm",
+    "comment": "config link.cradle_below"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "link_cradle_above",
+    "expression": "3 mm",
+    "comment": "config link.cradle_above"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "link_clevis_bridge_gap",
+    "expression": "2 mm",
+    "comment": "config link.clevis_bridge_gap"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "link_clevis_root_fillet",
+    "expression": "3 mm",
+    "comment": "config link.clevis_root_fillet"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "link_cradle_trim_gap",
+    "expression": "0.5 mm",
+    "comment": "config link.cradle_trim_gap"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "length",
+    "expression": "legs_thigh",
+    "comment": "link length (axis to axis), config legs.thigh"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hw",
+    "expression": "servo_body_1/2 + print_clearance",
+    "comment": "pocket half width (x)"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "xo",
+    "expression": "link_spine_depth_x/2",
+    "comment": "spine half depth (x)"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "xc",
+    "expression": "link_clevis_depth_x/2",
+    "comment": "clevis half depth (x), = xo for X-down printing"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "yo",
+    "expression": "link_spine_width_y/2",
+    "comment": "spine half width (y)"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "z_lo",
+    "expression": "-servo_axis_from_shaft_end - print_clearance",
+    "comment": "pocket bottom"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "z_hi",
+    "expression": "servo_body_0 - servo_axis_from_shaft_end + print_clearance",
+    "comment": "pocket top"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "sweep",
+    "expression": "hypot(servo_axis_from_shaft_end, servo_body_1/2)",
+    "comment": "radius swept by a servo end about its axis"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hc",
+    "expression": "servo_main_body_height/2 + print_clearance",
+    "comment": "cheek inner face |y|"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hco",
+    "expression": "hc + link_cheek_wall",
+    "comment": "cheek outer face |y|"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "py0",
+    "expression": "link_clevis_inner/2",
+    "comment": "clevis plate inner face |y|"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "py1",
+    "expression": "py0 + print_wall",
+    "comment": "clevis plate outer face |y|"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "zs0",
+    "expression": "z_hi + link_cradle_above",
+    "comment": "spine bottom"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "zb",
+    "expression": "length - sweep - link_clevis_bridge_gap",
+    "comment": "clevis bridge top"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "zs1",
+    "expression": "zb - print_wall",
+    "comment": "spine top = bridge bottom"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "zw",
+    "expression": "z_lo - link_cradle_below",
+    "comment": "cradle wall bottom (before the trim)"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hbc",
+    "expression": "servo_horn_bolt_circle/2 * cos(45 deg)",
+    "comment": "horn bolt x/z offset"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "zm2",
+    "expression": "servo_mount_grid_axis_offset + servo_mount_grid_top_0",
+    "comment": "far M2 pair height"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "rtrim",
+    "expression": "sweep + link_cradle_trim_gap",
+    "comment": "cradle trim radius below the axis"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "xo - hw",
+    "width": "2*yo",
+    "height": "zs0 - zw",
+    "center": [
+     "(xo + hw)/2",
+     0,
+     "(zs0 + zw)/2"
+    ],
+    "name": "CradleWallFront",
+    "body_name": "Part"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "xo - hw",
+    "width": "2*yo",
+    "height": "zs0 - zw",
+    "center": [
+     "-(xo + hw)/2",
+     0,
+     "(zs0 + zw)/2"
+    ],
+    "operation": "join",
+    "name": "CradleWallBack"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "2*xo",
+    "width": "link_cheek_wall",
+    "height": "zs0 - sweep",
+    "center": [
+     0,
+     "(hc + hco)/2",
+     "(zs0 + sweep)/2"
+    ],
+    "operation": "join",
+    "name": "CheekHorn"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "2*xo",
+    "width": "link_cheek_wall",
+    "height": "zs0 - sweep",
+    "center": [
+     0,
+     "-(hc + hco)/2",
+     "(zs0 + sweep)/2"
+    ],
+    "operation": "join",
+    "name": "CheekConnector"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "2*xo",
+    "width": "2*yo",
+    "height": "zs1 - zs0",
+    "center": [
+     0,
+     0,
+     "(zs0 + zs1)/2"
+    ],
+    "operation": "join",
+    "name": "Spine"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "2*xc",
+    "width": "2*py1",
+    "height": "print_wall",
+    "center": [
+     0,
+     0,
+     "zb - print_wall/2"
+    ],
+    "operation": "join",
+    "name": "ClevisBridge"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "2*xc",
+    "width": "print_wall",
+    "height": "length - zs1",
+    "center": [
+     0,
+     "(py0 + py1)/2",
+     "(length + zs1)/2"
+    ],
+    "operation": "join",
+    "name": "ClevisPlateHorn"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "radius": "xc",
+    "height": "print_wall",
+    "base": [
+     0,
+     "py0",
+     "length"
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "operation": "join",
+    "name": "ClevisLobeHorn"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "2*xc",
+    "width": "print_wall",
+    "height": "length - zs1",
+    "center": [
+     0,
+     "-(py0 + py1)/2",
+     "(length + zs1)/2"
+    ],
+    "operation": "join",
+    "name": "ClevisPlateIdler"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "radius": "xc",
+    "height": "print_wall",
+    "base": [
+     0,
+     "-py1",
+     "length"
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "operation": "join",
+    "name": "ClevisLobeIdler"
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "edges": [
+     [
+      0,
+      21,
+      76.9104
+     ],
+     [
+      0,
+      -21,
+      76.9104
+     ]
+    ],
+    "radius": "link_clevis_root_fillet",
+    "name": "ClevisRootFillets"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "2*(xo - link_spine_wall)",
+    "width": "2*(yo - link_spine_wall)",
+    "height": "zs1 - zs0 - 2*link_spine_wall",
+    "center": [
+     0,
+     0,
+     "(zs0 + zs1)/2"
+    ],
+    "operation": "cut",
+    "name": "SpineHollow"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "link_spine_cap_hole_1",
+    "width": "link_spine_cap_hole_0",
+    "height": "link_spine_wall + 2 mm",
+    "center": [
+     "-xo + link_spine_wall + link_spine_cap_hole_1/2",
+     0,
+     "zs0 + link_spine_wall/2"
+    ],
+    "operation": "cut",
+    "name": "WireHoleBottom"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "link_spine_cap_hole_1",
+    "width": "link_spine_cap_hole_0",
+    "height": "zb - zs1 + link_spine_wall + 2 mm",
+    "center": [
+     "-xo + link_spine_wall + link_spine_cap_hole_1/2",
+     0,
+     "(zs1 - link_spine_wall + zb)/2"
+    ],
+    "operation": "cut",
+    "name": "WireHoleTop"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "servo_connector_window_0",
+    "width": "link_cheek_wall + 2 mm",
+    "height": "servo_connector_window_1",
+    "center": [
+     0,
+     "-(hc + hco)/2",
+     "servo_connector_window_z"
+    ],
+    "operation": "cut",
+    "name": "ConnectorWindow"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_m2_clear",
+    "height": "2*hco + 2 mm",
+    "base": [
+     "servo_mount_grid_top_1/2",
+     "-hco - 1 mm",
+     "zm2"
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "operation": "cut",
+    "name": "CheekM2Front"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_m2_clear",
+    "height": "2*hco + 2 mm",
+    "base": [
+     "-servo_mount_grid_top_1/2",
+     "-hco - 1 mm",
+     "zm2"
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "operation": "cut",
+    "name": "CheekM2Back"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_m3_clear",
+    "height": "print_wall + 2 mm",
+    "base": [
+     "hbc",
+     "py0 - 1 mm",
+     "length + hbc"
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "operation": "cut",
+    "name": "HornBolt"
+   }
+  },
+  {
+   "command": "solid.pattern.circular",
+   "params": {
+    "features": [
+     "HornBolt"
+    ],
+    "axis": {
+     "origin": [
+      0,
+      0,
+      "length"
+     ],
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "count": 4,
+    "name": "HornBolts"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "servo_horn_relief_diameter",
+    "height": "print_wall + 2 mm",
+    "base": [
+     0,
+     "py0 - 1 mm",
+     "length"
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "operation": "cut",
+    "name": "HornRelief"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_bearing_seat_d",
+    "height": "print_wall + 2 mm",
+    "base": [
+     0,
+     "-py1 - 1 mm",
+     "length"
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "operation": "cut",
+    "name": "IdlerSeat"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "radius": "2*xo + 10 mm",
+    "height": "2*yo + 4 mm",
+    "base": [
+     0,
+     "-yo - 2 mm",
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "operation": "new",
+    "body_name": "Trim",
+    "name": "TrimOuter"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "radius": "rtrim",
+    "height": "2*yo + 6 mm",
+    "base": [
+     0,
+     "-yo - 3 mm",
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "Trim"
+    ],
+    "name": "TrimInner"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "6*xo",
+    "width": "2*yo + 10 mm",
+    "height": "4*xo",
+    "center": [
+     0,
+     0,
+     "2*xo"
+    ],
+    "operation": "cut",
+    "targets": [
+     "Trim"
+    ],
+    "name": "TrimUpperHalf"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "Trim"
+    ],
+    "operation": "cut",
+    "name": "CradleTrim"
+   }
+  }
+ ]
+}

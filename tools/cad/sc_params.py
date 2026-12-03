@@ -86,11 +86,24 @@ class Evaluator:
         return float(eval(t.replace("^", "**"), {"__builtins__": {}}, self.ns))
 
 
+def resolve(rec):
+    """A recipe with "template": "_name" takes params, derived, steps and checks from track-a-cad/solidcraft/_name.json;
+    its own "params" are added first and its own "derived" go before the template's (e.g. the link length)."""
+    if "template" not in rec:
+        return rec
+    t = json.loads((RECIPES / f"{rec['template']}.json").read_text())
+    out = dict(t)
+    out.update({k: v for k, v in rec.items() if k not in ("params", "derived")})
+    out["params"] = rec.get("params", []) + t.get("params", [])
+    out["derived"] = rec.get("derived", []) + t.get("derived", [])
+    return out
+
+
 def load_recipe(part):
     p = RECIPES / f"{part}.json"
     if not p.exists():
         raise SystemExit(f"no recipe {p.relative_to(ROOT)}")
-    return json.loads(p.read_text())
+    return resolve(json.loads(p.read_text()))
 
 
 def main(argv):

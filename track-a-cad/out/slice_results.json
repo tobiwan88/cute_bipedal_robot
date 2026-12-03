@@ -1,4 +1,24 @@
 {
+ "P04_thigh": {
+  "area_mm2": 28012.8,
+  "material": "ASA",
+  "minutes": 64,
+  "orient": "x_down",
+  "part": "P04_thigh",
+  "part_g": 31.3,
+  "profile_key": "3w15",
+  "volume_mm3": 41921.6
+ },
+ "P05_shin": {
+  "area_mm2": 28012.8,
+  "material": "ASA",
+  "minutes": 64,
+  "orient": "x_down",
+  "part": "P05_shin",
+  "part_g": 31.3,
+  "profile_key": "3w15",
+  "volume_mm3": 41921.6
+ },
  "P06_foot": {
   "area_mm2": 22216.3,
   "material": "ASA",
