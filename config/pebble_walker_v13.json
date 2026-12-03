@@ -1,0 +1,45 @@
+{
+  "_doc": "Single source of truth for Pebble-Walker v1.3 geometry. Units: mm, deg, g. Frame: +X forward, +Y left, +Z up. Used by track-a-cad and track-b-sim.",
+  "revision": "v1.3",
+  "legs": {
+    "hip_spacing": 120.0,
+    "thigh": 95.0,
+    "shin": 95.0,
+    "ankle_height": 22.0,
+    "roll_above_pitch": 26.0,
+    "yaw_horn_above_roll": 24.0,
+    "neutral_pose_deg": {"hip_pitch": -15.0, "knee": 30.0, "ankle": -15.0}
+  },
+  "joint_limits_deg": {
+    "hip_yaw":   {"toe_in": -20.0, "toe_out": 35.0},
+    "hip_roll":  [-25.0, 35.0],
+    "hip_pitch": [-60.0, 60.0],
+    "knee":      [0.0, 110.0],
+    "ankle":     [-45.0, 45.0]
+  },
+  "servo_sts3215": {
+    "body": [45.23, 24.73, 35.0],
+    "main_body_height": 32.0,
+    "axis_from_shaft_end": 10.11,
+    "horn_diameter": 19.95, "horn_thickness": 4.5, "horn_bolt_circle": 14.0, "horn_bolt": "M3",
+    "horn_relief_diameter": 7.0,
+    "mount_grid_top": [20.7, 20.5], "mount_grid_bottom": [24.45, 20.5], "mount_bolt": "M2",
+    "mass_g": 55.0,
+    "stall_torque_nm": 2.94, "max_speed_rad_s": 5.0,
+    "_verify": "Measure servo #1 and update body, axis_from_shaft_end and mount grids before batch printing"
+  },
+  "print": {"clearance": 0.2, "wall": 3.5, "wire_channel": 10.0, "insert_hole_m3": 4.2, "m3_clear": 3.4, "m2_clear": 2.4},
+  "link": {"clevis_inner": 42.0, "spine_width_y": 38.0, "spine_depth_x": 31.8, "clevis_depth_x": 30.0},
+  "foot": {"length": 110.0, "width": 65.0, "thickness": 14.0, "ankle_aft_of_centre": 10.0,
+           "toe_chamfer_deg": 15.0, "toe_chamfer_len": 20.0, "pad_pocket_depth": 2.0, "pad_inset": 3.0, "pad_thickness": 3.0},
+  "pelvis": {"width_y": 155.0, "depth_x": 120.0, "thickness": 4.0, "corner_r": 22.0,
+             "horn_hole_d": 22.0, "battery_bay": [108.0, 36.0],
+             "inserts": [[-48, 66], [48, 66], [-48, -66], [48, -66], [-28, 30], [28, 30], [-28, -30], [28, -30]]},
+  "shell": {"width_y": 155.0, "depth_x": 120.0, "height": 120.0, "bottom_r": 22.0, "top_r": 55.0},
+  "deck": {"height_above_pelvis": 46.0, "size": [84.0, 140.0]},
+  "mass_budget_g": {
+    "torso_without_legs": 685.0,
+    "per_leg": {"hip_bracket_P02_P03": 40.0, "thigh_P04": 35.0, "shin_P05": 35.0, "foot_P06": 30.0}
+  },
+  "rates_hz": {"imu": 1000, "servo_bus": 250, "policy": 50}
+}

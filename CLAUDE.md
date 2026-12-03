@@ -1,0 +1,30 @@
+# Pebble-Walker (cute bipedal robot): agent notes
+
+Small bipedal robot, spec v1.3 (locked 2026-12-03): ~370 mm, ~1.6 kg, 10 leg DoF on Feetech STS3215 (12 V) + 2 ear
+servos, NUCLEO-N657X0-Q for motion (IMU 1 kHz, servo bus 250 Hz, policy 50 Hz), Waveshare ESP32-S3-LCD-2 face, 3S LiPo,
+Bambu P1S printed parts. Three tracks: A CAD (CadQuery), B MuJoCo sim + RL policy -> ONNX -> stedgeai, C firmware,
+servo bench and KiCad adapter shield. Status per gate: `docs/GATES.md`; open decisions: `docs/DECISIONS.md`.
+
+## Start here
+- Read `.claude/skills/robot-base` first, then the task skill: `cad-parts` (A), `sim-mujoco` (B), `servo-sysid`
+  (bench + sim-to-real), `fw-common` (C firmware), `pcb-shield` (C hardware), `robot-review` (reviews, agents, models).
+- Agents in `.claude/agents/`: `robot-researcher`, `datasheet-extractor`, `visual-check` (haiku); `check-runner`
+  (sonnet); `robot-builder`, `consistency-reviewer`, `design-reviewer` (opus).
+- Single source of truth: `config/pebble_walker_v13.json`; spec targets as data: `config/requirements_v13.json`.
+  Never hand-edit generated files (`pebble_walker.xml`, `track-a-cad/out/*`, `*.onnx`); change config or the generator.
+
+## Commands
+- Venv: `uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements.txt` (Python 3.14 is too new).
+- Gate: `scripts/check.sh` (stack check, fw tests, bench selftest, stand test, privacy); `--full` adds CAD + MJCF regen.
+- Numbers: `python3 -I tools/calc/stack_check.py`; rule: every number in a reply comes from a script run.
+- macOS: `make test` falls back to an older SDK when the default Command Line Tools SDK fails to link (`check.sh` does it).
+- Viewer on macOS: `mjpython stand_test.py --view`.
+
+## Working rules
+- The engineer decides geometry, parts, servo, pins, packet and obs/action layouts, cost; agents find, build and report.
+- Hardware safety: nothing moves a servo, writes servo EEPROM or opens a serial port without the engineer's go.
+- Work on a branch, commit per finished step after `scripts/check.sh` OK. Update this file, `docs/GATES.md` and
+  `docs/DECISIONS.md` in the same step as a decision.
+- Public repo: never commit serial port names, Wi-Fi data, tokens, MACs, host names, LAN IPs, home paths, order or
+  account data, photos of people or the home. Personal notes in `CLAUDE.local.md` (ignored). `scripts/privacy-check.sh`
+  before every push.
