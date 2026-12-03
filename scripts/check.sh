@@ -11,6 +11,7 @@ step() { echo "== $1"; }
 run()  { if "$@"; then :; else echo "FAIL: $*"; fail=1; fi; }
 
 step "stack_check";  run python3 -I tools/calc/stack_check.py --selftest; run python3 -I tools/calc/stack_check.py
+step "mass_budget"; run python3 -I tools/calc/mass_budget.py --selftest; run python3 -I tools/calc/mass_budget.py
 
 step "fw-common make test"
 fw() { make -s -C track-c-hw-fw/fw-common test; }

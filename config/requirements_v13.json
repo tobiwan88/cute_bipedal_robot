@@ -15,9 +15,9 @@
     "hip_over_ankle_x_max": 0.5
   },
   "mass_g": {
-    "_source": "spec v1.3 section 1, 'Mass budget'",
-    "total": 1575.0,
-    "items": {
+    "_source": "spec v1.3 section 1 (1575 g, item list below); total raised to the realistic itemised list on 2026-12-03 (D4)",
+    "total": 1610.0,
+    "spec_v13_items_history": {
       "servos_10x_sts3215": 550.0,
       "printed_legs": 260.0,
       "lipo_3s_2200": 185.0,
@@ -32,7 +32,7 @@
       "pads": 10.0
     },
     "model_tolerance": 50.0,
-    "known": "README: MJCF model 1615 g vs budget 1575 g (10 g spare per body for screws); config budget sums to less than the spec list. Open decision O1 in docs/DECISIONS.md."
+    "known": "about half of config mass_items_g is estimates; refine after the CAD is finished and parts are weighed (D4)"
   },
   "policy": {
     "_source": "README results + spec section 4",

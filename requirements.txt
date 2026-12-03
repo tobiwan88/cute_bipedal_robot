@@ -1,4 +1,4 @@
-mujoco>=3.2
+mujoco>=4.1,<4.2
 numpy
 onnx
 onnxruntime

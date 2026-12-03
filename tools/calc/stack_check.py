@@ -65,10 +65,10 @@ def check(cfg, req, mjcf=None):
              vs["shell_crown_tolerance"])
 
     m = req["mass_g"]
-    items = sum(m["items"].values())
-    near("mass.spec_items_sum", items, m["total"], 0.5)
+    # itemised list and its sum: tools/calc/mass_budget.py
     mb, sv = cfg["mass_budget_g"], cfg["servo_sts3215"]["mass_g"]
-    cfg_total = mb["torso_without_legs"] + 2 * sum(mb["per_leg"].values()) + 10 * sv
+    cfg_total = (mb["torso_without_legs"] + 2 * (sum(mb["per_leg"].values()) + 5 * mb.get("per_body_extra", 10.0))
+                 + 10 * sv)   # same sum as gen_mjcf.py and mass_budget.py
     near("mass.config_budget_total", cfg_total, m["total"], m["model_tolerance"], m.get("known"))
     if mjcf is not None:
         near("mass.mjcf_model", mjcf, m["total"], m["model_tolerance"], m.get("known"))

@@ -38,8 +38,37 @@
   "shell": {"width_y": 155.0, "depth_x": 120.0, "height": 120.0, "bottom_r": 22.0, "top_r": 55.0},
   "deck": {"height_above_pelvis": 46.0, "size": [84.0, 140.0]},
   "mass_budget_g": {
-    "torso_without_legs": 685.0,
-    "per_leg": {"hip_bracket_P02_P03": 40.0, "thigh_P04": 35.0, "shin_P05": 35.0, "foot_P06": 30.0}
+    "per_body_extra": 6.56,
+    "torso_without_legs": 697.3,
+    "per_leg": {"hip_bracket_P02_P03": 44.0, "thigh_P04": 27.7, "shin_P05": 27.7, "foot_P06": 48.8}
+  },
+  "mass_items_g": {
+    "_doc": "Itemised mass list, realistic v1.3 values. group: servo | torso | leg (per leg). maps_to = mass_budget_g.per_leg key, or per_body_extra (spread over the 5 leg bodies). source: cad (pw_parts.py estimate, ASA 4 walls 35%), datasheet, estimate, measured. Refine after CAD is finished and parts are weighed; then run tools/calc/mass_budget.py --write.",
+    "items": [
+      {"item": "STS3215 12V servo", "group": "servo", "qty": 10, "each_g": 55.0, "source": "datasheet (verify by weighing servo #1)"},
+      {"item": "3S 2200 mAh LiPo + XT30 lead", "group": "torso", "qty": 1, "each_g": 185.0, "source": "estimate (typical 3S 2200 25C pack)"},
+      {"item": "P01 pelvis base", "group": "torso", "qty": 1, "each_g": 55.3, "source": "cad"},
+      {"item": "P07 electronics deck + 4 standoffs", "group": "torso", "qty": 1, "each_g": 29.0, "source": "estimate (140x84x3 plate at P01 density + standoffs)"},
+      {"item": "P08/P09 pebble shell", "group": "torso", "qty": 1, "each_g": 160.0, "source": "estimate (~84000 mm2 x 1.6 mm PLA)"},
+      {"item": "P10 ear flaps", "group": "torso", "qty": 2, "each_g": 6.0, "source": "estimate (hollow paddles)"},
+      {"item": "Ear micro servo SCS0009/MG90S", "group": "torso", "qty": 2, "each_g": 10.0, "source": "estimate (SCS0009 ~9 g, MG90S ~13 g)"},
+      {"item": "NUCLEO-N657X0-Q", "group": "torso", "qty": 1, "each_g": 55.0, "source": "estimate (Nucleo-144 class; weigh)"},
+      {"item": "Adapter shield + IMU/INA226 breakouts", "group": "torso", "qty": 1, "each_g": 42.0, "source": "estimate (80x90 FR4 21 g + parts/headers)"},
+      {"item": "Face display + MCU (ESP32-S3-LCD-2 or variant)", "group": "torso", "qty": 1, "each_g": 30.0, "source": "estimate (spec)"},
+      {"item": "Buck converters 5V", "group": "torso", "qty": 2, "each_g": 8.0, "source": "estimate"},
+      {"item": "Fuse holder, switch, XT30 panel", "group": "torso", "qty": 1, "each_g": 15.0, "source": "estimate"},
+      {"item": "Torso wiring (18 AWG harness, logic)", "group": "torso", "qty": 1, "each_g": 40.0, "source": "estimate"},
+      {"item": "Torso hardware (M3 screws, inserts)", "group": "torso", "qty": 1, "each_g": 25.0, "source": "estimate"},
+      {"item": "Camera module + speaker", "group": "torso", "qty": 1, "each_g": 13.0, "source": "estimate (optional)"},
+      {"item": "P02 + P03 hip brackets", "group": "leg", "qty": 1, "each_g": 44.0, "source": "estimate (2 x ~22 g, link-template density)", "maps_to": "hip_bracket_P02_P03"},
+      {"item": "P04 thigh", "group": "leg", "qty": 1, "each_g": 27.7, "source": "cad", "maps_to": "thigh_P04"},
+      {"item": "P05 shin", "group": "leg", "qty": 1, "each_g": 27.7, "source": "cad", "maps_to": "shin_P05"},
+      {"item": "P06 foot (before cut-outs)", "group": "leg", "qty": 1, "each_g": 48.8, "source": "cad", "maps_to": "foot_P06"},
+      {"item": "Idler bearings MF105ZZ", "group": "leg", "qty": 4, "each_g": 1.2, "source": "estimate", "maps_to": "per_body_extra"},
+      {"item": "Leg screws + inserts", "group": "leg", "qty": 1, "each_g": 15.0, "source": "estimate", "maps_to": "per_body_extra"},
+      {"item": "Leg bus wiring", "group": "leg", "qty": 1, "each_g": 10.0, "source": "estimate", "maps_to": "per_body_extra"},
+      {"item": "EPDM foot pad", "group": "leg", "qty": 1, "each_g": 3.0, "source": "estimate", "maps_to": "per_body_extra"}
+    ]
   },
   "rates_hz": {"imu": 1000, "servo_bus": 250, "policy": 50}
 }

@@ -45,12 +45,13 @@ def leg(side):
     r0, r1 = LIM["hip_roll"]
     roll_rng = (r0, r1) if side > 0 else (-r1, -r0)
     pb = MB["per_leg"]
+    ex = g2kg(MB.get("per_body_extra", 10.0))                       # bearings, screws, wiring, pad per body (mass_budget.py)
     # body masses: each body carries the bracket/link plus the servo housed in it
-    m_yaw = g2kg(pb["hip_bracket_P02_P03"] / 2) + SERVO + 0.010     # P02 + roll servo + screws
-    m_roll = g2kg(pb["hip_bracket_P02_P03"] / 2) + SERVO + 0.010    # P03 + pitch servo
-    m_thigh = g2kg(pb["thigh_P04"]) + SERVO + 0.010                 # P04 + knee servo
-    m_shin = g2kg(pb["shin_P05"]) + SERVO + 0.010                   # P05 + ankle servo
-    m_foot = g2kg(pb["foot_P06"]) + 0.010                           # P06 + EPDM pad
+    m_yaw = g2kg(pb["hip_bracket_P02_P03"] / 2) + SERVO + ex     # P02 + roll servo + screws
+    m_roll = g2kg(pb["hip_bracket_P02_P03"] / 2) + SERVO + ex    # P03 + pitch servo
+    m_thigh = g2kg(pb["thigh_P04"]) + SERVO + ex                 # P04 + knee servo
+    m_shin = g2kg(pb["shin_P05"]) + SERVO + ex                   # P05 + ankle servo
+    m_foot = g2kg(pb["foot_P06"]) + ex                           # P06 + EPDM pad
     fx = mm(FT["ankle_aft_of_centre"])
     ah = mm(L["ankle_height"])
     fhx, fhy, fhz = mm(FT["length"] / 2), mm(FT["width"] / 2), mm(FT["thickness"] / 2)
