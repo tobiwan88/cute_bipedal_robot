@@ -40,7 +40,9 @@ Gate command: `scripts/check.sh` (stack check, fw tests, bench selftest, sim if 
   answer when the formula is not trivial; formula source in a comment; standard library + numpy only.
 - A row that encodes a requirement gets a FAIL threshold from `requirements_v13.json`; `known:` text turns an accepted
   deviation into WARN and names the open decision.
-- Existing: `tools/calc/stack_check.py` (vertical stack, hip-over-ankle, mass budget, rates, limits).
+- Existing: `tools/calc/stack_check.py` (vertical stack, hip-over-ankle, rates, limits, model mass),
+  `tools/calc/mass_budget.py` (itemised list `mass_items_g` -> derived masses for the MJCF; `--write`),
+  `tools/parts/jlcparts.py` (JLCPCB stock and price).
   Candidates: torque margin per joint from the squat log, CoM height, battery runtime, bus/link timing from the C tests.
 
 ## Working with the engineer

@@ -8,8 +8,9 @@ servo bench and KiCad adapter shield. Status per gate: `docs/GATES.md`; open dec
 ## Start here
 - Read `.claude/skills/robot-base` first, then the task skill: `cad-parts` (A), `sim-mujoco` (B), `servo-sysid`
   (bench + sim-to-real), `fw-common` (C firmware), `pcb-shield` (C hardware), `robot-review` (reviews, agents, models).
-- Agents in `.claude/agents/`: `robot-researcher`, `datasheet-extractor`, `visual-check` (haiku); `check-runner`
-  (sonnet); `robot-builder`, `consistency-reviewer`, `design-reviewer` (opus).
+- Agents in `.claude/agents/`: `robot-researcher`, `datasheet-extractor`, `visual-check`, `hw-part-lookup` (haiku);
+  `check-runner` (sonnet); `robot-builder`, `consistency-reviewer`, `design-reviewer`, `industrial-designer`,
+  `dfm-reviewer` (opus). Research reports: `docs/research/`.
 - Single source of truth: `config/pebble_walker_v13.json`; spec targets as data: `config/requirements_v13.json`.
   Never hand-edit generated files (`pebble_walker.xml`, `track-a-cad/out/*`, `*.onnx`); change config or the generator.
 

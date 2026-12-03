@@ -39,4 +39,5 @@ Read `robot-base`. Shared code: `track-c-hw-fw/fw-common/{include,src,test}`; ho
 |---|---|---|
 | Struct size differs between MCUs | padding / enum size | packed explicit serialisation, size asserted in a test |
 | Bus desync after a missing reply | read waits for the full timeout per servo | per-servo timeout, resync on header |
-| ST-LINK VCP clashes with leg bus | USART on D0/D1 shared with VCP | pick a free USART (pinmap `decide` row) |
+| UART pin from the spec does not exist | spec named Zio UARTs; this Nucleo has Arduino + morpho only, VCP is USART1 on morpho | use `pinmap.md` (from UM3417 / DS14791) |
+| RX pin damaged | bus RX pins are not 5 V tolerant | RX only behind the 10 k / 20 k divider |

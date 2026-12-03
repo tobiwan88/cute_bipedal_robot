@@ -12,7 +12,9 @@ On macOS the viewer needs `mjpython stand_test.py --view`; everything else runs 
 1. `python gen_mjcf.py` -> `pebble_walker.xml` (generated from config, never hand-edited).
 2. `python stand_test.py` -> `RESULT: PASS`, model mass, tilt, peak torque per joint vs stall.
 3. `python pebble_env.py` -> survives 10 s with zero action.
-4. Train (trainer not in repo yet): plug `PebbleWalkerEnv` into the trainer; logs to `runs/` (ignored).
+4. Train (trainer not in repo yet; stack decision O13, report `docs/research/2026-12-03-sim-rl.md`): phase 1 on the Mac =
+   C MuJoCo + `vec_env.py` (8-10 processes) + RSL-RL PPO on CPU; phase 2 after sysID = mjlab on a rented GPU with the
+   same MJCF. Not Mujoco-mlx (toy-level, slow). Logs to `runs/` (ignored).
 5. `python export_onnx.py` -> ONNX IR 8 / opset 13; then `stedgeai generate -m <model>.onnx --target stm32n6 --st-neural-art`.
 
 ## Rules
@@ -28,6 +30,8 @@ On macOS the viewer needs `mjpython stand_test.py --view`; everything else runs 
   so log it per experiment (spec section 2).
 - A policy is accepted with numbers: command tracking error, falls per minute under DR, peak torque, ONNX size
   < `policy.onnx_max_kb`, stedgeai RAM/flash and inference time on the N6 fitting the 20 ms budget.
+- Actor stays small (45-128-128-64-10, ~123 KB fp32) for the N6 budget; the critic may be large (never exported).
+- Latency is modelled in 2 ms physics substeps, not 20 ms control steps.
 - Keep training reproducible: seed, config revision, git hash, DR ranges and reward weights saved with each run.
 - Change of geometry or mass = regenerate MJCF and rerun steps 2-3 before training on it (gate).
 

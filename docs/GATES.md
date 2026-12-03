@@ -11,8 +11,8 @@ Gate command: `scripts/check.sh` (quick) / `scripts/check.sh --full` (adds CAD e
 | A | full part set P01-P11 | open | P02/P03, P07, P08-P10 not generated yet |
 | B | stand / squat | passed 2026-12-03 | `stand_test.py` RESULT: PASS |
 | B | sysID-fitted actuators | open | needs bench logs (`servo-sysid`) |
-| B | walking policy | open | trainer not in repo; `stedgeai` not run |
+| B | walking policy | open | stack proposal O13 (RSL-RL PPO on Mac, then mjlab on GPU); trainer not in repo; `stedgeai` not run |
 | C | fw-common host libs | passed 2026-12-03 | `make test`: link 110 + 190 us / 50 Hz cycle; bus 1160 us budget per leg |
-| C | shield pin map + schematic | open | `pinmap.md` STM32 ports empty (O4) |
+| C | shield pin map + schematic | in progress | `pinmap.md` filled from UM3417/DS14791 2026-12-04, awaiting acceptance (O4); 5 V feed (O6); netlist changes proposed |
 | C | shield layout + order | open | |
 | all | bench bring-up, one leg on P11 | open | STS register table UNVERIFIED |

@@ -1,6 +1,6 @@
 ---
 name: pcb-shield
-description: Use for the Pebble-Walker KiCad adapter shield (80 x 90 mm, 2-layer, Nucleo-N657 Zio/Arduino headers) - filling pinmap.md from UM3417/CubeMX, netlist.csv, parts and breakouts (ICM-42688-P, INA226, 74HCT126, bucks), schematic, layout, power harness, BOM and order_list.csv, JLCPCB fab files and order. Read robot-base first. Deeper PCB practice - the hw-kit skills of the Christmas-Ornament repo (kicad-schematic, kicad-layout, hw-parts, hw-fab-order).
+description: Use for the Pebble-Walker KiCad adapter shield (80 x 90 mm, 2-layer, Nucleo-N657 Arduino + morpho headers) - filling pinmap.md from UM3417/CubeMX, netlist.csv, parts and breakouts (ICM-42688-P, INA226, 74HCT126, bucks), schematic, layout, power harness, BOM and order_list.csv, JLCPCB fab files and order. Read robot-base first. Deeper PCB practice - the hw-kit skills of the Christmas-Ornament repo (kicad-schematic, kicad-layout, hw-parts, hw-fab-order).
 ---
 
 # Adapter shield (track C hardware)
@@ -22,6 +22,9 @@ goes to `track-c-hw-fw/pcb-shield/kicad/` when started. Spec section 5 is the in
 5. Fab: Gerbers, drill, BOM, CPL; preview checked by the engineer; order is the engineer's (payment, account).
 
 ## Rules
+- The NUCLEO-N657X0-Q has Arduino Uno V3 (CN4/CN5/CN13/CN14) and morpho headers, no Zio and no E5V; pins come
+  from `pinmap.md`, which cites UM3417 / DS14791 per row (decisions O4, O6).
+- JLCPCB orders are 5 boards minimum: price the order, not one board; assembly pays off only with several robots (O8).
 - Servo 12 V power stays off the shield: XT30 -> fuse -> switch -> shunt -> 18 AWG harness to the legs; the shield
   carries only the fused buck tap and Kelvin shunt sense lines (decision in spec v1.3).
 - 5 V never reaches an MCU pin: bus RX via divider, 74HCT126 driven from 3V3-compatible inputs, DIR pulled down (review).

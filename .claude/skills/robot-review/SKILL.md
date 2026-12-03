@@ -13,6 +13,9 @@ Read `robot-base`. The engineer owns decisions; agents find, build, check and re
 | researcher | `robot-researcher` | haiku | one question (part, servo spec, paper, reference design); evidence table |
 | datasheet extractor | `datasheet-extractor` | haiku | one datasheet -> JSON values with section |
 | one-image check | `visual-check` | haiku | one render / screenshot / plot, one question |
+| industrial designer | `industrial-designer` | opus | look, proportions, shell, face, ears; proposals as parameters |
+| DFM reviewer | `dfm-reviewer` | opus | printability, layer strength, tolerances, assembly, print time |
+| part lookup | `hw-part-lookup` | haiku | one JLCPCB/LCSC part: stock, class, price, alternate |
 | runner | `check-runner` | sonnet | run commands, set up venvs/toolchains, report numbers; no source edits |
 | builder | `robot-builder` | opus | one long job (new CAD part, trainer, firmware module, schematic generator) |
 | reviewers | `consistency-reviewer`, `design-reviewer` | opus | independent, read-only, fresh context |
