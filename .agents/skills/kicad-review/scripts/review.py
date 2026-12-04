@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Local, provider-independent KiCad and Monkey evidence runner."""
+"""Portable KiCad review runner: native kicad-cli checks, optional KiCad Monkey bundle, parity and intent.
+
+Standard library only. Works from any location: the project root is the git top level of the schematic
+(or its directory); evidence goes to --out-dir, $ECAD_REVIEW_DIR or <project>/.artifacts/ecad.
+"""
 import argparse
 import contextlib
 import io
@@ -14,7 +18,8 @@ import unittest
 import xml.etree.ElementTree as ET
 from unittest.mock import patch
 
-ROOT = Path(__file__).resolve().parents[2]
+SKILL_DIR = Path(__file__).resolve().parents[1]
+FIXTURE = SKILL_DIR / 'assets' / 'fixtures' / 'rdiv'
 
 
 def executable(env, candidates):
@@ -24,11 +29,35 @@ def executable(env, candidates):
     return next((found for c in candidates if (found := shutil.which(str(c)))), None)
 
 
-def discover():
+def project_root(start):
+    """Git top level containing start, else start itself."""
+    start = Path(start).resolve()
+    try:
+        p = subprocess.run(['git', '-C', str(start), 'rev-parse', '--show-toplevel'], stdout=subprocess.PIPE,
+                           stderr=subprocess.DEVNULL, text=True, timeout=30, check=False)
+        if p.returncode == 0 and p.stdout.strip():
+            return Path(p.stdout.strip())
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    return start
+
+
+def discover(root):
     return {
-        'native': executable('KICAD_CLI', ['kicad-cli', '/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli']),
-        'monkey': executable('KCR_CLI', [ROOT / '.venv-ecad/bin/kcr', ROOT / '.venv-ecad/Scripts/kcr.exe', 'kcr']),
+        'native': executable('KICAD_CLI', ['kicad-cli', '/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli',
+                                           'C:/Program Files/KiCad/10.0/bin/kicad-cli.exe']),
+        'monkey': executable('KCR_CLI', [root / '.venv-ecad/bin/kcr', root / '.venv-ecad/Scripts/kcr.exe', 'kcr']),
     }
+
+
+def evidence_dir(root, override=None):
+    """Base directory for runs; marked ignored so no repository needs a rule for it."""
+    base = Path(override or os.environ.get('ECAD_REVIEW_DIR') or root / '.artifacts' / 'ecad').resolve()
+    base.mkdir(parents=True, exist_ok=True)
+    ignore = base / '.gitignore'
+    if not ignore.exists():
+        ignore.write_text('*\n', encoding='utf-8')
+    return base
 
 
 def run(name, args, out, expected=(), cwd=None):
@@ -166,6 +195,13 @@ class WrapperTests(unittest.TestCase):
             self.assertEqual(r['status'], 'FAIL')
             self.assertEqual(r['only_native'], [['R1.2', 'R2.1'], ['R2.2']])
 
+    def test_evidence_dir_and_root(self):
+        with tempfile.TemporaryDirectory() as d:
+            base = evidence_dir(Path(d), Path(d) / 'ev')
+            self.assertEqual((base / '.gitignore').read_text(), '*\n')
+            self.assertTrue(project_root(Path(d)).is_dir())
+            self.assertTrue((FIXTURE / 'rdiv.kicad_sch').is_file())
+
     def test_intent(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
@@ -217,13 +253,17 @@ def main():
     p.add_argument('--layout', action='store_true')
     p.add_argument('--native-only', action='store_true')
     p.add_argument('--expect', type=Path, help='approved intent JSON {"nets": {name: ["REF.PIN", ...]}}')
-    p.add_argument('--doctor', action='store_true')
-    p.add_argument('--selftest', action='store_true')
+    p.add_argument('--out-dir', type=Path, help='evidence base directory (default $ECAD_REVIEW_DIR or <project>/.artifacts/ecad)')
+    p.add_argument('--doctor', action='store_true', help='find kicad-cli and kcr and print their versions')
+    p.add_argument('--selftest', action='store_true', help='unit tests of this script; no KiCad needed')
+    p.add_argument('--qualify', action='store_true', help='full run on the bundled fixture with its intent file')
     a = p.parse_args()
+    if a.qualify:
+        a.schematic, a.expect = FIXTURE / 'rdiv.kicad_sch', FIXTURE / 'rdiv.expected.json'
     if a.selftest:
         return 0 if unittest.TextTestRunner(verbosity=2).run(
             unittest.defaultTestLoader.loadTestsFromTestCase(WrapperTests)).wasSuccessful() else 1
-    found = discover()
+    found = discover(project_root(a.schematic.parent if a.schematic else Path.cwd()))
     if a.doctor:
         rc = 0
         for key, path in found.items():
@@ -243,12 +283,11 @@ def main():
                 rc = 1
         return rc
     if not a.schematic:
-        p.error('provide a root .kicad_sch or use --doctor/--selftest')
+        p.error('provide a root .kicad_sch or use --doctor/--selftest/--qualify')
     sch = a.schematic.resolve()
     if sch.suffix != '.kicad_sch' or not sch.is_file():
         p.error('root schematic must be an existing .kicad_sch')
-    base = ROOT / '.artifacts/ecad'
-    base.mkdir(parents=True, exist_ok=True)
+    base = evidence_dir(project_root(Path.cwd()) if a.qualify else project_root(sch.parent), a.out_dir)
     out = Path(tempfile.mkdtemp(prefix=sch.stem + '-', dir=base))
     if a.expect and not a.expect.is_file():
         p.error('--expect file not found')

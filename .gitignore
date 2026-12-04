@@ -56,7 +56,7 @@ dkms.conf
 
 # --- Pebble-Walker ---
 # Python
-.venv/
+.venv
 __pycache__/
 *.pyc
 # build outputs (regenerate with the generators)
@@ -74,7 +74,7 @@ CLAUDE.local.md
 .DS_Store
 
 # Local tooling and ECAD evidence
-.venv-ecad/
+.venv-ecad
 .artifacts/
 .kcr/
 .privacy-patterns

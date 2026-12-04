@@ -6,8 +6,8 @@ Bambu P1S printed parts. Three tracks: A CAD (SolidCraft recipes + `tools/cad/sc
 servo bench and KiCad adapter shield. Status per gate: `docs/GATES.md`; open decisions: `docs/DECISIONS.md`.
 
 ## Start here
-- Read `.agents/skills/robot-base/SKILL.md` first; then the relevant shared skill: cad-parts, sim-mujoco, servo-sysid, fw-common, pcb-shield, kicad-review, robot-review.
-- Skills are provider-neutral. Claude adapters and optional role/model presets live in `.claude/`; Codex and OpenCode use `AGENTS.md` and `.agents/skills/`. Other agents can read the same files directly.
+- Read `.agents/skills/robot-base/SKILL.md` first; then the relevant skill: cad-parts, sim-mujoco, servo-sysid, fw-common, pcb-shield, robot-review (project); kicad-review, review-delegation (generic, reusable in other projects).
+- Skills follow the Agent Skills format in `.agents/skills/<name>/` (Codex and OpenCode discover them there); `.claude/skills/<name>` are symlinks for Claude Code (on Windows enable `core.symlinks`). Conventions: robot-base "Writing skills"; `python3 -I tools/skills_check.py` checks them. Optional Claude role presets: `.claude/agents/`.
 - Delegate by role, capability and task scope, not provider. Research reports: `docs/research/`.
 - Single source of truth: `config/pebble_walker_v13.json`; spec targets as data: `config/requirements_v13.json`.
   Never hand-edit generated files (`pebble_walker.xml`, `track-a-cad/out/*`, `*.onnx`); change config or the generator.
@@ -15,7 +15,7 @@ servo bench and KiCad adapter shield. Status per gate: `docs/GATES.md`; open dec
 ## Commands
 - Venv: `uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements.txt` (Python 3.14 is too new; includes trimesh for the STL gate).
 - Gate: `scripts/check.sh` (stack check, fw tests, bench selftest, stand test, privacy); `--full` adds the SolidCraft build, STL watertight check and MJCF regen.
-- ECAD: `python3 tools/ecad/review.py --doctor` and `python3 tools/ecad/review.py path/to/root.kicad_sch` (add `--layout` for a matching PCB). Read `docs/pcb-tooling-evaluation.md`. Native KiCad is authoritative; Monkey is review evidence only.
+- ECAD: skill kicad-review; `python3 .agents/skills/kicad-review/scripts/review.py --doctor | --qualify | <root>.kicad_sch [--layout] [--expect intent.json]`. Shield plan: `docs/pcb-tooling-evaluation.md`.
 - Numbers: `python3 -I tools/calc/stack_check.py`; rule: every number in a reply comes from a script run.
 - macOS: `make test` falls back to an older SDK when the default Command Line Tools SDK fails to link (`check.sh` does it).
 - Viewer on macOS: `mjpython stand_test.py --view`. Full assembly (CAD parts on the sim tree): `mjpython tools/cad/assembly_view.py --view`; no flag writes PNGs + GLB.

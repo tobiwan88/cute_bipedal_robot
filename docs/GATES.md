@@ -22,5 +22,5 @@ Gate command: `scripts/check.sh` (quick) / `scripts/check.sh --full` (adds CAD e
 | Track | Gate | Status | Evidence / open items |
 |---|---|---|---|
 | C | Tool integration | passed 2026-12-04 (schematic) | `--doctor` OK: kicad-cli 10.0.7, kcr/kicad-monkey/wn-geometer 2026.12.4 in `.venv-ecad`; all wrapper flags exist in both CLIs; empty fixture `--layout`: DRC failure (exit 5) reported as FAIL; selftest 5/5 |
-| C | Connectivity parity | in progress | `tools/ecad/fixtures/rdiv` with `--expect`: ERC 0, parity PASS (4 nets), intent PASS; wrong-connection variant fails intent only. Open: hierarchical sheet, PCB parity, shield schematic + approved pin contract |
+| C | Connectivity parity | in progress | `review.py --qualify` (fixture `kicad-review/assets/fixtures/rdiv`): ERC 0, parity PASS (4 nets), intent PASS; wrong-connection variant fails intent only. Open: hierarchical sheet, PCB parity, shield schematic + approved pin contract |
 | C | Electrical release | open | relevant open decisions; ERC/DRC and independent review |
