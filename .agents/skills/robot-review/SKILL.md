@@ -1,6 +1,6 @@
 ---
 name: robot-review
-description: Coordinate provider-neutral engineering research, builds, independent reviews and evidence-based decision ownership.
+description: Use to organise reviews and delegation on Pebble-Walker (any agent provider) - which role and capability for a job, independent reviews of CAD, sim, firmware and shield against config, spec and datasheets, consolidating findings (A/B/C), taking decisions to the engineer, fix rounds, delegating long build jobs, writing research prompts. Read robot-base first; optional Claude presets in .claude/agents.
 ---
 
 # Review and delegation
@@ -8,14 +8,17 @@ description: Coordinate provider-neutral engineering research, builds, independe
 Read `robot-base`. The engineer owns decisions; agents find, build, check and report.
 
 ## Roles and capabilities
-| Role | Capability | Job |
-|---|---|---|
-| Researcher / datasheet / parts | Fast, source-grounded | Narrow question, evidence |
-| Visual check | Vision | Inspect one render or plot |
-| Runner | Tool execution | Run checks, no edits |
-| Builder | Strong coding/design | Scoped implementation |
-| Reviewer / DFM / consistency | Strong reasoning, fresh context | Independent read-only review |
-| Re-reviewer | Appropriate reasoning | Verify changed findings |
+| Role | Capability | Claude preset (optional) | Job |
+|---|---|---|---|
+| Researcher | fast, source-grounded, web | `robot-researcher` | one question (part, spec, paper, reference design); evidence table |
+| Datasheet extractor | fast, source-grounded | `datasheet-extractor` | one datasheet -> JSON values with section |
+| Part lookup | fast, tool execution | `hw-part-lookup` | one JLCPCB/LCSC part: stock, class, price, alternate |
+| Visual check | vision | `visual-check` | one render / screenshot / plot, one question |
+| Runner | tool execution | `check-runner` | run commands, set up toolchains, report numbers; no source edits |
+| Builder | strong coding/design | `robot-builder` | one scoped long job (CAD part, trainer, firmware module, KiCad work) |
+| Reviewer | strong reasoning, fresh context | `consistency-reviewer`, `design-reviewer` | independent read-only review |
+| DFM / industrial design | strong reasoning, vision | `dfm-reviewer`, `industrial-designer` | printability, tolerances, assembly; look and proportions |
+| Re-reviewer | adequate reasoning, fresh context | any reviewer preset | only what changed in a fix round |
 
 Use the smallest capable model. Claude presets in .claude/agents/ are optional; other providers use their own delegation or sequential roles. Never claim independence when the same context performs both roles.
 

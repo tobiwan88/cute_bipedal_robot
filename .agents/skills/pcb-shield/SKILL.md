@@ -1,6 +1,6 @@
 ---
 name: pcb-shield
-description: Design and verify the robot Nucleo adapter shield, pin map, power interfaces, components, schematic, layout and manufacturing readiness.
+description: Use for the Pebble-Walker adapter shield on the NUCLEO-N657X0-Q (Arduino + morpho headers) - pin contract (pinmap.md vs UM3417/CubeMX), power interfaces and harness, parts and JLC assembly (IMU, INA226, 74HCT126, bucks), native KiCad schematic and layout, BOM/CPL, fab outputs and manufacturing readiness. Read robot-base and kicad-review.
 ---
 
 # Robot adapter shield
@@ -26,3 +26,18 @@ Read robot-base and kicad-review. Source material is in track-c-hw-fw/pcb-shield
 - Do not energize hardware or move servos without engineer approval.
 - Accepted pin changes update the contract, schematic, pinmap, intent and CubeMX/firmware together.
 - Run kicad-review and report missing checks explicitly. ERC/DRC alone is not electrical approval.
+
+## Design rules (each checked by review unless a script is named)
+- 5 V never reaches an MCU pin: bus RX level-shifted to 3V3, 74HCT126 driven from 3V3-compatible inputs, DIR pulled to the safe state.
+- Current numbers (fuse, wire gauge, shunt power, buck rating) come from a script in `tools/calc/` with stall currents and sim duty, not from memory.
+- INA226: shunt and calibration register computed by script; Kelvin sense traces only; one star ground point near the shunt.
+- Test points on every bus TX / RX / DIR plus a sniffer header.
+- Parts and cost: `tools/parts/jlcparts.py` (stock, class, price) or the part-lookup role; `tools/calc/shield_cost.py` for the order.
+- KiCad user state (`*.kicad_prl`, backups, fab output) stays ignored; check silk text and file metadata before commit (privacy check).
+
+## Pitfalls
+| Symptom | Cause | Fix |
+|---|---|---|
+| Shield does not seat | header offsets from a generic Arduino footprint | positions from UM3417 drawing; 1:1 paper print |
+| Nucleo browns out on servo stall | logic 5 V shares the servo rail | separate logic buck; servo current off the shield (O22/O23) |
+| Bus RX dead | wrong level shifting for the 74HCT126 output | verify against datasheets; scope it |

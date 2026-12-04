@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Local, provider-independent KiCad and Monkey evidence runner."""
 import argparse
+import contextlib
+import io
 import json
 import os
 from pathlib import Path
@@ -97,6 +99,11 @@ def review(schematic, out, found, layout=False, native_only=False):
 
 
 class WrapperTests(unittest.TestCase):
+    def setUp(self):
+        quiet = contextlib.redirect_stdout(io.StringIO())
+        quiet.__enter__()
+        self.addCleanup(quiet.__exit__, None, None, None)
+
     def test_missing_tools(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

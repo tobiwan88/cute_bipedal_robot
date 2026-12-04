@@ -21,6 +21,6 @@ Gate command: `scripts/check.sh` (quick) / `scripts/check.sh --full` (adds CAD e
 
 | Track | Gate | Status | Evidence / open items |
 |---|---|---|---|
-| C | Tool integration | pending local qualification | isolated pinned packages and review command; run doctor, wrapper selftest and fixture checks |
+| C | Tool integration | in progress | 2026-12-04: KiCad 10.0.7 `kicad-cli` found by `--doctor`; all wrapper flags exist; synthetic empty fixture `--layout --native-only`: ERC/netlist/BOM/SVG PASS, DRC FAIL exit 5 (1 violation, empty board) reported as FAIL. Open: Monkey/Cruncher install, connectivity fixture |
 | C | Connectivity parity | open | native XML vs Monkey and approved pin contract; no native shield schematic yet |
 | C | Electrical release | open | relevant open decisions; ERC/DRC and independent review |
