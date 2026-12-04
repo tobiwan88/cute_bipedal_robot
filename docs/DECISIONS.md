@@ -30,6 +30,10 @@ Consolidated 2026-12-04 from the research round (`docs/research/2026-12-03-*.md`
 | O26 | 2026-12-04 | Right-leg handedness P04/P05/P06 (CAD: one part, horn on +Y for both legs; spec qty "2 (L/R)") | keep one part; mirror the right leg (ID, horn outboard; `assembly_view.py --mirror-right-leg`) | mirror (spec) |
 | O27 | 2026-12-04 | Thigh clevis top (16 mm above the pitch axis) reaches the roll servo placeholder, 93.5 mm3 per leg (assembly view); constrains P02/P03 | turn the roll servo (body up / outward); trim the clevis top; change the roll-pitch axis offset (geometry) | decide in the P02/P03 design |
 | O28 | 2026-12-04 | Placeholder sizes not in config (battery 105x34x25, deck 3 mm, Nucleo height, shield z, face board, MG90S, ear flap), hard-coded UNVERIFIED in `assembly_view.py` | add config keys and read them; keep in the script | add config keys |
+| O29 | 2026-12-04 | RC / e-stop path | a ELRS CRSF RX on N6 UART7_RX PE7 (morpho CN15 header on the shield); b USART2_RX A2 (boot-pin caveat); c BLE gamepad on the ESP only (bench, not safety) | a |
+| O30 | 2026-12-04 | E-stop chain L0-L3 (`docs/research/2026-12-04-sensors.md`): servo-rail load switch on the power board, `SERVO_EN` on D7 with pull-down, torque-off on fall / e-stop / ALERT, INA226 ALERT on D8, pw_cmd flags estop_latched / rc_link_ok | accept; parts of it | accept |
+| O31 | 2026-12-04 | Ear servos (moving ears, ear_deg already in pw_cmd_t) | 2.1 g micro servo (4-pack 13.19); MG90S (13.4 g, O11); Feetech SC-0002 bus servo; 2 axes per ear | 2.1 g micro servo, 1 axis; PWM from the N6 as wired |
+| O32 | 2026-12-04 | Sensor phases | foot FSR + ADS1115 in phase 2; ToF and camera in phase 3 (CN6, B-CAMS-IMX or OV9281); no external encoders | as stated |
 
 ## Taken
 | Id | Date | Decision | Why | Touches |
