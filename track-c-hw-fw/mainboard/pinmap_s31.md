@@ -28,7 +28,7 @@ J_DEVKIT_A = DevKit header U6, J_DEVKIT_B = header U8 (31 pins each, X6511WV-31H
 
 GPIO0/GPIO1 (U6-5/6) are free: 32.768 kHz crystal Y1 not fitted, 0 R R3/R4 fitted (schematic). No GPIO has a pull-down at reset (Table 2-1).
 
-## Proposed assignment (25 GPIOs)
+## Proposed assignment (26 GPIOs)
 | Function | Net | GPIO | Header pin | Peripheral | Note |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Display SCK | DISP_SCK | 12 | U6-15 | SPI2 IO MUX (SPI2_CK) | |
@@ -47,7 +47,8 @@ GPIO0/GPIO1 (U6-5/6) are free: 32.768 kHz crystal Y1 not fitted, 0 R R3/R4 fitte
 | SERVO_EN | SERVO_EN | 2 | U6-3 | GPIO out | no pull at reset; 100 k external pull-down (D26) |
 | INA226 ALERT | INA_ALERT | 3 | U6-4 | GPIO interrupt | 10 k pull-up |
 | Buzzer | BUZ_PWM | 4 | U6-7 | LEDC PWM | |
-| Status LED data | LED_DIN_3V3 | 5 | U6-8 | RMT | to HCT gate 3 (5 V level) |
+| Status LED 1 | LED1_DRV | 5 | U6-8 | GPIO out | 1 k to a plain LED (Basic) |
+| Status LED 2 | LED2_DRV | 13 | U6-16 | GPIO out | 1 k to a plain LED (Basic) |
 | Left bus TX | BUS_L_TX | 38 | U8-24 | UART1 via matrix | |
 | Left bus RX | BUS_L_RX | 39 | U8-23 | UART1 via matrix | 10 k / 20 k divider |
 | Left bus DIR | BUS_L_DIR | 40 | U8-22 | GPIO out | 10 k pull-down |
@@ -58,14 +59,14 @@ GPIO0/GPIO1 (U6-5/6) are free: 32.768 kHz crystal Y1 not fitted, 0 R R3/R4 fitte
 | Ear PWM R | EAR_R_PWM | 45 | U8-18 | LEDC 50 Hz | ADC1 pin |
 
 GPIO42-45 are ADC1_CH0/CH1 pins (WROOM-3 Table 3-1), not JTAG (54-57); no ADC is used on this board.
-Spare: GPIO0 (U6-5), GPIO1 (U6-6), GPIO13 (U6-16), GPIO46-53 (U8-17..10, ADC pins).
+Spare: GPIO0 (U6-5), GPIO1 (U6-6), GPIO46-53 (U8-17..10, ADC pins).
 
 ## Power pins
 - +5V (U6-30): two USB-C VBUS are OR-ed by an LM66200 ideal diode into +5V; the board feeds V5_BUCK through the SS54 (D26) into this pin.
   The LM66200 blocks back-feed into USB (datasheet not read: UNVERIFIED).
 - 3V3 (U6-1): SY8089 buck from +5V; spare current for IMU, INA226, display is the SY8089 rating minus the DevKit load (UNVERIFIED).
 - GND: U6-29 and U8-1.
-- USB power alone: V5_SYS (74HCT126, status LEDs, buzzer, bus pull-ups) is live through the LM66200; the servo rail stays off
+- USB power alone: V5_SYS (74HCT126, buzzer, bus pull-ups) is live through the LM66200; the servo rail stays off
   (no battery, FET held off). Accepted for bench bring-up; firmware keeps the DIR pins low.
 
 ## Electrical requirements the final pins must keep

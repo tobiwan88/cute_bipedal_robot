@@ -2,7 +2,7 @@
 
 One 2-layer JLC PCBA board (D29) that carries the ESP32-S31-DevKitC-3 in hand-soldered sockets (D24) and everything SMD:
 servo-rail load switch with gate network, 2 mOhm shunt + INA226, TVS, 2 A PTC + SS54, two TPS62933 bucks (5 V logic, 4.0 V ears),
-LSM6DSV16X on SPI, 74HCT126 bus buffer for two servo chains, buzzer, 2 status LEDs, ear and bus connectors. Leg power leaves as
+LSM6DSV16X on SPI, 74HCT126 bus buffer for two servo chains, buzzer, 2 plain status LEDs, ear and bus connectors. Leg power leaves as
 solder pads (hip and knee per leg); F1 and the loop key are harness parts. Status: proposal for the engineer, nothing decided here.
 The Nucleo shield files in `../pcb-shield/` stay as the fall-back and are not updated.
 
@@ -21,7 +21,7 @@ The Nucleo shield files in `../pcb-shield/` stay as the fall-back and are not up
 - DevKitC-3 headers U6/U8 come from the engineer's schematic transcription (no Espressif page found); LM66200 back-feed
   blocking and SY8089 3V3 spare current not read.
 - Datasheet values not re-read in this round: TPS62933 Vref, EN, RT, SS, BST; INA226 address table; LSM6DSV16X pin names and unused
-  pins; SMBJ15A clamp; PTC hold/trip; MLT-5020 rating; 2812 LED VIH at 5 V; EM74HCT126PW VIH; P-FET (O38) Vgs max, Rds(on), SOA.
+  pins; SMBJ15A clamp; PTC hold/trip; MLT-5020 rating; EM74HCT126PW VIH; P-FET (O38) Vgs max, Rds(on), SOA.
 - Display cable pin order (SWIFT-LCD-20), DM-S0020 ear servo voltage (D17), XT30 / 5264 ratings.
 
 ## Next steps

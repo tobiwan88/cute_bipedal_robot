@@ -77,12 +77,9 @@ BUS_R_DATA,U_BUF,2Y,J_BUS_R,DATA,10 k pull-up to V5_SYS (R_PU_R)
 BUS_R_DATA,J_BUS_R,DATA,R_DIV_R_TOP,1,RX divider 10 k top
 BUS_R_RX,R_DIV_R_TOP,2,J_DEVKIT_B,20 (GPIO43),20 k to GND (R_DIV_R_BOT)
 GND,J_BUS_R,GND,GND,,
-LED_DIN_3V3,J_DEVKIT_A,8 (GPIO5),U_BUF,3A,Status LED data (RMT); spare HCT gate shifts it to 5 V for the 2812 VIH (UNVERIFIED for XL-5050RGBC-2812B)
-V5_SYS,U_BUF,3OE,V5_SYS,,Gate 3 always enabled
-LED_DIN,U_BUF,3Y,D_LED1,DIN,330 R series at DIN
-LED_CHAIN,D_LED1,DOUT,D_LED2,DIN,2 status LEDs in a chain (D22); 100 nF each
-V5_SYS,D_LED1,VDD,D_LED2,VDD,
-GND,D_LED1,GND,D_LED2,GND,
+LED1_DRV,J_DEVKIT_A,8 (GPIO5),R_LED1,1,"Status LED 1 (KT-0603R, Basic): 1 k series from the 3V3 GPIO to D_LED1 anode, cathode to GND; GPIO high = on"
+LED2_DRV,J_DEVKIT_A,16 (GPIO13),R_LED2,1,"Status LED 2 (KT-0603R, Basic): 1 k series to D_LED2, cathode to GND; replaces the WS2812 chain (no level shift, 1 Basic type instead of 1 Extended)"
+GND,U_BUF,3A,U_BUF,3OE,Gate 3 unused: input and OE to GND
 GND,U_BUF,4A,U_BUF,4OE,Gate 4 unused: input and OE to GND
 BUZ_PWM,J_DEVKIT_A,7 (GPIO4),Q_BUZ,G,"LEDC PWM; 2N7002 low-side driver, 100 k pull-down"
 BUZ_DRV,Q_BUZ,D,BZ1,-,MLT-5020 magnetic transducer; flyback diode across BZ1; rated voltage and current UNVERIFIED
