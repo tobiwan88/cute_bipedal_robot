@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Local gate for Pebble-Walker: config checks, firmware host tests, bench selftest, sim (if MuJoCo), privacy.
 #   scripts/check.sh          quick gate
-#   scripts/check.sh --full   also CAD export (CadQuery) and regenerated MJCF + stand test
+#   scripts/check.sh --full   also SolidCraft build, STL check, assembly view, regenerated MJCF + stand test
+#   scripts/check.sh --full --drawings   also print-review drawings + print analysis (~8 min)
 set -uo pipefail
 cd "$(dirname "$0")/.."
-full=0; [ "${1:-}" = "--full" ] && full=1
+full=0; drawings=0
+for a in "$@"; do case "$a" in --full) full=1;; --drawings) drawings=1;; esac; done
 PY=python3; [ -x .venv/bin/python ] && PY="$PWD/.venv/bin/python"
 fail=0; skip=0
 step() { echo "== $1"; }
@@ -48,6 +50,10 @@ if [ $full = 1 ]; then
   else echo "SKIP solidcraft parts (no solidcraft-cli)"; skip=1; fi
   step "stl_check"; run $PY tools/cad/stl_check.py
   step "assembly_view"; run $PY tools/cad/assembly_view.py --selftest; run $PY tools/cad/assembly_view.py --no-glb
+  if [ $drawings = 1 ]; then
+    step "drawings"; run $PY tools/cad/sc_drawings.py
+    step "print_analysis"; run $PY tools/cad/print_analysis.py --selftest; run $PY tools/cad/print_analysis.py
+  fi
 fi
 
 step "privacy"; run scripts/privacy-check.sh
