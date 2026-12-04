@@ -1,0 +1,3 @@
+# Isolated ECAD packages; upgrade together after parity tests.
+kicad-monkey==2026.12.4
+kicad-cruncher==2026.12.4

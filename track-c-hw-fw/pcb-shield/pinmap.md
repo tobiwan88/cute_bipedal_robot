@@ -15,7 +15,7 @@ was changed; the consequences are listed under "Proposed netlist changes".
 | MB1940 sch | NUCLEO-N657X0-Q schematic pack, MB1940 N657X0Q-C02, 16-May-24 (sheets 3, 9, 10, 13) | C-02 | `.../scratchpad/st-docs/sch/mb1940_c02_schematic.pdf` |
 
 RM0486 and the schematic were not named in the task; they were fetched because the DMA request map, kernel clocks, EXTI map and the
-analog-pin solder bridges are not in UM3417 / DS14791. Scratchpad prefix: `/private/tmp/claude-501/s/979149637702/scratchpad`.
+analog-pin solder bridges are not in UM3417 / DS14791. Local scratch copies are not repository inputs.
 
 ## Board facts that differ from spec v1.3 section 5
 
@@ -100,7 +100,9 @@ Rejected options and why:
 - Analog header: A0-A5 each carry the digital twin (PF5, PC10, PF6, PA2, PC12, PH2) through a solder bridge (SB9, SB8, SB7, SB6, SB5, SB3) in parallel with a 470 k op-amp input network (MB1940 sch sheet 10); load on a 1 Mbps TX is negligible but untested.
 - Half-duplex direction: `DIR` is plain GPIO; switching from TX to RX must happen right after the last stop bit (use the TC interrupt or the UART driver-enable); a timing test row belongs in `fw-common`.
 
-## 5 V power input (replaces "E5V on CN8")
+## 5 V power input (historical alternatives; O6 remains open)
+
+The current default proposal in `docs/DECISIONS.md` (O6) is the user USB-C CN8 path, not undocumented CN5 back-feed. The historical analysis below is not approval.
 
 - UM3417 Table 6 / sec. 7.4.1: sources are 5V_STLK (`CN9` [1-2], default), 5V_UCPD (`CN9` [3-4], from the user USB-C `CN8`) and VIN (`CN9` [5-6]) through an on-board LD1117S50 5 V LDO (MB1940 sch sheet 9).
 - VIN is 7-12 V only, with an input current limit of 800 mA at 7 V, 450 mA between 7 V and 9 V, 250 mA between 9 V and 12 V (Table 6). A 3S LiPo is 12.6 V full, i.e. outside the VIN range, so VIN fed from the pack is not acceptable. VIN from a buck (7-9 V) is possible but wasteful; not proposed.
@@ -131,7 +133,7 @@ Rejected options and why:
 
 Decisions for the engineer (default first):
 1. Accept the three ports: ESP USART3 D0 / D1, left UART5 A4 / A5, right UART4 A1 / D2 with `DIR_L` on D4. Default: accept. Alternative: USART2 A3 / A2 for the right bus (keeps D2 as `DIR_L`, loads the boot UART pins).
-2. 5 V path: Buck #1 into `CN5` pin 5 with `CN9` open (default, needs a bench check of the back-feed with a current-limited supply before the shield is built), or power the Nucleo from the ST-LINK USB-C during development and via a USB-C cable from a 5 V buck in the robot.
+2. 5 V path: follow O6 in `docs/DECISIONS.md`; user USB-C CN8 is the current default proposal, subject to current-limited bench validation. CN5 back-feed remains unverified and is not approved.
 3. Right ear on TIM1_CH4N via LL, or swap to a true CHx pin. Default: LL.
 
 ## Unverified, open

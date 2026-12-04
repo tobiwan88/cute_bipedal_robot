@@ -17,7 +17,7 @@ track-b-sim/pebble_env.py           50 Hz velocity-tracking env with domain-rand
 track-b-sim/export_onnx.py          MLP -> ONNX (IR 8, opset 13) + dummy_policy.onnx for stedgeai
 track-c-hw-fw/fw-common/            C99 libs shared by STM32N6 + ESP32-S3: pw_link (COBS+CRC16), sts_bus (STS3215)
 track-c-hw-fw/bench/sts_bench.py    USB-adapter tool: scan, set ID, return delay 0, step/chirp logs for sysID
-track-c-hw-fw/pcb-shield/           netlist.csv, pinmap.md (fill STM32 ports), order_list.csv
+track-c-hw-fw/pcb-shield/           draft netlist.csv, proposed pinmap.md, order lists; native KiCad pending
 ```
 
 ## Setup on the MacBook
@@ -28,10 +28,9 @@ uv pip install -r requirements.txt
 scripts/check.sh            # gate; --full adds CAD export + MJCF regen
 ```
 
-## Working with Claude Code
+## Working with engineering agents
 
-`CLAUDE.md` and `.claude/skills/` (start with `robot-base`) hold the workflow: gates per track, numbers from
-scripts, decisions in `docs/DECISIONS.md`, status in `docs/GATES.md`. Agents with model choice in `.claude/agents/`.
+`AGENTS.md` is canonical; shared skills live in `.agents/skills/`. `.claude/skills/` symlinks to them for Claude Code; `GEMINI.md` imports `AGENTS.md`; Claude role presets are optional. Gates and decisions: `docs/GATES.md` and `docs/DECISIONS.md`.
 
 ## Run order
 
@@ -47,7 +46,7 @@ scripts, decisions in `docs/DECISIONS.md`, status in `docs/GATES.md`. Agents wit
 | C | `cd track-c-hw-fw/fw-common && make test` | `test_link: all passed`, `test_sts: all passed` |
 | C | `python track-c-hw-fw/bench/sts_bench.py --selftest` | `selftest passed`; with a servo: `--port ... scan` |
 
-## Results from the run here (Linux, MuJoCo 4.1, CadQuery 2.8, gcc 13)
+## Historical starter results from the run here (Linux, MuJoCo 4.1, CadQuery 2.8, gcc 13)
 
 - MJCF: 1615 g model (budget 1575 g; spare 10 g per body for screws). Stands and squats with < 2° tilt.
 - Env: 45-dim obs, 10-dim action, 50 Hz, holds the standing pose for 10 s with zero action.
@@ -66,11 +65,15 @@ scripts, decisions in `docs/DECISIONS.md`, status in `docs/GATES.md`. Agents wit
 1. **Servo #1 measurements.** Update `servo_sts3215` in the config: body size, `axis_from_shaft_end`, M2 grid, and the rear boss diameter (it decides the bearing: MF105ZZ, F684ZZ or a printed hub). Then regenerate and print P05 + P06 as the fit check.
 2. **STS register table.** The addresses follow Feetech's SMS/STS table. Check them against your servo firmware before writing EEPROM (ID, return delay).
 3. **Ankle clearance.** The ankle servo end sweeps a ≈ 16 mm radius, so P06 has a relief cut that leaves ≈ 3 mm of floor under the servo. If it flexes, raise the ankle height from 22 to 26 mm in the config (v1.4).
-4. **Pin map.** Fill the STM32 port column in `pinmap.md` from UM3417 / CubeMX, then draw the KiCad schematic from `netlist.csv`.
+4. **Pin map and power.** `pinmap.md` is a researched proposal. O4 and O6 remain open; `netlist.csv` predates the proposal and is not approved for schematic generation. See [ECAD tooling](docs/pcb-tooling-evaluation.md).
 5. **Sim-to-real.** Replace the actuator defaults in `gen_mjcf.py` (kp, damping, armature, latency) with values fitted from the `sts_bench.py` step and chirp logs.
 
-## Not included yet
+## Historical starter gaps (see GATES for current status)
 
 - P02/P03 hip brackets and the P08–P10 shell. These depend on the measured servo, so they're best done in Onshape.
 - The PPO trainer itself. Plug `PebbleWalkerEnv` into Mujoco-mlx or your MLX PPO.
 - The STM32/ESP32 project scaffolds. Add `fw-common/src/*.c` to the CubeIDE and ESP-IDF projects.
+
+## ECAD tools (P0 experiment)
+
+See [setup and review commands](docs/pcb-tooling-evaluation.md). Run `python3 .agents/skills/kicad-review/scripts/review.py --doctor` and `--qualify`; review once a native schematic exists. The CSV is not a KiCad project.

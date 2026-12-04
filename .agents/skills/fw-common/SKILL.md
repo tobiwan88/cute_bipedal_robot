@@ -1,6 +1,6 @@
 ---
 name: fw-common
-description: Use for Pebble-Walker firmware - the shared C99 libraries in track-c-hw-fw/fw-common (pw_link COBS + CRC16 inter-MCU protocol, sts_bus STS3215 driver), their host unit tests, packet layout changes, bus and link timing budgets, and integrating them into the STM32N6 (CubeIDE) and ESP32-S3 (ESP-IDF) projects, watchdog and control-loop rates. Read robot-base first.
+description: Develops Pebble-Walker firmware - the shared C99 libraries in track-c-hw-fw/fw-common (pw_link COBS + CRC16 inter-MCU protocol, sts_bus STS3215 driver), their host unit tests, packet layout changes, bus and link timing budgets, watchdog and control-loop rates, and integration into the STM32N6 (CubeIDE) and ESP32-S3 (ESP-IDF) projects. Use for any firmware change on this robot. Read robot-base first.
 ---
 
 # Firmware (track C)
@@ -23,7 +23,7 @@ Read `robot-base`. Shared code: `track-c-hw-fw/fw-common/{include,src,test}`; ho
 - STS register addresses are UNVERIFIED (see `sts_bus.h`); EEPROM writes need the engineer's go.
 - Policy inference: the ONNX from `sim-mujoco` via stedgeai; observation build and action scaling in firmware match
   `pebble_env.py` exactly (order, scale, decimation); add a host test with a recorded obs/action pair from sim.
-- Pins used by firmware come from `track-c-hw-fw/pcb-shield/pinmap.md`; that table and CubeMX agree (review).
+- Pins used by firmware come from an engineer-approved pin contract. `pinmap.md` is a proposal pending O4; compare accepted mappings with CubeMX and native schematic (review).
 - Target projects (CubeIDE, ESP-IDF) live in `track-c-hw-fw/fw-stm32n6/` and `fw-esp32s3/` when created; they include
   `fw-common/src` instead of copying it. Generated CubeMX code is regenerated from the `.ioc`, not hand-edited.
 

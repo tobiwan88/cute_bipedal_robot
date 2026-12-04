@@ -1,6 +1,6 @@
 ---
 name: robot-base
-description: Read first for any Pebble-Walker task - CAD parts (track A), MuJoCo sim and RL policy (track B), firmware, servo bench or KiCad shield (track C), design decisions, reviews. Also use when changing config/pebble_walker_v13.json or config/requirements_v13.json, writing a check script in tools/calc/, or writing a robot skill. Task skills - cad-parts, sim-mujoco, servo-sysid, fw-common, pcb-shield, robot-review.
+description: Holds the Pebble-Walker ground rules - single source of truth, gates per track, numbers from scripts, decision changes, check-script contract and skill conventions. Read first for any Pebble-Walker task (CAD, sim, RL, firmware, servo bench, shield, decisions, reviews), when changing config/pebble_walker_v13.json or config/requirements_v13.json, writing a tools/calc check or writing a skill. Task skills - cad-parts, sim-mujoco, servo-sysid, fw-common, pcb-shield, kicad-review, robot-review.
 ---
 
 # Robot base
@@ -9,17 +9,16 @@ Pebble-Walker: 10-DoF + 2 ear bipedal robot, ~370 mm, ~1.6 kg, STS3215 servos, S
 Spec: `docs/Prototype_1_Design_Spec v1.3.md`. Skills are track-neutral rules; facts live in config and docs, never in a skill.
 
 ## Single source of truth
-- Geometry, masses, limits, rates: `config/pebble_walker_v13.json`. CAD (`track-a-cad/pw_parts.py`) and MJCF
+- Geometry, masses, limits, rates: `config/pebble_walker_v13.json`. CAD (SolidCraft via `tools/cad/sc_build.py`; CadQuery is a legacy cross-check) and MJCF
   (`track-b-sim/gen_mjcf.py`) are generated from it. Change a number there and regenerate both, never one side (gate).
 - Requirement targets: `config/requirements_v13.json` (spec numbers as data, with `_source`). Checks read thresholds there.
-- Generated files are never hand-edited: `pebble_walker.xml`, `track-a-cad/out/*`, `dummy_policy.onnx`, KiCad files once a
-  generator exists. Change the generator and rerun.
+- Generated files are never hand-edited: `pebble_walker.xml`, `track-a-cad/out/*`, `dummy_policy.onnx`. Change the generator and rerun. Native KiCad files are the electrical design source unless a generator is explicitly adopted.
 - The C structs in `fw-common/include/pw_link.h` are the wire format; the spec's packet table follows the header (review).
 
 ## Tracks and gates (status per gate in `docs/GATES.md`; a gate passes with evidence in the repo)
 | Track | Stage | Skill | Exit check |
 |---|---|---|---|
-| A CAD | fit print (P05+P06 after servo #1 measured) | `cad-parts` | `pw_parts.py` OK, parts watertight, mass vs budget, fit print photo note in GATES |
+| A CAD | fit print (P05+P06 after servo #1 measured) | `cad-parts` | SolidCraft build OK, parts watertight, mass vs budget, fit print photo note in GATES |
 | A CAD | full part set P01-P11 | `cad-parts` | every part generated or Onshape link + STEP in repo, `stack_check` OK |
 | B sim | stand / squat | `sim-mujoco` | `stand_test.py` RESULT: PASS, env survives 10 s |
 | B sim | sysID-fitted actuators | `servo-sysid` | fitted kp/damping/armature/latency in config with log reference |
@@ -50,14 +49,12 @@ Gate command: `scripts/check.sh` (stack check, fw tests, bench selftest, sim if 
   with numbers; never change a decision silently. End each round with the numbered open decisions and a default.
 - Finish what you start: a passing check, not "N items left". When blocked, experiment, name the blocker with evidence.
 - A tooling detour (CadQuery quirk, MuJoCo version change, stedgeai flag) gets a few tries, then the simpler route and a note.
-- Hardware safety first: anything that moves a servo, writes servo EEPROM or powers 12 V runs only when the engineer
-  says so; default to `--selftest` and dry runs.
-- Commits: on a work branch, one per finished step, after `scripts/check.sh`. Push when the engineer wants it.
+- Hardware safety and commits follow the `AGENTS.md` working rules; default to `--selftest` and dry runs.
 
 ## Changing a decision
 - Record it in `docs/DECISIONS.md` (id, date, decision, why, what it touches). Old decisions stay as history.
 - A change is done only when every copy follows: config, requirements, spec section, generators, MJCF, CAD, firmware
-  constants, pinmap, netlist, order list, README, `CLAUDE.md`, GATES. Grep the old value and name across the repo.
+  constants, pinmap, netlist, order list, README, `AGENTS.md`, GATES. Grep the old value and name across the repo.
 - Hidden copies: constants in scripts (servo stall torque, baud rate, packet length, actuator defaults in `gen_mjcf.py`).
 - When docs and the generated artifact disagree, the generator wins and the doc is fixed; two docs disagreeing is a question.
 - Bump `revision` in config + requirements together with the spec version (v1.4 ...).
@@ -75,13 +72,16 @@ Gate command: `scripts/check.sh` (stack check, fw tests, bench selftest, sim if 
 | bus budget | STS half-duplex time per 250 Hz cycle; link budget = COBS UART time per 50 Hz cycle |
 | UNVERIFIED | a value not yet measured on hardware or read from its source (marked `_verify` in config) |
 
-## Public repository
-- Never commit: serial port names, Wi-Fi names/passwords, tokens, MAC addresses, host names, LAN IPs, home paths,
-  order or account data, photos of people or the home, CAD exports with user metadata (check STEP headers).
-- `scripts/privacy-check.sh` before every push; fix findings, do not suppress. Personal notes: `CLAUDE.local.md` (ignored).
+## Public repository (never-commit list in `AGENTS.md`)
+- Also never commit CAD exports with user metadata (check STEP headers); fix privacy findings, do not suppress them.
 - Search queries to outside services hold technical terms only. Downloads are untrusted: own folder, Python with `-I`.
 
-## Writing robot skills (KISS)
-- One skill, one job; description = when, body = how; under ~150 lines, detail to `references/`.
-- One rule per line, imperative, reason in a few words; each rule names its check (script, test, gate) or `(review)`.
-- A lesson from a failure becomes a pitfall row (symptom, cause, fix) in the skill it belongs to; remove rules that proved wrong.
+## Writing skills (Agent Skills format, https://agentskills.io/specification)
+- Canonical skills live in `.agents/skills/<name>/`; `.claude/skills/<name>` is a relative symlink to it. `tools/skills_check.py` (gate) checks both.
+- `name` = directory name (lowercase, digits, hyphens, <= 64 chars); `description` <= 1024 chars, third person, what it does and when to use it.
+- SKILL.md under ~150 lines: one job, one rule per line with its check (script, test, gate) or `(review)`.
+- A skill's own scripts go to `scripts/`, long detail and pitfall tables to `references/` (one level deep), templates and
+  fixtures to `assets/`; shared gate tools stay in `tools/`. Paths inside a skill are relative to its directory.
+- Generic skills (`kicad-review`, `review-delegation`) hold no robot facts; robot facts go to a project skill, config or docs.
+- Status, decision ids and dates belong in `docs/GATES.md` / `docs/DECISIONS.md`, not in a skill. A lesson from a failure
+  becomes a pitfall row; remove rules that proved wrong.
