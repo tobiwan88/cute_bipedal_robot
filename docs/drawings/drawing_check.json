@@ -1,0 +1,364 @@
+{
+ "P01_pelvis_base": {
+  "summary": "sheet1: 0 findings",
+  "counts": {
+   "sheet1": {}
+  },
+  "coverage_counts": {
+   "sheet1": {
+    "covered": 10,
+    "not_covered": 42
+   }
+  },
+  "scale": "1:2",
+  "findings": {
+   "sheet1": []
+  },
+  "sheets": 1,
+  "files": [
+   "P01_pelvis_base.pdf",
+   "P01_pelvis_base.svg"
+  ],
+  "dimensions": [
+   "overall X (front): 120.0",
+   "overall Z (front): 36.2",
+   "overall Y (top): 155.0",
+   "hole 8x \u00d82.4: 8x \u00d82.40 THRU M2 clearance",
+   "hole 12x \u00d84.2: 12x \u00d84.20 DEPTH 8.0 M3 heat-set insert",
+   "hole 2x \u00d813.0: 2x \u00d813.00 THRU horn / spline boss hole",
+   "wall 3.0 section A: 3.00",
+   "wall 4.0 section A: 4.00",
+   "wall 3.0 section B: 3.00",
+   "wall 4.0 section B: 4.00"
+  ],
+  "not_drawn": [
+   "dim wall 2.4 section A: {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: face `F5:side` isn't flat\", 'step': 2}"
+  ],
+  "bytes": {
+   "P01_pelvis_base.pdf": 119872,
+   "P01_pelvis_base.svg": 1162800
+  }
+ },
+ "P01c_yaw_servo_cap": {
+  "summary": "sheet1: 0 findings",
+  "counts": {
+   "sheet1": {}
+  },
+  "coverage_counts": {
+   "sheet1": {
+    "covered": 3,
+    "not_covered": 4,
+    "unknown": 1
+   }
+  },
+  "scale": "2:1",
+  "findings": {
+   "sheet1": []
+  },
+  "sheets": 1,
+  "files": [
+   "P01c_yaw_servo_cap.pdf",
+   "P01c_yaw_servo_cap.svg"
+  ],
+  "dimensions": [
+   "overall Z (front): 11.0",
+   "overall Y (top): 31.1",
+   "hole 2x \u00d83.4: 2x \u00d83.40 THRU M3 clearance",
+   "wall 3.0 section A: 3.00",
+   "wall 3.0 section B: 3.00"
+  ],
+  "not_drawn": [
+   "dim overall X (front): {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: body `Part` reaches 16.000 mm past its two flat faces along the view's width: dimension what bounds it there (silhouettes), or turn the view square to the part\", 'step': 2}"
+  ],
+  "bytes": {
+   "P01c_yaw_servo_cap.pdf": 94061,
+   "P01c_yaw_servo_cap.svg": 958555
+  }
+ },
+ "P04_thigh": {
+  "summary": "sheet1: 0 findings; sheet2: 0 findings",
+  "counts": {
+   "sheet1": {},
+   "sheet2": {}
+  },
+  "coverage_counts": {
+   "sheet1": {
+    "covered": 8,
+    "not_covered": 14,
+    "not_applicable": 3
+   },
+   "sheet2": {
+    "covered": 6,
+    "not_covered": 16,
+    "not_applicable": 3
+   }
+  },
+  "scale": "1:1",
+  "findings": {
+   "sheet1": [],
+   "sheet2": []
+  },
+  "sheets": 2,
+  "files": [
+   "P04_thigh.pdf",
+   "P04_thigh.svg",
+   "P04_thigh_sheet2.svg"
+  ],
+  "dimensions": [
+   "overall X (front): 32.0",
+   "overall Y (top): 49.0",
+   "hole 4x \u00d82.4: 4x \u00d82.40 THRU M2 clearance",
+   "hole 4x \u00d83.4: 4x \u00d83.40 THRU M3 clearance",
+   "bolt circle 14.0: BC 14.00",
+   "hole 1x \u00d87.0: 1x \u00d87.00 THRU horn screw relief",
+   "hole 1x \u00d810.1: 1x \u00d810.10 THRU bearing seat",
+   "wall 2.5 section A: 2.50",
+   "wall 3.0 section A: 3.00",
+   "wall 3.5 section A: 3.50",
+   "wall 6.0 section A: 6.00",
+   "wall 3.0 section B: 3.00",
+   "wall 3.4 section B: 3.44",
+   "wall 2.5 section C: 2.50"
+  ],
+  "not_drawn": [
+   "dim overall Z (front): {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: body `Part` reaches 60.595 mm past its two flat faces along the view's height: dimension what bounds it there (silhouettes), or turn the view square to the part\", 'step': 2}",
+   "dim overall Z (right): {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: body `Part` reaches 60.595 mm past its two flat faces along the view's height: dimension what bounds it there (silhouettes), or turn the view square to the part\", 'step': 2}"
+  ],
+  "bytes": {
+   "P04_thigh.pdf": 114801,
+   "P04_thigh.svg": 1037559,
+   "P04_thigh_sheet2.svg": 469390
+  }
+ },
+ "P05_shin": {
+  "summary": "sheet1: 0 findings; sheet2: 0 findings",
+  "counts": {
+   "sheet1": {},
+   "sheet2": {}
+  },
+  "coverage_counts": {
+   "sheet1": {
+    "covered": 8,
+    "not_covered": 14,
+    "not_applicable": 3
+   },
+   "sheet2": {
+    "covered": 6,
+    "not_covered": 16,
+    "not_applicable": 3
+   }
+  },
+  "scale": "1:1",
+  "findings": {
+   "sheet1": [],
+   "sheet2": []
+  },
+  "sheets": 2,
+  "files": [
+   "P05_shin.pdf",
+   "P05_shin.svg",
+   "P05_shin_sheet2.svg"
+  ],
+  "dimensions": [
+   "overall X (front): 32.0",
+   "overall Y (top): 49.0",
+   "hole 4x \u00d82.4: 4x \u00d82.40 THRU M2 clearance",
+   "hole 4x \u00d83.4: 4x \u00d83.40 THRU M3 clearance",
+   "bolt circle 14.0: BC 14.00",
+   "hole 1x \u00d87.0: 1x \u00d87.00 THRU horn screw relief",
+   "hole 1x \u00d810.1: 1x \u00d810.10 THRU bearing seat",
+   "wall 2.5 section A: 2.50",
+   "wall 3.0 section A: 3.00",
+   "wall 3.5 section A: 3.50",
+   "wall 6.0 section A: 6.00",
+   "wall 3.0 section B: 3.00",
+   "wall 3.4 section B: 3.44",
+   "wall 2.5 section C: 2.50"
+  ],
+  "not_drawn": [
+   "dim overall Z (front): {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: body `Part` reaches 60.595 mm past its two flat faces along the view's height: dimension what bounds it there (silhouettes), or turn the view square to the part\", 'step': 2}",
+   "dim overall Z (right): {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: body `Part` reaches 60.595 mm past its two flat faces along the view's height: dimension what bounds it there (silhouettes), or turn the view square to the part\", 'step': 2}"
+  ],
+  "bytes": {
+   "P05_shin.pdf": 114590,
+   "P05_shin.svg": 1036972,
+   "P05_shin_sheet2.svg": 469006
+  }
+ },
+ "P06_foot": {
+  "summary": "sheet1: 0 findings",
+  "counts": {
+   "sheet1": {}
+  },
+  "coverage_counts": {
+   "sheet1": {
+    "covered": 9,
+    "not_covered": 8,
+    "not_applicable": 5
+   }
+  },
+  "scale": "1:1",
+  "findings": {
+   "sheet1": []
+  },
+  "sheets": 1,
+  "files": [
+   "P06_foot.pdf",
+   "P06_foot.svg"
+  ],
+  "dimensions": [
+   "overall X (front): 110.0",
+   "overall Y (top): 65.0",
+   "hole 4x \u00d83.4: 4x \u00d83.40 THRU M3 clearance",
+   "bolt circle 14.0: BC 14.00",
+   "hole 1x \u00d87.0: 1x \u00d87.00 THRU horn screw relief",
+   "hole 1x \u00d810.1: 1x \u00d810.10 THRU bearing seat",
+   "wall 4.5 section A: 4.50",
+   "wall 10.0 section B: 10.00"
+  ],
+  "not_drawn": [
+   "dim overall Z (front): {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: body `Part` reaches 27.000 mm past its two flat faces along the view's height: dimension what bounds it there (silhouettes), or turn the view square to the part\", 'step': 2}",
+   "dim overall Z (right): {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: body `Part` reaches 27.000 mm past its two flat faces along the view's height: dimension what bounds it there (silhouettes), or turn the view square to the part\", 'step': 2}",
+   "dim wall 7.0 section A: {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: face `F18:side` isn't flat\", 'step': 2}"
+  ],
+  "bytes": {
+   "P06_foot.pdf": 107477,
+   "P06_foot.svg": 1150700
+  }
+ },
+ "P08_shell": {
+  "summary": "sheet1: 0 findings; sheet2: 0 findings",
+  "counts": {
+   "sheet1": {},
+   "sheet2": {}
+  },
+  "coverage_counts": {
+   "sheet1": {
+    "covered": 2,
+    "not_covered": 16,
+    "not_applicable": 25
+   },
+   "sheet2": {
+    "not_covered": 18,
+    "not_applicable": 25
+   }
+  },
+  "scale": "1:2",
+  "findings": {
+   "sheet1": [],
+   "sheet2": []
+  },
+  "sheets": 2,
+  "files": [
+   "P08_shell.pdf",
+   "P08_shell.svg",
+   "P08_shell_sheet2.svg"
+  ],
+  "dimensions": [
+   "overall Z (front): 120.0",
+   "hole 4x \u00d84.2: 4x \u00d84.20 THRU M3 heat-set insert"
+  ],
+  "not_drawn": [
+   "section z=40.00: {'command': 'drawing.export', 'error': 'invalid parameters for `drawing.export`: not written: views on the sheet failed: 9xfsrnfscqdpa (paper scene: each loop of a fill is closed)', 'step': 3}",
+   "dim overall X (front): {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: body `Part` reaches 8.386 mm past its two flat faces along the view's width: dimension what bounds it there (silhouettes), or turn the view square to the part\", 'step': 2}",
+   "dim overall Y (top): {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: body `Part` reaches 7.442 mm past its two flat faces along the view's height: dimension what bounds it there (silhouettes), or turn the view square to the part\", 'step': 2}",
+   "dim wall 1.7 section A: {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: face `F23:side:s1#[F23:end,F25:start]#98` isn't flat\", 'step': 2}",
+   "dim wall 1.9 section A: {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: face `F9:side:s1#25` isn't flat\", 'step': 2}",
+   "dim wall 2.0 section A: {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: face `F23:side:s1#169` isn't flat\", 'step': 2}",
+   "dim wall 2.1 section A: {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: face `F9:side:s1#25` isn't flat\", 'step': 2}"
+  ],
+  "bytes": {
+   "P08_shell.pdf": 521115,
+   "P08_shell.svg": 1539367,
+   "P08_shell_sheet2.svg": 960505
+  }
+ },
+ "P11a_bench_clamp": {
+  "summary": "sheet1: 0 findings",
+  "counts": {
+   "sheet1": {}
+  },
+  "coverage_counts": {
+   "sheet1": {
+    "covered": 6,
+    "not_covered": 2,
+    "not_applicable": 1
+   }
+  },
+  "scale": "1:1",
+  "findings": {
+   "sheet1": []
+  },
+  "sheets": 1,
+  "files": [
+   "P11a_bench_clamp.pdf",
+   "P11a_bench_clamp.svg"
+  ],
+  "dimensions": [
+   "overall X (front): 104.0",
+   "overall Z (front): 66.0",
+   "overall Y (top): 34.0",
+   "hole 1x \u00d85.5: 1x \u00d85.50 THRU M5 clearance",
+   "hole 1x \u00d88.6: 1x \u00d88.60 THRU M8 clearance",
+   "wall 6.8 section A: 6.80",
+   "wall 12.0 section A: 12.00"
+  ],
+  "not_drawn": [],
+  "bytes": {
+   "P11a_bench_clamp.pdf": 92423,
+   "P11a_bench_clamp.svg": 848421
+  }
+ },
+ "P11b_bench_leg_mount": {
+  "summary": "sheet1: 0 findings",
+  "counts": {
+   "sheet1": {}
+  },
+  "coverage_counts": {
+   "sheet1": {
+    "covered": 7,
+    "not_covered": 4
+   }
+  },
+  "scale": "1:1",
+  "findings": {
+   "sheet1": []
+  },
+  "sheets": 1,
+  "files": [
+   "P11b_bench_leg_mount.pdf",
+   "P11b_bench_leg_mount.svg"
+  ],
+  "dimensions": [
+   "overall X (front): 80.0",
+   "overall Z (front): 38.0",
+   "overall Y (top): 90.0",
+   "hole 4x \u00d82.4: 4x \u00d82.40 THRU M2 clearance",
+   "hole 1x \u00d813.0: 1x \u00d813.00 THRU horn / spline boss hole",
+   "wall 4.8 section A: 4.80",
+   "wall 6.0 section A: 6.00",
+   "wall 3.0 section B: 3.00",
+   "wall 4.8 section B: 4.80",
+   "wall 5.8 section B: 5.80",
+   "wall 6.0 section B: 6.00"
+  ],
+  "not_drawn": [
+   "hole callout D5.5: no unobstructed end (callout in notes only)"
+  ],
+  "bytes": {
+   "P11b_bench_leg_mount.pdf": 97865,
+   "P11b_bench_leg_mount.svg": 1020039
+  }
+ },
+ "_joint_contact_deg": {
+  "knee": [
+   -95.8,
+   95.8
+  ],
+  "ankle": [
+   -64.5,
+   64.5
+  ],
+  "source": "joint.find_limits on track-a-cad/sc/leg_assembly.sc (read only)"
+ }
+}

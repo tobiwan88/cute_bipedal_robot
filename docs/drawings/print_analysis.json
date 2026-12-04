@@ -852,23 +852,23 @@
   "material": "PLA",
   "thickness": {
    "method": "ray from 120000 area-uniform samples along the inward normal, max 15.0 mm",
-   "min_mm": 0.0,
+   "min_mm": 0.01,
    "p5_mm": 1.44,
-   "p50_mm": 1.71,
+   "p50_mm": 1.72,
    "face_centre_min_mm": 0.25,
    "thresholds_mm": {
     "three_perimeters": 1.2,
     "perimeter_only_wall": 1.74,
     "print_wall": 3.5
    },
-   "area_below_1p2_mm2": 166.4,
-   "area_below_perimeter_wall_mm2": 60631.4,
-   "area_below_print_wall_mm2": 108815.3,
+   "area_below_1p2_mm2": 149.9,
+   "area_below_perimeter_wall_mm2": 60364.7,
+   "area_below_print_wall_mm2": 108834.8,
    "area_total_mm2": 116785.9,
    "thinnest_1pct_median_at_part": [
     42.1,
-    1.7,
-    72.3
+    18.3,
+    72.2
    ]
   },
   "overhang": {

@@ -103,7 +103,8 @@ class Caster:
     def _key(self, g):
         return (g[:, 0] * self.dims[1] + g[:, 1]) * self.dims[2] + g[:, 2]
 
-    def first_hit(self, p, d, tmax, skip=-1):
+    def first_hit(self, p, d, tmax, skip=-1, index=False):
+        """Distance to the first face along d (tmax when none); with index=True (distance, face index or -1)."""
         n = int(math.ceil(tmax / (self.cell * 0.5))) + 1
         pts = p + d * np.linspace(0, tmax, n)[:, None]
         g = np.floor((pts - self.o) / self.cell).astype(int)
@@ -117,11 +118,11 @@ class Caster:
         pos, k = pos[valid], k[valid]
         pos = pos[self.ukeys[pos] == k]
         if not len(pos):
-            return tmax
+            return (tmax, -1) if index else tmax
         cand = np.unique(np.concatenate([self.ids[self.start[j]:self.end[j]] for j in pos]))
         cand = cand[cand != skip]
         if not len(cand):
-            return tmax
+            return (tmax, -1) if index else tmax
         e1, e2, v0 = self.e1[cand], self.e2[cand], self.tri[cand, 0]
         h = np.cross(d, e2)
         a = np.einsum("ij,ij->i", e1, h)
@@ -136,7 +137,10 @@ class Caster:
         # a hit on a face nearly parallel to the ray (|cos| < MIN_COS) is a grazing hit along a corner, not a wall
         graze = np.abs(self.n[cand] @ d) < MIN_COS
         hit = m & ~graze & (u >= -1e-9) & (v >= -1e-9) & (u + v <= 1 + 1e-9) & (t > 1e-4) & (t <= tmax)
-        return float(t[hit].min()) if hit.any() else tmax
+        if not hit.any():
+            return (tmax, -1) if index else tmax
+        j = int(np.argmin(np.where(hit, t, np.inf)))
+        return (float(t[j]), int(cand[j])) if index else float(t[j])
 
 
 def thickness(mesh, pts, normals, faces, caster):
@@ -399,17 +403,23 @@ def write_readme(results):
     cj = DOCS / "drawing_check.json"
     if cj.exists():
         checks = json.loads(cj.read_text())
+    jc = checks.get("_joint_contact_deg", {}).get("knee")
+    lim = sc_params.load_cfg()["joint_limits_deg"]["knee"]
+    knee = (f"Knee: the links touch at {jc[0]} / {jc[1]} deg in the leg assembly (joint.find_limits), config limit {lim} deg: "
+            "open decision O18 (D10 chamfer stopped, docs/DECISIONS.md); P04/P05 are drawn as built." if jc else
+            "Knee contact: not measured in this run (sc_drawings.py runs joint.find_limits).")
     L = ["# Technical drawings and print analysis", "",
          "Generated, do not edit: `tools/cad/sc_drawings.py` (SolidCraft drawings, PDF + SVG) and "
          "`tools/cad/print_analysis.py` (this table, `print_analysis.json`, the PNG maps). Source: "
          f"`track-a-cad/out/*.stl` and `track-a-cad/sc/*.sc` at commit `{git_rev()}`.", "",
-         "Thickness = ray from the surface along the inward normal (area-uniform samples; the map uses face centres). "
+         "Thickness = ray from the surface along the inward normal (area-uniform samples, also the PNG maps; "
+         "`face_centre_min_mm` in the JSON is the per-face value from the face centres). "
          "A ray that ends at a sharp corner or a thin edge under-reads, so `min` is often a corner artefact: read `p5`. "
          "Thresholds: 1.2 mm = 3 perimeters at a 0.4 nozzle; perimeter-only wall = 2 x (outer + (walls - 1) x inner line width) "
          "of the slicer profile; print.wall from config. Overhang: down-facing faces steeper than 45 deg from vertical in the "
          "print orientation, build plate excluded. Bridge span = short side of a flat ceiling region (estimate). "
          "Layer vs load: in-layer when the main stress runs square to the print-up axis (load cases from the DFM report "
-         "2026-12-03). Knee: the links touch at +-95.8 deg (config limit 110, D10 open).", "",
+         "2026-12-03). " + knee, "",
          "| Part | Orient (bed face) | Min / p5 wall mm | Area < 1.2 mm | Area < perim. wall | Overhang mm2 | Max bridge mm | "
          "1st layer mm2 | Height mm | Thinnest tall feature | Layer vs load | Sliced g | drawing.check | Files |",
          "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
@@ -420,10 +430,12 @@ def write_readme(results):
         tts = f"h {tt['height_mm']} / t {tt['thickness_mm']} = {tt['aspect']} at {tt['centre_part']}" if tt else "none"
         s = slices.get(r["part"], {})
         sg = f"{s.get('part_g', '-')}" + (f" ({s['with_supports_g']} w/ sup.)" if s.get("with_supports_g") else "")
-        ck = checks.get(r["part"], {})
+        ck = checks.get(r["part"], {}) if not r["part"].startswith("_") else {}
         cks = ck.get("summary", "not run") if ck else "not run"
         p = r["part"]
-        files = (f"[pdf]({p}.pdf) [svg]({p}.svg) [thick]({p}_thickness.png) [overhang]({p}_overhang.png)")
+        dfiles = ck.get("files") or [f"{p}.pdf", f"{p}.svg"]
+        files = " ".join(f"[{f.split('.')[-1] if '_sheet' not in f else 'svg 2'}]({f})" for f in dfiles) + \
+            f" [thick]({p}_thickness.png) [overhang]({p}_overhang.png)"
         L.append(f"| {p} | {r['orient']} ({r['bed_face']}) | {t['min_mm']} / {t['p5_mm']} | {t['area_below_1p2_mm2']} | "
                  f"{t['area_below_perimeter_wall_mm2']} (< {t['thresholds_mm']['perimeter_only_wall']}) | {o['area_mm2']} | "
                  f"{o['max_bridge_span_mm']} | {r['first_layer_contact_mm2']} | {r['height_print_mm']} | {tts} | {r['layer_vs_load']} | "
