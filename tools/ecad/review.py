@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -44,7 +45,38 @@ def run(name, args, out, expected=(), cwd=None):
             'status': 'PASS' if rc == 0 and not missing else 'FAIL'}
 
 
-def review(schematic, out, found, layout=False, native_only=False):
+def native_groups(xml_path):
+    """Terminal groups {(ref, pin), ...} per net from a kicadxml netlist."""
+    root = ET.parse(xml_path).getroot()
+    return {frozenset((n.get('ref'), n.get('pin')) for n in net.iter('node')) for net in root.iter('net')}
+
+
+def monkey_groups(json_path):
+    """Terminal groups per net from a Monkey source_documents/*_netlist.json."""
+    nets = json.loads(Path(json_path).read_text(encoding='utf-8'))['nets']
+    return {frozenset((t['designator'], str(t['pin'])) for t in n['terminals']) for n in nets}
+
+
+def parity(native_xml, monkey_json):
+    """Compare terminal sets, not net names (auto names differ between tools)."""
+    a, b = native_groups(native_xml), monkey_groups(monkey_json)
+    fmt = lambda groups: sorted(sorted('%s.%s' % t for t in g) for g in groups)
+    only_native, only_monkey = fmt(a - b), fmt(b - a)
+    return {'name': 'parity', 'status': 'PASS' if a == b else 'FAIL', 'nets': len(a),
+            'only_native': only_native, 'only_monkey': only_monkey}
+
+
+def intent(native_xml, expected_json):
+    """Compare native terminal groups with an approved intent file {"nets": {name: ["REF.PIN", ...]}}."""
+    nets = json.loads(Path(expected_json).read_text(encoding='utf-8'))['nets']
+    want = {frozenset(tuple(t.rsplit('.', 1)) for t in terms) for terms in nets.values()}
+    have = native_groups(native_xml)
+    fmt = lambda groups: sorted(sorted('%s.%s' % t for t in g) for g in groups)
+    return {'name': 'intent', 'status': 'PASS' if want == have else 'FAIL', 'source': str(expected_json),
+            'only_native': fmt(have - want), 'only_expected': fmt(want - have)}
+
+
+def review(schematic, out, found, layout=False, native_only=False, expect=None):
     native, monkey = found['native'], found['monkey']
     board = schematic.with_suffix('.kicad_pcb')
     project = schematic.with_suffix('.kicad_pro')
@@ -67,6 +99,11 @@ def review(schematic, out, found, layout=False, native_only=False):
         add('svg', [native, 'sch', 'export', 'svg', '-o', str(svg) + os.sep, schematic])
         if not any(svg.glob('*.svg')):
             steps[-1].update(status='FAIL', missing=['schematics/*.svg'])
+        if expect:
+            try:
+                steps.append(intent(net, expect))
+            except (OSError, ValueError, KeyError, ET.ParseError) as exc:
+                mark('intent', 'FAIL', 'cannot compare intent: %s' % exc)
         if layout:
             if not board.is_file():
                 mark('drc', 'FAIL', 'same-name PCB not found')
@@ -89,16 +126,56 @@ def review(schematic, out, found, layout=False, native_only=False):
             cmd += ['--doc', board]
         add('monkey', cmd, [bundle / n for n in ('design_review_manifest.json',
             'design_review_report.json', 'compilation.json', 'review_summary.json')])
+        net = out / 'netlist.xml'
+        mj = sorted(bundle.glob('source_documents/*_netlist.json'))
+        if not native or not net.is_file() or len(mj) != 1:
+            mark('parity', 'FAIL', 'needs native netlist.xml and exactly one Monkey *_netlist.json')
+        else:
+            try:
+                steps.append(parity(net, mj[0]))
+            except (OSError, ValueError, KeyError, ET.ParseError) as exc:
+                mark('parity', 'FAIL', 'unreadable netlist: %s' % exc)
     status = 'FAIL' if any(s['status'] == 'FAIL' for s in steps) else 'PASS'
     (out / 'status.json').write_text(json.dumps({'status': status, 'source': str(schematic),
-        'layout_requested': layout, 'native_only': native_only, 'steps': steps,
-        'qualification': 'Command success only; independent connectivity and electrical qualification required.'},
+        'layout_requested': layout, 'native_only': native_only, 'expect': str(expect) if expect else None, 'steps': steps,
+        'qualification': 'Parity means native and Monkey agree, not that the design is right; intent compares with an approved file. Electrical review still required.'},
         indent=2) + '\n', encoding='utf-8')
     print(status, out)
     return int(status != 'PASS')
 
 
+XML = '''<export><nets>
+<net code="1" name="/MID"><node ref="R1" pin="2"/><node ref="R2" pin="1"/></net>
+<net code="2" name="unconnected-(R2-Pad2)"><node ref="R2" pin="2"/></net>
+</nets></export>'''
+
+
 class WrapperTests(unittest.TestCase):
+    def test_parity(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / 'n.xml').write_text(XML)
+            nets = [{'name': 'MID', 'terminals': [{'designator': 'R1', 'pin': '2'}, {'designator': 'R2', 'pin': '1'}]},
+                    {'name': 'N$1', 'terminals': [{'designator': 'R2', 'pin': '2'}]}]
+            (root / 'ok.json').write_text(json.dumps({'nets': nets}))
+            self.assertEqual(parity(root / 'n.xml', root / 'ok.json')['status'], 'PASS')
+            nets[0]['terminals'][1]['pin'] = '2'
+            nets[1]['terminals'][0]['pin'] = '1'
+            (root / 'bad.json').write_text(json.dumps({'nets': nets}))
+            r = parity(root / 'n.xml', root / 'bad.json')
+            self.assertEqual(r['status'], 'FAIL')
+            self.assertEqual(r['only_native'], [['R1.2', 'R2.1'], ['R2.2']])
+
+    def test_intent(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / 'n.xml').write_text(XML)
+            (root / 'ok.json').write_text(json.dumps({'nets': {'MID': ['R1.2', 'R2.1'], 'NC': ['R2.2']}}))
+            self.assertEqual(intent(root / 'n.xml', root / 'ok.json')['status'], 'PASS')
+            (root / 'bad.json').write_text(json.dumps({'nets': {'MID': ['R1.2', 'R2.2'], 'NC': ['R2.1']}}))
+            r = intent(root / 'n.xml', root / 'bad.json')
+            self.assertEqual((r['status'], r['only_expected']), ('FAIL', [['R1.2', 'R2.2'], ['R2.1']]))
+
     def setUp(self):
         quiet = contextlib.redirect_stdout(io.StringIO())
         quiet.__enter__()
@@ -139,6 +216,7 @@ def main():
     p.add_argument('schematic', nargs='?', type=Path)
     p.add_argument('--layout', action='store_true')
     p.add_argument('--native-only', action='store_true')
+    p.add_argument('--expect', type=Path, help='approved intent JSON {"nets": {name: ["REF.PIN", ...]}}')
     p.add_argument('--doctor', action='store_true')
     p.add_argument('--selftest', action='store_true')
     a = p.parse_args()
@@ -172,7 +250,9 @@ def main():
     base = ROOT / '.artifacts/ecad'
     base.mkdir(parents=True, exist_ok=True)
     out = Path(tempfile.mkdtemp(prefix=sch.stem + '-', dir=base))
-    return review(sch, out, found, a.layout, a.native_only)
+    if a.expect and not a.expect.is_file():
+        p.error('--expect file not found')
+    return review(sch, out, found, a.layout, a.native_only, a.expect.resolve() if a.expect else None)
 
 
 if __name__ == '__main__':
