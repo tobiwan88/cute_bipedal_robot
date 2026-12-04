@@ -1,0 +1,272 @@
+{
+ "config_sha256_16": "4fca66017fab7dfc",
+ "tool": "assembly_view",
+ "pose": "neutral",
+ "mirror_right_leg": false,
+ "pitch_mm": 0.5,
+ "failed": false,
+ "counts": {
+  "PASS": 32,
+  "FAIL": 0,
+  "KNOWN": 0,
+  "UNVERIFIED": 0
+ },
+ "verdicts": [
+  {
+   "check": "stl/urdf P01_pelvis_base",
+   "status": "PASS",
+   "measured": null,
+   "required": null,
+   "method": "assembly_view parameters vs config",
+   "detail": "OK STL params = config"
+  },
+  {
+   "check": "stl/urdf P01c_yaw_servo_cap",
+   "status": "PASS",
+   "measured": null,
+   "required": null,
+   "method": "assembly_view parameters vs config",
+   "detail": "OK STL params = config"
+  },
+  {
+   "check": "stl/urdf P04_thigh",
+   "status": "PASS",
+   "measured": null,
+   "required": null,
+   "method": "assembly_view parameters vs config",
+   "detail": "OK STL params = config"
+  },
+  {
+   "check": "stl/urdf P05_shin",
+   "status": "PASS",
+   "measured": null,
+   "required": null,
+   "method": "assembly_view parameters vs config",
+   "detail": "OK STL params = config"
+  },
+  {
+   "check": "stl/urdf P06_foot",
+   "status": "PASS",
+   "measured": null,
+   "required": null,
+   "method": "assembly_view parameters vs config",
+   "detail": "OK STL params = config"
+  },
+  {
+   "check": "stl/urdf P08_shell",
+   "status": "PASS",
+   "measured": null,
+   "required": null,
+   "method": "assembly_view parameters vs config",
+   "detail": "OK STL params = config"
+  },
+  {
+   "check": "stl/urdf URDF knee-ankle vs legs.shin",
+   "status": "PASS",
+   "measured": null,
+   "required": null,
+   "method": "assembly_view parameters vs config",
+   "detail": "OK 95.00 vs 95.00 mm"
+  },
+  {
+   "check": "stl/urdf URDF sole-knee vs ankle_height + shin",
+   "status": "PASS",
+   "measured": null,
+   "required": null,
+   "method": "assembly_view parameters vs config",
+   "detail": "OK 121.00 vs 121.00 mm"
+  },
+  {
+   "check": "placement P01 plate top",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "< 0.01 mm",
+   "method": "assembly_view feature vs MJCF anchor",
+   "detail": ""
+  },
+  {
+   "check": "placement P01 yaw axis l",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "< 0.01 mm",
+   "method": "assembly_view feature vs MJCF anchor",
+   "detail": ""
+  },
+  {
+   "check": "placement P01c l yaw axis (xy)",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "< 0.01 mm",
+   "method": "assembly_view feature vs MJCF anchor",
+   "detail": ""
+  },
+  {
+   "check": "placement P04 l upper axis",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "< 0.01 mm",
+   "method": "assembly_view feature vs MJCF anchor",
+   "detail": ""
+  },
+  {
+   "check": "placement P04 l lower axis",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "< 0.01 mm",
+   "method": "assembly_view feature vs MJCF anchor",
+   "detail": ""
+  },
+  {
+   "check": "placement P05 l upper axis",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "< 0.01 mm",
+   "method": "assembly_view feature vs MJCF anchor",
+   "detail": ""
+  },
+  {
+   "check": "placement P05 l lower axis",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "< 0.01 mm",
+   "method": "assembly_view feature vs MJCF anchor",
+   "detail": ""
+  },
+  {
+   "check": "placement P06 l ankle axis",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "< 0.01 mm",
+   "method": "assembly_view feature vs MJCF anchor",
+   "detail": ""
+  },
+  {
+   "check": "placement P01 yaw axis r",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "< 0.01 mm",
+   "method": "assembly_view feature vs MJCF anchor",
+   "detail": ""
+  },
+  {
+   "check": "placement P01c r yaw axis (xy)",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "< 0.01 mm",
+   "method": "assembly_view feature vs MJCF anchor",
+   "detail": ""
+  },
+  {
+   "check": "placement P04 r upper axis",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "< 0.01 mm",
+   "method": "assembly_view feature vs MJCF anchor",
+   "detail": ""
+  },
+  {
+   "check": "placement P04 r lower axis",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "< 0.01 mm",
+   "method": "assembly_view feature vs MJCF anchor",
+   "detail": ""
+  },
+  {
+   "check": "placement P05 r upper axis",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "< 0.01 mm",
+   "method": "assembly_view feature vs MJCF anchor",
+   "detail": ""
+  },
+  {
+   "check": "placement P05 r lower axis",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "< 0.01 mm",
+   "method": "assembly_view feature vs MJCF anchor",
+   "detail": ""
+  },
+  {
+   "check": "placement P06 r ankle axis",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "< 0.01 mm",
+   "method": "assembly_view feature vs MJCF anchor",
+   "detail": ""
+  },
+  {
+   "check": "overlap P01_pelvis_base x P08_shell",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "<= 1.0 mm3",
+   "method": "assembly_view column ray parity",
+   "detail": ""
+  },
+  {
+   "check": "overlap P01_pelvis_base x l_P01c_yaw_servo_cap",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "<= 1.0 mm3",
+   "method": "assembly_view column ray parity",
+   "detail": ""
+  },
+  {
+   "check": "overlap P01_pelvis_base x r_P01c_yaw_servo_cap",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "<= 1.0 mm3",
+   "method": "assembly_view column ray parity",
+   "detail": ""
+  },
+  {
+   "check": "overlap P08_shell x l_P01c_yaw_servo_cap",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "<= 1.0 mm3",
+   "method": "assembly_view column ray parity",
+   "detail": ""
+  },
+  {
+   "check": "overlap P08_shell x r_P01c_yaw_servo_cap",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "<= 1.0 mm3",
+   "method": "assembly_view column ray parity",
+   "detail": ""
+  },
+  {
+   "check": "overlap l_P04_thigh x l_P05_shin",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "<= 1.0 mm3",
+   "method": "assembly_view column ray parity",
+   "detail": ""
+  },
+  {
+   "check": "overlap l_P05_shin x l_P06_foot",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "<= 1.0 mm3",
+   "method": "assembly_view column ray parity",
+   "detail": ""
+  },
+  {
+   "check": "overlap r_P04_thigh x r_P05_shin",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "<= 1.0 mm3",
+   "method": "assembly_view column ray parity",
+   "detail": ""
+  },
+  {
+   "check": "overlap r_P05_shin x r_P06_foot",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "<= 1.0 mm3",
+   "method": "assembly_view column ray parity",
+   "detail": ""
+  }
+ ]
+}

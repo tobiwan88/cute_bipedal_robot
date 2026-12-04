@@ -1586,6 +1586,8 @@
    "name": "P07 deck plate + 15 mm parts",
    "kind": "clear",
    "known": "deck parts height UNVERIFIED (15 mm assumed): the envelope corners (+-42, +-70) touch the inner skin at shell depth_x 130 (D9); P07 not designed yet",
+   "pin_mm3": 12.0,
+   "tol_mm3": 1.0,
    "steps": [
     {
      "command": "solid.box",

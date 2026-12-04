@@ -167,7 +167,7 @@ checks = [
            for x, dy in (("xa - pelvis_yaw_wall - pelvis_cap_boss_0/2 + 1 mm", "pelvis_cap_boss_dy_0"), ("xb + pelvis_yaw_wall + pelvis_cap_boss_0/2 - 1 mm", "pelvis_cap_boss_dy_1")) for sy in ("", "-")]},
     {"name": "P07 deck plate (3 mm)", "kind": "clear", "steps": [
         {"command": "solid.box", "params": {"length": "deck_size_0", "width": "deck_size_1", "height": "3 mm", "center": [0, 0, "zp + deck_height_above_pelvis + 1.5 mm"], "operation": "cut", "targets": ["Part"]}}]},
-    {"name": "P07 deck plate + 15 mm parts", "kind": "clear", "known": "deck parts height UNVERIFIED (15 mm assumed): the envelope corners (+-42, +-70) touch the inner skin at shell depth_x 130 (D9); P07 not designed yet", "steps": [
+    {"name": "P07 deck plate + 15 mm parts", "kind": "clear", "known": "deck parts height UNVERIFIED (15 mm assumed): the envelope corners (+-42, +-70) touch the inner skin at shell depth_x 130 (D9); P07 not designed yet", "pin_mm3": 12.0, "tol_mm3": 1.0, "steps": [
         {"command": "solid.box", "params": {"length": "deck_size_0", "width": "deck_size_1", "height": "18 mm", "center": [0, 0, "zp + deck_height_above_pelvis + 9 mm"], "operation": "cut", "targets": ["Part"]}}]},
     {"name": "camera + countersink inside the visor opening", "kind": "clear", "steps": [
         {"command": "solid.cylinder", "params": {"diameter": "shell_camera_countersink_d", "height": "40 mm", "base": ["xf - 20 mm", 0, "zf + shell_camera_offset_z"], "axis": [1, 0, 0], "operation": "cut", "targets": ["Part"]}}]},

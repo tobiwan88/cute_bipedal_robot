@@ -1,5 +1,5 @@
 {
- "doc": "One leg below the hip pitch axis, straight (all joints 0). Leg frame: sole on z = 0, ankle axis at legs.ankle_height. Links the part designs in sc/ (component.insert_design). Built by tools/cad/sc_build.py after the parts: @vars from config, saved as sc/leg_assembly.sc, URDF + meshes in out/leg_assembly/, joint.find_limits per joint against config joint_limits_deg (parts only, no servo bodies).",
+ "doc": "One leg below the hip pitch axis, straight (all joints 0). Leg frame: sole on z = 0, ankle axis at legs.ankle_height. Links the part designs in sc/ (component.insert_design). Built by tools/cad/sc_build.py after the parts: @vars from config, saved as sc/leg_assembly.sc, URDF + meshes in out/leg_assembly/, joint.find_limits per joint against config joint_limits_deg (parts only, no servo bodies); a miss FAILs the gate unless the limit names an open decision and pins the contact angles (tools/cad/verdict.py).",
  "commands": [
   {
    "command": "component.insert_design",
@@ -111,7 +111,15 @@
   "@ankle_hi": "joint_limits_deg.ankle[1]"
  },
  "limits": {
-  "knee": "joint_limits_deg.knee",
+  "knee": {
+   "config": "joint_limits_deg.knee",
+   "known": "O18 (shin clevis bridge hits the thigh cradle wall; fix B + clevis skirt proposed)",
+   "pin": [
+    -95.8,
+    95.8
+   ],
+   "tol": 1.0
+  },
   "ankle": "joint_limits_deg.ankle"
  }
 }

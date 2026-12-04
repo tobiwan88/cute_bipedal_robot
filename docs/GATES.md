@@ -8,7 +8,7 @@ Gate command: `scripts/check.sh` (quick) / `scripts/check.sh --full` (adds CAD e
 | all | starter runs on the MacBook | passed 2026-12-03 | `check.sh --full` OK: stand_test PASS (1615 g, peak knee 0.36 N m, tilt 1.63 deg), env 10 s, ONNX 122.7 KB, fw tests passed, 6 parts exported |
 | A | servo #1 measured, config updated | open | body, `axis_from_shaft_end`, M2 grids, rear boss (O3) |
 | A | fit print P05 + P06 | open | after servo #1; ankle clearance done (D8, ankle contact +-64.5 deg vs limit 45); foot 30.8 g (D5); knee contact 95.8 deg vs 110 (O18); DFM: clevis root strip margin 0.51 at stall, do not print P04/P05 before O18 + O33 |
-| A | full part set P01-P11 | in progress | SolidCraft 2026-12-04: P01, P01c, P04, P05, P06 (30.8 g, D8), P08 shell (123.2 g, depth 130, D9), P11a/b built, `check.sh --full` OK; P02/P03, P07, P10 open; print-review drawings + print analysis in `docs/drawings/` (2026-12-04) |
+| A | full part set P01-P11 | in progress | SolidCraft 2026-12-04: P01, P01c, P04, P05, P06 (30.8 g, D8), P08 shell (123.2 g, depth 130, D9), P11a/b built, `check.sh --full` OK; P02/P03, P07, P10 open; print-review drawings + print analysis in `docs/drawings/` (2026-12-04); CAD gate fail-closed 2026-12-04 (`tools/cad/verdict.py`): `check.sh --full` OK, sc_build PASS 24 / KNOWN 2 (knee O18 pinned +-95.8 deg, P08 deck envelope 12.0 mm3) / FAIL 0 / UNVERIFIED 0, assembly view PASS 32 |
 | B | stand / squat | passed 2026-12-03 | `stand_test.py` RESULT: PASS |
 | B | sysID-fitted actuators | open | needs bench logs (`servo-sysid`) |
 | B | walking policy | open | stack proposal O13 (RSL-RL PPO on Mac, then mjlab on GPU); trainer not in repo; `stedgeai` not run |

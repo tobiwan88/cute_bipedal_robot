@@ -17,9 +17,11 @@ Usage (repo root, venv):
   .venv/bin/python tools/cad/assembly_view.py            # MJCF + PNGs (front/side/iso) + out/assembly.glb + checks
   mjpython tools/cad/assembly_view.py --view            # interactive viewer, static pose (macOS needs mjpython)
   options: --pose neutral|zero|crouch, --mirror-right-leg, --shell-alpha A, --no-glb, --no-png, --pitch MM
-Checks printed (WARN, never FAIL): STL parameters vs config (stale out/*), URDF leg lengths vs config, part
-placement vs MJCF joint anchors, interpenetration volumes of neighbouring meshes (column ray-parity integration).
-Last line: assembly_view: OK | WARN.
+Checks (FAIL = exit 1): STL parameters vs config (stale out/*), URDF leg lengths vs config, part placement vs MJCF
+joint anchors, interpenetration of CAD-CAD mesh pairs > OVERLAP_MAX_MM3 (column ray-parity integration). A CAD-CAD
+pair owned by an open decision goes in KNOWN_OVERLAPS with its pinned volume (tools/cad/verdict.py). Pairs with a
+placeholder box stay INFO (placeholder sizes UNVERIFIED, O27/O28); a failed offscreen render is WARN.
+Last line: assembly_view: OK | WARN | FAILED.
 """
 import argparse
 import json
@@ -31,6 +33,9 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import verdict as V  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 SIM = ROOT / "track-b-sim"
@@ -60,6 +65,16 @@ RGBA = {  # colours only (cosmetic)
     "standoff": "0.70 0.70 0.70 1",
 }
 CAD_PARTS = ["P01_pelvis_base", "P01c_yaw_servo_cap", "P04_thigh", "P05_shin", "P06_foot", "P08_shell"]
+
+
+OVERLAP_MAX_MM3 = 1.0
+KNOWN_OVERLAPS = {}   # ("l_P04_thigh", "l_P05_shin"): {"known": "Oxx ...", "pin": mm3, "tol": mm3}
+
+
+def judge_overlap(a, b, v):
+    k = KNOWN_OVERLAPS.get((a, b)) or KNOWN_OVERLAPS.get((b, a)) or {}
+    return V.judge(f"overlap {a} x {b}", v <= OVERLAP_MAX_MM3, round(v, 1), f"<= {OVERLAP_MAX_MM3} mm3",
+                   "assembly_view column ray parity", known=k.get("known"), pin=k.get("pin"), tol=k.get("tol", 1.0))
 
 
 def fmt(*v):
@@ -436,6 +451,15 @@ def selftest():
         good = abs(v - want) <= tol * max(want, 1.0) and odd == 0
         ok &= good
         print(f"{'OK' if good else 'FAIL':4s} {name:20s} {v:9.1f} mm3 (want {want:.1f})")
+    # gate: CAD-CAD overlap fails unless known with a matching pin (fail closed)
+    KNOWN_OVERLAPS[("ta", "tb")] = {"known": "Oxx", "pin": 93.5, "tol": 1.0}
+    cases = ((("x", "y", 0.4), V.PASS), (("x", "y", 5.0), V.FAIL), (("tb", "ta", 93.0), V.KNOWN),
+             (("ta", "tb", 120.0), V.FAIL), (("ta", "tb", 0.0), V.FAIL))
+    for args, want in cases:
+        got = judge_overlap(*args)["status"]
+        ok &= got == want
+        print(f"{'OK' if got == want else 'FAIL':4s} overlap verdict {args} -> {got} (want {want})")
+    del KNOWN_OVERLAPS[("ta", "tb")]
     print(f"assembly_view selftest: {'OK' if ok else 'FAILED'}")
     return 0 if ok else 1
 
@@ -495,10 +519,13 @@ def main():
         return 0
 
     warn = False
+    gate = []
     print(f"\n== STL build parameters vs config (pose {args.pose})")
     for r in stale_params(cfg) + urdf_rows(cfg):
-        warn |= r[1] != "OK"
-        print(f"{r[1]:7s} {r[0]:40s} {r[2]}")
+        st = "OK" if r[1] == "OK" else "FAIL"
+        gate.append(V.verdict(f"stl/urdf {r[0]}", V.PASS if st == "OK" else V.FAIL, detail=f"{r[1]} {r[2]}",
+                              method="assembly_view parameters vs config"))
+        print(f"{st:7s} {r[0]:40s} {r[2]}")
 
     # placement: part-frame features (from config) in world vs MJCF joint anchors
     print("\n== placement (world mm): CAD part feature vs MJCF")
@@ -526,8 +553,9 @@ def main():
         ]
     for name, got, want, what in rows:
         dd = np.linalg.norm(got - want)
-        st = "OK" if dd < 0.01 else "WARN"
-        warn |= st != "OK"
+        st = "OK" if dd < 0.01 else "FAIL"
+        gate.append(V.verdict(f"placement {name}", V.PASS if st == "OK" else V.FAIL, round(float(dd), 3), "< 0.01 mm",
+                              "assembly_view feature vs MJCF anchor"))
         print(f"{st:5s} {name:24s} {fmt(*got.round(2)):>26s}  vs {what:18s} {fmt(*want.round(2)):>26s}  d {dd:.3f}")
     print("-- measured from the compiled meshes")
     for s in "lr":
@@ -543,7 +571,7 @@ def main():
     pb = wm["P01_pelvis_base"][0].bounds * 1000
     print(f"INFO  P01 bbox z {pb[0][2]:.1f}..{pb[1][2]:.1f}; torso origin z {d.xpos[bid('torso')][2]*1000:.1f}")
 
-    # interpenetration: CAD-CAD pairs whose boxes overlap (WARN), and placeholder pairs (INFO)
+    # interpenetration: CAD-CAD pairs whose boxes overlap (FAIL unless known), and placeholder pairs (INFO)
     print(f"\n== interpenetration, pose {args.pose} (column ray parity, pitch {args.pitch} mm; mm3)")
     cad = [n for n in wm if n.endswith(tuple(CAD_PARTS))]
     other = [n for n in wm if n not in cad]
@@ -561,12 +589,18 @@ def main():
     for a, b in pairs:
         v, odd = overlap_volume(mmesh[a], mmesh[b], args.pitch)
         both_cad = a in cad and b in cad
+        note = ""
         if both_cad:
-            st = "WARN" if v > 1.0 else "OK"
-            warn |= st == "WARN"
+            g = judge_overlap(a, b, v)
+            if odd:                                  # skipped columns: the volume is a lower bound only
+                g = dict(g, status=V.UNVERIFIED if g["status"] == V.PASS else g["status"],
+                         detail=f"{odd} odd columns skipped")
+            gate.append(g)
+            st = {V.PASS: "OK", V.KNOWN: "KNOWN"}.get(g["status"], g["status"])
+            note = f"  {g['detail']}" if g["detail"] else ""
         else:
             st = "info" if v > 1.0 else "clear"
-        print(f"{st:5s} {a:24s} x {b:24s} {v:9.1f}" + (f"  ({odd} odd columns skipped)" if odd else ""))
+        print(f"{st:5s} {a:24s} x {b:24s} {v:9.1f}" + note + (f"  ({odd} odd columns skipped)" if odd and not both_cad else ""))
 
     if not args.no_png:
         PNG_DIR.mkdir(parents=True, exist_ok=True)
@@ -605,8 +639,11 @@ def main():
         print(f"wrote {GLB_OUT.relative_to(ROOT)} ({mb:.1f} MB{', over ' + str(GLB_MAX_MB) + ' MB: do not commit' if mb > GLB_MAX_MB else ''})")
 
     print("\nNOT_IN_CONFIG placeholder sizes (UNVERIFIED): " + "; ".join(f"{k} {v[0]}" for k, v in NOT_IN_CONFIG.items()))
-    print(f"assembly_view: {'WARN' if warn else 'OK'}")
-    return 0
+    doc = V.write(OUT / "assembly_gate.json", gate, tool="assembly_view", pose=args.pose,
+                  mirror_right_leg=args.mirror_right_leg, pitch_mm=args.pitch)
+    print("verdicts: " + ", ".join(f"{k} {c}" for k, c in doc["counts"].items()))
+    print(f"assembly_view: {'FAILED' if doc['failed'] else 'WARN' if warn else 'OK'}")
+    return 1 if doc["failed"] else 0
 
 
 if __name__ == "__main__":
