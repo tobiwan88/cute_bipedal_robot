@@ -36,8 +36,8 @@
             "_bearing_seat_d": "MF105ZZ seat; set from coupon C1 (DFM 2026-12-03); 13.3 nut AF from DFM A4",
             "mass_model": {
               "_doc": "m = rho * (A * t_shell + (V - A * t_shell) * f_core), V/A from SolidCraft; fitted to Bambu Studio slicer masses by tools/cad/slice_mass.py --fit --write",
-              "2w15": {"t_shell": 0.835, "f_core": 0.15, "n": 1, "parts": ["P08_shell"], "residual_pct": [0.0]},
-              "3w15": {"t_shell": 1.004, "f_core": 0.119, "n": 4, "parts": ["P01c_yaw_servo_cap", "P04_thigh", "P05_shin", "P06_foot"], "residual_pct": [5.4, -0.1, -0.1, -0.0]},
+              "2w15": {"t_shell": 0.837, "f_core": 0.15, "n": 1, "parts": ["P08_shell"], "residual_pct": [0.0]},
+              "3w15": {"t_shell": 1.004, "f_core": 0.12, "n": 4, "parts": ["P01c_yaw_servo_cap", "P04_thigh", "P05_shin", "P06_foot"], "residual_pct": [5.4, -0.1, -0.1, -0.0]},
               "4w25": {"t_shell": 1.09, "f_core": 0.282, "n": 2, "parts": ["P11a_bench_clamp", "P11b_bench_leg_mount"], "residual_pct": [0.0, 0.0]},
               "4w35": {"t_shell": 0.946, "f_core": 0.35, "n": 1, "parts": ["P01_pelvis_base"], "residual_pct": [0.0]}
             },
