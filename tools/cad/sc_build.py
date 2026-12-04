@@ -297,10 +297,10 @@ def selftest():
     assert st(plain, None) == [V.UNVERIFIED, V.UNVERIFIED]
     assert st(plain, fx[:1]) == [V.FAIL, V.UNVERIFIED]
     assert st(plain, [{"name": "knee", "values": []}] + fx[1:]) == [V.UNVERIFIED, V.PASS]
-    # the shipped leg assembly must carry the O18 pin and judge the fixture as KNOWN, not PASS
+    # D28 fixed the knee: the shipped leg assembly must reject the pre-D28 geometry (FAIL, no known note left)
     leg = json.loads((sc_params.RECIPES / "assemblies/leg.json").read_text())["limits"]
     real = sc_params.load_cfg()
-    assert [v["status"] for v in judge_limits("leg", leg, fx, real)] == [V.KNOWN, V.PASS]
+    assert [v["status"] for v in judge_limits("leg", leg, fx, real)] == [V.FAIL, V.PASS]
     # part keep-out checks
     c = {"name": "k", "kind": "clear"}
     assert judge_check("P", c, 0.2)["status"] == V.PASS and judge_check("P", c, 12.0)["status"] == V.FAIL

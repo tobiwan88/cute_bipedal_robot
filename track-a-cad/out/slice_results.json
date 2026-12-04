@@ -20,24 +20,24 @@
   "volume_mm3": 7931.5
  },
  "P04_thigh": {
-  "area_mm2": 28012.8,
+  "area_mm2": 27527.4,
   "material": "ASA",
-  "minutes": 64,
+  "minutes": 65,
   "orient": "x_down",
   "part": "P04_thigh",
-  "part_g": 31.3,
+  "part_g": 31.5,
   "profile_key": "3w15",
-  "volume_mm3": 41921.6
+  "volume_mm3": 43298.0
  },
  "P05_shin": {
-  "area_mm2": 28012.8,
+  "area_mm2": 27527.4,
   "material": "ASA",
-  "minutes": 64,
+  "minutes": 65,
   "orient": "x_down",
   "part": "P05_shin",
-  "part_g": 31.3,
+  "part_g": 31.5,
   "profile_key": "3w15",
-  "volume_mm3": 41921.6
+  "volume_mm3": 43298.0
  },
  "P06_foot": {
   "area_mm2": 22412.8,

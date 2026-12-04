@@ -111,15 +111,7 @@
   "@ankle_hi": "joint_limits_deg.ankle[1]"
  },
  "limits": {
-  "knee": {
-   "config": "joint_limits_deg.knee",
-   "known": "O18 (shin clevis bridge hits the thigh cradle wall; fix B + clevis skirt proposed)",
-   "pin": [
-    -95.8,
-    95.8
-   ],
-   "tol": 1.0
-  },
+  "knee": "joint_limits_deg.knee",
   "ankle": "joint_limits_deg.ankle"
  }
 }

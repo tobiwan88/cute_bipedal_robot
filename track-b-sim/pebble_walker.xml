@@ -32,11 +32,11 @@
         <geom class="vis_srv" type="box" size="0.0226 0.0175 0.0124" pos="-0.0125 0 -0.0260"/>
         <body name="l_thigh" pos="0 0 -0.0260">
           <joint name="l_hip_pitch" axis="0 1 0" range="-60 60" class="sts"/>
-          <inertial pos="0 0 -0.0589" mass="0.0929" diaginertia="7.5e-5 8.0e-5 1.6e-5"/>
+          <inertial pos="0 0 -0.0589" mass="0.0931" diaginertia="7.5e-5 8.0e-5 1.6e-5"/>
           <geom class="link" type="box" size="0.0159 0.019 0.0475" pos="0 0 -0.0475"/>
           <body name="l_shin" pos="0 0 -0.0950">
             <joint name="l_knee" axis="0 1 0" range="0 110" class="sts"/>
-            <inertial pos="0 0 -0.0589" mass="0.0929" diaginertia="7.5e-5 8.0e-5 1.6e-5"/>
+            <inertial pos="0 0 -0.0589" mass="0.0931" diaginertia="7.5e-5 8.0e-5 1.6e-5"/>
             <geom class="link" type="box" size="0.0159 0.019 0.0475" pos="0 0 -0.0475"/>
             <body name="l_foot" pos="0 0 -0.0950">
               <joint name="l_ankle" axis="0 1 0" range="-45 45" class="sts"/>
@@ -59,11 +59,11 @@
         <geom class="vis_srv" type="box" size="0.0226 0.0175 0.0124" pos="-0.0125 0 -0.0260"/>
         <body name="r_thigh" pos="0 0 -0.0260">
           <joint name="r_hip_pitch" axis="0 1 0" range="-60 60" class="sts"/>
-          <inertial pos="0 0 -0.0589" mass="0.0929" diaginertia="7.5e-5 8.0e-5 1.6e-5"/>
+          <inertial pos="0 0 -0.0589" mass="0.0931" diaginertia="7.5e-5 8.0e-5 1.6e-5"/>
           <geom class="link" type="box" size="0.0159 0.019 0.0475" pos="0 0 -0.0475"/>
           <body name="r_shin" pos="0 0 -0.0950">
             <joint name="r_knee" axis="0 1 0" range="0 110" class="sts"/>
-            <inertial pos="0 0 -0.0589" mass="0.0929" diaginertia="7.5e-5 8.0e-5 1.6e-5"/>
+            <inertial pos="0 0 -0.0589" mass="0.0931" diaginertia="7.5e-5 8.0e-5 1.6e-5"/>
             <geom class="link" type="box" size="0.0159 0.019 0.0475" pos="0 0 -0.0475"/>
             <body name="r_foot" pos="0 0 -0.0950">
               <joint name="r_ankle" axis="0 1 0" range="-45 45" class="sts"/>

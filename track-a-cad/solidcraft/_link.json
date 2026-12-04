@@ -1,5 +1,5 @@
 {
- "doc": "Link template for P04 thigh / P05 shin (DFM 2026-12-03 A2, A3, B5-B8). Link frame: lower servo axis along Y at the origin, link along +Z to the upper (parent) axis at z = length; servo horn side +Y. The servo slides into the cradle from below (no floor stop) and is held by the far M2 pair through both cheeks; connector window in the -Y cheek; closed box spine; clevis faces flush with the spine so the part prints X-down (+X face on the bed).",
+ "doc": "Link template for P04 thigh / P05 shin (DFM 2026-12-03 A2, A3, B5-B8). Link frame: lower servo axis along Y at the origin, link along +Z to the upper (parent) axis at z = length; servo horn side +Y. The servo slides into the cradle from below (no floor stop) and is held by the far M2 pair through both cheeks; connector window in the -Y cheek; closed box spine; clevis faces flush with the spine so the part prints X-down (+X face on the bed). O18-B (D28): bridge gap 6, 5 x 5 bridge chamfers for the knee range, 8 mm clevis skirt (spine side wall to plate outer face under the bridge) for the horn-torque load path. The fillet edge picks sit at z = zb (72.91 for length 95, gap 6): update them when length or gap change.",
  "params": ["servo_sts3215.body[0]", "servo_sts3215.body[1]", "servo_sts3215.body[2]", "servo_sts3215.main_body_height",
             "servo_sts3215.axis_from_shaft_end", "servo_sts3215.horn_diameter", "servo_sts3215.horn_thickness",
             "servo_sts3215.horn_bolt_circle", "servo_sts3215.horn_relief_diameter",
@@ -8,7 +8,8 @@
             "print.clearance", "print.wall", "print.m3_clear", "print.m2_clear", "print.bearing_seat_d",
             "link.clevis_inner", "link.spine_width_y", "link.spine_depth_x", "link.clevis_depth_x", "link.spine_wall",
             "link.spine_cap_hole[0]", "link.spine_cap_hole[1]", "link.cheek_wall", "link.cradle_below", "link.cradle_above",
-            "link.clevis_bridge_gap", "link.clevis_root_fillet", "link.cradle_trim_gap"],
+            "link.clevis_bridge_gap", "link.clevis_root_fillet", "link.cradle_trim_gap",
+            "link.bridge_chamfer[0]", "link.bridge_chamfer[1]", "link.clevis_skirt"],
  "derived": [
   ["hw", "servo_body_1/2 + print_clearance", "pocket half width (x)"],
   ["xo", "link_spine_depth_x/2", "spine half depth (x)"],
@@ -50,7 +51,18 @@
     "operation": "join", "name": "ClevisPlateIdler"}},
   {"command": "solid.cylinder", "params": {"radius": "xc", "height": "print_wall", "base": [0, "-py1", "length"], "axis": [0, 1, 0],
     "operation": "join", "name": "ClevisLobeIdler"}},
-  {"command": "solid.fillet", "params": {"edges": [[0, 21, 76.9104], [0, -21, 76.9104]], "radius": "link_clevis_root_fillet", "name": "ClevisRootFillets"}},
+  {"command": "solid.fillet", "params": {"edges": [[0, 21, 72.9104], [0, -21, 72.9104]], "radius": "link_clevis_root_fillet", "name": "ClevisRootFillets"}},
+  {"command": "sketch.create", "params": {"plane": {"origin": [0, 0, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, "name": "BridgeChamferSk"}},
+  {"command": "sketch.line", "params": {"closed": true, "points": [
+    ["xc - link_bridge_chamfer_0", "zb"], ["xc", "zb - link_bridge_chamfer_1"], ["xc + 1 mm", "zb - link_bridge_chamfer_1"], ["xc + 1 mm", "zb + 1 mm"], ["xc - link_bridge_chamfer_0", "zb + 1 mm"]]}},
+  {"command": "sketch.line", "params": {"closed": true, "points": [
+    ["-(xc - link_bridge_chamfer_0)", "zb"], ["-xc", "zb - link_bridge_chamfer_1"], ["-xc - 1 mm", "zb - link_bridge_chamfer_1"], ["-xc - 1 mm", "zb + 1 mm"], ["-(xc - link_bridge_chamfer_0)", "zb + 1 mm"]]}},
+  {"command": "sketch.finish", "params": {}},
+  {"command": "solid.extrude", "params": {"sketch": "BridgeChamferSk", "distance": "2*py0", "direction": "symmetric", "operation": "cut", "name": "BridgeChamfer"}},
+  {"command": "solid.box", "params": {"length": "2*xo", "width": "py1 - yo", "height": "link_clevis_skirt", "center": [0, "(yo + py1)/2", "zs1 - link_clevis_skirt/2"],
+    "operation": "join", "name": "ClevisSkirtHorn"}},
+  {"command": "solid.box", "params": {"length": "2*xo", "width": "py1 - yo", "height": "link_clevis_skirt", "center": [0, "-(yo + py1)/2", "zs1 - link_clevis_skirt/2"],
+    "operation": "join", "name": "ClevisSkirtIdler"}},
 
   {"command": "solid.box", "params": {"length": "2*(xo - link_spine_wall)", "width": "2*(yo - link_spine_wall)", "height": "zs1 - zs0 - 2*link_spine_wall",
     "center": [0, 0, "(zs0 + zs1)/2"], "operation": "cut", "name": "SpineHollow"}},
@@ -94,6 +106,9 @@
     {"command": "solid.combine", "params": {"target": "Part", "tools": ["KO"], "operation": "cut"}}]},
   {"name": "parent servo sweep in the clevis", "kind": "clear", "steps": [
     {"command": "solid.cylinder", "params": {"radius": "sweep", "height": "servo_body_2", "base": [0, "-servo_body_2/2", "length"], "axis": [0, 1, 0],
+      "operation": "cut", "targets": ["Part"]}}]},
+  {"name": "clevis skirt: strip y yo..py0 solid under the bridge (O18-B/D28 load path)", "kind": "hits", "min_mm3": 200, "steps": [
+    {"command": "solid.box", "params": {"length": "2*xo - 2 mm", "width": "1 mm", "height": "link_clevis_skirt - 1 mm", "center": [0, "yo + 0.5 mm", "zs1 - link_clevis_skirt/2"],
       "operation": "cut", "targets": ["Part"]}}]},
   {"name": "parent horn disc in the clevis", "kind": "clear", "steps": [
     {"command": "solid.cylinder", "params": {"radius": "servo_horn_diameter/2", "height": "servo_horn_thickness - 0.05 mm", "base": [0, "py0 - servo_horn_thickness", "length"],

@@ -54,8 +54,8 @@
             }},
   "link": {"clevis_inner": 42.0, "spine_width_y": 38.0, "spine_depth_x": 32.0, "clevis_depth_x": 32.0,
            "spine_wall": 2.5, "spine_cap_hole": [11.0, 7.0], "cheek_wall": 3.0, "cradle_below": 3.5, "cradle_above": 3.0,
-           "clevis_bridge_gap": 2.0, "clevis_root_fillet": 3.0, "cradle_trim_gap": 0.5,
-           "_doc": "DFM 2026-12-03: no floor stop (servo slides in from below), cheek inner face at main_body_height/2 + clearance, connector window in the -Y cheek, closed spine_wall box spine with spine_cap_hole wire holes, clevis_depth_x = spine_depth_x so the part prints X-down (32.0 gives a 3.4 mm cradle wall, DFM C2); below the servo axis the cradle is trimmed to radius sweep + cradle_trim_gap so the child clevis bridge and the foot block clear it at every joint angle (SolidCraft round 2026-12-04)"},
+           "clevis_bridge_gap": 6.0, "clevis_root_fillet": 3.0, "cradle_trim_gap": 0.5, "bridge_chamfer": [5.0, 5.0], "clevis_skirt": 8.0,
+           "_doc": "DFM 2026-12-03: no floor stop (servo slides in from below), cheek inner face at main_body_height/2 + clearance, connector window in the -Y cheek, closed spine_wall box spine with spine_cap_hole wire holes, clevis_depth_x = spine_depth_x so the part prints X-down (32.0 gives a 3.4 mm cradle wall, DFM C2); below the servo axis the cradle is trimmed to radius sweep + cradle_trim_gap so the child clevis bridge and the foot block clear it at every joint angle (SolidCraft round 2026-12-04); O18-B (D28): clevis_bridge_gap 2 -> 6 and a bridge_chamfer [x, z] at both bridge top corners clear the knee past 110 deg; clevis_skirt = depth of the solid strip under the bridge from the spine side wall (yo) to the clevis plate outer face (py1), so the horn torque has a load path into the spine (DFM 2026-12-04 finding 1)"},
   "foot": {"length": 110.0, "width": 65.0, "thickness": 14.0, "ankle_aft_of_centre": 10.0,
            "toe_chamfer_deg": 15.0, "toe_chamfer_len": 20.0, "pad_pocket_depth": 2.0, "pad_inset": 3.0, "pad_thickness": 3.0,
            "corner_r": 5.0, "plate_thickness_outer": 12.0, "block_half_length": 17.6, "tab_half_x": 15.0, "tab_wall": 4.5,
@@ -81,7 +81,7 @@
   "mass_budget_g": {
     "per_body_extra": 6.56,
     "torso_without_legs": 673.5,
-    "per_leg": {"hip_bracket_P02_P03": 44.0, "thigh_P04": 31.3, "shin_P05": 31.3, "foot_P06": 30.8}
+    "per_leg": {"hip_bracket_P02_P03": 44.0, "thigh_P04": 31.5, "shin_P05": 31.5, "foot_P06": 30.8}
   },
   "mass_items_g": {
     "_doc": "Itemised mass list, realistic v1.3 values. group: servo | torso | leg (per leg). maps_to = mass_budget_g.per_leg key, or per_body_extra (spread over the 5 leg bodies). source: slicer (SolidCraft part, Bambu Studio CLI, print.parts profile), cad, datasheet, estimate, measured. Refine after CAD is finished and parts are weighed; then run tools/calc/mass_budget.py --write.",
@@ -103,8 +103,8 @@
       {"item": "Torso hardware (M3 screws, inserts)", "group": "torso", "qty": 1, "each_g": 25.0, "source": "estimate"},
       {"item": "Camera module + speaker", "group": "torso", "qty": 1, "each_g": 13.0, "source": "estimate (optional)"},
       {"item": "P02 + P03 hip brackets", "group": "leg", "qty": 1, "each_g": 44.0, "source": "estimate (2 x ~22 g, link-template density)", "maps_to": "hip_bracket_P02_P03"},
-      {"item": "P04 thigh", "group": "leg", "qty": 1, "each_g": 31.3, "source": "slicer (SolidCraft STL, Bambu Studio CLI, ASA 3 walls 15 %, tools/cad/slice_mass.py)", "maps_to": "thigh_P04"},
-      {"item": "P05 shin", "group": "leg", "qty": 1, "each_g": 31.3, "source": "slicer (SolidCraft STL, Bambu Studio CLI, ASA 3 walls 15 %, tools/cad/slice_mass.py)", "maps_to": "shin_P05"},
+      {"item": "P04 thigh", "group": "leg", "qty": 1, "each_g": 31.5, "source": "slicer (SolidCraft STL, Bambu Studio CLI, ASA 3 walls 15 %, tools/cad/slice_mass.py)", "maps_to": "thigh_P04"},
+      {"item": "P05 shin", "group": "leg", "qty": 1, "each_g": 31.5, "source": "slicer (SolidCraft STL, Bambu Studio CLI, ASA 3 walls 15 %, tools/cad/slice_mass.py)", "maps_to": "shin_P05"},
       {"item": "P06 foot", "group": "leg", "qty": 1, "each_g": 30.8, "source": "slicer (SolidCraft STL, Bambu Studio CLI, ASA 3 walls 15 %, tools/cad/slice_mass.py)", "maps_to": "foot_P06"},
       {"item": "Idler bearings MF105ZZ", "group": "leg", "qty": 4, "each_g": 1.2, "source": "estimate", "maps_to": "per_body_extra"},
       {"item": "Leg screws + inserts", "group": "leg", "qty": 1, "each_g": 15.0, "source": "estimate", "maps_to": "per_body_extra"},

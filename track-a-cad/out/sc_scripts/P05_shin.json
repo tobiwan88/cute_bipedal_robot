@@ -283,7 +283,7 @@
    "command": "parameters.add",
    "params": {
     "name": "link_clevis_bridge_gap",
-    "expression": "2 mm",
+    "expression": "6 mm",
     "comment": "config link.clevis_bridge_gap",
     "unit": "mm"
    }
@@ -303,6 +303,33 @@
     "name": "link_cradle_trim_gap",
     "expression": "0.5 mm",
     "comment": "config link.cradle_trim_gap",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "link_bridge_chamfer_0",
+    "expression": "5 mm",
+    "comment": "config link.bridge_chamfer[0]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "link_bridge_chamfer_1",
+    "expression": "5 mm",
+    "comment": "config link.bridge_chamfer[1]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "link_clevis_skirt",
+    "expression": "8 mm",
+    "comment": "config link.clevis_skirt",
     "unit": "mm"
    }
   },
@@ -623,16 +650,139 @@
      [
       0,
       21,
-      76.9104
+      72.9104
      ],
      [
       0,
       -21,
-      76.9104
+      72.9104
      ]
     ],
     "radius": "link_clevis_root_fillet",
     "name": "ClevisRootFillets"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0,
+      0,
+      0
+     ],
+     "x_dir": [
+      1,
+      0,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    },
+    "name": "BridgeChamferSk"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "closed": true,
+    "points": [
+     [
+      "xc - link_bridge_chamfer_0",
+      "zb"
+     ],
+     [
+      "xc",
+      "zb - link_bridge_chamfer_1"
+     ],
+     [
+      "xc + 1 mm",
+      "zb - link_bridge_chamfer_1"
+     ],
+     [
+      "xc + 1 mm",
+      "zb + 1 mm"
+     ],
+     [
+      "xc - link_bridge_chamfer_0",
+      "zb + 1 mm"
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "closed": true,
+    "points": [
+     [
+      "-(xc - link_bridge_chamfer_0)",
+      "zb"
+     ],
+     [
+      "-xc",
+      "zb - link_bridge_chamfer_1"
+     ],
+     [
+      "-xc - 1 mm",
+      "zb - link_bridge_chamfer_1"
+     ],
+     [
+      "-xc - 1 mm",
+      "zb + 1 mm"
+     ],
+     [
+      "-(xc - link_bridge_chamfer_0)",
+      "zb + 1 mm"
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "BridgeChamferSk",
+    "distance": "2*py0",
+    "direction": "symmetric",
+    "operation": "cut",
+    "name": "BridgeChamfer"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "2*xo",
+    "width": "py1 - yo",
+    "height": "link_clevis_skirt",
+    "center": [
+     0,
+     "(yo + py1)/2",
+     "zs1 - link_clevis_skirt/2"
+    ],
+    "operation": "join",
+    "name": "ClevisSkirtHorn"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "2*xo",
+    "width": "py1 - yo",
+    "height": "link_clevis_skirt",
+    "center": [
+     0,
+     "-(yo + py1)/2",
+     "zs1 - link_clevis_skirt/2"
+    ],
+    "operation": "join",
+    "name": "ClevisSkirtIdler"
    }
   },
   {

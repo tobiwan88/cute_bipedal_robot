@@ -39,7 +39,7 @@ KNOWN = the requirement is missed, an open decision owns the miss, and the measu
 assembly view: `KNOWN_OVERLAPS`). A value off the pin FAILs, and so does a known entry whose requirement is met
 again (drop the note). A check that did not run is UNVERIFIED, never a pass. Results with config hash and
 SolidCraft version: `out/cad_gate.json`, `out/assembly_gate.json`. `sc_build.py --selftest` replays the recorded
-pre-O18 knee result (`tools/cad/fixtures/`) and must reject it without the O18 note.
+pre-O18 knee result (`tools/cad/fixtures/`) and must reject it (the geometry before D28).
 
 ## Layout
 | Path | What |
@@ -72,7 +72,7 @@ pre-O18 knee result (`tools/cad/fixtures/`) and must reject it without the O18 n
 ## Known items (2026-12-04)
 - Servo-dependent numbers are UNVERIFIED (servo #1): body, `axis_from_shaft_end`, M2 grids and
   `mount_grid_axis_offset`, `spline_boss_d` (P01 horn hole 13), `connector_window` (link -Y cheek).
-- Knee: links touch at 95.8 deg (leg assembly `joint.find_limits`), config limit 110 deg.
+- Knee: links touch at +-112.0 deg (leg assembly `joint.find_limits`, D28: bridge gap 6, chamfer 5 x 5, clevis skirt 8), config limit 110 deg.
 - P08 at `shell.depth_x` 120: the inner skin meets the pelvis plate edge (5.6 mm3) because the rim (pelvis +
   rim_offset, 124.6 deep) is deeper than the widest line; clear at 125 and 130 (ID default, open decision).
   A deck envelope of plate + 15 mm parts touches the shell at the deck corners (deck part heights UNVERIFIED).

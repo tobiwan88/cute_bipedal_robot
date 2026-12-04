@@ -15,5 +15,5 @@ Status and decision ids in this table are history; the current state is in `docs
 | Drawing note missing from the PDF | a note over 20 000 curves is dropped silently | one note per line (sc_drawings does it) |
 | No hole callout | `drawing.hole_callout` not supported in this SolidCraft build (issue #4896) | radial dimension with override text |
 | P08 section hatch fails | open fill loop at x 0 / z 40 | section moved to x 30, stated on the sheet |
-| Knee stops early (after D8) | shin clevis bridge hits the thigh cradle wall at 95.8 deg; a 0.5 g chamfer gives 98 | O18 options A-C |
+| Knee stops early (after D8) | shin clevis bridge hits the thigh cradle wall at 95.8 deg; a 0.5 g chamfer gives 98 | done: D28 gap 6 + chamfer 5 x 5 + clevis skirt 8, contact +-112.0 deg |
 | Toe-in collision at hip yaw -20 deg | feet too wide / hip spacing | check clearance in sim collision or CAD; spec says 7 mm |
