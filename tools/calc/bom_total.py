@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BOM subtotals and total from track-c-hw-fw/bom_v13.csv (columns group,item,part,qty,eur_each,eur_total,shop,lcsc,evidence,note).
+"""BOM subtotals and total from track-c-hw-fw/bom.csv (columns group,item,part,qty,eur_each,eur_total,shop,lcsc,evidence,note).
 
 Checks qty x eur_each = eur_total per row (a main-board row takes its price from tools/calc/board_cost.py), prints subtotals per
 group, the total, and the total without the charger. Rows in group 'later' (qty 0) are not counted. Last line: bom_total: OK|FAILED.
@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CSV = ROOT / "track-c-hw-fw/bom_v13.csv"
+CSV = ROOT / "track-c-hw-fw/bom.csv"
 
 
 def main():

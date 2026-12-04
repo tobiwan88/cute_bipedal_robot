@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Power harness check: currents, sag, fuse, shunt, INA226, contacts, FET gate, TVS, trace width, 5 V budget.
 
-Reads config/power_v13.json. One row per check: OK | WARN | FAIL; WARN = a rating is exceeded or UNVERIFIED but a
+Reads config/power.json. One row per check: OK | WARN | FAIL; WARN = a rating is exceeded or UNVERIFIED but a
 decision (D26) covers it; FAIL = a hard limit is exceeded. Last line: power_harness: OK|FAILED. Exit 1 on FAIL.
 Formulas: I2R and Ohm; IPC-2221 external trace A[mil2] = (I / (0.048 dT^0.44))^(1/0.725), 1 oz = 1.378 mil;
 INA226 LSB 2.5 uV (SBOS547C). Usage: python3 -I tools/calc/power_harness.py [--selftest]
@@ -20,7 +20,7 @@ def trace_width_mm(i_a, rise_k, oz):
 
 
 def main():
-    c = json.loads((ROOT / "config/power_v13.json").read_text())
+    c = json.loads((ROOT / "config/power.json").read_text())
     s, p, h, sh, f, t = c["servo"], c["pack"], c["harness"], c["shunt"], c["fet"], c["tvs"]
     rows, fails = [], 0
 

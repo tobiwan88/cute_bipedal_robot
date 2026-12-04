@@ -22,6 +22,9 @@ servo bench and KiCad adapter shield. Status per gate: `docs/GATES.md`; open dec
 
 ## Working rules
 - The engineer decides geometry, parts, servo, pins, packet and obs/action layouts, cost; agents find, build and report.
+- No version in file names (`_v13`, `_v2`, `_final`, `_new`, `_old`): git holds the history, a file's version is its `revision` field or
+  header. Change the file in place; never keep a copy next to it. Legacy names `config/pebble_walker_v13.json`,
+  `config/requirements_v13.json` and the `Prototype_1_Design_Spec v1.3.md` stay until one dedicated step renames them with every reference.
 - Hardware safety: nothing moves a servo, writes servo EEPROM or opens a serial port without the engineer's go.
 - Work on a branch, commit per finished step after `scripts/check.sh` OK. Update applicable canonical docs, `docs/GATES.md` and
   `docs/DECISIONS.md` in the same step as a decision.

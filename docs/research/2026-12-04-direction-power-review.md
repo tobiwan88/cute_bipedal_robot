@@ -17,7 +17,7 @@ dividers per leg chain, 1 Mbps, 250 Hz.
 Needed for the power path: P-FET load switch (SMD only), 2512 shunt, TVS, LGA IMU. Fuse F1 is an inline harness part, not on the board.
 `tools/calc/board_cost.py`: 69.59 EUR for 2 assembled boards (7 Extended types); IMU on the board +1.24 vs a module, INA226 -0.05.
 
-## Power (`tools/calc/power_harness.py`, inputs `config/power_v13.json`)
+## Power (`tools/calc/power_harness.py`, inputs `config/power.json`)
 Stall 27.7 A; servo sag 8.74 V at 3.5 V/cell; shunt 2 mOhm 1.53 W, INA226 full scale 41.0 A; board copper 6.5 mm at 15 A (1 oz).
 Warnings kept on purpose: XT30 1.84x and 5264 contacts 2.7x / 1.8x at stall (stall rule, feed legs at hip and knee), F1 does not
 protect against stall (firmware rule), UV trip needs averaging, TVS does not protect the servos. Fixes: D26.
