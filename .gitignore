@@ -71,3 +71,4 @@ fab/
 # personal notes
 CLAUDE.local.md
 .claude/settings.local.json
+.DS_Store

@@ -62,7 +62,7 @@ def check(cfg, req, mjcf=None):
     else:
         near("stack.shell_bottom", s["pelvis_floor"] - off, vs["shell_bottom"], vs["tolerance"])
         near("stack.shell_crown", s["pelvis_floor"] - off + cfg["shell"]["height"], vs["shell_crown"],
-             vs["shell_crown_tolerance"])
+             vs["shell_crown_tolerance"], vs.get("shell_crown_known"))
 
     m = req["mass_g"]
     # itemised list and its sum: tools/calc/mass_budget.py
