@@ -1,0 +1,55 @@
+{
+  "_doc": "Requirement targets of design spec v1.3 as data, read by tools/calc/*.py. Each block names its spec section. Change only with a decision in docs/DECISIONS.md. Units: mm, deg, g, Hz, KB.",
+  "revision": "v1.3",
+  "vertical_stack_mm": {
+    "_source": "spec v1.3 section 1, table 'Vertical Stack at Neutral Pose'; axis rows +4 mm from D8 (ankle height 26, 2026-12-04)",
+    "tolerance": 0.5,
+    "ankle_axis": 26.0,
+    "knee_axis": 117.8,
+    "hip_pitch_axis": 209.5,
+    "hip_roll_axis": 235.5,
+    "pelvis_floor": 259.5,
+    "shell_bottom": 253.5,
+    "shell_crown": 370.0,
+    "shell_crown_tolerance": 2.0,
+    "shell_crown_known": "D8 raised the crown by 4 mm (373.5); target 374 or shell height 116 is open (O25)",
+    "hip_over_ankle_x_max": 0.5
+  },
+  "mass_g": {
+    "_source": "spec v1.3 section 1 (1575 g, item list below); total raised to the realistic itemised list on 2026-12-03 (D4)",
+    "total": 1610.0,
+    "spec_v13_items_history": {
+      "servos_10x_sts3215": 550.0,
+      "printed_legs": 260.0,
+      "lipo_3s_2200": 185.0,
+      "shell": 150.0,
+      "pelvis_and_deck": 110.0,
+      "nucleo_n657": 75.0,
+      "hardware": 70.0,
+      "wiring": 60.0,
+      "shield_and_breakouts": 55.0,
+      "lcd": 30.0,
+      "ears": 20.0,
+      "pads": 10.0
+    },
+    "model_tolerance": 50.0,
+    "known": "about half of config mass_items_g is estimates; refine after the CAD is finished and parts are weighed (D4)"
+  },
+  "policy": {
+    "_source": "README results + spec section 4",
+    "obs_dim": 45,
+    "act_dim": 10,
+    "onnx_max_kb": 200
+  },
+  "rates_hz": {
+    "_source": "spec v1.3 section 4, loop rates",
+    "imu": 1000,
+    "servo_bus": 250,
+    "policy": 50
+  },
+  "timing_ms": {
+    "_source": "spec v1.3 section 4",
+    "servo_bus_busy_max": 1.25,
+    "cmd_watchdog": 200
+  }
+}

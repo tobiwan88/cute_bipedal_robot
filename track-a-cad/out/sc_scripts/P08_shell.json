@@ -1,0 +1,2086 @@
+{
+ "commands": [
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_height",
+    "expression": "120 mm",
+    "comment": "config shell.height",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_width_y",
+    "expression": "164 mm",
+    "comment": "config shell.width_y",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_depth_x",
+    "expression": "130 mm",
+    "comment": "config shell.depth_x",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_z_widest",
+    "expression": "40 mm",
+    "comment": "config shell.z_widest",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_rim_offset",
+    "expression": "2.3 mm",
+    "comment": "config shell.rim_offset",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_plan_n_rim",
+    "expression": "10",
+    "comment": "config shell.plan_n_rim",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_plan_n_low",
+    "expression": "4",
+    "comment": "config shell.plan_n_low",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_plan_n_high",
+    "expression": "2.5",
+    "comment": "config shell.plan_n_high",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_crown_exp",
+    "expression": "2.3",
+    "comment": "config shell.crown_exp",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_cap_d_0",
+    "expression": "47 mm",
+    "comment": "config shell.cap_d[0]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_cap_d_1",
+    "expression": "37 mm",
+    "comment": "config shell.cap_d[1]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_wall",
+    "expression": "1.6 mm",
+    "comment": "config shell.wall",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_wall_lower_band",
+    "expression": "2 mm",
+    "comment": "config shell.wall_lower_band",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_lower_band_h",
+    "expression": "45 mm",
+    "comment": "config shell.lower_band_h",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_face_facet_0",
+    "expression": "96 mm",
+    "comment": "config shell.face_facet[0]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_face_facet_1",
+    "expression": "70 mm",
+    "comment": "config shell.face_facet[1]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_face_facet_depth",
+    "expression": "4 mm",
+    "comment": "config shell.face_facet_depth",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_visor_0",
+    "expression": "80 mm",
+    "comment": "config shell.visor[0]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_visor_1",
+    "expression": "58 mm",
+    "comment": "config shell.visor[1]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_visor_r",
+    "expression": "20 mm",
+    "comment": "config shell.visor_r",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_face_z_frac",
+    "expression": "0.47",
+    "comment": "config shell.face_z_frac",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_camera_offset_z",
+    "expression": "-20 mm",
+    "comment": "config shell.camera_offset_z",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_camera_countersink_d",
+    "expression": "14 mm",
+    "comment": "config shell.camera_countersink_d",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_hatch_rear_0",
+    "expression": "50 mm",
+    "comment": "config shell.hatch_rear[0]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_hatch_rear_1",
+    "expression": "38 mm",
+    "comment": "config shell.hatch_rear[1]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_hatch_r",
+    "expression": "10 mm",
+    "comment": "config shell.hatch_r",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_switch_cut_0",
+    "expression": "15 mm",
+    "comment": "config shell.switch_cut[0]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_switch_cut_1",
+    "expression": "10 mm",
+    "comment": "config shell.switch_cut[1]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_switch_recess_0",
+    "expression": "26 mm",
+    "comment": "config shell.switch_recess[0]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_switch_recess_1",
+    "expression": "20 mm",
+    "comment": "config shell.switch_recess[1]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_switch_recess_2",
+    "expression": "4 mm",
+    "comment": "config shell.switch_recess[2]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_port_side_0",
+    "expression": "30 mm",
+    "comment": "config shell.port_side[0]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_port_side_1",
+    "expression": "11 mm",
+    "comment": "config shell.port_side[1]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_port_side_dz_above_deck",
+    "expression": "9 mm",
+    "comment": "config shell.port_side_dz_above_deck",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_bottom_below_pelvis_floor",
+    "expression": "6 mm",
+    "comment": "config shell.bottom_below_pelvis_floor",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_tab_size_0",
+    "expression": "12 mm",
+    "comment": "config shell.tab_size[0]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_tab_size_1",
+    "expression": "6 mm",
+    "comment": "config shell.tab_size[1]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_tab_insert_hole",
+    "expression": "4.2 mm",
+    "comment": "config shell.tab_insert_hole",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_rim_plate_underside",
+    "expression": "2 mm",
+    "comment": "config shell.rim_plate_underside",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pelvis_width_y",
+    "expression": "155 mm",
+    "comment": "config pelvis.width_y",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pelvis_depth_x",
+    "expression": "120 mm",
+    "comment": "config pelvis.depth_x",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pelvis_corner_r",
+    "expression": "22 mm",
+    "comment": "config pelvis.corner_r",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pelvis_thickness",
+    "expression": "4 mm",
+    "comment": "config pelvis.thickness",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pelvis_insert_boss_0",
+    "expression": "9 mm",
+    "comment": "config pelvis.insert_boss[0]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pelvis_insert_boss_1",
+    "expression": "8 mm",
+    "comment": "config pelvis.insert_boss[1]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pelvis_inserts_0_0",
+    "expression": "-48 mm",
+    "comment": "config pelvis.inserts[0][0]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pelvis_inserts_0_1",
+    "expression": "66 mm",
+    "comment": "config pelvis.inserts[0][1]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "deck_height_above_pelvis",
+    "expression": "46 mm",
+    "comment": "config deck.height_above_pelvis",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "deck_size_0",
+    "expression": "84 mm",
+    "comment": "config deck.size[0]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "deck_size_1",
+    "expression": "140 mm",
+    "comment": "config deck.size[1]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "legs_hip_spacing",
+    "expression": "120 mm",
+    "comment": "config legs.hip_spacing",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_body_0",
+    "expression": "45.23 mm",
+    "comment": "config servo_sts3215.body[0]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_body_1",
+    "expression": "24.73 mm",
+    "comment": "config servo_sts3215.body[1]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_main_body_height",
+    "expression": "32 mm",
+    "comment": "config servo_sts3215.main_body_height",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_axis_from_shaft_end",
+    "expression": "10.11 mm",
+    "comment": "config servo_sts3215.axis_from_shaft_end",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "print_clearance",
+    "expression": "0.2 mm",
+    "comment": "config print.clearance",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pelvis_yaw_wall",
+    "expression": "3 mm",
+    "comment": "config pelvis.yaw_wall",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pelvis_cap_boss_0",
+    "expression": "9 mm",
+    "comment": "config pelvis.cap_boss[0]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pelvis_cap_boss_dy_0",
+    "expression": "-6 mm",
+    "comment": "config pelvis.cap_boss_dy[0]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pelvis_cap_boss_dy_1",
+    "expression": "0 mm",
+    "comment": "config pelvis.cap_boss_dy[1]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pelvis_cap_thickness",
+    "expression": "3 mm",
+    "comment": "config pelvis.cap_thickness",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pelvis_cap_rib_1",
+    "expression": "8 mm",
+    "comment": "config pelvis.cap_rib[1]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "zw",
+    "expression": "shell_z_widest",
+    "comment": "widest line above the rim"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "zf",
+    "expression": "shell_face_z_frac * shell_height",
+    "comment": "face centre above the rim"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "zp",
+    "expression": "shell_bottom_below_pelvis_floor",
+    "comment": "pelvis plate top above the rim"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "am",
+    "expression": "shell_depth_x/2",
+    "comment": "half depth at the widest line"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bm",
+    "expression": "shell_width_y/2",
+    "comment": "half width at the widest line"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "z0",
+    "expression": "0 mm",
+    "comment": "rim"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "a0",
+    "expression": "pelvis_depth_x/2 + shell_rim_offset",
+    "comment": "rim half depth"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "b0",
+    "expression": "pelvis_width_y/2 + shell_rim_offset",
+    "comment": "rim half width"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "n0",
+    "expression": "shell_plan_n_rim",
+    "comment": "",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "z1",
+    "expression": "zw/2",
+    "comment": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "a1",
+    "expression": "am - (am - a0)*0.25",
+    "comment": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "b1",
+    "expression": "bm - (bm - b0)*0.25",
+    "comment": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "n1",
+    "expression": "(shell_plan_n_rim + shell_plan_n_low)/2",
+    "comment": "",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "z2",
+    "expression": "zw",
+    "comment": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "a2",
+    "expression": "am",
+    "comment": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "b2",
+    "expression": "bm",
+    "comment": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "n2",
+    "expression": "shell_plan_n_low",
+    "comment": "",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "z3",
+    "expression": "zf",
+    "comment": "face section"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "a3",
+    "expression": "am*pow(1 - pow((zf - zw)/(shell_height - zw), shell_crown_exp), 1/shell_crown_exp)",
+    "comment": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "b3",
+    "expression": "bm*pow(1 - pow((zf - zw)/(shell_height - zw), shell_crown_exp), 1/shell_crown_exp)",
+    "comment": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "n3",
+    "expression": "shell_plan_n_low",
+    "comment": "",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "z4",
+    "expression": "zw + 0.5*(shell_height - zw)",
+    "comment": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "a4",
+    "expression": "am*pow(1 - pow(0.5, shell_crown_exp), 1/shell_crown_exp)",
+    "comment": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "b4",
+    "expression": "bm*pow(1 - pow(0.5, shell_crown_exp), 1/shell_crown_exp)",
+    "comment": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "n4",
+    "expression": "shell_plan_n_high",
+    "comment": "",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "z5",
+    "expression": "zw + 0.75*(shell_height - zw)",
+    "comment": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "a5",
+    "expression": "am*pow(1 - pow(0.75, shell_crown_exp), 1/shell_crown_exp)",
+    "comment": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "b5",
+    "expression": "bm*pow(1 - pow(0.75, shell_crown_exp), 1/shell_crown_exp)",
+    "comment": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "n5",
+    "expression": "shell_plan_n_high",
+    "comment": "",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "z6",
+    "expression": "zw + 0.9*(shell_height - zw)",
+    "comment": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "a6",
+    "expression": "am*pow(1 - pow(0.9, shell_crown_exp), 1/shell_crown_exp)",
+    "comment": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "b6",
+    "expression": "bm*pow(1 - pow(0.9, shell_crown_exp), 1/shell_crown_exp)",
+    "comment": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "n6",
+    "expression": "shell_plan_n_high",
+    "comment": "",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "z7",
+    "expression": "shell_height",
+    "comment": "flat cap"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "a7",
+    "expression": "shell_cap_d_1/2",
+    "comment": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "b7",
+    "expression": "shell_cap_d_0/2",
+    "comment": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "n7",
+    "expression": "shell_plan_n_high",
+    "comment": "",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "sa0",
+    "expression": "1.0051",
+    "comment": "slope factor (gen_shell.py)",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "sb0",
+    "expression": "1.0034",
+    "comment": "slope factor (gen_shell.py)",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ai0",
+    "expression": "a0 - shell_wall_lower_band*sa0",
+    "comment": "inner"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bi0",
+    "expression": "b0 - shell_wall_lower_band*sb0",
+    "comment": "inner"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "sa1",
+    "expression": "1.0023",
+    "comment": "slope factor (gen_shell.py)",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "sb1",
+    "expression": "1.0015",
+    "comment": "slope factor (gen_shell.py)",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ai1",
+    "expression": "a1 - shell_wall_lower_band*sa1",
+    "comment": "inner"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bi1",
+    "expression": "b1 - shell_wall_lower_band*sb1",
+    "comment": "inner"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "sa2",
+    "expression": "1.0000",
+    "comment": "slope factor (gen_shell.py)",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "sb2",
+    "expression": "1.0001",
+    "comment": "slope factor (gen_shell.py)",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ai2",
+    "expression": "a2 - shell_wall_lower_band*sa2",
+    "comment": "inner"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bi2",
+    "expression": "b2 - shell_wall_lower_band*sb2",
+    "comment": "inner"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "sa3",
+    "expression": "1.0116",
+    "comment": "slope factor (gen_shell.py)",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "sb3",
+    "expression": "1.0184",
+    "comment": "slope factor (gen_shell.py)",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ai3",
+    "expression": "a3 - shell_wall*sa3",
+    "comment": "inner"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bi3",
+    "expression": "b3 - shell_wall*sb3",
+    "comment": "inner"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "sa4",
+    "expression": "1.0720",
+    "comment": "slope factor (gen_shell.py)",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "sb4",
+    "expression": "1.1124",
+    "comment": "slope factor (gen_shell.py)",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ai4",
+    "expression": "a4 - shell_wall*sa4",
+    "comment": "inner"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bi4",
+    "expression": "b4 - shell_wall*sb4",
+    "comment": "inner"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "sa5",
+    "expression": "1.2799",
+    "comment": "slope factor (gen_shell.py)",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "sb5",
+    "expression": "1.4197",
+    "comment": "slope factor (gen_shell.py)",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ai5",
+    "expression": "a5 - shell_wall*sa5",
+    "comment": "inner"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bi5",
+    "expression": "b5 - shell_wall*sb5",
+    "comment": "inner"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "sa6",
+    "expression": "1.7578",
+    "comment": "slope factor (gen_shell.py)",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "sb6",
+    "expression": "2.0728",
+    "comment": "slope factor (gen_shell.py)",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ai6",
+    "expression": "a6 - shell_wall*sa6",
+    "comment": "inner"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bi6",
+    "expression": "b6 - shell_wall*sb6",
+    "comment": "inner"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "sa7",
+    "expression": "2.1064",
+    "comment": "slope factor (gen_shell.py)",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "sb7",
+    "expression": "2.5250",
+    "comment": "slope factor (gen_shell.py)",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "zi7",
+    "expression": "shell_height - shell_wall",
+    "comment": "inner cap"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ai7",
+    "expression": "a7 + (a6 - a7)*shell_wall/(shell_height - z6) - shell_wall*2.1064",
+    "comment": "inner cap half depth"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bi7",
+    "expression": "b7 + (b6 - b7)*shell_wall/(shell_height - z6) - shell_wall*2.5250",
+    "comment": "inner cap half width"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "xf",
+    "expression": "a3 - shell_face_facet_depth",
+    "comment": "face flat x"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "zh1",
+    "expression": "zp + shell_hatch_rear_1",
+    "comment": "hatch top"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "zsw",
+    "expression": "zh1 + 4 mm + shell_switch_recess_1/2",
+    "comment": "switch recess centre"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "xsw",
+    "expression": "-(am - shell_switch_recess_2)",
+    "comment": "switch recess floor x (approx. rear skin - depth)"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "zport",
+    "expression": "zp + deck_height_above_pelvis + shell_port_side_dz_above_deck",
+    "comment": "side USB opening centre"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ztab",
+    "expression": "zp + pelvis_insert_boss_1",
+    "comment": "tab underside = P01 insert boss top"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hs",
+    "expression": "legs_hip_spacing/2",
+    "comment": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hw",
+    "expression": "servo_body_1/2 + print_clearance",
+    "comment": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "xa",
+    "expression": "-(servo_body_0 - servo_axis_from_shaft_end) - print_clearance",
+    "comment": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "xb",
+    "expression": "servo_axis_from_shaft_end + print_clearance",
+    "comment": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "zcap",
+    "expression": "zp + servo_main_body_height + print_clearance + pelvis_cap_thickness + pelvis_cap_rib_1",
+    "comment": "yaw cap top"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "z0",
+    "name": "OuterSec0"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "a0 * sign(cos(t)) * pow(abs(cos(t)), 2/n0)",
+    "y": "b0 * sign(sin(t)) * pow(abs(sin(t)), 2/n0)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "z1",
+    "name": "OuterSec1"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "a1 * sign(cos(t)) * pow(abs(cos(t)), 2/n1)",
+    "y": "b1 * sign(sin(t)) * pow(abs(sin(t)), 2/n1)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "z2",
+    "name": "OuterSec2"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "a2 * sign(cos(t)) * pow(abs(cos(t)), 2/n2)",
+    "y": "b2 * sign(sin(t)) * pow(abs(sin(t)), 2/n2)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "z3",
+    "name": "OuterSec3"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "a3 * sign(cos(t)) * pow(abs(cos(t)), 2/n3)",
+    "y": "b3 * sign(sin(t)) * pow(abs(sin(t)), 2/n3)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "z4",
+    "name": "OuterSec4"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "a4 * sign(cos(t)) * pow(abs(cos(t)), 2/n4)",
+    "y": "b4 * sign(sin(t)) * pow(abs(sin(t)), 2/n4)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "z5",
+    "name": "OuterSec5"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "a5 * sign(cos(t)) * pow(abs(cos(t)), 2/n5)",
+    "y": "b5 * sign(sin(t)) * pow(abs(sin(t)), 2/n5)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "z6",
+    "name": "OuterSec6"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "a6 * sign(cos(t)) * pow(abs(cos(t)), 2/n6)",
+    "y": "b6 * sign(sin(t)) * pow(abs(sin(t)), 2/n6)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "z7",
+    "name": "OuterSec7"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "a7 * sign(cos(t)) * pow(abs(cos(t)), 2/n7)",
+    "y": "b7 * sign(sin(t)) * pow(abs(sin(t)), 2/n7)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.loft",
+   "params": {
+    "sections": [
+     {
+      "sketch": "OuterSec0"
+     },
+     {
+      "sketch": "OuterSec1"
+     },
+     {
+      "sketch": "OuterSec2"
+     },
+     {
+      "sketch": "OuterSec3"
+     },
+     {
+      "sketch": "OuterSec4"
+     },
+     {
+      "sketch": "OuterSec5"
+     },
+     {
+      "sketch": "OuterSec6"
+     },
+     {
+      "sketch": "OuterSec7"
+     }
+    ],
+    "name": "OuterSkin",
+    "body_name": "Part"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "offset": "xf",
+    "name": "FacetSk"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "shell_face_facet_0/2 * cos(t)",
+    "y": "zf + shell_face_facet_1/2 * sin(t)",
+    "start": 0,
+    "end": 360
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "FacetSk",
+    "distance": "60 mm",
+    "operation": "cut",
+    "targets": [
+     "Part"
+    ],
+    "name": "FaceFlat"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "offset": "xsw",
+    "name": "RecessSk"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     "-shell_switch_recess_0/2",
+     "zsw - shell_switch_recess_1/2"
+    ],
+    "p1": [
+     "shell_switch_recess_0/2",
+     "zsw + shell_switch_recess_1/2"
+    ],
+    "radius": "6 mm"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "RecessSk",
+    "distance": "40 mm",
+    "direction": "negative",
+    "operation": "cut",
+    "targets": [
+     "Part"
+    ],
+    "name": "SwitchRecess"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "-1 mm",
+    "name": "InnerSec_"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai0 * sign(cos(t)) * pow(abs(cos(t)), 2/n0)",
+    "y": "bi0 * sign(sin(t)) * pow(abs(sin(t)), 2/n0)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "z0",
+    "name": "InnerSec0"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai0 * sign(cos(t)) * pow(abs(cos(t)), 2/n0)",
+    "y": "bi0 * sign(sin(t)) * pow(abs(sin(t)), 2/n0)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "z1",
+    "name": "InnerSec1"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai1 * sign(cos(t)) * pow(abs(cos(t)), 2/n1)",
+    "y": "bi1 * sign(sin(t)) * pow(abs(sin(t)), 2/n1)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "z2",
+    "name": "InnerSec2"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai2 * sign(cos(t)) * pow(abs(cos(t)), 2/n2)",
+    "y": "bi2 * sign(sin(t)) * pow(abs(sin(t)), 2/n2)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "z3",
+    "name": "InnerSec3"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai3 * sign(cos(t)) * pow(abs(cos(t)), 2/n3)",
+    "y": "bi3 * sign(sin(t)) * pow(abs(sin(t)), 2/n3)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "z4",
+    "name": "InnerSec4"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai4 * sign(cos(t)) * pow(abs(cos(t)), 2/n4)",
+    "y": "bi4 * sign(sin(t)) * pow(abs(sin(t)), 2/n4)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "z5",
+    "name": "InnerSec5"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai5 * sign(cos(t)) * pow(abs(cos(t)), 2/n5)",
+    "y": "bi5 * sign(sin(t)) * pow(abs(sin(t)), 2/n5)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "z6",
+    "name": "InnerSec6"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai6 * sign(cos(t)) * pow(abs(cos(t)), 2/n6)",
+    "y": "bi6 * sign(sin(t)) * pow(abs(sin(t)), 2/n6)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zi7",
+    "name": "InnerSec7"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai7 * sign(cos(t)) * pow(abs(cos(t)), 2/n7)",
+    "y": "bi7 * sign(sin(t)) * pow(abs(sin(t)), 2/n7)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.loft",
+   "params": {
+    "sections": [
+     {
+      "sketch": "InnerSec_"
+     },
+     {
+      "sketch": "InnerSec0"
+     },
+     {
+      "sketch": "InnerSec1"
+     },
+     {
+      "sketch": "InnerSec2"
+     },
+     {
+      "sketch": "InnerSec3"
+     },
+     {
+      "sketch": "InnerSec4"
+     },
+     {
+      "sketch": "InnerSec5"
+     },
+     {
+      "sketch": "InnerSec6"
+     },
+     {
+      "sketch": "InnerSec7"
+     }
+    ],
+    "operation": "new",
+    "name": "InnerSkin",
+    "body_name": "Inner"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "offset": "xf - shell_wall",
+    "name": "FacetInnerSk"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "(shell_face_facet_0/2 + 3 mm) * cos(t)",
+    "y": "zf + (shell_face_facet_1/2 + 3 mm) * sin(t)",
+    "start": 0,
+    "end": 360
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "FacetInnerSk",
+    "distance": "60 mm",
+    "operation": "cut",
+    "targets": [
+     "Inner"
+    ],
+    "name": "FaceFlatInner"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "offset": "xsw + shell_wall",
+    "name": "RecessInnerSk"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     "-shell_switch_recess_0/2 - shell_wall",
+     "zsw - shell_switch_recess_1/2 - shell_wall"
+    ],
+    "p1": [
+     "shell_switch_recess_0/2 + shell_wall",
+     "zsw + shell_switch_recess_1/2 + shell_wall"
+    ],
+    "radius": "6 mm + shell_wall"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "RecessInnerSk",
+    "distance": "40 mm",
+    "direction": "negative",
+    "operation": "cut",
+    "targets": [
+     "Inner"
+    ],
+    "name": "SwitchRecessInner"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "Inner"
+    ],
+    "operation": "cut",
+    "name": "Hollow"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "shell_tab_size_0",
+    "width": "b0 - 1.5 mm - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
+    "height": "shell_tab_size_1",
+    "center": [
+     "pelvis_inserts_0_0",
+     "((b0 - 1.5 mm + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
+     "ztab + shell_tab_size_1/2"
+    ],
+    "operation": "join",
+    "name": "TabFL"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "shell_tab_size_0",
+    "width": "b0 - 1.5 mm - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
+    "height": "shell_tab_size_1",
+    "center": [
+     "pelvis_inserts_0_0",
+     "-((b0 - 1.5 mm + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
+     "ztab + shell_tab_size_1/2"
+    ],
+    "operation": "join",
+    "name": "TabFR"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "shell_tab_size_0",
+    "width": "b0 - 1.5 mm - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
+    "height": "shell_tab_size_1",
+    "center": [
+     "-pelvis_inserts_0_0",
+     "((b0 - 1.5 mm + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
+     "ztab + shell_tab_size_1/2"
+    ],
+    "operation": "join",
+    "name": "TabBL"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "shell_tab_size_0",
+    "width": "b0 - 1.5 mm - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
+    "height": "shell_tab_size_1",
+    "center": [
+     "-pelvis_inserts_0_0",
+     "-((b0 - 1.5 mm + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
+     "ztab + shell_tab_size_1/2"
+    ],
+    "operation": "join",
+    "name": "TabBR"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "shell_tab_insert_hole",
+    "height": "shell_tab_size_1 + 2 mm",
+    "base": [
+     "pelvis_inserts_0_0",
+     "pelvis_inserts_0_1",
+     "ztab - 1 mm"
+    ],
+    "operation": "cut",
+    "name": "TabInsertFL"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "shell_tab_insert_hole",
+    "height": "shell_tab_size_1 + 2 mm",
+    "base": [
+     "pelvis_inserts_0_0",
+     "-pelvis_inserts_0_1",
+     "ztab - 1 mm"
+    ],
+    "operation": "cut",
+    "name": "TabInsertFR"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "shell_tab_insert_hole",
+    "height": "shell_tab_size_1 + 2 mm",
+    "base": [
+     "-pelvis_inserts_0_0",
+     "pelvis_inserts_0_1",
+     "ztab - 1 mm"
+    ],
+    "operation": "cut",
+    "name": "TabInsertBL"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "shell_tab_insert_hole",
+    "height": "shell_tab_size_1 + 2 mm",
+    "base": [
+     "-pelvis_inserts_0_0",
+     "-pelvis_inserts_0_1",
+     "ztab - 1 mm"
+    ],
+    "operation": "cut",
+    "name": "TabInsertBR"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "offset": "xf - 10 mm",
+    "name": "VisorSk"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     "-shell_visor_0/2",
+     "zf - shell_visor_1/2"
+    ],
+    "p1": [
+     "shell_visor_0/2",
+     "zf + shell_visor_1/2"
+    ],
+    "radius": "shell_visor_r"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "VisorSk",
+    "distance": "30 mm",
+    "operation": "cut",
+    "name": "Visor"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "offset": "-a0 - 10 mm",
+    "name": "HatchSk"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     "-shell_hatch_rear_0/2",
+     "zp"
+    ],
+    "p1": [
+     "shell_hatch_rear_0/2",
+     "zh1"
+    ],
+    "radius": "shell_hatch_r"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "HatchSk",
+    "distance": "30 mm",
+    "operation": "cut",
+    "name": "RearHatch"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "20 mm",
+    "width": "shell_switch_cut_0",
+    "height": "shell_switch_cut_1",
+    "center": [
+     "xsw",
+     0,
+     "zsw"
+    ],
+    "operation": "cut",
+    "name": "SwitchCut"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0,
+      0,
+      0
+     ],
+     "x_dir": [
+      1,
+      0,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    },
+    "offset": "-(bm - 15 mm)",
+    "name": "PortSk"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     "-shell_port_side_0/2",
+     "zport - shell_port_side_1/2"
+    ],
+    "p1": [
+     "shell_port_side_0/2",
+     "zport + shell_port_side_1/2"
+    ],
+    "radius": "shell_port_side_1/2 - 0.1 mm"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "PortSk",
+    "distance": "30 mm",
+    "direction": "negative",
+    "operation": "cut",
+    "name": "SidePort"
+   }
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+mujoco>=4.1,<4.2
+numpy
+onnx
+onnxruntime
+cadquery
+pyserial
+trimesh

@@ -1,0 +1,1132 @@
+{
+ "part": "P01_pelvis_base",
+ "doc": "P01 pelvis base (DFM 2026-12-03 B9-B11). Frame: plate underside z = 0, +X forward, yaw axes vertical at (0, +-legs_hip_spacing/2). Yaw servos stand shaft-down in pockets whose walls rise to main_body_height + clearance and carry the P01c cap (2 M3 inserts per pocket). Ribs along Y from the battery rails to the pocket walls. Horn hole only clears the spline boss: fit the horn after the servo is in.",
+ "params": [
+  "legs.hip_spacing",
+  "pelvis.width_y",
+  "pelvis.depth_x",
+  "pelvis.thickness",
+  "pelvis.corner_r",
+  "pelvis.horn_hole_d",
+  "pelvis.battery_bay[0]",
+  "pelvis.battery_bay[1]",
+  "pelvis.yaw_wall",
+  "pelvis.yaw_wall_height",
+  "pelvis.rail_height",
+  "pelvis.rail_wall",
+  "pelvis.insert_boss[0]",
+  "pelvis.insert_boss[1]",
+  "pelvis.rib[0]",
+  "pelvis.rib[1]",
+  "pelvis.rib_x[0]",
+  "pelvis.rib_x[1]",
+  "pelvis.cap_boss[0]",
+  "pelvis.cap_boss[1]",
+  "pelvis.cap_boss_dy[0]",
+  "pelvis.cap_boss_dy[1]",
+  "pelvis.cable_pass[0]",
+  "pelvis.cable_pass[1]",
+  "pelvis.cable_pass[2]",
+  "pelvis.strap_slot[0]",
+  "pelvis.strap_slot[1]",
+  "pelvis.strap_slot[2]",
+  "pelvis.strap_slot[3]",
+  "servo_sts3215.body[0]",
+  "servo_sts3215.body[1]",
+  "servo_sts3215.main_body_height",
+  "servo_sts3215.axis_from_shaft_end",
+  "servo_sts3215.mount_grid_top[0]",
+  "servo_sts3215.mount_grid_top[1]",
+  "servo_sts3215.mount_grid_axis_offset",
+  "servo_sts3215.spline_boss_d",
+  "print.clearance",
+  "print.insert_hole_m3",
+  "print.m2_clear",
+  "pelvis.inserts[0][0]",
+  "pelvis.inserts[0][1]",
+  "pelvis.inserts[1][0]",
+  "pelvis.inserts[1][1]",
+  "pelvis.inserts[2][0]",
+  "pelvis.inserts[2][1]",
+  "pelvis.inserts[3][0]",
+  "pelvis.inserts[3][1]",
+  "pelvis.inserts[4][0]",
+  "pelvis.inserts[4][1]",
+  "pelvis.inserts[5][0]",
+  "pelvis.inserts[5][1]",
+  "pelvis.inserts[6][0]",
+  "pelvis.inserts[6][1]",
+  "pelvis.inserts[7][0]",
+  "pelvis.inserts[7][1]"
+ ],
+ "derived": [
+  [
+   "T",
+   "pelvis_thickness",
+   "plate thickness, plate top z"
+  ],
+  [
+   "hs",
+   "legs_hip_spacing/2",
+   "yaw axis |y|"
+  ],
+  [
+   "hw",
+   "servo_body_1/2 + print_clearance",
+   "pocket half width (y)"
+  ],
+  [
+   "xa",
+   "-(servo_body_0 - servo_axis_from_shaft_end) - print_clearance",
+   "pocket -X end"
+  ],
+  [
+   "xb",
+   "servo_axis_from_shaft_end + print_clearance",
+   "pocket +X end"
+  ],
+  [
+   "wh",
+   "servo_main_body_height + print_clearance",
+   "pocket wall height above the plate (cap seat)"
+  ],
+  [
+   "cbx0",
+   "xa - pelvis_yaw_wall - pelvis_cap_boss_0/2 + 1 mm",
+   "cap boss x, rear"
+  ],
+  [
+   "cbx1",
+   "xb + pelvis_yaw_wall + pelvis_cap_boss_0/2 - 1 mm",
+   "cap boss x, front"
+  ],
+  [
+   "yrail",
+   "pelvis_battery_bay_1/2 + pelvis_rail_wall",
+   "rail outer face |y|"
+  ],
+  [
+   "yin",
+   "hs - hw - pelvis_yaw_wall",
+   "pocket inner wall face |y|"
+  ],
+  [
+   "ys0",
+   "pelvis_battery_bay_1/2 + pelvis_strap_slot_3",
+   "strap slot inner |y|"
+  ]
+ ],
+ "steps": [
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "pelvis_depth_x",
+    "width": "pelvis_width_y",
+    "height": "T",
+    "center": [
+     0,
+     0,
+     "T/2"
+    ],
+    "operation": "new",
+    "name": "Plate",
+    "body_name": "Part"
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "edges": [
+     [
+      60,
+      77.5,
+      2
+     ],
+     [
+      -60,
+      77.5,
+      2
+     ],
+     [
+      60,
+      -77.5,
+      2
+     ],
+     [
+      -60,
+      -77.5,
+      2
+     ]
+    ],
+    "radius": "pelvis_corner_r",
+    "name": "PlateCorners"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "xb - xa + 2*pelvis_yaw_wall",
+    "width": "2*(hw + pelvis_yaw_wall)",
+    "height": "pelvis_yaw_wall_height",
+    "center": [
+     "(xa + xb)/2",
+     "hs",
+     "T + pelvis_yaw_wall_height/2"
+    ],
+    "operation": "join",
+    "name": "YawWallsL"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "pelvis_cap_boss_0",
+    "height": "wh",
+    "base": [
+     "cbx0",
+     "(hs + pelvis_cap_boss_dy_0)",
+     "T"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "join",
+    "name": "CapBossRearL"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "pelvis_cap_boss_0",
+    "height": "wh",
+    "base": [
+     "cbx1",
+     "(hs + pelvis_cap_boss_dy_1)",
+     "T"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "join",
+    "name": "CapBossFrontL"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "xb - xa + 2*pelvis_yaw_wall",
+    "width": "2*(hw + pelvis_yaw_wall)",
+    "height": "pelvis_yaw_wall_height",
+    "center": [
+     "(xa + xb)/2",
+     "-hs",
+     "T + pelvis_yaw_wall_height/2"
+    ],
+    "operation": "join",
+    "name": "YawWallsR"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "pelvis_cap_boss_0",
+    "height": "wh",
+    "base": [
+     "cbx0",
+     "-(hs + pelvis_cap_boss_dy_0)",
+     "T"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "join",
+    "name": "CapBossRearR"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "pelvis_cap_boss_0",
+    "height": "wh",
+    "base": [
+     "cbx1",
+     "-(hs + pelvis_cap_boss_dy_1)",
+     "T"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "join",
+    "name": "CapBossFrontR"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "pelvis_battery_bay_0",
+    "width": "pelvis_rail_wall",
+    "height": "pelvis_rail_height",
+    "center": [
+     0,
+     "(pelvis_battery_bay_1/2 + pelvis_rail_wall/2)",
+     "T + pelvis_rail_height/2"
+    ],
+    "operation": "join",
+    "name": "RailL"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "pelvis_rib_0",
+    "width": "yin - yrail + 1 mm",
+    "height": "pelvis_rib_1",
+    "center": [
+     "pelvis_rib_x_0",
+     "(yrail + yin)/2",
+     "T + pelvis_rib_1/2"
+    ],
+    "operation": "join",
+    "name": "Rib0L"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "pelvis_rib_0",
+    "width": "yin - yrail + 1 mm",
+    "height": "pelvis_rib_1",
+    "center": [
+     "pelvis_rib_x_1",
+     "(yrail + yin)/2",
+     "T + pelvis_rib_1/2"
+    ],
+    "operation": "join",
+    "name": "Rib1L"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "pelvis_battery_bay_0",
+    "width": "pelvis_rail_wall",
+    "height": "pelvis_rail_height",
+    "center": [
+     0,
+     "-(pelvis_battery_bay_1/2 + pelvis_rail_wall/2)",
+     "T + pelvis_rail_height/2"
+    ],
+    "operation": "join",
+    "name": "RailR"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "pelvis_rib_0",
+    "width": "yin - yrail + 1 mm",
+    "height": "pelvis_rib_1",
+    "center": [
+     "pelvis_rib_x_0",
+     "-(yrail + yin)/2",
+     "T + pelvis_rib_1/2"
+    ],
+    "operation": "join",
+    "name": "Rib0R"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "pelvis_rib_0",
+    "width": "yin - yrail + 1 mm",
+    "height": "pelvis_rib_1",
+    "center": [
+     "pelvis_rib_x_1",
+     "-(yrail + yin)/2",
+     "T + pelvis_rib_1/2"
+    ],
+    "operation": "join",
+    "name": "Rib1R"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "pelvis_insert_boss_0",
+    "height": "pelvis_insert_boss_1",
+    "base": [
+     "pelvis_inserts_0_0",
+     "pelvis_inserts_0_1",
+     "T"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "join",
+    "name": "InsertBoss0"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "pelvis_insert_boss_0",
+    "height": "pelvis_insert_boss_1",
+    "base": [
+     "pelvis_inserts_1_0",
+     "pelvis_inserts_1_1",
+     "T"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "join",
+    "name": "InsertBoss1"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "pelvis_insert_boss_0",
+    "height": "pelvis_insert_boss_1",
+    "base": [
+     "pelvis_inserts_2_0",
+     "pelvis_inserts_2_1",
+     "T"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "join",
+    "name": "InsertBoss2"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "pelvis_insert_boss_0",
+    "height": "pelvis_insert_boss_1",
+    "base": [
+     "pelvis_inserts_3_0",
+     "pelvis_inserts_3_1",
+     "T"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "join",
+    "name": "InsertBoss3"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "pelvis_insert_boss_0",
+    "height": "pelvis_insert_boss_1",
+    "base": [
+     "pelvis_inserts_4_0",
+     "pelvis_inserts_4_1",
+     "T"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "join",
+    "name": "InsertBoss4"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "pelvis_insert_boss_0",
+    "height": "pelvis_insert_boss_1",
+    "base": [
+     "pelvis_inserts_5_0",
+     "pelvis_inserts_5_1",
+     "T"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "join",
+    "name": "InsertBoss5"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "pelvis_insert_boss_0",
+    "height": "pelvis_insert_boss_1",
+    "base": [
+     "pelvis_inserts_6_0",
+     "pelvis_inserts_6_1",
+     "T"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "join",
+    "name": "InsertBoss6"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "pelvis_insert_boss_0",
+    "height": "pelvis_insert_boss_1",
+    "base": [
+     "pelvis_inserts_7_0",
+     "pelvis_inserts_7_1",
+     "T"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "join",
+    "name": "InsertBoss7"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "xb - xa",
+    "width": "2*hw",
+    "height": "pelvis_yaw_wall_height + 1 mm",
+    "center": [
+     "(xa + xb)/2",
+     "hs",
+     "T + pelvis_yaw_wall_height/2 + 0.5 mm"
+    ],
+    "operation": "cut",
+    "name": "YawPocketL"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "pelvis_horn_hole_d",
+    "height": "T + 2 mm",
+    "base": [
+     0,
+     "hs",
+     "-1 mm"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "cut",
+    "name": "HornHoleL"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_m2_clear",
+    "height": "T + 2 mm",
+    "base": [
+     "-servo_mount_grid_axis_offset",
+     "hs + servo_mount_grid_top_1/2",
+     "-1 mm"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "cut",
+    "name": "YawM2ApL"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_m2_clear",
+    "height": "T + 2 mm",
+    "base": [
+     "-servo_mount_grid_axis_offset",
+     "hs - servo_mount_grid_top_1/2",
+     "-1 mm"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "cut",
+    "name": "YawM2AmL"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_m2_clear",
+    "height": "T + 2 mm",
+    "base": [
+     "-servo_mount_grid_axis_offset - servo_mount_grid_top_0",
+     "hs + servo_mount_grid_top_1/2",
+     "-1 mm"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "cut",
+    "name": "YawM2BpL"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_m2_clear",
+    "height": "T + 2 mm",
+    "base": [
+     "-servo_mount_grid_axis_offset - servo_mount_grid_top_0",
+     "hs - servo_mount_grid_top_1/2",
+     "-1 mm"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "cut",
+    "name": "YawM2BmL"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "pelvis_cable_pass_1",
+    "width": "pelvis_cable_pass_2",
+    "height": "T + 2 mm",
+    "center": [
+     "pelvis_cable_pass_0 + pelvis_cable_pass_1/2",
+     "hs",
+     "T/2"
+    ],
+    "operation": "cut",
+    "name": "CablePassL"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_insert_hole_m3",
+    "height": "pelvis_cap_boss_1 + 1 mm",
+    "base": [
+     "cbx0",
+     "(hs + pelvis_cap_boss_dy_0)",
+     "T + wh - pelvis_cap_boss_1"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "cut",
+    "name": "CapInsertRearL"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_insert_hole_m3",
+    "height": "pelvis_cap_boss_1 + 1 mm",
+    "base": [
+     "cbx1",
+     "(hs + pelvis_cap_boss_dy_1)",
+     "T + wh - pelvis_cap_boss_1"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "cut",
+    "name": "CapInsertFrontL"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "pelvis_strap_slot_1",
+    "width": "pelvis_strap_slot_2",
+    "height": "T + 2 mm",
+    "center": [
+     "pelvis_strap_slot_0",
+     "(ys0 + pelvis_strap_slot_2/2)",
+     "T/2"
+    ],
+    "operation": "cut",
+    "name": "StrapSlotFL"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "pelvis_strap_slot_1",
+    "width": "pelvis_strap_slot_2",
+    "height": "T + 2 mm",
+    "center": [
+     "-pelvis_strap_slot_0",
+     "(ys0 + pelvis_strap_slot_2/2)",
+     "T/2"
+    ],
+    "operation": "cut",
+    "name": "StrapSlotBL"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "xb - xa",
+    "width": "2*hw",
+    "height": "pelvis_yaw_wall_height + 1 mm",
+    "center": [
+     "(xa + xb)/2",
+     "-hs",
+     "T + pelvis_yaw_wall_height/2 + 0.5 mm"
+    ],
+    "operation": "cut",
+    "name": "YawPocketR"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "pelvis_horn_hole_d",
+    "height": "T + 2 mm",
+    "base": [
+     0,
+     "-hs",
+     "-1 mm"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "cut",
+    "name": "HornHoleR"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_m2_clear",
+    "height": "T + 2 mm",
+    "base": [
+     "-servo_mount_grid_axis_offset",
+     "-hs + servo_mount_grid_top_1/2",
+     "-1 mm"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "cut",
+    "name": "YawM2ApR"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_m2_clear",
+    "height": "T + 2 mm",
+    "base": [
+     "-servo_mount_grid_axis_offset",
+     "-hs - servo_mount_grid_top_1/2",
+     "-1 mm"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "cut",
+    "name": "YawM2AmR"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_m2_clear",
+    "height": "T + 2 mm",
+    "base": [
+     "-servo_mount_grid_axis_offset - servo_mount_grid_top_0",
+     "-hs + servo_mount_grid_top_1/2",
+     "-1 mm"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "cut",
+    "name": "YawM2BpR"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_m2_clear",
+    "height": "T + 2 mm",
+    "base": [
+     "-servo_mount_grid_axis_offset - servo_mount_grid_top_0",
+     "-hs - servo_mount_grid_top_1/2",
+     "-1 mm"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "cut",
+    "name": "YawM2BmR"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "pelvis_cable_pass_1",
+    "width": "pelvis_cable_pass_2",
+    "height": "T + 2 mm",
+    "center": [
+     "pelvis_cable_pass_0 + pelvis_cable_pass_1/2",
+     "-hs",
+     "T/2"
+    ],
+    "operation": "cut",
+    "name": "CablePassR"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_insert_hole_m3",
+    "height": "pelvis_cap_boss_1 + 1 mm",
+    "base": [
+     "cbx0",
+     "-(hs + pelvis_cap_boss_dy_0)",
+     "T + wh - pelvis_cap_boss_1"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "cut",
+    "name": "CapInsertRearR"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_insert_hole_m3",
+    "height": "pelvis_cap_boss_1 + 1 mm",
+    "base": [
+     "cbx1",
+     "-(hs + pelvis_cap_boss_dy_1)",
+     "T + wh - pelvis_cap_boss_1"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "cut",
+    "name": "CapInsertFrontR"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "pelvis_strap_slot_1",
+    "width": "pelvis_strap_slot_2",
+    "height": "T + 2 mm",
+    "center": [
+     "pelvis_strap_slot_0",
+     "-(ys0 + pelvis_strap_slot_2/2)",
+     "T/2"
+    ],
+    "operation": "cut",
+    "name": "StrapSlotFR"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "pelvis_strap_slot_1",
+    "width": "pelvis_strap_slot_2",
+    "height": "T + 2 mm",
+    "center": [
+     "-pelvis_strap_slot_0",
+     "-(ys0 + pelvis_strap_slot_2/2)",
+     "T/2"
+    ],
+    "operation": "cut",
+    "name": "StrapSlotBR"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_insert_hole_m3",
+    "height": "pelvis_insert_boss_1 + 1 mm",
+    "base": [
+     "pelvis_inserts_0_0",
+     "pelvis_inserts_0_1",
+     "T"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "cut",
+    "name": "InsertHole0"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_insert_hole_m3",
+    "height": "pelvis_insert_boss_1 + 1 mm",
+    "base": [
+     "pelvis_inserts_1_0",
+     "pelvis_inserts_1_1",
+     "T"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "cut",
+    "name": "InsertHole1"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_insert_hole_m3",
+    "height": "pelvis_insert_boss_1 + 1 mm",
+    "base": [
+     "pelvis_inserts_2_0",
+     "pelvis_inserts_2_1",
+     "T"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "cut",
+    "name": "InsertHole2"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_insert_hole_m3",
+    "height": "pelvis_insert_boss_1 + 1 mm",
+    "base": [
+     "pelvis_inserts_3_0",
+     "pelvis_inserts_3_1",
+     "T"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "cut",
+    "name": "InsertHole3"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_insert_hole_m3",
+    "height": "pelvis_insert_boss_1 + 1 mm",
+    "base": [
+     "pelvis_inserts_4_0",
+     "pelvis_inserts_4_1",
+     "T"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "cut",
+    "name": "InsertHole4"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_insert_hole_m3",
+    "height": "pelvis_insert_boss_1 + 1 mm",
+    "base": [
+     "pelvis_inserts_5_0",
+     "pelvis_inserts_5_1",
+     "T"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "cut",
+    "name": "InsertHole5"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_insert_hole_m3",
+    "height": "pelvis_insert_boss_1 + 1 mm",
+    "base": [
+     "pelvis_inserts_6_0",
+     "pelvis_inserts_6_1",
+     "T"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "cut",
+    "name": "InsertHole6"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_insert_hole_m3",
+    "height": "pelvis_insert_boss_1 + 1 mm",
+    "base": [
+     "pelvis_inserts_7_0",
+     "pelvis_inserts_7_1",
+     "T"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "cut",
+    "name": "InsertHole7"
+   }
+  }
+ ],
+ "checks": [
+  {
+   "name": "yaw servo body fits each pocket",
+   "kind": "clear",
+   "steps": [
+    {
+     "command": "solid.box",
+     "params": {
+      "length": "servo_body_0",
+      "width": "servo_body_1",
+      "height": "servo_main_body_height",
+      "center": [
+       "(xa + xb)/2",
+       "hs",
+       "T + servo_main_body_height/2"
+      ],
+      "operation": "cut",
+      "targets": [
+       "Part"
+      ]
+     }
+    },
+    {
+     "command": "solid.box",
+     "params": {
+      "length": "servo_body_0",
+      "width": "servo_body_1",
+      "height": "servo_main_body_height",
+      "center": [
+       "(xa + xb)/2",
+       "-hs",
+       "T + servo_main_body_height/2"
+      ],
+      "operation": "cut",
+      "targets": [
+       "Part"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "spline boss passes the horn holes",
+   "kind": "clear",
+   "steps": [
+    {
+     "command": "solid.cylinder",
+     "params": {
+      "diameter": "servo_spline_boss_d",
+      "height": "T + 2 mm",
+      "base": [
+       0,
+       "hs",
+       "-1 mm"
+      ],
+      "operation": "cut",
+      "targets": [
+       "Part"
+      ]
+     }
+    },
+    {
+     "command": "solid.cylinder",
+     "params": {
+      "diameter": "servo_spline_boss_d",
+      "height": "T + 2 mm",
+      "base": [
+       0,
+       "-hs",
+       "-1 mm"
+      ],
+      "operation": "cut",
+      "targets": [
+       "Part"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

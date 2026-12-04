@@ -1,0 +1,2 @@
+{"part": "P04_thigh", "template": "_link", "params": ["legs.thigh"],
+ "derived": [["length", "legs_thigh", "link length (axis to axis), config legs.thigh"]]}

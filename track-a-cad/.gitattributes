@@ -1,0 +1,2 @@
+# readable diffs of SolidCraft designs: git config diff.solidcraft.textconv "solidcraft-cli textconv"
+*.sc diff=solidcraft

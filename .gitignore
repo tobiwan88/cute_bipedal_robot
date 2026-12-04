@@ -53,3 +53,22 @@ dkms.conf
 
 # debug information files
 *.dwo
+
+# --- Pebble-Walker ---
+# Python
+.venv/
+__pycache__/
+*.pyc
+# build outputs (regenerate with the generators)
+track-c-hw-fw/fw-common/build/
+# MuJoCo / training logs
+runs/
+*.log
+# KiCad user state and fab output
+*.kicad_prl
+*-backups/
+fab/
+# personal notes
+CLAUDE.local.md
+.claude/settings.local.json
+.DS_Store
