@@ -230,28 +230,28 @@
   "warnings": []
  },
  "P08_shell": {
-  "area_mm2": 112078.1,
+  "area_mm2": 116792.2,
   "bbox": [
-   124.6,
+   129.6,
    164.0,
    120.0
   ],
   "bbox_max": [
-   62.31,
+   64.69,
    82.02,
    120.0
   ],
   "bbox_min": [
-   -62.31,
+   -64.95,
    -82.02,
    -0.0
   ],
   "bodies": 1,
   "checks": [
    {
-    "detail": "overlap 5.6 mm3 (max 0.5)  known: shell depth_x below the rim depth: the inner skin narrows below the plate edge at x = +-60 (open decision: depth 120 vs ID 130)",
+    "detail": "overlap 0.0 mm3 (max 0.5)",
     "name": "pelvis plate inside the rim",
-    "status": "WARN"
+    "status": "OK"
    },
    {
     "detail": "overlap 0.0 mm3 (max 0.5)",
@@ -264,7 +264,7 @@
     "status": "OK"
    },
    {
-    "detail": "overlap 96.7 mm3 (max 0.5)  known: deck parts height UNVERIFIED; deck corners (+-42, +-70) vs shell depth_x (ID 130 open)",
+    "detail": "overlap 12.0 mm3 (max 0.5)  known: deck parts height UNVERIFIED (15 mm assumed): the envelope corners (+-42, +-70) touch the inner skin at shell depth_x 130 (D9); P07 not designed yet",
     "name": "P07 deck plate + 15 mm parts",
     "status": "WARN"
    },
@@ -276,12 +276,12 @@
   ],
   "closed": true,
   "feature_errors": [],
-  "mass_model_g": 117.5,
+  "mass_model_g": 122.9,
   "mass_model_profile": "PLA 2w15",
   "ok": true,
   "part": "P08_shell",
-  "slicer_g": 117.5,
-  "volume_mm3": 101641.9,
+  "slicer_g": 123.2,
+  "volume_mm3": 108316.7,
   "warnings": []
  },
  "P11a_bench_clamp": {

@@ -67,7 +67,7 @@
              "rib": [3.0, 8.0], "rib_x": [-15.0, 12.0], "yaw_wall_height": 12.0, "cap_thickness": 3.0, "cap_rim": 6.0, "cap_rib": [5.0, 8.0], "cap_boss_dy": [-6.0, 0.0], "cap_boss": [9.0, 8.0], "cable_pass": [24.0, 12.0, 10.0], "strap_slot": [30.0, 20.0, 4.0, 5.0],
              "_doc": "horn_hole_d = spline_boss_d + 3 (horn fitted after the servo is in; was 22, DFM B10 web 1 mm); yaw pocket walls (yaw_wall_height) locate the servo; 2 boss columns per pocket rise to main_body_height + clearance and carry the P01c cap (boss y offsets cap_boss_dy [rear, front] from the yaw axis keep the rear boss clear of the P08 shell tab on the (-48, +-66) insert; plate + two cap_rib [width, height] ribs along X), so the leg load goes into the cap in compression instead of the 4 M2 in tension (DFM B9); ribs along Y at rib_x (DFM B11); cable_pass = [x start, length x, width y] next to each yaw pocket (moved +8 in x for the cap boss); strap_slot = [|x| centre, length x, width y, gap from the rail]",
              "inserts": [[-48, 66], [48, 66], [-48, -66], [48, -66], [-28, 30], [28, 30], [-28, -30], [28, -30]]},
-  "shell": {"width_y": 164.0, "depth_x": 120.0, "height": 120.0, "bottom_r": 22.0, "top_r": 55.0,
+  "shell": {"width_y": 164.0, "depth_x": 130.0, "height": 120.0, "bottom_r": 22.0, "top_r": 55.0,
             "bottom_below_pelvis_floor": 6.0, "rim_offset": 2.3, "rim_plate_underside": 2.0, "z_widest": 40.0,
             "plan_n_rim": 10.0, "plan_n_low": 4.0, "plan_n_high": 2.5, "crown_exp": 2.3, "cap_d": [47.0, 37.0],
             "wall": 1.6, "wall_lower_band": 2.0, "lower_band_h": 45.0,
@@ -76,11 +76,11 @@
             "hatch_rear": [50.0, 38.0], "hatch_r": 10.0, "switch_cut": [15.0, 10.0], "switch_recess": [26.0, 20.0, 4.0],
             "port_side": [30.0, 11.0], "port_side_dz_above_deck": 9.0, "port_side_y_sign": 1,
             "tab_size": [12.0, 6.0], "tab_insert_hole": 4.2,
-            "_doc": "P08 one-piece lift-off pebble shell (ID 2026-12-03 M1-M5). Shell frame: z = 0 at the rim, pelvis plate top at bottom_below_pelvis_floor. width_y/depth_x = widest line at z_widest (ID proposes depth 130: open decision); rim plan = superellipse plan_n_rim around the pelvis outline + rim_offset; superellipse plan_n_low up to 0.5 height, plan_n_high above; crown half-widths f = (1 - t^crown_exp)^(1/crown_exp) above z_widest. bottom_r/top_r: legacy (boxy shell, unused by P08)."},
+            "_doc": "P08 one-piece lift-off pebble shell (ID 2026-12-03 M1-M5). Shell frame: z = 0 at the rim, pelvis plate top at bottom_below_pelvis_floor. width_y/depth_x = widest line at z_widest (depth_x 130: D9, clears the pelvis plate edge); rim plan = superellipse plan_n_rim around the pelvis outline + rim_offset; superellipse plan_n_low up to 0.5 height, plan_n_high above; crown half-widths f = (1 - t^crown_exp)^(1/crown_exp) above z_widest. bottom_r/top_r: legacy (boxy shell, unused by P08)."},
   "deck": {"height_above_pelvis": 46.0, "size": [84.0, 140.0]},
   "mass_budget_g": {
     "per_body_extra": 6.56,
-    "torso_without_legs": 683.6,
+    "torso_without_legs": 689.3,
     "per_leg": {"hip_bracket_P02_P03": 44.0, "thigh_P04": 31.3, "shin_P05": 31.3, "foot_P06": 30.8}
   },
   "mass_items_g": {
@@ -91,7 +91,7 @@
       {"item": "P01 pelvis base", "group": "torso", "qty": 1, "each_g": 72.9, "source": "slicer (SolidCraft STL, Bambu Studio CLI, ASA 4 walls 35 %, tools/cad/slice_mass.py)"},
       {"item": "P01c yaw servo caps", "group": "torso", "qty": 2, "each_g": 5.6, "source": "slicer (SolidCraft STL, Bambu Studio CLI, ASA 3 walls 15 %, tools/cad/slice_mass.py)"},
       {"item": "P07 electronics deck + 4 standoffs", "group": "torso", "qty": 1, "each_g": 29.0, "source": "estimate (140x84x3 plate at P01 density + standoffs)"},
-      {"item": "P08 pebble shell (one piece)", "group": "torso", "qty": 1, "each_g": 117.5, "source": "slicer (PLA 2w15, out/parts_summary.json)"},
+      {"item": "P08 pebble shell (one piece)", "group": "torso", "qty": 1, "each_g": 123.2, "source": "slicer (PLA 2w15, out/parts_summary.json)"},
       {"item": "P10 ear flaps", "group": "torso", "qty": 2, "each_g": 6.0, "source": "estimate (hollow paddles)"},
       {"item": "Ear micro servo SCS0009/MG90S", "group": "torso", "qty": 2, "each_g": 10.0, "source": "estimate (SCS0009 ~9 g, MG90S ~13 g)"},
       {"item": "NUCLEO-N657X0-Q", "group": "torso", "qty": 1, "each_g": 55.0, "source": "estimate (Nucleo-144 class; weigh)"},

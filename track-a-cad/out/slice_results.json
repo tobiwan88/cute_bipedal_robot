@@ -52,16 +52,16 @@
   "with_supports_min": 97
  },
  "P08_shell": {
-  "area_mm2": 112078.1,
+  "area_mm2": 116792.2,
   "material": "PLA",
-  "minutes": 161,
+  "minutes": 168,
   "orient": "z_up",
   "part": "P08_shell",
-  "part_g": 117.5,
+  "part_g": 123.2,
   "profile_key": "2w15",
-  "volume_mm3": 101641.9,
-  "with_supports_g": 231.4,
-  "with_supports_min": 319
+  "volume_mm3": 108316.7,
+  "with_supports_g": 257.1,
+  "with_supports_min": 345
  },
  "P11a_bench_clamp": {
   "area_mm2": 25136.6,

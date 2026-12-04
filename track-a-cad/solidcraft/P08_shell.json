@@ -261,7 +261,7 @@
   ],
   [
    "sa0",
-   "1.0037",
+   "1.0051",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -283,7 +283,7 @@
   ],
   [
    "sa1",
-   "1.0017",
+   "1.0023",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -305,7 +305,7 @@
   ],
   [
    "sa2",
-   "1.0006",
+   "1.0000",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -327,7 +327,7 @@
   ],
   [
    "sa3",
-   "1.0099",
+   "1.0116",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -349,7 +349,7 @@
   ],
   [
    "sa4",
-   "1.0617",
+   "1.0720",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -371,7 +371,7 @@
   ],
   [
    "sa5",
-   "1.2424",
+   "1.2799",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -393,7 +393,7 @@
   ],
   [
    "sa6",
-   "1.6112",
+   "1.7578",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -415,7 +415,7 @@
   ],
   [
    "sa7",
-   "1.8306",
+   "2.1064",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -432,7 +432,7 @@
   ],
   [
    "ai7",
-   "a7 + (a6 - a7)*shell_wall/(shell_height - z6) - shell_wall*1.8306",
+   "a7 + (a6 - a7)*shell_wall/(shell_height - z6) - shell_wall*2.1064",
    "inner cap half depth"
   ],
   [
@@ -1354,7 +1354,6 @@
   {
    "name": "pelvis plate inside the rim",
    "kind": "clear",
-   "known": "shell depth_x below the rim depth: the inner skin narrows below the plate edge at x = +-60 (open decision: depth 120 vs ID 130)",
    "steps": [
     {
      "command": "solid.box",
@@ -1586,7 +1585,7 @@
   {
    "name": "P07 deck plate + 15 mm parts",
    "kind": "clear",
-   "known": "deck parts height UNVERIFIED; deck corners (+-42, +-70) vs shell depth_x (ID 130 open)",
+   "known": "deck parts height UNVERIFIED (15 mm assumed): the envelope corners (+-42, +-70) touch the inner skin at shell depth_x 130 (D9); P07 not designed yet",
    "steps": [
     {
      "command": "solid.box",

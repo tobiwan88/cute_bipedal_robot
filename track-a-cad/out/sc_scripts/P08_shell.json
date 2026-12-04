@@ -22,7 +22,7 @@
    "command": "parameters.add",
    "params": {
     "name": "shell_depth_x",
-    "expression": "120 mm",
+    "expression": "130 mm",
     "comment": "config shell.depth_x",
     "unit": "mm"
    }
@@ -866,7 +866,7 @@
    "command": "parameters.add",
    "params": {
     "name": "sa0",
-    "expression": "1.0037",
+    "expression": "1.0051",
     "comment": "slope factor (gen_shell.py)",
     "unit": ""
    }
@@ -900,7 +900,7 @@
    "command": "parameters.add",
    "params": {
     "name": "sa1",
-    "expression": "1.0017",
+    "expression": "1.0023",
     "comment": "slope factor (gen_shell.py)",
     "unit": ""
    }
@@ -934,7 +934,7 @@
    "command": "parameters.add",
    "params": {
     "name": "sa2",
-    "expression": "1.0006",
+    "expression": "1.0000",
     "comment": "slope factor (gen_shell.py)",
     "unit": ""
    }
@@ -968,7 +968,7 @@
    "command": "parameters.add",
    "params": {
     "name": "sa3",
-    "expression": "1.0099",
+    "expression": "1.0116",
     "comment": "slope factor (gen_shell.py)",
     "unit": ""
    }
@@ -1002,7 +1002,7 @@
    "command": "parameters.add",
    "params": {
     "name": "sa4",
-    "expression": "1.0617",
+    "expression": "1.0720",
     "comment": "slope factor (gen_shell.py)",
     "unit": ""
    }
@@ -1036,7 +1036,7 @@
    "command": "parameters.add",
    "params": {
     "name": "sa5",
-    "expression": "1.2424",
+    "expression": "1.2799",
     "comment": "slope factor (gen_shell.py)",
     "unit": ""
    }
@@ -1070,7 +1070,7 @@
    "command": "parameters.add",
    "params": {
     "name": "sa6",
-    "expression": "1.6112",
+    "expression": "1.7578",
     "comment": "slope factor (gen_shell.py)",
     "unit": ""
    }
@@ -1104,7 +1104,7 @@
    "command": "parameters.add",
    "params": {
     "name": "sa7",
-    "expression": "1.8306",
+    "expression": "2.1064",
     "comment": "slope factor (gen_shell.py)",
     "unit": ""
    }
@@ -1130,7 +1130,7 @@
    "command": "parameters.add",
    "params": {
     "name": "ai7",
-    "expression": "a7 + (a6 - a7)*shell_wall/(shell_height - z6) - shell_wall*1.8306",
+    "expression": "a7 + (a6 - a7)*shell_wall/(shell_height - z6) - shell_wall*2.1064",
     "comment": "inner cap half depth"
    }
   },
