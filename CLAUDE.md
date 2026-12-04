@@ -19,7 +19,7 @@ servo bench and KiCad adapter shield. Status per gate: `docs/GATES.md`; open dec
 - Gate: `scripts/check.sh` (stack check, fw tests, bench selftest, stand test, privacy); `--full` adds the SolidCraft build, STL watertight check and MJCF regen.
 - Numbers: `python3 -I tools/calc/stack_check.py`; rule: every number in a reply comes from a script run.
 - macOS: `make test` falls back to an older SDK when the default Command Line Tools SDK fails to link (`check.sh` does it).
-- Viewer on macOS: `mjpython stand_test.py --view`.
+- Viewer on macOS: `mjpython stand_test.py --view`. Full assembly (CAD parts on the sim tree): `mjpython tools/cad/assembly_view.py --view`; no flag writes PNGs + GLB.
 
 ## Working rules
 - The engineer decides geometry, parts, servo, pins, packet and obs/action layouts, cost; agents find, build and report.

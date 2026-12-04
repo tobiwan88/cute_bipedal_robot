@@ -47,6 +47,7 @@ if [ $full = 1 ]; then
     step "solidcraft parts"; run python3 -I tools/cad/sc_build.py
   else echo "SKIP solidcraft parts (no solidcraft-cli)"; skip=1; fi
   step "stl_check"; run $PY tools/cad/stl_check.py
+  step "assembly_view"; run $PY tools/cad/assembly_view.py --selftest; run $PY tools/cad/assembly_view.py --no-glb
 fi
 
 step "privacy"; run scripts/privacy-check.sh

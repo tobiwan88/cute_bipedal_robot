@@ -42,6 +42,7 @@ scripts, decisions in `docs/DECISIONS.md`, status in `docs/GATES.md`. Agents wit
 | B | `python pebble_env.py` | survives 10 s with zero action |
 | B/C | `python export_onnx.py` then `stedgeai generate -m dummy_policy.onnx --target stm32n6 --st-neural-art` | 123 KB model; checks the ST toolchain end to end |
 | A | `.venv/bin/python tools/cad/sc_build.py` | SolidCraft parts, clearance checks, STEP/STL/URDF in `track-a-cad/out/`; masses via `tools/cad/slice_mass.py` |
+| A | `.venv/bin/python tools/cad/assembly_view.py` (`mjpython ... --view` for the viewer) | full-assembly MJCF `track-b-sim/pebble_walker_assembly.xml`, front/side/iso PNGs in `docs/research/renders/`, `track-a-cad/out/assembly.glb` (browser glTF viewer, Blender); placement vs joint anchors and interpenetration; `--pose zero|crouch`, `--mirror-right-leg` |
 | C | `cd track-c-hw-fw/fw-common && make test` | `test_link: all passed`, `test_sts: all passed` |
 | C | `python track-c-hw-fw/bench/sts_bench.py --selftest` | `selftest passed`; with a servo: `--port ... scan` |
 
