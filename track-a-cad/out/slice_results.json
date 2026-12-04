@@ -50,5 +50,25 @@
   "volume_mm3": 74634.9,
   "with_supports_g": 34.3,
   "with_supports_min": 92
+ },
+ "P11a_bench_clamp": {
+  "area_mm2": 25136.6,
+  "material": "PETG",
+  "minutes": 98,
+  "orient": "y_down",
+  "part": "P11a_bench_clamp",
+  "part_g": 62.6,
+  "profile_key": "4w25",
+  "volume_mm3": 105099.3
+ },
+ "P11b_bench_leg_mount": {
+  "area_mm2": 23816.7,
+  "material": "PETG",
+  "minutes": 71,
+  "orient": "z_up",
+  "part": "P11b_bench_leg_mount",
+  "part_g": 43.4,
+  "profile_key": "4w25",
+  "volume_mm3": 55126.8
  }
 }

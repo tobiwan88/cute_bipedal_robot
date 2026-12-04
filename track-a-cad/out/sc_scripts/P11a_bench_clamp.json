@@ -1,0 +1,350 @@
+{
+ "commands": [
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bench_post",
+    "expression": "20 mm",
+    "comment": "config bench.post"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bench_socket_clearance",
+    "expression": "0.2 mm",
+    "comment": "config bench.socket_clearance"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bench_clamp_jaw_0",
+    "expression": "70 mm",
+    "comment": "config bench.clamp_jaw[0]"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bench_clamp_jaw_1",
+    "expression": "34 mm",
+    "comment": "config bench.clamp_jaw[1]"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bench_clamp_jaw_2",
+    "expression": "12 mm",
+    "comment": "config bench.clamp_jaw[2]"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bench_clamp_spine",
+    "expression": "14 mm",
+    "comment": "config bench.clamp_spine"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bench_clamp_desk_max",
+    "expression": "42 mm",
+    "comment": "config bench.clamp_desk_max"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bench_clamp_socket_block_0",
+    "expression": "34 mm",
+    "comment": "config bench.clamp_socket_block[0]"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bench_clamp_socket_block_1",
+    "expression": "36 mm",
+    "comment": "config bench.clamp_socket_block[1]"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bench_clamp_screw_x",
+    "expression": "45 mm",
+    "comment": "config bench.clamp_screw_x"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "print_m8_clear",
+    "expression": "8.6 mm",
+    "comment": "config print.m8_clear"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "print_m8_nut_af",
+    "expression": "13.3 mm",
+    "comment": "config print.m8_nut_af"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "print_m8_nut_h",
+    "expression": "6.5 mm",
+    "comment": "config print.m8_nut_h"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "print_m5_clear",
+    "expression": "5.5 mm",
+    "comment": "config print.m5_clear"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "jl",
+    "expression": "bench_clamp_jaw_0",
+    "comment": "jaw length"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "jw",
+    "expression": "bench_clamp_jaw_1",
+    "comment": "jaw width (y)"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "jt",
+    "expression": "bench_clamp_jaw_2",
+    "comment": "jaw thickness"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "zu",
+    "expression": "jt + bench_clamp_desk_max",
+    "comment": "upper jaw underside"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ztop",
+    "expression": "zu + jt",
+    "comment": "top"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "sb",
+    "expression": "bench_clamp_socket_block_0",
+    "comment": "socket block length (x)"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "zs",
+    "expression": "ztop - bench_clamp_socket_block_1",
+    "comment": "socket block bottom"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "sk",
+    "expression": "bench_post + 2*bench_socket_clearance",
+    "comment": "socket width"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "xs",
+    "expression": "-sb/2",
+    "comment": "socket centre x"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "jl",
+    "width": "jw",
+    "height": "jt",
+    "center": [
+     "jl/2",
+     0,
+     "jt/2"
+    ],
+    "operation": "new",
+    "name": "LowerJaw",
+    "body_name": "Part"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "bench_clamp_spine",
+    "width": "jw",
+    "height": "zu - jt + 2 mm",
+    "center": [
+     "bench_clamp_spine/2",
+     0,
+     "(jt + zu)/2"
+    ],
+    "operation": "join",
+    "name": "Spine"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "jl",
+    "width": "jw",
+    "height": "jt",
+    "center": [
+     "jl/2",
+     0,
+     "zu + jt/2"
+    ],
+    "operation": "join",
+    "name": "UpperJaw"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "sb + 1 mm",
+    "width": "jw",
+    "height": "ztop - zs",
+    "center": [
+     "-sb/2 + 0.5 mm",
+     0,
+     "(zs + ztop)/2"
+    ],
+    "operation": "join",
+    "name": "SocketBlock"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "sk",
+    "width": "sk",
+    "height": "ztop - zs - (sb - sk)/2 + 1 mm",
+    "center": [
+     "xs",
+     0,
+     "ztop - (ztop - zs - (sb - sk)/2)/2 + 0.5 mm"
+    ],
+    "operation": "cut",
+    "name": "Socket"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_m8_clear",
+    "height": "jt + 2 mm",
+    "base": [
+     "bench_clamp_screw_x",
+     0,
+     "-1 mm"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "operation": "cut",
+    "name": "ClampScrew"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      "bench_clamp_screw_x",
+      0,
+      "jt - print_m8_nut_h"
+     ],
+     "x_dir": [
+      1,
+      0,
+      0
+     ],
+     "y_dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "name": "NutTrapSk"
+   }
+  },
+  {
+   "command": "sketch.polygon.circumscribed",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "diameter": "print_m8_nut_af",
+    "sides": 6,
+    "angle": 0
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "NutTrapSk",
+    "distance": "print_m8_nut_h + 1 mm",
+    "operation": "cut",
+    "name": "NutTrap"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_m5_clear",
+    "height": "(jw - sk)/2 + 2 mm",
+    "base": [
+     "xs",
+     "-jw/2 - 1 mm",
+     "ztop - 12 mm"
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "operation": "cut",
+    "name": "TNutScrew"
+   }
+  }
+ ]
+}
