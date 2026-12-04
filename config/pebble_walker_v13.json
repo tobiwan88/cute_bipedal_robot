@@ -80,7 +80,7 @@
   "deck": {"height_above_pelvis": 46.0, "size": [84.0, 140.0]},
   "mass_budget_g": {
     "per_body_extra": 6.56,
-    "torso_without_legs": 689.3,
+    "torso_without_legs": 673.5,
     "per_leg": {"hip_bracket_P02_P03": 44.0, "thigh_P04": 31.3, "shin_P05": 31.3, "foot_P06": 30.8}
   },
   "mass_items_g": {
@@ -93,10 +93,10 @@
       {"item": "P07 electronics deck + 4 standoffs", "group": "torso", "qty": 1, "each_g": 29.0, "source": "estimate (140x84x3 plate at P01 density + standoffs)"},
       {"item": "P08 pebble shell (one piece)", "group": "torso", "qty": 1, "each_g": 123.2, "source": "slicer (PLA 2w15, out/parts_summary.json)"},
       {"item": "P10 ear flaps", "group": "torso", "qty": 2, "each_g": 6.0, "source": "estimate (hollow paddles)"},
-      {"item": "Ear micro servo SCS0009/MG90S", "group": "torso", "qty": 2, "each_g": 10.0, "source": "estimate (SCS0009 ~9 g, MG90S ~13 g)"},
+      {"item": "Ear micro servo 2.1 g (DM-S0020)", "group": "torso", "qty": 2, "each_g": 2.1, "source": "listing (AliExpress, D17; weigh on arrival)"},
       {"item": "NUCLEO-N657X0-Q", "group": "torso", "qty": 1, "each_g": 55.0, "source": "estimate (Nucleo-144 class; weigh)"},
       {"item": "Adapter shield + IMU/INA226 breakouts", "group": "torso", "qty": 1, "each_g": 42.0, "source": "estimate (80x90 FR4 21 g + parts/headers)"},
-      {"item": "Face display + MCU (ESP32-S3-LCD-2 or variant)", "group": "torso", "qty": 1, "each_g": 30.0, "source": "estimate (spec)"},
+      {"item": "Face display + MCU (ESP32-S31-Zero + 2.0 in IPS, D15)", "group": "torso", "qty": 1, "each_g": 30.0, "source": "estimate (spec)"},
       {"item": "Buck converters 5V", "group": "torso", "qty": 2, "each_g": 8.0, "source": "estimate"},
       {"item": "Fuse holder, switch, XT30 panel", "group": "torso", "qty": 1, "each_g": 15.0, "source": "estimate"},
       {"item": "Torso wiring (18 AWG harness, logic)", "group": "torso", "qty": 1, "each_g": 40.0, "source": "estimate"},
