@@ -5,7 +5,7 @@
     "hip_spacing": 120.0,
     "thigh": 95.0,
     "shin": 95.0,
-    "ankle_height": 22.0,
+    "ankle_height": 26.0,
     "roll_above_pitch": 26.0,
     "yaw_horn_above_roll": 24.0,
     "neutral_pose_deg": {"hip_pitch": -15.0, "knee": 30.0, "ankle": -15.0}
@@ -81,7 +81,7 @@
   "mass_budget_g": {
     "per_body_extra": 6.56,
     "torso_without_legs": 683.6,
-    "per_leg": {"hip_bracket_P02_P03": 44.0, "thigh_P04": 31.3, "shin_P05": 31.3, "foot_P06": 29.9}
+    "per_leg": {"hip_bracket_P02_P03": 44.0, "thigh_P04": 31.3, "shin_P05": 31.3, "foot_P06": 30.8}
   },
   "mass_items_g": {
     "_doc": "Itemised mass list, realistic v1.3 values. group: servo | torso | leg (per leg). maps_to = mass_budget_g.per_leg key, or per_body_extra (spread over the 5 leg bodies). source: slicer (SolidCraft part, Bambu Studio CLI, print.parts profile), cad, datasheet, estimate, measured. Refine after CAD is finished and parts are weighed; then run tools/calc/mass_budget.py --write.",
@@ -105,7 +105,7 @@
       {"item": "P02 + P03 hip brackets", "group": "leg", "qty": 1, "each_g": 44.0, "source": "estimate (2 x ~22 g, link-template density)", "maps_to": "hip_bracket_P02_P03"},
       {"item": "P04 thigh", "group": "leg", "qty": 1, "each_g": 31.3, "source": "slicer (SolidCraft STL, Bambu Studio CLI, ASA 3 walls 15 %, tools/cad/slice_mass.py)", "maps_to": "thigh_P04"},
       {"item": "P05 shin", "group": "leg", "qty": 1, "each_g": 31.3, "source": "slicer (SolidCraft STL, Bambu Studio CLI, ASA 3 walls 15 %, tools/cad/slice_mass.py)", "maps_to": "shin_P05"},
-      {"item": "P06 foot", "group": "leg", "qty": 1, "each_g": 29.9, "source": "slicer (SolidCraft STL, Bambu Studio CLI, ASA 3 walls 15 %, tools/cad/slice_mass.py)", "maps_to": "foot_P06"},
+      {"item": "P06 foot", "group": "leg", "qty": 1, "each_g": 30.8, "source": "slicer (SolidCraft STL, Bambu Studio CLI, ASA 3 walls 15 %, tools/cad/slice_mass.py)", "maps_to": "foot_P06"},
       {"item": "Idler bearings MF105ZZ", "group": "leg", "qty": 4, "each_g": 1.2, "source": "estimate", "maps_to": "per_body_extra"},
       {"item": "Leg screws + inserts", "group": "leg", "qty": 1, "each_g": 15.0, "source": "estimate", "maps_to": "per_body_extra"},
       {"item": "Leg bus wiring", "group": "leg", "qty": 1, "each_g": 10.0, "source": "estimate", "maps_to": "per_body_extra"},

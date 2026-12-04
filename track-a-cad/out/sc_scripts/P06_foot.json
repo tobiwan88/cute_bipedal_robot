@@ -4,7 +4,7 @@
    "command": "parameters.add",
    "params": {
     "name": "legs_ankle_height",
-    "expression": "22 mm",
+    "expression": "26 mm",
     "comment": "config legs.ankle_height",
     "unit": "mm"
    }

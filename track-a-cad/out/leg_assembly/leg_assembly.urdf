@@ -35,23 +35,23 @@
   </link>
   <link name="P06_foot">
     <inertial>
-      <origin xyz="0.013953554947455125 -0.008834209385099727 7.900634007308586e-6" rpy="0 0 0"/>
-      <mass value="0.09501899434660652"/>
-      <inertia ixx="1.294305102137611e-4" ixy="6.099529502574109e-7" ixz="1.048174673872419e-8" iyy="4.0279832239852234e-5" iyz="-6.660017839759133e-9" izz="9.48976135111546e-5"/>
+      <origin xyz="0.017552405676192893 -0.008203687445746465 7.32985792866318e-6" rpy="0 0 0"/>
+      <mass value="0.10232145101433252"/>
+      <inertia ixx="1.3205868534540914e-4" ixy="9.467420870577992e-7" ixz="1.3174774113834668e-8" iyy="4.2896203353731204e-5" iyz="-6.175663066012024e-9" izz="9.689368944823897e-5"/>
     </inertial>
     <visual>
-      <origin xyz="0.022 0 0" rpy="1.5707963267948966 0 -1.5707963267948966"/>
+      <origin xyz="0.026000000000000002 0 0" rpy="1.5707963267948966 0 -1.5707963267948966"/>
       <geometry><mesh filename="leg_assembly-P06_foot.stl"/></geometry>
     </visual>
     <collision>
-      <origin xyz="0.022 0 0" rpy="1.5707963267948966 0 -1.5707963267948966"/>
+      <origin xyz="0.026000000000000002 0 0" rpy="1.5707963267948966 0 -1.5707963267948966"/>
       <geometry><mesh filename="leg_assembly-P06_foot.stl"/></geometry>
     </collision>
   </link>
   <joint name="P04_thigh_fixed" type="fixed">
     <parent link="base_link"/>
     <child link="P04_thigh"/>
-    <origin xyz="0 0 0.117" rpy="0 0 0"/>
+    <origin xyz="0 0 0.121" rpy="0 0 0"/>
   </joint>
   <joint name="knee" type="revolute">
     <parent link="P04_thigh"/>

@@ -40,16 +40,16 @@
   "volume_mm3": 41921.6
  },
  "P06_foot": {
-  "area_mm2": 22249.7,
+  "area_mm2": 22412.8,
   "material": "ASA",
-  "minutes": 78,
+  "minutes": 83,
   "orient": "z_up",
   "part": "P06_foot",
-  "part_g": 29.9,
+  "part_g": 30.8,
   "profile_key": "3w15",
-  "volume_mm3": 73649.5,
-  "with_supports_g": 34.1,
-  "with_supports_min": 92
+  "volume_mm3": 79311.7,
+  "with_supports_g": 35.0,
+  "with_supports_min": 97
  },
  "P08_shell": {
   "area_mm2": 112078.1,
