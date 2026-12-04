@@ -1,0 +1,15 @@
+{
+  "_doc": "Electrical inputs for tools/calc/power_harness.py. evidence: S = listing/snippet, P = datasheet page read, E = estimate. Servo and part ratings marked UNVERIFIED were not reachable (Waveshare/DFRobot 403, Vishay/LCSC blocked); measure on servo #1.",
+  "servo": {"count": 10, "stall_a": 2.7, "noload_a": 0.2, "v_min": 4.0, "v_max": 14.0, "stall_source": "S DFRobot STS3215 12 V page; UNVERIFIED"},
+  "pack": {"cells": 3, "v_cell_full": 4.2, "v_cell_cut": 3.3, "v_cell_warn": 3.5, "r_cell_ohm": 0.015, "c_rate": 25, "mah": 2200, "r_source": "E 10-20 mOhm per cell"},
+  "harness": {"wire_ohm_per_m": 0.02095, "length_m": 0.35, "length_source": "P AWG 18 formula; E length", "xt30_a": 15.0, "xt60_a": 30.0, "contact_5264_a": 3.0, "rating_source": "S, UNVERIFIED"},
+  "f1_a": 15.0,
+  "f2_a": 2.0,
+  "shunt": {"ohm": 0.002, "rated_w": 3.0, "ina_full_scale_v": 0.08192, "ina_lsb_v": 2.5e-6, "source": "P INA226 SBOS547C"},
+  "fet": {"rds_on_ohm": 0.002, "vgs_max_v": 20.0, "vgs_source": "UNVERIFIED (SQJQ141EL datasheet not reachable)", "gate_zener_v": 12.0},
+  "tvs": {"clamp_v": 24.4, "buck_abs_max_v": 32.0, "ina226_abs_max_v": 36.0},
+  "logic": {"v5_typ_a": 0.43, "v5_peak_a": 1.25, "ear_typ_a": 0.05, "ear_peak_a": 0.5, "buck_eff": 0.85, "source": "E reviewer estimate; S31 + BLE + display + HCT + 2 LEDs + buzzer"},
+  "feeds": {"hip_servos": 3, "knee_servos": 2},
+  "walk_avg_a": [2.0, 3.0, 4.0, 6.0],
+  "trace": {"copper_oz": 1.0, "rise_k": 30.0, "carry_a": 15.0}
+}

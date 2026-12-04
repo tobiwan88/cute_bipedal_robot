@@ -13,8 +13,8 @@ Gate command: `scripts/check.sh` (quick) / `scripts/check.sh --full` (adds CAD e
 | B | sysID-fitted actuators | open | needs bench logs (`servo-sysid`) |
 | B | walking policy | open | stack proposal O13 (RSL-RL PPO on Mac, then mjlab on GPU); trainer not in repo; `stedgeai` not run |
 | C | fw-common host libs | passed 2026-12-03 | `make test`: link 110 + 190 us / 50 Hz cycle; bus 1160 us budget per leg |
-| C | shield pin map + schematic | in progress | `pinmap.md` filled from UM3417/DS14791 2026-12-04, awaiting acceptance (O4); 5 V feed (O6); netlist changes proposed |
-| C | shield layout + order | open | |
+| C | main board pin map + schematic | in progress | D29 board decided, BOM `track-c-hw-fw/bom_v13.csv` (`bom_total.py`), power `power_harness.py` OK; S31 pin map (O36) and netlist v2 open; Nucleo `pinmap.md` is fall-back only |
+| C | main board layout + order | open | 2-layer JLC PCBA, DRC 0, fab preview checked by the engineer |
 | all | bench bring-up, one leg on P11 | open | STS register table UNVERIFIED |
 
 ## ECAD tooling (P0)
