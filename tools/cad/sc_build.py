@@ -85,6 +85,30 @@ def clean_step(path):
     path.write_text(s)
 
 
+PREV = OUT / ".sc_prev"
+
+
+def set_aside(design):
+    """Move the current design out of the way before a save (the design name and link paths follow the save path)."""
+    PREV.mkdir(parents=True, exist_ok=True)
+    if design.exists():
+        design.replace(PREV / design.name)
+
+
+def keep_if_same(design):
+    """The .sc container bytes change on every save (cache, zip entries) while the design does not: put the old file
+    back when `solidcraft-cli textconv` of both is the same, so git only sees real design changes."""
+    old = PREV / design.name
+    if old.exists() and design.exists():
+        a = subprocess.run([CLI, "textconv", str(old)], capture_output=True, text=True).stdout
+        b = subprocess.run([CLI, "textconv", str(design)], capture_output=True, text=True).stdout
+        if a and a == b:
+            old.replace(design)
+            return
+    elif old.exists():
+        old.replace(design)       # the save failed: keep the previous design
+
+
 def mass_model(vol, area, prof, cfg):
     """Effective-density model, calibrated against the Bambu Studio slicer (README "Mass"):
        m = rho * (A * t_shell + max(V - A * t_shell, 0) * f_core)
@@ -105,10 +129,12 @@ def build(rec, cfg, export=True):
     SC.mkdir(exist_ok=True)
     sp = SCRIPTS / f"{part}.json"
     sp.write_text(json.dumps(script, indent=1) + "\n")
+    set_aside(SC / f"{part}.sc")
     args = ["run", str(sp.relative_to(CAD)), "--save", f"sc/{part}.sc", "--quiet"]
     if export:
         args += ["--out", f"out/{part}.step", "--out", f"out/{part}.stl"]
     rc, so, se = run(args)
+    keep_if_same(SC / f"{part}.sc")
     res = {"part": part, "ok": rc == 0}
     if rc != 0:
         res["error"] = (se or so).strip()[-1500:]
@@ -182,7 +208,9 @@ def build_assembly(ap, cfg):
     sp = SCRIPTS / f"{name}.json"
     sp.write_text(json.dumps({"commands": json.loads(text)}, indent=1) + "\n")
     (OUT / name).mkdir(parents=True, exist_ok=True)
+    set_aside(SC / f"{name}.sc")
     rc, so, se = run(["run", str(sp.relative_to(CAD)), "--save", f"sc/{name}.sc", "--out", f"out/{name}/{name}.urdf", "--quiet"])
+    keep_if_same(SC / f"{name}.sc")
     if rc != 0:
         print(f"FAIL    {name:22s} {(se or so).strip()[-600:]}")
         return False
