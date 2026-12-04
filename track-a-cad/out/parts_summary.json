@@ -19,14 +19,22 @@
   "bodies": 1,
   "checks": [
    {
+    "check": "P01_pelvis_base: yaw servo body fits each pocket",
     "detail": "overlap 0.0 mm3 (max 0.5)",
+    "measured": 0.0,
+    "method": "keep-out clear (solidcraft-cli eval)",
     "name": "yaw servo body fits each pocket",
-    "status": "OK"
+    "required": "<= 0.5 mm3",
+    "status": "PASS"
    },
    {
+    "check": "P01_pelvis_base: spline boss passes the horn holes",
     "detail": "overlap 0.0 mm3 (max 0.5)",
+    "measured": 0.0,
+    "method": "keep-out clear (solidcraft-cli eval)",
     "name": "spline boss passes the horn holes",
-    "status": "OK"
+    "required": "<= 0.5 mm3",
+    "status": "PASS"
    }
   ],
   "closed": true,
@@ -88,29 +96,49 @@
   "bodies": 1,
   "checks": [
    {
+    "check": "P04_thigh: servo slides in from below (main body)",
     "detail": "overlap 0.0 mm3 (max 0.5)",
+    "measured": 0.0,
+    "method": "keep-out clear (solidcraft-cli eval)",
     "name": "servo slides in from below (main body)",
-    "status": "OK"
+    "required": "<= 0.5 mm3",
+    "status": "PASS"
    },
    {
+    "check": "P04_thigh: servo bosses (body[2]) pass below cheeks",
     "detail": "overlap 0.0 mm3 (max 0.5)",
+    "measured": 0.0,
+    "method": "keep-out clear (solidcraft-cli eval)",
     "name": "servo bosses (body[2]) pass below cheeks",
-    "status": "OK"
+    "required": "<= 0.5 mm3",
+    "status": "PASS"
    },
    {
+    "check": "P04_thigh: below-axis keep-out r > sweep+1 (foot, child)",
     "detail": "overlap 0.0 mm3 (max 0.5)",
+    "measured": 0.0,
+    "method": "keep-out clear (solidcraft-cli eval)",
     "name": "below-axis keep-out r > sweep+1 (foot, child)",
-    "status": "OK"
+    "required": "<= 0.5 mm3",
+    "status": "PASS"
    },
    {
+    "check": "P04_thigh: parent servo sweep in the clevis",
     "detail": "overlap 0.0 mm3 (max 0.5)",
+    "measured": 0.0,
+    "method": "keep-out clear (solidcraft-cli eval)",
     "name": "parent servo sweep in the clevis",
-    "status": "OK"
+    "required": "<= 0.5 mm3",
+    "status": "PASS"
    },
    {
+    "check": "P04_thigh: parent horn disc in the clevis",
     "detail": "overlap 0.0 mm3 (max 0.5)",
+    "measured": 0.0,
+    "method": "keep-out clear (solidcraft-cli eval)",
     "name": "parent horn disc in the clevis",
-    "status": "OK"
+    "required": "<= 0.5 mm3",
+    "status": "PASS"
    }
   ],
   "closed": true,
@@ -146,29 +174,49 @@
   "bodies": 1,
   "checks": [
    {
+    "check": "P05_shin: servo slides in from below (main body)",
     "detail": "overlap 0.0 mm3 (max 0.5)",
+    "measured": 0.0,
+    "method": "keep-out clear (solidcraft-cli eval)",
     "name": "servo slides in from below (main body)",
-    "status": "OK"
+    "required": "<= 0.5 mm3",
+    "status": "PASS"
    },
    {
+    "check": "P05_shin: servo bosses (body[2]) pass below cheeks",
     "detail": "overlap 0.0 mm3 (max 0.5)",
+    "measured": 0.0,
+    "method": "keep-out clear (solidcraft-cli eval)",
     "name": "servo bosses (body[2]) pass below cheeks",
-    "status": "OK"
+    "required": "<= 0.5 mm3",
+    "status": "PASS"
    },
    {
+    "check": "P05_shin: below-axis keep-out r > sweep+1 (foot, child)",
     "detail": "overlap 0.0 mm3 (max 0.5)",
+    "measured": 0.0,
+    "method": "keep-out clear (solidcraft-cli eval)",
     "name": "below-axis keep-out r > sweep+1 (foot, child)",
-    "status": "OK"
+    "required": "<= 0.5 mm3",
+    "status": "PASS"
    },
    {
+    "check": "P05_shin: parent servo sweep in the clevis",
     "detail": "overlap 0.0 mm3 (max 0.5)",
+    "measured": 0.0,
+    "method": "keep-out clear (solidcraft-cli eval)",
     "name": "parent servo sweep in the clevis",
-    "status": "OK"
+    "required": "<= 0.5 mm3",
+    "status": "PASS"
    },
    {
+    "check": "P05_shin: parent horn disc in the clevis",
     "detail": "overlap 0.0 mm3 (max 0.5)",
+    "measured": 0.0,
+    "method": "keep-out clear (solidcraft-cli eval)",
     "name": "parent horn disc in the clevis",
-    "status": "OK"
+    "required": "<= 0.5 mm3",
+    "status": "PASS"
    }
   ],
   "closed": true,
@@ -204,19 +252,31 @@
   "bodies": 1,
   "checks": [
    {
+    "check": "P06_foot: horn disc clear of the foot",
     "detail": "overlap 0.0 mm3 (max 0.5)",
+    "measured": 0.0,
+    "method": "keep-out clear (solidcraft-cli eval)",
     "name": "horn disc clear of the foot",
-    "status": "OK"
+    "required": "<= 0.5 mm3",
+    "status": "PASS"
    },
    {
+    "check": "P06_foot: ankle servo +-45 deg sweep clear",
     "detail": "overlap 0.0 mm3 (max 0.5)",
+    "measured": 0.0,
+    "method": "keep-out clear (solidcraft-cli eval)",
     "name": "ankle servo +-45 deg sweep clear",
-    "status": "OK"
+    "required": "<= 0.5 mm3",
+    "status": "PASS"
    },
    {
+    "check": "P06_foot: horn bolt heads (d5.5 x 3) clear",
     "detail": "overlap 0.0 mm3 (max 0.5)",
+    "measured": 0.0,
+    "method": "keep-out clear (solidcraft-cli eval)",
     "name": "horn bolt heads (d5.5 x 3) clear",
-    "status": "OK"
+    "required": "<= 0.5 mm3",
+    "status": "PASS"
    }
   ],
   "closed": true,
@@ -249,29 +309,50 @@
   "bodies": 1,
   "checks": [
    {
+    "check": "P08_shell: pelvis plate inside the rim",
     "detail": "overlap 0.0 mm3 (max 0.5)",
+    "measured": 0.0,
+    "method": "keep-out clear (solidcraft-cli eval)",
     "name": "pelvis plate inside the rim",
-    "status": "OK"
+    "required": "<= 0.5 mm3",
+    "status": "PASS"
    },
    {
+    "check": "P08_shell: yaw servos, pocket walls and caps",
     "detail": "overlap 0.0 mm3 (max 0.5)",
+    "measured": 0.0,
+    "method": "keep-out clear (solidcraft-cli eval)",
     "name": "yaw servos, pocket walls and caps",
-    "status": "OK"
+    "required": "<= 0.5 mm3",
+    "status": "PASS"
    },
    {
+    "check": "P08_shell: P07 deck plate (3 mm)",
     "detail": "overlap 0.0 mm3 (max 0.5)",
+    "measured": 0.0,
+    "method": "keep-out clear (solidcraft-cli eval)",
     "name": "P07 deck plate (3 mm)",
-    "status": "OK"
+    "required": "<= 0.5 mm3",
+    "status": "PASS"
    },
    {
-    "detail": "overlap 12.0 mm3 (max 0.5)  known: deck parts height UNVERIFIED (15 mm assumed): the envelope corners (+-42, +-70) touch the inner skin at shell depth_x 130 (D9); P07 not designed yet",
+    "check": "P08_shell: P07 deck plate + 15 mm parts",
+    "detail": "overlap 12.0 mm3 (max 0.5)  pinned 12.0 +-1.0  known: deck parts height UNVERIFIED (15 mm assumed): the envelope corners (+-42, +-70) touch the inner skin at shell depth_x 130 (D9); P07 not designed yet",
+    "known": "deck parts height UNVERIFIED (15 mm assumed): the envelope corners (+-42, +-70) touch the inner skin at shell depth_x 130 (D9); P07 not designed yet",
+    "measured": 12.0,
+    "method": "keep-out clear (solidcraft-cli eval)",
     "name": "P07 deck plate + 15 mm parts",
-    "status": "WARN"
+    "required": "<= 0.5 mm3",
+    "status": "KNOWN"
    },
    {
+    "check": "P08_shell: camera + countersink inside the visor opening",
     "detail": "overlap 0.0 mm3 (max 0.5)",
+    "measured": 0.0,
+    "method": "keep-out clear (solidcraft-cli eval)",
     "name": "camera + countersink inside the visor opening",
-    "status": "OK"
+    "required": "<= 0.5 mm3",
+    "status": "PASS"
    }
   ],
   "closed": true,
@@ -304,14 +385,22 @@
   "bodies": 1,
   "checks": [
    {
+    "check": "P11a_bench_clamp: nut trap opens on the jaw top (material under the nut)",
     "detail": "overlap 641.5 mm3 (expected > 500)",
+    "measured": 641.5,
+    "method": "keep-out hits (solidcraft-cli eval)",
     "name": "nut trap opens on the jaw top (material under the nut)",
-    "status": "OK"
+    "required": "> 500 mm3",
+    "status": "PASS"
    },
    {
+    "check": "P11a_bench_clamp: 2020 post fits the socket",
     "detail": "overlap 0.0 mm3 (max 0.5)",
+    "measured": 0.0,
+    "method": "keep-out clear (solidcraft-cli eval)",
     "name": "2020 post fits the socket",
-    "status": "OK"
+    "required": "<= 0.5 mm3",
+    "status": "PASS"
    }
   ],
   "closed": true,
@@ -344,14 +433,22 @@
   "bodies": 1,
   "checks": [
    {
+    "check": "P11b_bench_leg_mount: yaw servo body fits the pocket",
     "detail": "overlap 0.0 mm3 (max 0.5)",
+    "measured": 0.0,
+    "method": "keep-out clear (solidcraft-cli eval)",
     "name": "yaw servo body fits the pocket",
-    "status": "OK"
+    "required": "<= 0.5 mm3",
+    "status": "PASS"
    },
    {
+    "check": "P11b_bench_leg_mount: 2020 post enters from below",
     "detail": "overlap 0.0 mm3 (max 0.5)",
+    "measured": 0.0,
+    "method": "keep-out clear (solidcraft-cli eval)",
     "name": "2020 post enters from below",
-    "status": "OK"
+    "required": "<= 0.5 mm3",
+    "status": "PASS"
    }
   ],
   "closed": true,

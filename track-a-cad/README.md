@@ -29,7 +29,17 @@ python3 -I tools/cad/slice_mass.py --fit --write  # refit config print.mass_mode
 python3 -I tools/cad/part_checks.py             # spine torsion, P01c cap bending (hand calculations)
 .venv/bin/python tools/cad/stl_check.py         # STLs watertight, one body, volume = SolidCraft volume
 ```
-`scripts/check.sh` runs `part_checks`; `scripts/check.sh --full` also runs `sc_build.py` and `stl_check.py`.
+`scripts/check.sh` runs `part_checks` and the gate-logic selftests; `scripts/check.sh --full` also runs `sc_build.py`,
+`stl_check.py` and `assembly_view.py`, and fails when one of them is skipped (`--allow-skip` to accept that).
+
+### Fail-closed verdicts
+Every CAD check ends in PASS, FAIL, KNOWN or UNVERIFIED (`tools/cad/verdict.py`); FAIL and UNVERIFIED fail the gate.
+KNOWN = the requirement is missed, an open decision owns the miss, and the measured value is still at its pin
+(recipe check: `"known"`, `"pin_mm3"`, `"tol_mm3"`; assembly limit: `{"config", "known", "pin": [min, max], "tol"}`;
+assembly view: `KNOWN_OVERLAPS`). A value off the pin FAILs, and so does a known entry whose requirement is met
+again (drop the note). A check that did not run is UNVERIFIED, never a pass. Results with config hash and
+SolidCraft version: `out/cad_gate.json`, `out/assembly_gate.json`. `sc_build.py --selftest` replays the recorded
+pre-O18 knee result (`tools/cad/fixtures/`) and must reject it without the O18 note.
 
 ## Layout
 | Path | What |
@@ -41,6 +51,7 @@ python3 -I tools/cad/part_checks.py             # spine torsion, P01c cap bendin
 | `out/<part>.step`, `.stl` | generated exports; STEP header carries the file name only |
 | `out/leg_assembly/` | URDF + meshes of the leg (SolidCraft `export` .urdf) |
 | `out/parts_summary.json`, `out/slice_results.json` | measured volume, area, bbox, checks, masses |
+| `out/cad_gate.json`, `out/assembly_gate.json` | gate verdicts (PASS/FAIL/KNOWN/UNVERIFIED), config hash, tool version |
 | `pw_parts.py` | legacy CadQuery generator (v1.3 geometry, writes `legacy_out/`, ignored) |
 
 ## Mass

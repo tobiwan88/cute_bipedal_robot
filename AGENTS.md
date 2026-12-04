@@ -14,7 +14,7 @@ servo bench and KiCad adapter shield. Status per gate: `docs/GATES.md`; open dec
 
 ## Commands
 - Venv: `uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements.txt` (Python 3.14 is too new; includes trimesh for the STL gate).
-- Gate: `scripts/check.sh` (stack check, fw tests, bench selftest, stand test, privacy); `--full` adds the SolidCraft build, STL watertight check and MJCF regen.
+- Gate: `scripts/check.sh` (stack check, fw tests, bench selftest, stand test, privacy); `--full` adds the SolidCraft build, STL watertight check, assembly view and MJCF regen, and fails on a skipped step (`--allow-skip`).
 - ECAD: skill kicad-review; `python3 .agents/skills/kicad-review/scripts/review.py --doctor | --qualify | <root>.kicad_sch [--layout] [--expect intent.json]`. Shield plan: `docs/pcb-tooling-evaluation.md`.
 - Numbers: `python3 -I tools/calc/stack_check.py`; rule: every number in a reply comes from a script run.
 - macOS: `make test` falls back to an older SDK when the default Command Line Tools SDK fails to link (`check.sh` does it).

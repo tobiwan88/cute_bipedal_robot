@@ -13,13 +13,18 @@ For each recipe track-a-cad/solidcraft/<part>.json:
   3. solidcraft-cli eval -> volume, area, bbox, body count, closed; STEP header FILE_NAME reduced to the file name
   4. each recipe "checks" entry runs on the saved design (solidcraft-cli eval <check> --in <part>.sc):
      kind "clear": the steps cut a keep-out body from the part; the removed volume must be <= max_mm3 (default 0.5);
-     a check with "known": <open decision> reports WARN instead of FAIL; kind "hits": the volume must change
+     a check with "known": <open decision> and "pin_mm3" (+- "tol_mm3", default 1) reports KNOWN while the overlap
+     stays at the pin (tools/cad/verdict.py); kind "hits": the volume must change
   5. mass: the effective-density model (README "Mass") with the print profile of config print.parts.<part>
      and the calibration in config print.mass_model; slicer masses from tools/cad/slice_mass.py when present
   6. assemblies track-a-cad/solidcraft/assemblies/*.json (after a full build): "@vars" replaced by config
      expressions, saved as sc/<name>.sc, URDF + STL meshes to out/<name>/, joint.find_limits for each joint in
-     "limits" (part-on-part contact) compared with config: WARN when contact comes before the config limit
-Summary: track-a-cad/out/parts_summary.json. Last line `sc_build: OK|FAILED`. Standard library only.
+     "limits" (part-on-part contact) compared with config: FAIL when contact comes before the config limit, KNOWN
+     when the limit entry names an open decision and pins the contact angles ({"config", "known", "pin", "tol"}),
+     UNVERIFIED (= failure) when find_limits does not run or returns no result for a joint
+Verdicts: track-a-cad/out/cad_gate.json (PASS | FAIL | KNOWN | UNVERIFIED, config hash, SolidCraft version);
+summary: track-a-cad/out/parts_summary.json. Last line `sc_build: OK|FAILED`. Standard library only.
+    python3 -I tools/cad/sc_build.py --selftest   # gate logic on the recorded find_limits fixture, no SolidCraft
 """
 import json
 import re
@@ -31,12 +36,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sc_params  # noqa: E402
+import verdict as V  # noqa: E402
 
 ROOT = sc_params.ROOT
 CAD = ROOT / "track-a-cad"
 OUT = CAD / "out"
 SC = CAD / "sc"
 SCRIPTS = OUT / "sc_scripts"
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CLI = shutil.which("solidcraft-cli") or "/Applications/SolidCraft.app/Contents/MacOS/solidcraft-cli"
 DENSITY = {"ASA": 1.05, "PETG": 1.27, "PLA": 1.24}   # g/cm3, Bambu filament profiles (filament_density)
 
@@ -60,6 +67,16 @@ def script_for(rec, cfg):
         cmds.append({"command": "parameters.add", "params": p})
     cmds += rec["steps"]
     return {"commands": cmds}, ev
+
+
+GATE = []                 # every verdict of this run -> out/cad_gate.json
+
+
+def sc_version():
+    try:
+        return subprocess.run([CLI, "--version"], capture_output=True, text=True, timeout=60).stdout.strip() or None
+    except OSError:
+        return None
 
 
 def run(args, cwd=CAD):
@@ -164,7 +181,7 @@ def build(rec, cfg, export=True):
     res["checks"] = []
     for chk in rec.get("checks", []):
         res["checks"].append(run_check(part, chk, b0["volume_mm3"], ev))
-    if any(c["status"] == "FAIL" for c in res["checks"]):
+    if V.failed(res["checks"]):
         res["ok"] = False
     return res
 
@@ -175,21 +192,35 @@ def run_check(part, chk, v0, ev):
         cs = Path(td) / "check.json"
         cs.write_text(json.dumps({"commands": chk["steps"]}))
         m, err = evaluate(SC / f"{part}.sc", cs)
+    method = f"keep-out {kind} (solidcraft-cli eval)"
     if m is None:
-        return {"name": name, "status": "FAIL", "detail": f"check did not run: {err}"}
+        return dict(V.verdict(f"{part}: {name}", V.UNVERIFIED, method=method, detail=f"check did not run: {err}"), name=name)
     body = next((b for b in m["bodies"] if b["name"] == chk.get("body", "Part")), None)
     if body is None:
-        return {"name": name, "status": "FAIL", "detail": "part body gone after the check steps"}
-    removed = v0 - body["volume_mm3"]
+        return dict(V.verdict(f"{part}: {name}", V.UNVERIFIED, method=method, detail="part body gone after the check steps"),
+                    name=name)
+    return judge_check(part, chk, v0 - body["volume_mm3"])
+
+
+def judge_check(part, chk, removed):
+    name, kind = chk["name"], chk.get("kind", "clear")
+    method = f"keep-out {kind} (solidcraft-cli eval)"
+    removed = round(removed, 1)
     if kind == "clear":
         lim = chk.get("max_mm3", 0.5)
-        st = "OK" if removed <= lim else ("WARN" if chk.get("known") else "FAIL")
-        return {"name": name, "status": st, "detail": f"overlap {removed:.1f} mm3 (max {lim})"
-                + (f"  known: {chk['known']}" if st == "WARN" else "")}
-    if kind == "hits":      # the keep-out must meet material (proves the check body is where we think)
-        st = "OK" if removed > chk.get("min_mm3", 1.0) else "FAIL"
-        return {"name": name, "status": st, "detail": f"overlap {removed:.1f} mm3 (expected > {chk.get('min_mm3', 1.0)})"}
-    return {"name": name, "status": "FAIL", "detail": f"unknown kind {kind}"}
+        v = V.judge(f"{part}: {name}", removed <= lim, removed, f"<= {lim} mm3", method,
+                    known=chk.get("known"), pin=chk.get("pin_mm3"), tol=chk.get("tol_mm3", 1.0))
+        detail = f"overlap {removed:.1f} mm3 (max {lim})" + (f"  {v['detail']}" if v["detail"] else "")
+        if v.get("known") and v["status"] == V.KNOWN:
+            detail += f"  known: {v['known']}"
+    elif kind == "hits":    # the keep-out must meet material (proves the check body is where we think)
+        lo = chk.get("min_mm3", 1.0)
+        v = V.judge(f"{part}: {name}", removed > lo, removed, f"> {lo} mm3", method)
+        detail = f"overlap {removed:.1f} mm3 (expected > {lo})"
+    else:
+        v = V.verdict(f"{part}: {name}", V.FAIL, method=method, detail=f"unknown kind {kind}")
+        detail = v["detail"]
+    return dict(v, name=name, detail=detail)
 
 
 def cfg_expr(text, cfg):
@@ -222,18 +253,67 @@ def build_assembly(ap, cfg):
     try:
         res = json.loads(so[so.index("["):])
     except ValueError:
+        res = None
         print(f"        find_limits did not run: {(se or so).strip()[-300:]}")
-        return True
-    for r, (j, path) in zip(res, a.get("limits", {}).items()):
-        lo, hi = sc_params.lookup(cfg, path)
-        v = r["values"][0]
-        st = "OK" if v["min"] <= lo and v["max"] >= hi else "WARN"
-        print(f"        joint {j:8s} {st:4s} part contact at {v['min']:.1f} / {v['max']:.1f} deg vs config {lo} / {hi} deg"
-              + ("" if st == "OK" else "  (open decision: geometry or joint limit)"))
-    return True
+    verdicts = judge_limits(name, a.get("limits", {}), res, cfg)
+    for v in verdicts:
+        print(f"        {v['check']:22s} {v['status']:10s} part contact {v['measured']} deg vs config {v['required']} deg"
+              + (f"  {v['detail']}" if v["detail"] else "") + (f"  known: {v['known']}" if v.get("known") else ""))
+    GATE.extend(verdicts)
+    return not V.failed(verdicts)
+
+
+def judge_limits(assembly, limits, results, cfg):
+    """limits: {joint: config path | {"config", "known", "pin": [min, max], "tol"}}; results: joint.find_limits output
+    (list, one entry per joint in order) or None when it did not run -> one verdict per joint."""
+    by_name = {r.get("name"): r for r in results or [] if isinstance(r, dict)}
+    out = []
+    for j, spec in limits.items():
+        spec = {"config": spec} if isinstance(spec, str) else spec
+        lo, hi = sc_params.lookup(cfg, spec["config"])
+        check, method = f"{assembly} {j} range", "solidcraft joint.find_limits"
+        vals = (by_name.get(j) or {}).get("values") or []
+        if not vals or "min" not in vals[0] or "max" not in vals[0]:
+            out.append(V.verdict(check, V.UNVERIFIED, required=[lo, hi], method=method, detail="no find_limits result"))
+            continue
+        got = [round(vals[0]["min"], 1), round(vals[0]["max"], 1)]
+        out.append(V.judge(check, got[0] <= lo and got[1] >= hi, got, [lo, hi], method,
+                           known=spec.get("known"), pin=spec.get("pin"), tol=spec.get("tol", 1.0)))
+    return out
+
+
+def selftest():
+    """Gate logic on recorded SolidCraft output: the pre-O18 knee (contact +-95.8 deg vs 0..110) must FAIL without the
+    known note, be KNOWN with it, FAIL when the pin is wrong or when the result is missing."""
+    cfg = {"joint_limits_deg": {"knee": [0.0, 110.0], "ankle": [-45.0, 45.0]}}
+    fx = json.loads((FIXTURES / "leg_find_limits_2026-12-04.json").read_text())["results"]
+    st = lambda lim, res=fx: [v["status"] for v in judge_limits("leg", lim, res, cfg)]
+    plain = {"knee": "joint_limits_deg.knee", "ankle": "joint_limits_deg.ankle"}
+    assert st(plain) == [V.FAIL, V.PASS], st(plain)
+    known = dict(plain, knee={"config": "joint_limits_deg.knee", "known": "O18", "pin": [-95.8, 95.8], "tol": 1.0})
+    assert st(known) == [V.KNOWN, V.PASS], st(known)
+    assert st(dict(known, knee=dict(known["knee"], pin=[-98.0, 98.0]))) == [V.FAIL, V.PASS]       # drift
+    assert st(dict(known, ankle={"config": "joint_limits_deg.ankle", "known": "x", "pin": [-64.5, 64.5]}))[1] == V.FAIL
+    assert st(plain, None) == [V.UNVERIFIED, V.UNVERIFIED]
+    assert st(plain, fx[:1]) == [V.FAIL, V.UNVERIFIED]
+    assert st(plain, [{"name": "knee", "values": []}] + fx[1:]) == [V.UNVERIFIED, V.PASS]
+    # the shipped leg assembly must carry the O18 pin and judge the fixture as KNOWN, not PASS
+    leg = json.loads((sc_params.RECIPES / "assemblies/leg.json").read_text())["limits"]
+    real = sc_params.load_cfg()
+    assert [v["status"] for v in judge_limits("leg", leg, fx, real)] == [V.KNOWN, V.PASS]
+    # part keep-out checks
+    c = {"name": "k", "kind": "clear"}
+    assert judge_check("P", c, 0.2)["status"] == V.PASS and judge_check("P", c, 12.0)["status"] == V.FAIL
+    ck = dict(c, known="deck", pin_mm3=12.0)
+    assert judge_check("P", ck, 12.0)["status"] == V.KNOWN and judge_check("P", ck, 0.0)["status"] == V.FAIL
+    assert judge_check("P", dict(c, known="deck"), 12.0)["status"] == V.FAIL                        # no pin
+    assert judge_check("P", {"name": "h", "kind": "hits"}, 0.0)["status"] == V.FAIL
+    print("sc_build selftest: OK")
 
 
 def main(argv):
+    if "--selftest" in argv:
+        return selftest()
     export = "--no-export" not in argv
     sel = [a for a in argv if not a.startswith("--")]
     cfg = sc_params.load_cfg()
@@ -252,6 +332,7 @@ def main(argv):
         if sel and not any(rec["part"].startswith(s) for s in sel):
             continue
         res = build(rec, cfg, export)
+        GATE.extend({k: v for k, v in c.items() if k != "name"} for c in res.get("checks", []))
         if rec["part"] in slices:
             res["slicer_g"] = slices[rec["part"]].get("part_g")
         summary[rec["part"]] = res
@@ -275,6 +356,11 @@ def main(argv):
             failed |= not build_assembly(ap, cfg)
     OUT.mkdir(exist_ok=True)
     summary_p.write_text(json.dumps(summary, indent=1, sort_keys=True) + "\n")
+    if not sel:
+        V.write(OUT / "cad_gate.json", GATE, tool="sc_build", solidcraft=sc_version(), export=export)
+    failed |= V.failed(GATE)
+    n = {s: sum(v["status"] == s for v in GATE) for s in (V.PASS, V.KNOWN, V.FAIL, V.UNVERIFIED)}
+    print("verdicts: " + ", ".join(f"{k} {c}" for k, c in n.items()))
     print("sc_build:", "FAILED" if failed else "OK")
     return 1 if failed else 0
 

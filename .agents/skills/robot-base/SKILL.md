@@ -29,7 +29,8 @@ Spec: `docs/Prototype_1_Design_Spec v1.3.md`. Skills are track-neutral rules; fa
 | all | bench bring-up (one leg on P11) | `servo-sysid` | bench log, temperatures, watchdog test |
 
 Gate command: `scripts/check.sh` (stack check, fw tests, bench selftest, sim if the venv has MuJoCo, privacy).
-`scripts/check.sh --full` adds CAD export and the stand test. OK with SKIP lines means those checks did not run.
+`scripts/check.sh --full` adds CAD export and the stand test and fails closed: a skipped step is a FAIL unless
+`--allow-skip` is given. Quick-gate OK with SKIP lines means those checks did not run.
 
 ## Rule: numbers come from scripts
 - Any number in a reply (height, mass, torque, timing, current, cost, size) comes from a script run in this turn:

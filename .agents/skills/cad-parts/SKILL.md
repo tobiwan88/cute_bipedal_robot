@@ -7,7 +7,8 @@ description: Builds and checks Pebble-Walker printed parts (track A) - SolidCraf
 
 Read `robot-base`. Workflow and mass method: `track-a-cad/README.md`. Use bundled SolidCraft CLI docs; MCP `skill_reference` is optional when available.
 - Build: `.venv/bin/python tools/cad/sc_build.py [part]` -> `track-a-cad/sc/<part>.sc`, `out/<part>.step|.stl`, clearance
-  checks (FAIL / known WARN), `out/parts_summary.json`. Parameters: `python3 tools/cad/sc_params.py <part> --table`.
+  checks and leg joint ranges as PASS / FAIL / KNOWN (open decision + pinned value) / UNVERIFIED
+  (`tools/cad/verdict.py`, `out/cad_gate.json`), `out/parts_summary.json`. Parameters: `python3 tools/cad/sc_params.py <part> --table`.
 - Mass: `tools/cad/slice_mass.py [--fit --write]` (Bambu Studio CLI, P1S profiles) = gate evidence for `mass_items_g`;
   otherwise the calibrated `print.mass_model`. Then `python3 -I tools/calc/mass_budget.py --write`.
 - Gate: `scripts/check.sh --full` (sc_build, STL watertight + single body, assembly view, MJCF regen, stand test);
@@ -35,6 +36,9 @@ Read `robot-base`. Workflow and mass method: `track-a-cad/README.md`. Use bundle
 - Kinematics stay in step with sim: a change to an axis position or a link length is a config change that also
   regenerates the MJCF and reruns `stand_test.py` (`sim-mujoco`).
 - Every part is a SolidCraft recipe; STEP headers carry no author (`sc_build.clean_step`, privacy check).
+- Gates fail closed: a miss is FAIL unless an open decision owns it with a pinned value (KNOWN); never turn a FAIL
+  into a WARN or skip. When a decision fixes the geometry, remove its known note in the same step (stale = FAIL).
+- Every collision or fit bug found by a person or a review becomes a check with a fixture that fails on the old geometry.
 
 ## Checks
 | Check | Command |
