@@ -5,7 +5,8 @@
    "params": {
     "name": "legs_ankle_height",
     "expression": "22 mm",
-    "comment": "config legs.ankle_height"
+    "comment": "config legs.ankle_height",
+    "unit": "mm"
    }
   },
   {
@@ -13,7 +14,8 @@
    "params": {
     "name": "foot_length",
     "expression": "110 mm",
-    "comment": "config foot.length"
+    "comment": "config foot.length",
+    "unit": "mm"
    }
   },
   {
@@ -21,7 +23,8 @@
    "params": {
     "name": "foot_width",
     "expression": "65 mm",
-    "comment": "config foot.width"
+    "comment": "config foot.width",
+    "unit": "mm"
    }
   },
   {
@@ -29,7 +32,8 @@
    "params": {
     "name": "foot_thickness",
     "expression": "14 mm",
-    "comment": "config foot.thickness"
+    "comment": "config foot.thickness",
+    "unit": "mm"
    }
   },
   {
@@ -37,7 +41,8 @@
    "params": {
     "name": "foot_ankle_aft_of_centre",
     "expression": "10 mm",
-    "comment": "config foot.ankle_aft_of_centre"
+    "comment": "config foot.ankle_aft_of_centre",
+    "unit": "mm"
    }
   },
   {
@@ -45,7 +50,8 @@
    "params": {
     "name": "foot_toe_chamfer_deg",
     "expression": "15 deg",
-    "comment": "config foot.toe_chamfer_deg"
+    "comment": "config foot.toe_chamfer_deg",
+    "unit": "deg"
    }
   },
   {
@@ -53,7 +59,8 @@
    "params": {
     "name": "foot_toe_chamfer_len",
     "expression": "20 mm",
-    "comment": "config foot.toe_chamfer_len"
+    "comment": "config foot.toe_chamfer_len",
+    "unit": "mm"
    }
   },
   {
@@ -61,7 +68,8 @@
    "params": {
     "name": "foot_pad_pocket_depth",
     "expression": "2 mm",
-    "comment": "config foot.pad_pocket_depth"
+    "comment": "config foot.pad_pocket_depth",
+    "unit": "mm"
    }
   },
   {
@@ -69,7 +77,8 @@
    "params": {
     "name": "foot_pad_inset",
     "expression": "3 mm",
-    "comment": "config foot.pad_inset"
+    "comment": "config foot.pad_inset",
+    "unit": "mm"
    }
   },
   {
@@ -77,7 +86,8 @@
    "params": {
     "name": "foot_corner_r",
     "expression": "5 mm",
-    "comment": "config foot.corner_r"
+    "comment": "config foot.corner_r",
+    "unit": "mm"
    }
   },
   {
@@ -85,7 +95,8 @@
    "params": {
     "name": "foot_plate_thickness_outer",
     "expression": "12 mm",
-    "comment": "config foot.plate_thickness_outer"
+    "comment": "config foot.plate_thickness_outer",
+    "unit": "mm"
    }
   },
   {
@@ -93,7 +104,8 @@
    "params": {
     "name": "foot_block_half_length",
     "expression": "17.6 mm",
-    "comment": "config foot.block_half_length"
+    "comment": "config foot.block_half_length",
+    "unit": "mm"
    }
   },
   {
@@ -101,7 +113,8 @@
    "params": {
     "name": "foot_tab_half_x",
     "expression": "15 mm",
-    "comment": "config foot.tab_half_x"
+    "comment": "config foot.tab_half_x",
+    "unit": "mm"
    }
   },
   {
@@ -109,7 +122,8 @@
    "params": {
     "name": "foot_tab_wall",
     "expression": "4.5 mm",
-    "comment": "config foot.tab_wall"
+    "comment": "config foot.tab_wall",
+    "unit": "mm"
    }
   },
   {
@@ -117,7 +131,8 @@
    "params": {
     "name": "foot_tab_root_fillet",
     "expression": "3 mm",
-    "comment": "config foot.tab_root_fillet"
+    "comment": "config foot.tab_root_fillet",
+    "unit": "mm"
    }
   },
   {
@@ -125,7 +140,8 @@
    "params": {
     "name": "foot_tab_fillet_x_min",
     "expression": "8.2 mm",
-    "comment": "config foot.tab_fillet_x_min"
+    "comment": "config foot.tab_fillet_x_min",
+    "unit": "mm"
    }
   },
   {
@@ -133,7 +149,8 @@
    "params": {
     "name": "foot_horn_recess_gap",
     "expression": "1 mm",
-    "comment": "config foot.horn_recess_gap"
+    "comment": "config foot.horn_recess_gap",
+    "unit": "mm"
    }
   },
   {
@@ -141,7 +158,8 @@
    "params": {
     "name": "link_clevis_inner",
     "expression": "42 mm",
-    "comment": "config link.clevis_inner"
+    "comment": "config link.clevis_inner",
+    "unit": "mm"
    }
   },
   {
@@ -149,7 +167,8 @@
    "params": {
     "name": "servo_body_1",
     "expression": "24.73 mm",
-    "comment": "config servo_sts3215.body[1]"
+    "comment": "config servo_sts3215.body[1]",
+    "unit": "mm"
    }
   },
   {
@@ -157,7 +176,8 @@
    "params": {
     "name": "servo_body_2",
     "expression": "35 mm",
-    "comment": "config servo_sts3215.body[2]"
+    "comment": "config servo_sts3215.body[2]",
+    "unit": "mm"
    }
   },
   {
@@ -165,7 +185,8 @@
    "params": {
     "name": "servo_axis_from_shaft_end",
     "expression": "10.11 mm",
-    "comment": "config servo_sts3215.axis_from_shaft_end"
+    "comment": "config servo_sts3215.axis_from_shaft_end",
+    "unit": "mm"
    }
   },
   {
@@ -173,7 +194,8 @@
    "params": {
     "name": "servo_horn_diameter",
     "expression": "19.95 mm",
-    "comment": "config servo_sts3215.horn_diameter"
+    "comment": "config servo_sts3215.horn_diameter",
+    "unit": "mm"
    }
   },
   {
@@ -181,7 +203,8 @@
    "params": {
     "name": "servo_horn_thickness",
     "expression": "4.5 mm",
-    "comment": "config servo_sts3215.horn_thickness"
+    "comment": "config servo_sts3215.horn_thickness",
+    "unit": "mm"
    }
   },
   {
@@ -189,7 +212,8 @@
    "params": {
     "name": "servo_horn_bolt_circle",
     "expression": "14 mm",
-    "comment": "config servo_sts3215.horn_bolt_circle"
+    "comment": "config servo_sts3215.horn_bolt_circle",
+    "unit": "mm"
    }
   },
   {
@@ -197,7 +221,8 @@
    "params": {
     "name": "servo_horn_relief_diameter",
     "expression": "7 mm",
-    "comment": "config servo_sts3215.horn_relief_diameter"
+    "comment": "config servo_sts3215.horn_relief_diameter",
+    "unit": "mm"
    }
   },
   {
@@ -205,7 +230,8 @@
    "params": {
     "name": "print_clearance",
     "expression": "0.2 mm",
-    "comment": "config print.clearance"
+    "comment": "config print.clearance",
+    "unit": "mm"
    }
   },
   {
@@ -213,7 +239,8 @@
    "params": {
     "name": "print_m3_clear",
     "expression": "3.4 mm",
-    "comment": "config print.m3_clear"
+    "comment": "config print.m3_clear",
+    "unit": "mm"
    }
   },
   {
@@ -221,7 +248,8 @@
    "params": {
     "name": "print_bearing_seat_d",
     "expression": "10.1 mm",
-    "comment": "config print.bearing_seat_d"
+    "comment": "config print.bearing_seat_d",
+    "unit": "mm"
    }
   },
   {

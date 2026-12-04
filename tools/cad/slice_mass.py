@@ -3,7 +3,7 @@
 
     python3 tools/cad/slice_mass.py                # every part in config print.parts that has an STL in track-a-cad/out
     python3 tools/cad/slice_mass.py P06_foot       # one part
-    python3 tools/cad/slice_mass.py --fit          # refit config print.mass_model from the stored results
+    python3 tools/cad/slice_mass.py --fit [--write]  # refit config print.mass_model from the stored results
 
 Profiles are flattened from the installed Bambu Studio (machine "Bambu Lab P1S 0.4 nozzle", process
 "0.20mm Standard @BBL X1C", Bambu ASA / PETG HF / PLA Basic) with walls, infill and gyroid from config
@@ -100,9 +100,9 @@ def fit(results, cfg):
         ys = [r["part_g"] * 1000 / dens[r["material"]] for r in rows]
         vs = [r["volume_mm3"] for r in rows]
         as_ = [r["area_mm2"] for r in rows]
-        if len(rows) == 1:          # one part: keep the wall thickness of the line width x walls, solve f
-            t = 0.42 * int(key.split("w")[0])
-            f = (ys[0] - as_[0] * t) / (vs[0] - as_[0] * t)
+        if len(rows) == 1:          # one part: core fraction = the infill fraction, solve the shell thickness
+            f = int(key.split("w")[1]) / 100
+            t = (ys[0] - vs[0] * f) / (as_[0] * (1 - f))
         else:                       # 2x2 normal equations for (f, g = t (1 - f))
             svv = sum(v * v for v in vs); saa = sum(a * a for a in as_); sva = sum(v * a for v, a in zip(vs, as_))
             svy = sum(v * y for v, y in zip(vs, ys)); say = sum(a * y for a, y in zip(as_, ys))
@@ -110,9 +110,26 @@ def fit(results, cfg):
             f = (svy * saa - say * sva) / det
             g = (svv * say - sva * svy) / det
             t = g / (1 - f)
+        res = [round(100 * (dens[r["material"]] * (a * t + max(v - a * t, 0) * f) / 1000 / r["part_g"] - 1), 1)
+               for r, v, a in zip(rows, vs, as_)]
         model[key] = {"t_shell": round(t, 3), "f_core": round(f, 3), "n": len(rows),
-                      "parts": sorted(r["part"] for r in rows)}
+                      "parts": sorted(r["part"] for r in rows), "residual_pct": res}
     return model
+
+
+def write_model(model):
+    """config print.mass_model, replaced in place (one line per profile)"""
+    import re
+    s = CFG.read_text()
+    body = ",\n".join(f'              "{k}": {json.dumps(v)}' for k, v in sorted(model.items()))
+    blk = ('"mass_model": {\n              "_doc": "m = rho * (A * t_shell + (V - A * t_shell) * f_core), V/A from SolidCraft; '
+           'fitted to Bambu Studio slicer masses by tools/cad/slice_mass.py --fit --write",\n' + body + "\n            }")
+    if '"mass_model"' in s:
+        s = re.sub(r'"mass_model": \{.*?\n            \}', lambda m: blk, s, count=1, flags=re.S)
+    else:
+        s = s.replace('"parts": {', blk + ',\n            "parts": {', 1)
+    json.loads(s)
+    CFG.write_text(s)
 
 
 def main(argv):
@@ -122,6 +139,9 @@ def main(argv):
     if "--fit" in argv:
         model = fit(results, cfg)
         print(json.dumps(model, indent=1))
+        if "--write" in argv:
+            write_model(model)
+            print("wrote config print.mass_model")
         return 0
     if not BIN.exists():
         print("SKIP slice_mass (Bambu Studio not installed)")

@@ -5,7 +5,8 @@
    "params": {
     "name": "bench_post",
     "expression": "20 mm",
-    "comment": "config bench.post"
+    "comment": "config bench.post",
+    "unit": "mm"
    }
   },
   {
@@ -13,7 +14,8 @@
    "params": {
     "name": "bench_socket_clearance",
     "expression": "0.2 mm",
-    "comment": "config bench.socket_clearance"
+    "comment": "config bench.socket_clearance",
+    "unit": "mm"
    }
   },
   {
@@ -21,7 +23,8 @@
    "params": {
     "name": "bench_mount_plate_0",
     "expression": "80 mm",
-    "comment": "config bench.mount_plate[0]"
+    "comment": "config bench.mount_plate[0]",
+    "unit": "mm"
    }
   },
   {
@@ -29,7 +32,8 @@
    "params": {
     "name": "bench_mount_plate_1",
     "expression": "60 mm",
-    "comment": "config bench.mount_plate[1]"
+    "comment": "config bench.mount_plate[1]",
+    "unit": "mm"
    }
   },
   {
@@ -37,7 +41,8 @@
    "params": {
     "name": "bench_mount_plate_2",
     "expression": "6 mm",
-    "comment": "config bench.mount_plate[2]"
+    "comment": "config bench.mount_plate[2]",
+    "unit": "mm"
    }
   },
   {
@@ -45,7 +50,8 @@
    "params": {
     "name": "bench_mount_plate_x0",
     "expression": "-50 mm",
-    "comment": "config bench.mount_plate_x0"
+    "comment": "config bench.mount_plate_x0",
+    "unit": "mm"
    }
   },
   {
@@ -53,7 +59,8 @@
    "params": {
     "name": "bench_mount_block_0",
     "expression": "30 mm",
-    "comment": "config bench.mount_block[0]"
+    "comment": "config bench.mount_block[0]",
+    "unit": "mm"
    }
   },
   {
@@ -61,7 +68,8 @@
    "params": {
     "name": "bench_mount_block_1",
     "expression": "30 mm",
-    "comment": "config bench.mount_block[1]"
+    "comment": "config bench.mount_block[1]",
+    "unit": "mm"
    }
   },
   {
@@ -69,7 +77,8 @@
    "params": {
     "name": "bench_mount_block_2",
     "expression": "38 mm",
-    "comment": "config bench.mount_block[2]"
+    "comment": "config bench.mount_block[2]",
+    "unit": "mm"
    }
   },
   {
@@ -77,7 +86,8 @@
    "params": {
     "name": "bench_mount_block_x0",
     "expression": "-25 mm",
-    "comment": "config bench.mount_block_x0"
+    "comment": "config bench.mount_block_x0",
+    "unit": "mm"
    }
   },
   {
@@ -85,7 +95,8 @@
    "params": {
     "name": "bench_mount_socket_depth",
     "expression": "32 mm",
-    "comment": "config bench.mount_socket_depth"
+    "comment": "config bench.mount_socket_depth",
+    "unit": "mm"
    }
   },
   {
@@ -93,7 +104,8 @@
    "params": {
     "name": "print_m5_clear",
     "expression": "5.5 mm",
-    "comment": "config print.m5_clear"
+    "comment": "config print.m5_clear",
+    "unit": "mm"
    }
   },
   {
@@ -101,7 +113,8 @@
    "params": {
     "name": "print_clearance",
     "expression": "0.2 mm",
-    "comment": "config print.clearance"
+    "comment": "config print.clearance",
+    "unit": "mm"
    }
   },
   {
@@ -109,7 +122,8 @@
    "params": {
     "name": "print_m2_clear",
     "expression": "2.4 mm",
-    "comment": "config print.m2_clear"
+    "comment": "config print.m2_clear",
+    "unit": "mm"
    }
   },
   {
@@ -117,7 +131,8 @@
    "params": {
     "name": "servo_body_0",
     "expression": "45.23 mm",
-    "comment": "config servo_sts3215.body[0]"
+    "comment": "config servo_sts3215.body[0]",
+    "unit": "mm"
    }
   },
   {
@@ -125,7 +140,8 @@
    "params": {
     "name": "servo_body_1",
     "expression": "24.73 mm",
-    "comment": "config servo_sts3215.body[1]"
+    "comment": "config servo_sts3215.body[1]",
+    "unit": "mm"
    }
   },
   {
@@ -133,7 +149,8 @@
    "params": {
     "name": "servo_axis_from_shaft_end",
     "expression": "10.11 mm",
-    "comment": "config servo_sts3215.axis_from_shaft_end"
+    "comment": "config servo_sts3215.axis_from_shaft_end",
+    "unit": "mm"
    }
   },
   {
@@ -141,7 +158,8 @@
    "params": {
     "name": "servo_spline_boss_d",
     "expression": "10 mm",
-    "comment": "config servo_sts3215.spline_boss_d"
+    "comment": "config servo_sts3215.spline_boss_d",
+    "unit": "mm"
    }
   },
   {
@@ -149,7 +167,8 @@
    "params": {
     "name": "servo_mount_grid_top_0",
     "expression": "20.7 mm",
-    "comment": "config servo_sts3215.mount_grid_top[0]"
+    "comment": "config servo_sts3215.mount_grid_top[0]",
+    "unit": "mm"
    }
   },
   {
@@ -157,7 +176,8 @@
    "params": {
     "name": "servo_mount_grid_top_1",
     "expression": "20.5 mm",
-    "comment": "config servo_sts3215.mount_grid_top[1]"
+    "comment": "config servo_sts3215.mount_grid_top[1]",
+    "unit": "mm"
    }
   },
   {
@@ -165,7 +185,8 @@
    "params": {
     "name": "servo_mount_grid_axis_offset",
     "expression": "8.3 mm",
-    "comment": "config servo_sts3215.mount_grid_axis_offset"
+    "comment": "config servo_sts3215.mount_grid_axis_offset",
+    "unit": "mm"
    }
   },
   {
@@ -173,7 +194,8 @@
    "params": {
     "name": "pelvis_horn_hole_d",
     "expression": "13 mm",
-    "comment": "config pelvis.horn_hole_d"
+    "comment": "config pelvis.horn_hole_d",
+    "unit": "mm"
    }
   },
   {
@@ -181,7 +203,8 @@
    "params": {
     "name": "pelvis_yaw_wall",
     "expression": "3 mm",
-    "comment": "config pelvis.yaw_wall"
+    "comment": "config pelvis.yaw_wall",
+    "unit": "mm"
    }
   },
   {
@@ -189,7 +212,8 @@
    "params": {
     "name": "pelvis_yaw_wall_height",
     "expression": "12 mm",
-    "comment": "config pelvis.yaw_wall_height"
+    "comment": "config pelvis.yaw_wall_height",
+    "unit": "mm"
    }
   },
   {

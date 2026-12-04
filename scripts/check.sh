@@ -13,6 +13,8 @@ run()  { if "$@"; then :; else echo "FAIL: $*"; fail=1; fi; }
 step "stack_check";  run python3 -I tools/calc/stack_check.py --selftest; run python3 -I tools/calc/stack_check.py
 step "mass_budget"; run python3 -I tools/calc/mass_budget.py --selftest; run python3 -I tools/calc/mass_budget.py
 
+step "part_checks"; run python3 -I tools/cad/part_checks.py --selftest; run python3 -I tools/cad/part_checks.py
+
 step "fw-common make test"
 fw() { make -s -C track-c-hw-fw/fw-common test; }
 if ! fw 2>/tmp/pw_fw_err.$$; then
@@ -38,6 +40,13 @@ if [ $full = 1 ]; then
   if $PY -c "import cadquery" 2>/dev/null; then
     step "cad"; (cd track-a-cad && $PY pw_parts.py) || { echo "FAIL: pw_parts"; fail=1; }
   else echo "SKIP cad (no CadQuery)"; skip=1; fi
+fi
+
+if [ $full = 1 ]; then
+  if command -v solidcraft-cli >/dev/null 2>&1 || [ -x /Applications/SolidCraft.app/Contents/MacOS/solidcraft-cli ]; then
+    step "solidcraft parts"; run python3 -I tools/cad/sc_build.py
+  else echo "SKIP solidcraft parts (no solidcraft-cli)"; skip=1; fi
+  step "stl_check"; run $PY tools/cad/stl_check.py
 fi
 
 step "privacy"; run scripts/privacy-check.sh

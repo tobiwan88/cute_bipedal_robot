@@ -5,7 +5,8 @@
    "params": {
     "name": "legs_shin",
     "expression": "95 mm",
-    "comment": "config legs.shin"
+    "comment": "config legs.shin",
+    "unit": "mm"
    }
   },
   {
@@ -13,7 +14,8 @@
    "params": {
     "name": "servo_body_0",
     "expression": "45.23 mm",
-    "comment": "config servo_sts3215.body[0]"
+    "comment": "config servo_sts3215.body[0]",
+    "unit": "mm"
    }
   },
   {
@@ -21,7 +23,8 @@
    "params": {
     "name": "servo_body_1",
     "expression": "24.73 mm",
-    "comment": "config servo_sts3215.body[1]"
+    "comment": "config servo_sts3215.body[1]",
+    "unit": "mm"
    }
   },
   {
@@ -29,7 +32,8 @@
    "params": {
     "name": "servo_body_2",
     "expression": "35 mm",
-    "comment": "config servo_sts3215.body[2]"
+    "comment": "config servo_sts3215.body[2]",
+    "unit": "mm"
    }
   },
   {
@@ -37,7 +41,8 @@
    "params": {
     "name": "servo_main_body_height",
     "expression": "32 mm",
-    "comment": "config servo_sts3215.main_body_height"
+    "comment": "config servo_sts3215.main_body_height",
+    "unit": "mm"
    }
   },
   {
@@ -45,7 +50,8 @@
    "params": {
     "name": "servo_axis_from_shaft_end",
     "expression": "10.11 mm",
-    "comment": "config servo_sts3215.axis_from_shaft_end"
+    "comment": "config servo_sts3215.axis_from_shaft_end",
+    "unit": "mm"
    }
   },
   {
@@ -53,7 +59,8 @@
    "params": {
     "name": "servo_horn_diameter",
     "expression": "19.95 mm",
-    "comment": "config servo_sts3215.horn_diameter"
+    "comment": "config servo_sts3215.horn_diameter",
+    "unit": "mm"
    }
   },
   {
@@ -61,7 +68,8 @@
    "params": {
     "name": "servo_horn_thickness",
     "expression": "4.5 mm",
-    "comment": "config servo_sts3215.horn_thickness"
+    "comment": "config servo_sts3215.horn_thickness",
+    "unit": "mm"
    }
   },
   {
@@ -69,7 +77,8 @@
    "params": {
     "name": "servo_horn_bolt_circle",
     "expression": "14 mm",
-    "comment": "config servo_sts3215.horn_bolt_circle"
+    "comment": "config servo_sts3215.horn_bolt_circle",
+    "unit": "mm"
    }
   },
   {
@@ -77,7 +86,8 @@
    "params": {
     "name": "servo_horn_relief_diameter",
     "expression": "7 mm",
-    "comment": "config servo_sts3215.horn_relief_diameter"
+    "comment": "config servo_sts3215.horn_relief_diameter",
+    "unit": "mm"
    }
   },
   {
@@ -85,7 +95,8 @@
    "params": {
     "name": "servo_mount_grid_top_0",
     "expression": "20.7 mm",
-    "comment": "config servo_sts3215.mount_grid_top[0]"
+    "comment": "config servo_sts3215.mount_grid_top[0]",
+    "unit": "mm"
    }
   },
   {
@@ -93,7 +104,8 @@
    "params": {
     "name": "servo_mount_grid_top_1",
     "expression": "20.5 mm",
-    "comment": "config servo_sts3215.mount_grid_top[1]"
+    "comment": "config servo_sts3215.mount_grid_top[1]",
+    "unit": "mm"
    }
   },
   {
@@ -101,7 +113,8 @@
    "params": {
     "name": "servo_mount_grid_axis_offset",
     "expression": "8.3 mm",
-    "comment": "config servo_sts3215.mount_grid_axis_offset"
+    "comment": "config servo_sts3215.mount_grid_axis_offset",
+    "unit": "mm"
    }
   },
   {
@@ -109,7 +122,8 @@
    "params": {
     "name": "servo_connector_window_0",
     "expression": "14 mm",
-    "comment": "config servo_sts3215.connector_window[0]"
+    "comment": "config servo_sts3215.connector_window[0]",
+    "unit": "mm"
    }
   },
   {
@@ -117,7 +131,8 @@
    "params": {
     "name": "servo_connector_window_1",
     "expression": "16 mm",
-    "comment": "config servo_sts3215.connector_window[1]"
+    "comment": "config servo_sts3215.connector_window[1]",
+    "unit": "mm"
    }
   },
   {
@@ -125,7 +140,8 @@
    "params": {
     "name": "servo_connector_window_z",
     "expression": "27 mm",
-    "comment": "config servo_sts3215.connector_window_z"
+    "comment": "config servo_sts3215.connector_window_z",
+    "unit": "mm"
    }
   },
   {
@@ -133,7 +149,8 @@
    "params": {
     "name": "print_clearance",
     "expression": "0.2 mm",
-    "comment": "config print.clearance"
+    "comment": "config print.clearance",
+    "unit": "mm"
    }
   },
   {
@@ -141,7 +158,8 @@
    "params": {
     "name": "print_wall",
     "expression": "3.5 mm",
-    "comment": "config print.wall"
+    "comment": "config print.wall",
+    "unit": "mm"
    }
   },
   {
@@ -149,7 +167,8 @@
    "params": {
     "name": "print_m3_clear",
     "expression": "3.4 mm",
-    "comment": "config print.m3_clear"
+    "comment": "config print.m3_clear",
+    "unit": "mm"
    }
   },
   {
@@ -157,7 +176,8 @@
    "params": {
     "name": "print_m2_clear",
     "expression": "2.4 mm",
-    "comment": "config print.m2_clear"
+    "comment": "config print.m2_clear",
+    "unit": "mm"
    }
   },
   {
@@ -165,7 +185,8 @@
    "params": {
     "name": "print_bearing_seat_d",
     "expression": "10.1 mm",
-    "comment": "config print.bearing_seat_d"
+    "comment": "config print.bearing_seat_d",
+    "unit": "mm"
    }
   },
   {
@@ -173,7 +194,8 @@
    "params": {
     "name": "link_clevis_inner",
     "expression": "42 mm",
-    "comment": "config link.clevis_inner"
+    "comment": "config link.clevis_inner",
+    "unit": "mm"
    }
   },
   {
@@ -181,7 +203,8 @@
    "params": {
     "name": "link_spine_width_y",
     "expression": "38 mm",
-    "comment": "config link.spine_width_y"
+    "comment": "config link.spine_width_y",
+    "unit": "mm"
    }
   },
   {
@@ -189,7 +212,8 @@
    "params": {
     "name": "link_spine_depth_x",
     "expression": "32 mm",
-    "comment": "config link.spine_depth_x"
+    "comment": "config link.spine_depth_x",
+    "unit": "mm"
    }
   },
   {
@@ -197,7 +221,8 @@
    "params": {
     "name": "link_clevis_depth_x",
     "expression": "32 mm",
-    "comment": "config link.clevis_depth_x"
+    "comment": "config link.clevis_depth_x",
+    "unit": "mm"
    }
   },
   {
@@ -205,7 +230,8 @@
    "params": {
     "name": "link_spine_wall",
     "expression": "2.5 mm",
-    "comment": "config link.spine_wall"
+    "comment": "config link.spine_wall",
+    "unit": "mm"
    }
   },
   {
@@ -213,7 +239,8 @@
    "params": {
     "name": "link_spine_cap_hole_0",
     "expression": "11 mm",
-    "comment": "config link.spine_cap_hole[0]"
+    "comment": "config link.spine_cap_hole[0]",
+    "unit": "mm"
    }
   },
   {
@@ -221,7 +248,8 @@
    "params": {
     "name": "link_spine_cap_hole_1",
     "expression": "7 mm",
-    "comment": "config link.spine_cap_hole[1]"
+    "comment": "config link.spine_cap_hole[1]",
+    "unit": "mm"
    }
   },
   {
@@ -229,7 +257,8 @@
    "params": {
     "name": "link_cheek_wall",
     "expression": "3 mm",
-    "comment": "config link.cheek_wall"
+    "comment": "config link.cheek_wall",
+    "unit": "mm"
    }
   },
   {
@@ -237,7 +266,8 @@
    "params": {
     "name": "link_cradle_below",
     "expression": "3.5 mm",
-    "comment": "config link.cradle_below"
+    "comment": "config link.cradle_below",
+    "unit": "mm"
    }
   },
   {
@@ -245,7 +275,8 @@
    "params": {
     "name": "link_cradle_above",
     "expression": "3 mm",
-    "comment": "config link.cradle_above"
+    "comment": "config link.cradle_above",
+    "unit": "mm"
    }
   },
   {
@@ -253,7 +284,8 @@
    "params": {
     "name": "link_clevis_bridge_gap",
     "expression": "2 mm",
-    "comment": "config link.clevis_bridge_gap"
+    "comment": "config link.clevis_bridge_gap",
+    "unit": "mm"
    }
   },
   {
@@ -261,7 +293,8 @@
    "params": {
     "name": "link_clevis_root_fillet",
     "expression": "3 mm",
-    "comment": "config link.clevis_root_fillet"
+    "comment": "config link.clevis_root_fillet",
+    "unit": "mm"
    }
   },
   {
@@ -269,7 +302,8 @@
    "params": {
     "name": "link_cradle_trim_gap",
     "expression": "0.5 mm",
-    "comment": "config link.cradle_trim_gap"
+    "comment": "config link.cradle_trim_gap",
+    "unit": "mm"
    }
   },
   {

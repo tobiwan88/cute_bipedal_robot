@@ -34,6 +34,13 @@
   "print": {"clearance": 0.2, "wall": 3.5, "wire_channel": 10.0, "insert_hole_m3": 4.2, "m3_clear": 3.4, "m2_clear": 2.4,
             "bearing_seat_d": 10.1, "m5_clear": 5.5, "m8_clear": 8.6, "m8_nut_af": 13.3, "m8_nut_h": 6.5,
             "_bearing_seat_d": "MF105ZZ seat; set from coupon C1 (DFM 2026-12-03); 13.3 nut AF from DFM A4",
+            "mass_model": {
+              "_doc": "m = rho * (A * t_shell + (V - A * t_shell) * f_core), V/A from SolidCraft; fitted to Bambu Studio slicer masses by tools/cad/slice_mass.py --fit --write",
+              "2w15": {"t_shell": 0.835, "f_core": 0.15, "n": 1, "parts": ["P08_shell"], "residual_pct": [0.0]},
+              "3w15": {"t_shell": 1.004, "f_core": 0.119, "n": 4, "parts": ["P01c_yaw_servo_cap", "P04_thigh", "P05_shin", "P06_foot"], "residual_pct": [5.4, -0.1, -0.1, -0.0]},
+              "4w25": {"t_shell": 1.09, "f_core": 0.282, "n": 2, "parts": ["P11a_bench_clamp", "P11b_bench_leg_mount"], "residual_pct": [0.0, 0.0]},
+              "4w35": {"t_shell": 0.946, "f_core": 0.35, "n": 1, "parts": ["P01_pelvis_base"], "residual_pct": [0.0]}
+            },
             "parts": {
               "_doc": "Per-part print profile (DFM 2026-12-03 print plan). Used by tools/cad/slice_mass.py (Bambu Studio CLI, P1S 0.4, 0.20 mm) and the mass model in tools/cad/sc_build.py. orient: STL rotation before slicing.",
               "P01_pelvis_base":      {"material": "ASA",  "walls": 4, "infill_pct": 35, "orient": "z_up",   "supports": "none"},
@@ -73,15 +80,16 @@
   "deck": {"height_above_pelvis": 46.0, "size": [84.0, 140.0]},
   "mass_budget_g": {
     "per_body_extra": 6.56,
-    "torso_without_legs": 697.3,
-    "per_leg": {"hip_bracket_P02_P03": 44.0, "thigh_P04": 27.7, "shin_P05": 27.7, "foot_P06": 48.8}
+    "torso_without_legs": 726.1,
+    "per_leg": {"hip_bracket_P02_P03": 44.0, "thigh_P04": 31.3, "shin_P05": 31.3, "foot_P06": 29.9}
   },
   "mass_items_g": {
-    "_doc": "Itemised mass list, realistic v1.3 values. group: servo | torso | leg (per leg). maps_to = mass_budget_g.per_leg key, or per_body_extra (spread over the 5 leg bodies). source: cad (pw_parts.py estimate, ASA 4 walls 35%), datasheet, estimate, measured. Refine after CAD is finished and parts are weighed; then run tools/calc/mass_budget.py --write.",
+    "_doc": "Itemised mass list, realistic v1.3 values. group: servo | torso | leg (per leg). maps_to = mass_budget_g.per_leg key, or per_body_extra (spread over the 5 leg bodies). source: slicer (SolidCraft part, Bambu Studio CLI, print.parts profile), cad, datasheet, estimate, measured. Refine after CAD is finished and parts are weighed; then run tools/calc/mass_budget.py --write.",
     "items": [
       {"item": "STS3215 12V servo", "group": "servo", "qty": 10, "each_g": 55.0, "source": "datasheet (verify by weighing servo #1)"},
       {"item": "3S 2200 mAh LiPo + XT30 lead", "group": "torso", "qty": 1, "each_g": 185.0, "source": "estimate (typical 3S 2200 25C pack)"},
-      {"item": "P01 pelvis base", "group": "torso", "qty": 1, "each_g": 55.3, "source": "cad"},
+      {"item": "P01 pelvis base", "group": "torso", "qty": 1, "each_g": 72.9, "source": "slicer (SolidCraft STL, Bambu Studio CLI, ASA 4 walls 35 %, tools/cad/slice_mass.py)"},
+      {"item": "P01c yaw servo caps", "group": "torso", "qty": 2, "each_g": 5.6, "source": "slicer (SolidCraft STL, Bambu Studio CLI, ASA 3 walls 15 %, tools/cad/slice_mass.py)"},
       {"item": "P07 electronics deck + 4 standoffs", "group": "torso", "qty": 1, "each_g": 29.0, "source": "estimate (140x84x3 plate at P01 density + standoffs)"},
       {"item": "P08/P09 pebble shell", "group": "torso", "qty": 1, "each_g": 160.0, "source": "estimate (~84000 mm2 x 1.6 mm PLA)"},
       {"item": "P10 ear flaps", "group": "torso", "qty": 2, "each_g": 6.0, "source": "estimate (hollow paddles)"},
@@ -95,9 +103,9 @@
       {"item": "Torso hardware (M3 screws, inserts)", "group": "torso", "qty": 1, "each_g": 25.0, "source": "estimate"},
       {"item": "Camera module + speaker", "group": "torso", "qty": 1, "each_g": 13.0, "source": "estimate (optional)"},
       {"item": "P02 + P03 hip brackets", "group": "leg", "qty": 1, "each_g": 44.0, "source": "estimate (2 x ~22 g, link-template density)", "maps_to": "hip_bracket_P02_P03"},
-      {"item": "P04 thigh", "group": "leg", "qty": 1, "each_g": 27.7, "source": "cad", "maps_to": "thigh_P04"},
-      {"item": "P05 shin", "group": "leg", "qty": 1, "each_g": 27.7, "source": "cad", "maps_to": "shin_P05"},
-      {"item": "P06 foot (before cut-outs)", "group": "leg", "qty": 1, "each_g": 48.8, "source": "cad", "maps_to": "foot_P06"},
+      {"item": "P04 thigh", "group": "leg", "qty": 1, "each_g": 31.3, "source": "slicer (SolidCraft STL, Bambu Studio CLI, ASA 3 walls 15 %, tools/cad/slice_mass.py)", "maps_to": "thigh_P04"},
+      {"item": "P05 shin", "group": "leg", "qty": 1, "each_g": 31.3, "source": "slicer (SolidCraft STL, Bambu Studio CLI, ASA 3 walls 15 %, tools/cad/slice_mass.py)", "maps_to": "shin_P05"},
+      {"item": "P06 foot", "group": "leg", "qty": 1, "each_g": 29.9, "source": "slicer (SolidCraft STL, Bambu Studio CLI, ASA 3 walls 15 %, tools/cad/slice_mass.py)", "maps_to": "foot_P06"},
       {"item": "Idler bearings MF105ZZ", "group": "leg", "qty": 4, "each_g": 1.2, "source": "estimate", "maps_to": "per_body_extra"},
       {"item": "Leg screws + inserts", "group": "leg", "qty": 1, "each_g": 15.0, "source": "estimate", "maps_to": "per_body_extra"},
       {"item": "Leg bus wiring", "group": "leg", "qty": 1, "each_g": 10.0, "source": "estimate", "maps_to": "per_body_extra"},
