@@ -17,7 +17,7 @@ Read `robot-base`. Workflow and mass method: `track-a-cad/README.md`. SolidCraft
 ## Rules
 - Every dimension comes from config (`servo_sts3215`, `print`, `link`, `foot`, `pelvis`, `shell`, `deck`); a literal in
   the generator is a bug unless it is a fillet or a cosmetic radius with a comment (review).
-- Frames follow the spec: +X forward, +Y left, +Z up; link frame = lower axis at origin, link along +Z (`pw_parts.py` docstring).
+- Frames follow the spec: +X forward, +Y left, +Z up; link frame = lower axis at origin, link along +Z (`track-a-cad/README.md`).
 - Servo numbers are UNVERIFIED until servo #1 is measured: body, `axis_from_shaft_end`, M2 grids, rear boss diameter.
   Update config, regenerate, print P05 + P06 as the fit print before any batch print (gate A1).
 - Rear boss diameter decides the idler: MF105ZZ, F684ZZ or printed hub; record the choice in `docs/DECISIONS.md`.
@@ -30,8 +30,7 @@ Read `robot-base`. Workflow and mass method: `track-a-cad/README.md`. SolidCraft
 - Each exported STL must be watertight and a single body (check with trimesh or CadQuery `isValid`; add to the gate).
 - Kinematics stay in step with sim: a change to an axis position or a link length is a config change that also
   regenerates the MJCF and reruns `stand_test.py` (`sim-mujoco`).
-- Onshape parts (P02/P03, shell): keep the STEP export in `track-a-cad/onshape/` with the document link and the config
-  values used in a `README`; strip author metadata from the STEP header before commit (privacy check).
+- Every part is a SolidCraft recipe; STEP headers carry no author (`sc_build.clean_step`, privacy check).
 
 ## Checks
 | Check | Command |
