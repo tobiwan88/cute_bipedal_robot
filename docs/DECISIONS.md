@@ -24,7 +24,7 @@ Consolidated 2026-12-04 from the research round (`docs/research/2026-12-03-*.md`
 | O21 | 2026-12-04 | Kill switch: Carling 20 A rocker needs a 36.8 x 21.1 mm cut, shell has 15 x 10 | XT30 loop key at the rear hatch; 15 x 10 mini rocker driving a high-side MOSFET switch; enlarge the shell cut to 37 x 21 | XT30 loop key |
 | O22 | 2026-12-04 | Where the leg shunt, TVS, bulk cap and F2 sit (netlist puts the shunt on the INA226 module, sized for 0.82 A) | small power board in the same JLC order; shunt on the module | power board |
 | O23 | 2026-12-04 | Logic tap position: after F1/SW/shunt today, so a blown servo fuse kills Nucleo and ESP32 | XT30 -> SW -> {F1 -> shunt -> legs; F2 -> bucks}; keep (logic current measured) | tap before F1 |
-| O24 | 2026-12-04 | Motion MCU board | NUCLEO-N657X0-Q (default, spec v1.3); Renesas RA8P1 board (engineer named "Titan Mini"); research running | NUCLEO-N657X0-Q until the RA8P1 comparison is in |
+| O24 | 2026-12-04 | Motion MCU board | NUCLEO-N657X0-Q (EUR 79.99, ST-LINK on board, pin map done); RA8P1 Titan Mini (EUR 26.79 AliExpress DE, M85 1 GHz + Ethos-U55, no on-board debugger, headers/power undocumented) (`docs/research/2026-12-04-ra8p1.md`) | Nucleo for prototype 1; Titan Mini only as a side evaluation |
 
 ## Taken
 | Id | Date | Decision | Why | Touches |
