@@ -30,7 +30,7 @@ Consolidated 2026-12-04 from the research round (`docs/research/2026-12-03-*.md`
 | Id | Date | Decision | Why | Touches |
 |---|---|---|---|---|
 | D1 | 2026-12-03 | Spec v1.3 locked: standing height ~370 mm, intersecting hip axes (roll +26, yaw horn +24), hip yaw -20/+35, 49 mm double-shear clevises, horizontal P07 deck, 74HCT126 + RX dividers, 5 mOhm INA226 shunt, servo power on an off-board harness, servo bus 250 Hz / IMU 1 kHz / policy 50 Hz | spec v1.3 change list | all tracks |
-| D2 | 2026-12-03 | `config/pebble_walker_v13.json` is the single source of geometry; spec targets as data in `config/requirements_v13.json` | CAD and sim stay in sync; checks read thresholds | generators, `tools/calc/` |
+| D2 | 2026-12-03 | `config/pebble_walker.json` is the single source of geometry; spec targets as data in `config/requirements.json` | CAD and sim stay in sync; checks read thresholds | generators, `tools/calc/` |
 | D3 | 2026-12-03 | Agent kit (`.claude/skills`, `.claude/agents`) adapted from the Christmas-Ornament hw-kit: gates, numbers from scripts, engineer decides | proven workflow | all work |
 | D4 | 2026-12-04 | Mass budget = realistic itemised list `config/mass_items_g` (1609 g); requirement total 1610 g; derived values written by `tools/calc/mass_budget.py --write`; refine after the CAD is finished and parts are weighed | spec list did not match config or MJCF (old O1) | config, requirements, gen_mjcf, gate |
 | D5 | 2026-12-04 | Foot P06: cut-outs where stability is kept (DFM proposal, ~30 g, tab margin 0.87 -> 1.81) | over budget (old O2) | track-a-cad, mass list |

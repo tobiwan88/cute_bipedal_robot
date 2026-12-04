@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Geometry and mass checks of the robot config against the v1.3 requirement targets.
 
-Reads config/pebble_walker_v13.json (design) and config/requirements_v13.json (targets), and the generated
+Reads config/pebble_walker.json (design) and config/requirements.json (targets), and the generated
 track-b-sim/pebble_walker.xml when it exists. One row per check: OK | WARN | FAIL | MISSING, then
 `stack_check: OK|FAILED`. Exit 1 on FAIL. MISSING = an input is absent in the config (fill it from the source).
 
@@ -104,8 +104,8 @@ def main():
     a = ap.parse_args()
     if a.selftest:
         return selftest()
-    cfg = json.loads((a.root / "config/pebble_walker_v13.json").read_text())
-    req = json.loads((a.root / "config/requirements_v13.json").read_text())
+    cfg = json.loads((a.root / "config/pebble_walker.json").read_text())
+    req = json.loads((a.root / "config/requirements.json").read_text())
     x = a.root / "track-b-sim/pebble_walker.xml"
     check(cfg, req, mjcf_mass_g(x) if x.exists() else None)
     print("\n".join(rows))

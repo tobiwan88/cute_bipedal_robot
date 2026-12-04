@@ -2,11 +2,11 @@
 
 A small bipedal robot. Starter monorepo
 
-Prepared 3 Dec 2026. Every geometry number comes from **`config/pebble_walker_v13.json`**. The MJCF and the CAD
+Prepared 3 Dec 2026. Every geometry number comes from **`config/pebble_walker.json`**. The MJCF and the CAD
 are both generated from it, so change a value there and re-run, and sim and CAD stay in sync.
 
 ```
-config/pebble_walker_v13.json      single source of truth (mm, deg, g)
+config/pebble_walker.json      single source of truth (mm, deg, g)
 docs/                               design spec v1.3
 track-a-cad/solidcraft/             SolidCraft recipes from config (tools/cad/sc_build.py): P01/P01c, P04/P05, P06, P08 shell, P11
 track-a-cad/pw_parts.py             legacy CadQuery generator (cross-check)
