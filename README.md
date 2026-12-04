@@ -8,7 +8,8 @@ are both generated from it, so change a value there and re-run, and sim and CAD 
 ```
 config/pebble_walker_v13.json      single source of truth (mm, deg, g)
 docs/                               design spec v1.3
-track-a-cad/pw_parts.py             CadQuery: P11a/b bench stand, P04/P05 links, P06 foot, P01 pelvis
+track-a-cad/solidcraft/             SolidCraft recipes from config (tools/cad/sc_build.py): P01/P01c, P04/P05, P06, P08 shell, P11
+track-a-cad/pw_parts.py             legacy CadQuery generator (cross-check)
 track-a-cad/out/                    STEP + STL already exported
 track-b-sim/gen_mjcf.py             -> pebble_walker.xml
 track-b-sim/stand_test.py           stand + squat check (headless or --view)
@@ -40,7 +41,7 @@ scripts, decisions in `docs/DECISIONS.md`, status in `docs/GATES.md`. Agents wit
 | B | `mjpython stand_test.py --view` | the viewer (on macOS the viewer needs `mjpython`) |
 | B | `python pebble_env.py` | survives 10 s with zero action |
 | B/C | `python export_onnx.py` then `stedgeai generate -m dummy_policy.onnx --target stm32n6 --st-neural-art` | 123 KB model; checks the ST toolchain end to end |
-| A | `cd track-a-cad && python pw_parts.py` | 6 parts with bbox + mass estimate; STEP/STL in `out/` |
+| A | `.venv/bin/python tools/cad/sc_build.py` | SolidCraft parts, clearance checks, STEP/STL/URDF in `track-a-cad/out/`; masses via `tools/cad/slice_mass.py` |
 | C | `cd track-c-hw-fw/fw-common && make test` | `test_link: all passed`, `test_sts: all passed` |
 | C | `python track-c-hw-fw/bench/sts_bench.py --selftest` | `selftest passed`; with a servo: `--port ... scan` |
 

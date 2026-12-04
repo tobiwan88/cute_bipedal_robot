@@ -18,7 +18,11 @@ Consolidated 2026-12-04 from the research round (`docs/research/2026-12-03-*.md`
 | O11 | 2026-12-04 | Ear servos | MG90S (PWM, matches netlist); SCS0009 is a bus servo, not PWM | MG90S |
 | O12 | 2026-12-04 | Power harness: fuse, switch, leg feed | keep 15 A fuse until a stall-current script runs (10 x ~2.7 A stall); 20 A DC switch, bulk cap + TVS, tap fuse F2; feed each leg at more than one 5264 contact (3 A) | write `tools/calc/power_harness.py` first |
 | O13 | 2026-12-04 | Sim + RL stack | phase 1 Mac: C MuJoCo 4.1 + vec env + RSL-RL PPO (CPU); phase 2: mjlab on a rented RTX 4090 (~0.5 USD/run); fork Open_Duck_Playground | phase 1 now, phase 2 after sysID; drop Mujoco-mlx |
-| O14 | 2026-12-04 | Shell: one-piece lift-off vs front/rear split; depth 120 (config) / 130 (ID) / 135 (spec table) | one piece, 130 deep (ID) | one piece; depth parameter, decide on the render |
+| O14 | 2026-12-04 | Shell depth (one-piece shell built): 120 touches the pelvis plate (5.6 mm3) and deck envelope (96.7 mm3); 125 -> 0 / 40.3; 130 -> 0 / 11.6 | 120 / 125 / 130 | 130 |
+| O17 | 2026-12-04 | Shell width_y 164 (ID, was 155) | keep 164; revert to 155 | 164 |
+| O18 | 2026-12-04 | Knee: CAD part contact at +-95.8 deg vs config limit 110 | A chamfer clevis bridge + cheek edges (~0.5 g); B knee limit 95 in config (MJCF, policy range); C both | A, then recheck |
+| O19 | 2026-12-04 | P01c yaw servo cap: ribbed cap, bending margin 1.03 at 4 g | accept; 4 mm thick (+1.5 g); PETG / PA-CF | 4 mm thick |
+| O20 | 2026-12-04 | Shell fastening: heat-set inserts in shell tabs, screws from below through P01 | accept; other | accept |
 | O15 | 2026-12-04 | Links: print X-down, closed 2.5 mm box spine, floor stop removed (DFM) | as DFM; keep open C / Y-down | as DFM (builder applies, revert is one parameter) |
 | O16 | 2026-12-04 | Camera position | inside the face area below the screen (ID); spec forehead hole | inside the face area |
 

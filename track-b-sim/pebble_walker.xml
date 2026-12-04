@@ -17,7 +17,7 @@
     <body name="torso" pos="0 0 0.2555">
       <freejoint name="root"/>
       <!-- torso mass incl. battery, electronics, shell and both hip-yaw servos; CoM low because the battery sits on the pelvis -->
-      <inertial pos="0 0 0.030" mass="0.8361" diaginertia="2.6e-3 2.0e-3 2.4e-3"/>
+      <inertial pos="0 0 0.030" mass="0.7936" diaginertia="2.6e-3 2.0e-3 2.4e-3"/>
       <geom name="shell" type="ellipsoid" size="0.0600 0.0820 0.0600" pos="0 0 0.0540"
             rgba="0.89 0.92 0.95 1" contype="1" conaffinity="1" mass="0"/>
       <site name="imu" pos="0 0 0.080"/>
