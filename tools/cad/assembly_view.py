@@ -356,30 +356,37 @@ def world_meshes(m, d):
 
 
 # ---------------------------------------------------------------- interpenetration (column ray parity)
-def _columns(tris, P):
-    """For grid columns P (k, 2) return lists of z crossings of the vertical lines with triangles tris (n, 3, 3)."""
-    hits_c, hits_z = [], []
-    for i in range(0, len(tris), 400):
-        t = tris[i:i + 400]
-        a, b, c = t[:, 0], t[:, 1], t[:, 2]
-        den = (b[:, 1] - c[:, 1]) * (a[:, 0] - c[:, 0]) + (c[:, 0] - b[:, 0]) * (a[:, 1] - c[:, 1])
-        ok = np.abs(den) > 1e-12
-        a, b, c, den = a[ok], b[ok], c[ok], den[ok]
-        px, py = P[:, None, 0], P[:, None, 1]
-        w0 = ((b[:, 1] - c[:, 1]) * (px - c[:, 0]) + (c[:, 0] - b[:, 0]) * (py - c[:, 1])) / den
-        w1 = ((c[:, 1] - a[:, 1]) * (px - c[:, 0]) + (a[:, 0] - c[:, 0]) * (py - c[:, 1])) / den
-        w2 = 1 - w0 - w1
-        inside = (w0 >= 0) & (w1 >= 0) & (w2 >= 0)
-        ci, ti = np.nonzero(inside)
-        z = w0[ci, ti] * a[ti, 2] + w1[ci, ti] * b[ti, 2] + w2[ci, ti] * c[ti, 2]
-        hits_c.append(ci)
-        hits_z.append(z)
-    hc = np.concatenate(hits_c) if hits_c else np.zeros(0, int)
-    hz = np.concatenate(hits_z) if hits_z else np.zeros(0)
-    cols = [[] for _ in range(len(P))]
-    for c_, z_ in zip(hc, hz):
-        cols[c_].append(z_)
-    return cols
+def _columns(tris, gx, gy):
+    """z crossings of the vertical grid lines (gx[i], gy[j]) with triangles tris (n, 3, 3). Each triangle is tested only
+    against the grid lines inside its xy box. Returns {column index i * len(gy) + j: sorted z array}."""
+    p0, ny = gx[1] - gx[0] if len(gx) > 1 else 1.0, len(gy)
+    p1 = gy[1] - gy[0] if len(gy) > 1 else 1.0
+    mn, mx = tris[:, :, :2].min(1), tris[:, :, :2].max(1)
+    ix0 = np.clip(np.ceil((mn[:, 0] - gx[0]) / p0), 0, len(gx)).astype(int)
+    ix1 = np.clip(np.floor((mx[:, 0] - gx[0]) / p0), -1, len(gx) - 1).astype(int)
+    iy0 = np.clip(np.ceil((mn[:, 1] - gy[0]) / p1), 0, ny).astype(int)
+    iy1 = np.clip(np.floor((mx[:, 1] - gy[0]) / p1), -1, ny - 1).astype(int)
+    nxs, nys = np.maximum(ix1 - ix0 + 1, 0), np.maximum(iy1 - iy0 + 1, 0)
+    cnt = nxs * nys
+    ti = np.repeat(np.arange(len(tris)), cnt)
+    k = np.arange(cnt.sum()) - np.repeat(np.cumsum(cnt) - cnt, cnt)       # index inside each triangle's box
+    ix = ix0[ti] + k // np.maximum(nys[ti], 1)
+    iy = iy0[ti] + k % np.maximum(nys[ti], 1)
+    px, py = gx[ix], gy[iy]
+    a, b, c = tris[ti, 0], tris[ti, 1], tris[ti, 2]
+    den = (b[:, 1] - c[:, 1]) * (a[:, 0] - c[:, 0]) + (c[:, 0] - b[:, 0]) * (a[:, 1] - c[:, 1])
+    ok = np.abs(den) > 1e-12
+    den = np.where(ok, den, 1.0)
+    w0 = ((b[:, 1] - c[:, 1]) * (px - c[:, 0]) + (c[:, 0] - b[:, 0]) * (py - c[:, 1])) / den
+    w1 = ((c[:, 1] - a[:, 1]) * (px - c[:, 0]) + (a[:, 0] - c[:, 0]) * (py - c[:, 1])) / den
+    w2 = 1 - w0 - w1
+    hit = ok & (w0 >= 0) & (w1 >= 0) & (w2 >= 0)
+    z = (w0 * a[:, 2] + w1 * b[:, 2] + w2 * c[:, 2])[hit]
+    col = (ix * ny + iy)[hit]
+    o = np.lexsort((z, col))
+    col, z = col[o], z[o]
+    cols, starts = np.unique(col, return_index=True)
+    return dict(zip(cols.tolist(), np.split(z, starts[1:])))
 
 
 def overlap_volume(A, B, pitch):
@@ -393,25 +400,22 @@ def overlap_volume(A, B, pitch):
     gy = np.arange(lo[1] + pitch / 2, hi[1], pitch) + jit[1]
     if len(gx) == 0 or len(gy) == 0:
         return 0.0, 0
-    P = np.stack(np.meshgrid(gx, gy, indexing="ij"), -1).reshape(-1, 2)
     res = []
     for M in (A, B):
         tr = M.triangles
         mn, mx = tr[:, :, :2].min(1), tr[:, :, :2].max(1)
         keep = np.all(mx >= lo[:2], 1) & np.all(mn <= hi[:2], 1)
-        res.append(_columns(tr[keep], P))
+        res.append(_columns(tr[keep], gx, gy))
     vol, odd = 0.0, 0
-    for za, zb in zip(*res):
-        if not za or not zb:
-            continue
-        za, zb = np.sort(za), np.sort(zb)
+    ca, cb = res
+    for col in ca.keys() & cb.keys():
+        za, zb = ca[col], cb[col]
         if len(za) % 2 or len(zb) % 2:
             odd += 1
             continue
         ia, ib = za.reshape(-1, 2), zb.reshape(-1, 2)
-        for a0, a1 in ia:
-            ov = np.minimum(a1, ib[:, 1]) - np.maximum(a0, ib[:, 0])
-            vol += ov[ov > 0].sum()
+        ov = np.minimum(ia[:, None, 1], ib[None, :, 1]) - np.maximum(ia[:, None, 0], ib[None, :, 0])
+        vol += ov[ov > 0].sum()
     return vol * pitch * pitch, odd
 
 
