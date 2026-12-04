@@ -1,6 +1,6 @@
 # Gates
 
-Status per gate (definitions in `.claude/skills/robot-base`). Evidence = a command and its result, or a note with date.
+Status per gate (definitions in `.agents/skills/robot-base`). Evidence = a command and its result, or a note with date.
 Gate command: `scripts/check.sh` (quick) / `scripts/check.sh --full` (adds CAD export and MJCF regeneration).
 
 | Track | Gate | Status | Evidence / open items |
@@ -16,3 +16,11 @@ Gate command: `scripts/check.sh` (quick) / `scripts/check.sh --full` (adds CAD e
 | C | shield pin map + schematic | in progress | `pinmap.md` filled from UM3417/DS14791 2026-12-04, awaiting acceptance (O4); 5 V feed (O6); netlist changes proposed |
 | C | shield layout + order | open | |
 | all | bench bring-up, one leg on P11 | open | STS register table UNVERIFIED |
+
+## ECAD tooling (P0)
+
+| Track | Gate | Status | Evidence / open items |
+|---|---|---|---|
+| C | Tool integration | pending local qualification | isolated pinned packages and review command; run doctor, wrapper selftest and fixture checks |
+| C | Connectivity parity | open | native XML vs Monkey and approved pin contract; no native shield schematic yet |
+| C | Electrical release | open | relevant open decisions; ERC/DRC and independent review |

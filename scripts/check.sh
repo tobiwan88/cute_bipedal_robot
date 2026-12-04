@@ -56,5 +56,7 @@ if [ $full = 1 ]; then
   fi
 fi
 
+step "ecad wrapper selftest"; run python3 -I tools/ecad/review.py --selftest
+
 step "privacy"; run scripts/privacy-check.sh
 [ $fail = 0 ] && { [ $skip = 1 ] && echo "check OK (with SKIP)" || echo "check OK"; } || { echo "check FAILED"; exit 1; }

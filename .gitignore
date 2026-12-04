@@ -72,3 +72,9 @@ fab/
 CLAUDE.local.md
 .claude/settings.local.json
 .DS_Store
+
+# Local tooling and ECAD evidence
+.venv-ecad/
+.artifacts/
+.kcr/
+.privacy-patterns
