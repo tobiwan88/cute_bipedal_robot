@@ -14,8 +14,9 @@ Nothing to add: the STS3215 has its own driver and absolute encoder. Only a half
 dividers per leg chain, 1 Mbps, 250 Hz.
 
 ## Main board (D29)
-Needed for the power path: P-FET load switch (SMD only), 2512 shunt, TVS, LGA IMU. Fuse F1 is an inline harness part, not on the board.
-`tools/calc/board_cost.py`: 69.59 EUR for 2 assembled boards (7 Extended types); IMU on the board +1.24 vs a module, INA226 -0.05.
+Needed for the power path: P-FET load switch (SMD only), 2512 shunt, TVS, LGA IMU. Everything SMD goes on the PCBA (bucks, buzzer, LEDs,
+bulk cap, PTC, connectors too); only the DevKit sockets are hand-soldered. Fuse F1 is an inline harness part.
+`tools/calc/board_cost.py`: 106.35 EUR for 2 assembled boards (16 Extended types, one setup fee each). Dropping buzzer and LEDs would save two types.
 
 ## Power (`tools/calc/power_harness.py`, inputs `config/power.json`)
 Stall 27.7 A; servo sag 8.74 V at 3.5 V/cell; shunt 2 mOhm 1.53 W, INA226 full scale 41.0 A; board copper 6.5 mm at 15 A (1 oz).

@@ -26,6 +26,13 @@ def main():
             groups[r["group"]] = groups.get(r["group"], 0.0) + t
     for g, v in groups.items():
         print(f"INFO  {g:22s} {v:8.2f}")
+    shops = {}
+    for r in rows:
+        if r["group"] != "later":
+            k = r["shop"] or "other (estimate, no shop yet)"
+            shops[k] = shops.get(k, 0.0) + float(r["eur_total"])
+    for k, v in sorted(shops.items(), key=lambda kv: -kv[1]):
+        print(f"SHOP  {k:34s} {v:8.2f}")
     total = sum(groups.values())
     charger = sum(float(r["eur_total"]) for r in rows if r["item"].startswith("Charger"))
     out = subprocess.run([sys.executable, "-I", str(ROOT / "tools/calc/board_cost.py")], capture_output=True, text=True).stdout
