@@ -30,7 +30,7 @@ scripts/check.sh            # gate; --full adds CAD export + MJCF regen
 
 ## Working with engineering agents
 
-`AGENTS.md` is canonical; shared skills live in `.agents/skills/`. Claude and Gemini have thin adapters; Claude role presets are optional. Gates and decisions: `docs/GATES.md` and `docs/DECISIONS.md`.
+`AGENTS.md` is canonical; shared skills live in `.agents/skills/`. `.claude/skills/` symlinks to them for Claude Code; `GEMINI.md` imports `AGENTS.md`; Claude role presets are optional. Gates and decisions: `docs/GATES.md` and `docs/DECISIONS.md`.
 
 ## Run order
 
@@ -76,4 +76,4 @@ scripts/check.sh            # gate; --full adds CAD export + MJCF regen
 
 ## ECAD tools (P0 experiment)
 
-See [setup and review commands](docs/pcb-tooling-evaluation.md). Run `python3 tools/ecad/review.py --doctor` and review once a native schematic exists. The CSV is not a KiCad project.
+See [setup and review commands](docs/pcb-tooling-evaluation.md). Run `python3 .agents/skills/kicad-review/scripts/review.py --doctor` and `--qualify`; review once a native schematic exists. The CSV is not a KiCad project.

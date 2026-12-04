@@ -2,4 +2,4 @@
 
 @AGENTS.md
 
-Shared skills in `.agents/skills/` are canonical. `.claude/skills/` contains thin discovery adapters; read the referenced shared skill. `.claude/agents/` presets are optional.
+Skills: `.claude/skills/<name>` are symlinks to the canonical `.agents/skills/<name>`. `.claude/agents/` presets are optional.

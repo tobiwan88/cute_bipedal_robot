@@ -1,14 +1,14 @@
 ---
 name: pcb-shield
-description: Use for the Pebble-Walker adapter shield on the NUCLEO-N657X0-Q (Arduino + morpho headers) - pin contract (pinmap.md vs UM3417/CubeMX), power interfaces and harness, parts and JLC assembly (IMU, INA226, 74HCT126, bucks), native KiCad schematic and layout, BOM/CPL, fab outputs and manufacturing readiness. Read robot-base and kicad-review.
+description: Guides the Pebble-Walker adapter shield on the NUCLEO-N657X0-Q (Arduino + morpho headers) - pin contract (pinmap.md vs UM3417/CubeMX), power interfaces and harness, parts and JLC assembly (IMU, INA226, 74HCT126, bucks), native KiCad schematic and layout, BOM/CPL and manufacturing readiness. Use for any shield hardware question or change on this robot; the KiCad checks themselves are kicad-review. Read robot-base first.
 ---
 
 # Robot adapter shield
 
-Read robot-base and kicad-review. Source material is in track-c-hw-fw/pcb-shield/; native project belongs in its kicad/ directory.
+Read robot-base; run the KiCad checks with kicad-review. Source material is in track-c-hw-fw/pcb-shield/; the native project is planned in its kicad/ directory.
 
 ## Decision ownership
-- docs/DECISIONS.md is authoritative for accepted choices. O4/O6/O9/O12/O22/O23/O29/O30 and other open decisions are proposals, not authorization.
+- docs/DECISIONS.md is authoritative for accepted choices. Open shield decisions (pins, 5 V path, IMU, harness, power board, e-stop) are proposals, not authorization.
 - pinmap.md is a researched proposal; netlist.csv is historical intent with implicit terminals and obsolete E5V, SPI1 and generic USART names. Never generate the shield from it as-is.
 - D11 specifies assembled components via Economic PCBA; do not assume breakouts, a fixed layer count or obsolete order quantities.
 - NUCLEO-N657X0-Q uses Arduino and morpho connectors, not Zio/E5V. Check UM3417, DS14791, board schematic and CubeMX; verify unresolved solder bridges, supply path, clock/DMA and PWM assumptions.
