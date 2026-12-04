@@ -16,6 +16,9 @@ For each recipe track-a-cad/solidcraft/<part>.json:
      a check with "known": <open decision> reports WARN instead of FAIL; kind "hits": the volume must change
   5. mass: the effective-density model (README "Mass") with the print profile of config print.parts.<part>
      and the calibration in config print.mass_model; slicer masses from tools/cad/slice_mass.py when present
+  6. assemblies track-a-cad/solidcraft/assemblies/*.json (after a full build): "@vars" replaced by config
+     expressions, saved as sc/<name>.sc, URDF + STL meshes to out/<name>/, joint.find_limits for each joint in
+     "limits" (part-on-part contact) compared with config: WARN when contact comes before the config limit
 Summary: track-a-cad/out/parts_summary.json. Last line `sc_build: OK|FAILED`. Standard library only.
 """
 import json
@@ -163,6 +166,45 @@ def run_check(part, chk, v0, ev):
     return {"name": name, "status": "FAIL", "detail": f"unknown kind {kind}"}
 
 
+def cfg_expr(text, cfg):
+    """'legs.ankle_height + legs.shin' -> number (config paths joined with + - * /)"""
+    expr = re.sub(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+(?:\[\d+\])*)+",
+                  lambda m: repr(float(sc_params.lookup(cfg, m.group(0)))), text)
+    return float(eval(expr, {"__builtins__": {}}, {}))
+
+
+def build_assembly(ap, cfg):
+    a = json.loads(ap.read_text())
+    name = a["name"]
+    text = json.dumps(a["commands"])
+    for k, e in a.get("vars", {}).items():
+        text = text.replace(f'"{k}"', repr(cfg_expr(e, cfg)))
+    sp = SCRIPTS / f"{name}.json"
+    sp.write_text(json.dumps({"commands": json.loads(text)}, indent=1) + "\n")
+    (OUT / name).mkdir(parents=True, exist_ok=True)
+    rc, so, se = run(["run", str(sp.relative_to(CAD)), "--save", f"sc/{name}.sc", "--out", f"out/{name}/{name}.urdf", "--quiet"])
+    if rc != 0:
+        print(f"FAIL    {name:22s} {(se or so).strip()[-600:]}")
+        return False
+    print(f"OK      {name:22s} sc/{name}.sc, out/{name}/{name}.urdf")
+    with tempfile.TemporaryDirectory() as td:
+        fl = Path(td) / "fl.json"
+        fl.write_text(json.dumps({"commands": [{"command": "joint.find_limits", "params": {"joint": j}} for j in a.get("limits", {})]}))
+        rc, so, se = run(["run", str(fl), "--in", f"sc/{name}.sc", "--results", "--quiet"])
+    try:
+        res = json.loads(so[so.index("["):])
+    except ValueError:
+        print(f"        find_limits did not run: {(se or so).strip()[-300:]}")
+        return True
+    for r, (j, path) in zip(res, a.get("limits", {}).items()):
+        lo, hi = sc_params.lookup(cfg, path)
+        v = r["values"][0]
+        st = "OK" if v["min"] <= lo and v["max"] >= hi else "WARN"
+        print(f"        joint {j:8s} {st:4s} part contact at {v['min']:.1f} / {v['max']:.1f} deg vs config {lo} / {hi} deg"
+              + ("" if st == "OK" else "  (open decision: geometry or joint limit)"))
+    return True
+
+
 def main(argv):
     export = "--no-export" not in argv
     sel = [a for a in argv if not a.startswith("--")]
@@ -200,6 +242,9 @@ def main(argv):
             print(f"        warning {w}")
         for c in res["checks"]:
             print(f"        check {c['name']:34s} {c['status']:4s} {c['detail']}")
+    if not sel and not failed and export:
+        for ap in sorted((sc_params.RECIPES / "assemblies").glob("*.json")):
+            failed |= not build_assembly(ap, cfg)
     OUT.mkdir(exist_ok=True)
     summary_p.write_text(json.dumps(summary, indent=1, sort_keys=True) + "\n")
     print("sc_build:", "FAILED" if failed else "OK")

@@ -1,0 +1,117 @@
+{
+ "doc": "One leg below the hip pitch axis, straight (all joints 0). Leg frame: sole on z = 0, ankle axis at legs.ankle_height. Links the part designs in sc/ (component.insert_design). Built by tools/cad/sc_build.py after the parts: @vars from config, saved as sc/leg_assembly.sc, URDF + meshes in out/leg_assembly/, joint.find_limits per joint against config joint_limits_deg (parts only, no servo bodies).",
+ "commands": [
+  {
+   "command": "component.insert_design",
+   "params": {
+    "path": "sc/P04_thigh.sc",
+    "name": "P04_thigh",
+    "translate": [
+     0,
+     0,
+     "@knee_z"
+    ]
+   }
+  },
+  {
+   "command": "component.insert_design",
+   "params": {
+    "path": "sc/P05_shin.sc",
+    "name": "P05_shin",
+    "translate": [
+     0,
+     0,
+     "@ankle_z"
+    ]
+   }
+  },
+  {
+   "command": "component.insert_design",
+   "params": {
+    "path": "sc/P06_foot.sc",
+    "name": "P06_foot",
+    "translate": [
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "command": "occurrence.ground",
+   "params": {
+    "occurrence": "P04_thigh:1",
+    "grounded": true
+   }
+  },
+  {
+   "command": "joint.as_built",
+   "params": {
+    "type": "revolute",
+    "a": "P04_thigh",
+    "b": "P05_shin",
+    "name": "knee",
+    "limits": [
+     [
+      "@knee_lo",
+      "@knee_hi"
+     ]
+    ],
+    "at": {
+     "occurrence": "P04_thigh",
+     "point": [
+      0,
+      0,
+      "@knee_z"
+     ],
+     "z": [
+      0,
+      1,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "command": "joint.as_built",
+   "params": {
+    "type": "revolute",
+    "a": "P05_shin",
+    "b": "P06_foot",
+    "name": "ankle",
+    "limits": [
+     [
+      "@ankle_lo",
+      "@ankle_hi"
+     ]
+    ],
+    "at": {
+     "occurrence": "P05_shin",
+     "point": [
+      0,
+      0,
+      "@ankle_z"
+     ],
+     "z": [
+      0,
+      1,
+      0
+     ]
+    }
+   }
+  }
+ ],
+ "name": "leg_assembly",
+ "vars": {
+  "@knee_z": "legs.ankle_height + legs.shin",
+  "@ankle_z": "legs.ankle_height",
+  "@knee_lo": "joint_limits_deg.knee[0]",
+  "@knee_hi": "joint_limits_deg.knee[1]",
+  "@ankle_lo": "joint_limits_deg.ankle[0]",
+  "@ankle_hi": "joint_limits_deg.ankle[1]"
+ },
+ "limits": {
+  "knee": "joint_limits_deg.knee",
+  "ankle": "joint_limits_deg.ankle"
+ }
+}

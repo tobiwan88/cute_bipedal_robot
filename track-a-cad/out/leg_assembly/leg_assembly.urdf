@@ -1,0 +1,70 @@
+<?xml version="1.0"?>
+<!-- Exported by SolidCraft; units: m, kg, rad -->
+<robot name="leg_assembly">
+  <link name="base_link">
+  </link>
+  <link name="P04_thigh">
+    <inertial>
+      <origin xyz="1.5926904123262246e-4 2.9415024129937097e-4 0.05027536507657365" rpy="0 0 0"/>
+      <mass value="0.0540759735585348"/>
+      <inertia ixx="5.914493866260562e-5" ixy="2.518402278405721e-9" ixz="-1.1327555293885987e-7" iyy="5.418794375137741e-5" iyz="3.3188569045940926e-7" izz="1.9347454362604337e-5"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="leg_assembly-P04_thigh.stl"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="leg_assembly-P04_thigh.stl"/></geometry>
+    </collision>
+  </link>
+  <link name="P05_shin">
+    <inertial>
+      <origin xyz="0.04472463492342635 -1.5926904123262246e-4 2.9415024129937097e-4" rpy="0 0 0"/>
+      <mass value="0.0540759735585348"/>
+      <inertia ixx="1.9347454362604337e-5" ixy="-1.1327555293885987e-7" ixz="-3.3188569045940936e-7" iyy="5.914493866260562e-5" iyz="-2.518402278405721e-9" izz="5.418794375137741e-5"/>
+    </inertial>
+    <visual>
+      <origin xyz="0.095 0 0" rpy="1.5707963267948966 0 -1.5707963267948966"/>
+      <geometry><mesh filename="leg_assembly-P05_shin.stl"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0.095 0 0" rpy="1.5707963267948966 0 -1.5707963267948966"/>
+      <geometry><mesh filename="leg_assembly-P05_shin.stl"/></geometry>
+    </collision>
+  </link>
+  <link name="P06_foot">
+    <inertial>
+      <origin xyz="0.013953554947455125 -0.008834209385099727 7.900634007308586e-6" rpy="0 0 0"/>
+      <mass value="0.09501899434660652"/>
+      <inertia ixx="1.294305102137611e-4" ixy="6.099529502574109e-7" ixz="1.048174673872419e-8" iyy="4.0279832239852234e-5" iyz="-6.660017839759133e-9" izz="9.48976135111546e-5"/>
+    </inertial>
+    <visual>
+      <origin xyz="0.022 0 0" rpy="1.5707963267948966 0 -1.5707963267948966"/>
+      <geometry><mesh filename="leg_assembly-P06_foot.stl"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0.022 0 0" rpy="1.5707963267948966 0 -1.5707963267948966"/>
+      <geometry><mesh filename="leg_assembly-P06_foot.stl"/></geometry>
+    </collision>
+  </link>
+  <joint name="P04_thigh_fixed" type="fixed">
+    <parent link="base_link"/>
+    <child link="P04_thigh"/>
+    <origin xyz="0 0 0.117" rpy="0 0 0"/>
+  </joint>
+  <joint name="knee" type="revolute">
+    <parent link="P04_thigh"/>
+    <child link="P05_shin"/>
+    <origin xyz="0 0 0" rpy="0 1.5707963267948966 1.5707963267948966"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="0" upper="1.9198621771937625" effort="1000" velocity="10"/>
+  </joint>
+  <joint name="ankle" type="revolute">
+    <parent link="P05_shin"/>
+    <child link="P06_foot"/>
+    <origin xyz="0.095 0 0" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-0.7853981633974483" upper="0.7853981633974483" effort="1000" velocity="10"/>
+  </joint>
+</robot>
