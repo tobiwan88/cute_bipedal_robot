@@ -9,7 +9,6 @@ Consolidated 2026-12-04 from the research round (`docs/research/2026-12-03-*.md`
 |---|---|---|---|---|
 | O3 | 2026-12-03 | Rear idler: MF105ZZ, F684ZZ or printed hub | decided by servo #1 rear boss diameter | measure servo #1 first |
 | O4 | 2026-12-04 | Accept the pin map (`pinmap.md`): ESP32 link USART3 D0/D1, left bus UART5 A4/A5, right bus UART4 A1/D2, DIR_L D4, DIR_R D3; spec Zio/E5V do not exist on this Nucleo | accept; or left bus on D0/D1 (BOM report) with link on morpho | accept the pin map; verify A1-PC10 continuity on the board |
-| O5 | 2026-12-03 | Ankle height 22 vs 26 mm | keep 22 with horn recess; 26 (DFM: horn clears, floor under servo 3 -> 7 mm, +0.8 g, regenerate MJCF) | 26 (DFM), decide before the fit print |
 | O6 | 2026-12-04 | 5 V logic into the Nucleo (no E5V; VIN 7-12 V, 250 mA) | buck #1 via user USB-C CN8 sink (CN9 3-4, 1.5 A, 5.1 k CC); back-feed CN5 pin 5 with CN9 open (undocumented) | USB-C CN8 path; bench test with current limit first |
 | O7 | 2026-12-04 | Face board | Waveshare ESP32-S3-LCD-2; ESP32-S31 Function-CoreBoard-1 + separate 2.0" SPI IPS (no display connector, no MIPI, ~2x cost); ESP32-P4 kit | keep ESP32-S3-LCD-2 for prototype 1; face insert in the shell keeps the choice open |
 | O8 | 2026-12-04 | Adapter strategy | bare 2-layer shield 5 pcs (no JLC assembly) + plugged breakouts; JLC assembly of chips (pays off from ~2 robots); perfboard | bare shield + breakouts for prototype 1 |
@@ -18,9 +17,7 @@ Consolidated 2026-12-04 from the research round (`docs/research/2026-12-03-*.md`
 | O11 | 2026-12-04 | Ear servos | MG90S (PWM, matches netlist); SCS0009 is a bus servo, not PWM | MG90S |
 | O12 | 2026-12-04 | Power harness: fuse, switch, leg feed | keep 15 A fuse until a stall-current script runs (10 x ~2.7 A stall); 20 A DC switch, bulk cap + TVS, tap fuse F2; feed each leg at more than one 5264 contact (3 A) | write `tools/calc/power_harness.py` first |
 | O13 | 2026-12-04 | Sim + RL stack | phase 1 Mac: C MuJoCo 4.1 + vec env + RSL-RL PPO (CPU); phase 2: mjlab on a rented RTX 4090 (~0.5 USD/run); fork Open_Duck_Playground | phase 1 now, phase 2 after sysID; drop Mujoco-mlx |
-| O14 | 2026-12-04 | Shell depth (one-piece shell built): 120 touches the pelvis plate (5.6 mm3) and deck envelope (96.7 mm3); 125 -> 0 / 40.3; 130 -> 0 / 11.6 | 120 / 125 / 130 | 130 |
 | O17 | 2026-12-04 | Shell width_y 164 (ID, was 155) | keep 164; revert to 155 | 164 |
-| O18 | 2026-12-04 | Knee: CAD part contact at +-95.8 deg vs config limit 110 | A chamfer clevis bridge + cheek edges (~0.5 g); B knee limit 95 in config (MJCF, policy range); C both | A, then recheck |
 | O19 | 2026-12-04 | P01c yaw servo cap: ribbed cap, bending margin 1.03 at 4 g | accept; 4 mm thick (+1.5 g); PETG / PA-CF | 4 mm thick |
 | O20 | 2026-12-04 | Shell fastening: heat-set inserts in shell tabs, screws from below through P01 | accept; other | accept |
 | O15 | 2026-12-04 | Links: print X-down, closed 2.5 mm box spine, floor stop removed (DFM) | as DFM; keep open C / Y-down | as DFM (builder applies, revert is one parameter) |
@@ -36,4 +33,6 @@ Consolidated 2026-12-04 from the research round (`docs/research/2026-12-03-*.md`
 | D5 | 2026-12-04 | Foot P06: cut-outs where stability is kept (DFM proposal, ~30 g, tab margin 0.87 -> 1.81) | over budget (old O2) | track-a-cad, mass list |
 | D6 | 2026-12-04 | CAD moves from CadQuery to SolidCraft; config stays the single source of truth | parametric app, URDF export | track-a-cad, cad-parts skill |
 | D7 | 2026-12-04 | Serial ports from the Nucleo's own headers (Arduino + morpho), adjusted to the dev board | spec Zio pins do not exist | pinmap, netlist, spec s5 (see O4) |
-
+| D8 | 2026-12-04 | Ankle height 26 mm (was 22): horn clears, floor under the servo 3 -> 7 mm, ~+0.8 g; CAD, MJCF and stack check regenerated | DFM review (old O5) | config `geometry.ankle_height`, P06, MJCF, stack height |
+| D9 | 2026-12-04 | Shell depth 130 mm (was 120): no contact with the pelvis plate, deck envelope overlap 11.6 mm3 | ID/DFM clearance numbers (old O14) | config `shell.depth_x`, P08 |
+| D10 | 2026-12-04 | Knee contact: chamfer the clevis bridge and cheek edges (~0.5 g) so the parts clear the full 0-110 deg range; recheck with the knee sweep, lower the limit only if the chamfer cannot clear it | keep the policy range (old O18, option A) | P04/P05 generators, knee clearance check |
