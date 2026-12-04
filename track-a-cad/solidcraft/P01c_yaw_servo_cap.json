@@ -1,6 +1,6 @@
 {
  "part": "P01c_yaw_servo_cap",
- "doc": "P01c yaw servo cap (DFM B9): plate + two ribs along X (bending stiffness between the two screws), bolts onto the two P01 boss columns of a pocket (2 x M3 into inserts) and takes the leg load in compression on the servo's upper face. Frame: yaw axis at the origin, cap underside z = 0 (= pocket wall top). Window for the connectors (pending servo #1). Print 2.",
+ "doc": "P01c yaw servo cap (DFM B9): plate + two ribs along X (bending stiffness between the two screws), bolts onto the two P01 boss columns of a pocket (2 x M3 into inserts) and takes the leg load in compression on the servo's upper face. Frame: yaw axis at the origin, cap underside z = 0 (= pocket wall top). Window for the connectors (pending servo #1). Drawn for the left (+Y) pocket; print one as is and one mirrored in Y for the right pocket.",
  "params": [
   "servo_sts3215.body[0]",
   "servo_sts3215.body[1]",
@@ -9,6 +9,8 @@
   "print.m3_clear",
   "pelvis.yaw_wall",
   "pelvis.cap_boss[0]",
+  "pelvis.cap_boss_dy[0]",
+  "pelvis.cap_boss_dy[1]",
   "pelvis.cap_thickness",
   "pelvis.cap_rim",
   "pelvis.cap_rib[0]",
@@ -70,7 +72,7 @@
     "height": "t",
     "base": [
      "cbx0",
-     0,
+     "pelvis_cap_boss_dy_0",
      0
     ],
     "axis": [
@@ -89,7 +91,7 @@
     "height": "t",
     "base": [
      "cbx1",
-     0,
+     "pelvis_cap_boss_dy_1",
      0
     ],
     "axis": [
@@ -153,7 +155,7 @@
     "height": "t + 2 mm",
     "base": [
      "cbx0",
-     0,
+     "pelvis_cap_boss_dy_0",
      "-1 mm"
     ],
     "axis": [
@@ -172,7 +174,7 @@
     "height": "t + 2 mm",
     "base": [
      "cbx1",
-     0,
+     "pelvis_cap_boss_dy_1",
      "-1 mm"
     ],
     "axis": [

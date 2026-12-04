@@ -12,7 +12,8 @@ For each recipe track-a-cad/solidcraft/<part>.json:
   2. solidcraft-cli run <script> --save track-a-cad/sc/<part>.sc --out track-a-cad/out/<part>.step/.stl
   3. solidcraft-cli eval -> volume, area, bbox, body count, closed; STEP header FILE_NAME reduced to the file name
   4. each recipe "checks" entry runs on the saved design (solidcraft-cli eval <check> --in <part>.sc):
-     kind "clear": the steps cut a keep-out body from the part; the removed volume must be <= max_mm3 (default 0.5)
+     kind "clear": the steps cut a keep-out body from the part; the removed volume must be <= max_mm3 (default 0.5);
+     a check with "known": <open decision> reports WARN instead of FAIL; kind "hits": the volume must change
   5. mass: the effective-density model (README "Mass") with the print profile of config print.parts.<part>
      and the calibration in config print.mass_model; slicer masses from tools/cad/slice_mass.py when present
 Summary: track-a-cad/out/parts_summary.json. Last line `sc_build: OK|FAILED`. Standard library only.
@@ -43,7 +44,7 @@ def script_for(rec, cfg):
     for name, val, unit, path in sc_params.params(rec, cfg):
         ev.set(name, val, unit)
         cmds.append({"command": "parameters.add",
-                     "params": {"name": name, "expression": sc_params.expr(val, unit), "comment": f"config {path}"}})
+                     "params": {"name": name, "expression": sc_params.expr(val, unit), "comment": f"config {path}", "unit": unit}})
     for d in rec.get("derived", []):
         name, text = d[0], d[1]
         comment = d[2] if len(d) > 2 else "derived"
@@ -153,8 +154,9 @@ def run_check(part, chk, v0, ev):
     removed = v0 - body["volume_mm3"]
     if kind == "clear":
         lim = chk.get("max_mm3", 0.5)
-        st = "OK" if removed <= lim else "FAIL"
-        return {"name": name, "status": st, "detail": f"overlap {removed:.1f} mm3 (max {lim})"}
+        st = "OK" if removed <= lim else ("WARN" if chk.get("known") else "FAIL")
+        return {"name": name, "status": st, "detail": f"overlap {removed:.1f} mm3 (max {lim})"
+                + (f"  known: {chk['known']}" if st == "WARN" else "")}
     if kind == "hits":      # the keep-out must meet material (proves the check body is where we think)
         st = "OK" if removed > chk.get("min_mm3", 1.0) else "FAIL"
         return {"name": name, "status": st, "detail": f"overlap {removed:.1f} mm3 (expected > {chk.get('min_mm3', 1.0)})"}

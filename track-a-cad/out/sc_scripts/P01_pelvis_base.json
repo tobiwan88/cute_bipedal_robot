@@ -5,7 +5,8 @@
    "params": {
     "name": "legs_hip_spacing",
     "expression": "120 mm",
-    "comment": "config legs.hip_spacing"
+    "comment": "config legs.hip_spacing",
+    "unit": "mm"
    }
   },
   {
@@ -13,7 +14,8 @@
    "params": {
     "name": "pelvis_width_y",
     "expression": "155 mm",
-    "comment": "config pelvis.width_y"
+    "comment": "config pelvis.width_y",
+    "unit": "mm"
    }
   },
   {
@@ -21,7 +23,8 @@
    "params": {
     "name": "pelvis_depth_x",
     "expression": "120 mm",
-    "comment": "config pelvis.depth_x"
+    "comment": "config pelvis.depth_x",
+    "unit": "mm"
    }
   },
   {
@@ -29,7 +32,8 @@
    "params": {
     "name": "pelvis_thickness",
     "expression": "4 mm",
-    "comment": "config pelvis.thickness"
+    "comment": "config pelvis.thickness",
+    "unit": "mm"
    }
   },
   {
@@ -37,7 +41,8 @@
    "params": {
     "name": "pelvis_corner_r",
     "expression": "22 mm",
-    "comment": "config pelvis.corner_r"
+    "comment": "config pelvis.corner_r",
+    "unit": "mm"
    }
   },
   {
@@ -45,7 +50,8 @@
    "params": {
     "name": "pelvis_horn_hole_d",
     "expression": "13 mm",
-    "comment": "config pelvis.horn_hole_d"
+    "comment": "config pelvis.horn_hole_d",
+    "unit": "mm"
    }
   },
   {
@@ -53,7 +59,8 @@
    "params": {
     "name": "pelvis_battery_bay_0",
     "expression": "108 mm",
-    "comment": "config pelvis.battery_bay[0]"
+    "comment": "config pelvis.battery_bay[0]",
+    "unit": "mm"
    }
   },
   {
@@ -61,7 +68,8 @@
    "params": {
     "name": "pelvis_battery_bay_1",
     "expression": "36 mm",
-    "comment": "config pelvis.battery_bay[1]"
+    "comment": "config pelvis.battery_bay[1]",
+    "unit": "mm"
    }
   },
   {
@@ -69,7 +77,8 @@
    "params": {
     "name": "pelvis_yaw_wall",
     "expression": "3 mm",
-    "comment": "config pelvis.yaw_wall"
+    "comment": "config pelvis.yaw_wall",
+    "unit": "mm"
    }
   },
   {
@@ -77,7 +86,8 @@
    "params": {
     "name": "pelvis_yaw_wall_height",
     "expression": "12 mm",
-    "comment": "config pelvis.yaw_wall_height"
+    "comment": "config pelvis.yaw_wall_height",
+    "unit": "mm"
    }
   },
   {
@@ -85,7 +95,8 @@
    "params": {
     "name": "pelvis_rail_height",
     "expression": "8 mm",
-    "comment": "config pelvis.rail_height"
+    "comment": "config pelvis.rail_height",
+    "unit": "mm"
    }
   },
   {
@@ -93,7 +104,8 @@
    "params": {
     "name": "pelvis_rail_wall",
     "expression": "3 mm",
-    "comment": "config pelvis.rail_wall"
+    "comment": "config pelvis.rail_wall",
+    "unit": "mm"
    }
   },
   {
@@ -101,7 +113,8 @@
    "params": {
     "name": "pelvis_insert_boss_0",
     "expression": "9 mm",
-    "comment": "config pelvis.insert_boss[0]"
+    "comment": "config pelvis.insert_boss[0]",
+    "unit": "mm"
    }
   },
   {
@@ -109,7 +122,8 @@
    "params": {
     "name": "pelvis_insert_boss_1",
     "expression": "8 mm",
-    "comment": "config pelvis.insert_boss[1]"
+    "comment": "config pelvis.insert_boss[1]",
+    "unit": "mm"
    }
   },
   {
@@ -117,7 +131,8 @@
    "params": {
     "name": "pelvis_rib_0",
     "expression": "3 mm",
-    "comment": "config pelvis.rib[0]"
+    "comment": "config pelvis.rib[0]",
+    "unit": "mm"
    }
   },
   {
@@ -125,7 +140,8 @@
    "params": {
     "name": "pelvis_rib_1",
     "expression": "8 mm",
-    "comment": "config pelvis.rib[1]"
+    "comment": "config pelvis.rib[1]",
+    "unit": "mm"
    }
   },
   {
@@ -133,7 +149,8 @@
    "params": {
     "name": "pelvis_rib_x_0",
     "expression": "-15 mm",
-    "comment": "config pelvis.rib_x[0]"
+    "comment": "config pelvis.rib_x[0]",
+    "unit": "mm"
    }
   },
   {
@@ -141,7 +158,8 @@
    "params": {
     "name": "pelvis_rib_x_1",
     "expression": "12 mm",
-    "comment": "config pelvis.rib_x[1]"
+    "comment": "config pelvis.rib_x[1]",
+    "unit": "mm"
    }
   },
   {
@@ -149,7 +167,8 @@
    "params": {
     "name": "pelvis_cap_boss_0",
     "expression": "9 mm",
-    "comment": "config pelvis.cap_boss[0]"
+    "comment": "config pelvis.cap_boss[0]",
+    "unit": "mm"
    }
   },
   {
@@ -157,7 +176,26 @@
    "params": {
     "name": "pelvis_cap_boss_1",
     "expression": "8 mm",
-    "comment": "config pelvis.cap_boss[1]"
+    "comment": "config pelvis.cap_boss[1]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pelvis_cap_boss_dy_0",
+    "expression": "-6 mm",
+    "comment": "config pelvis.cap_boss_dy[0]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pelvis_cap_boss_dy_1",
+    "expression": "0 mm",
+    "comment": "config pelvis.cap_boss_dy[1]",
+    "unit": "mm"
    }
   },
   {
@@ -165,7 +203,8 @@
    "params": {
     "name": "pelvis_cable_pass_0",
     "expression": "24 mm",
-    "comment": "config pelvis.cable_pass[0]"
+    "comment": "config pelvis.cable_pass[0]",
+    "unit": "mm"
    }
   },
   {
@@ -173,7 +212,8 @@
    "params": {
     "name": "pelvis_cable_pass_1",
     "expression": "12 mm",
-    "comment": "config pelvis.cable_pass[1]"
+    "comment": "config pelvis.cable_pass[1]",
+    "unit": "mm"
    }
   },
   {
@@ -181,7 +221,8 @@
    "params": {
     "name": "pelvis_cable_pass_2",
     "expression": "10 mm",
-    "comment": "config pelvis.cable_pass[2]"
+    "comment": "config pelvis.cable_pass[2]",
+    "unit": "mm"
    }
   },
   {
@@ -189,7 +230,8 @@
    "params": {
     "name": "pelvis_strap_slot_0",
     "expression": "30 mm",
-    "comment": "config pelvis.strap_slot[0]"
+    "comment": "config pelvis.strap_slot[0]",
+    "unit": "mm"
    }
   },
   {
@@ -197,7 +239,8 @@
    "params": {
     "name": "pelvis_strap_slot_1",
     "expression": "20 mm",
-    "comment": "config pelvis.strap_slot[1]"
+    "comment": "config pelvis.strap_slot[1]",
+    "unit": "mm"
    }
   },
   {
@@ -205,7 +248,8 @@
    "params": {
     "name": "pelvis_strap_slot_2",
     "expression": "4 mm",
-    "comment": "config pelvis.strap_slot[2]"
+    "comment": "config pelvis.strap_slot[2]",
+    "unit": "mm"
    }
   },
   {
@@ -213,7 +257,8 @@
    "params": {
     "name": "pelvis_strap_slot_3",
     "expression": "5 mm",
-    "comment": "config pelvis.strap_slot[3]"
+    "comment": "config pelvis.strap_slot[3]",
+    "unit": "mm"
    }
   },
   {
@@ -221,7 +266,8 @@
    "params": {
     "name": "servo_body_0",
     "expression": "45.23 mm",
-    "comment": "config servo_sts3215.body[0]"
+    "comment": "config servo_sts3215.body[0]",
+    "unit": "mm"
    }
   },
   {
@@ -229,7 +275,8 @@
    "params": {
     "name": "servo_body_1",
     "expression": "24.73 mm",
-    "comment": "config servo_sts3215.body[1]"
+    "comment": "config servo_sts3215.body[1]",
+    "unit": "mm"
    }
   },
   {
@@ -237,7 +284,8 @@
    "params": {
     "name": "servo_main_body_height",
     "expression": "32 mm",
-    "comment": "config servo_sts3215.main_body_height"
+    "comment": "config servo_sts3215.main_body_height",
+    "unit": "mm"
    }
   },
   {
@@ -245,7 +293,8 @@
    "params": {
     "name": "servo_axis_from_shaft_end",
     "expression": "10.11 mm",
-    "comment": "config servo_sts3215.axis_from_shaft_end"
+    "comment": "config servo_sts3215.axis_from_shaft_end",
+    "unit": "mm"
    }
   },
   {
@@ -253,7 +302,8 @@
    "params": {
     "name": "servo_mount_grid_top_0",
     "expression": "20.7 mm",
-    "comment": "config servo_sts3215.mount_grid_top[0]"
+    "comment": "config servo_sts3215.mount_grid_top[0]",
+    "unit": "mm"
    }
   },
   {
@@ -261,7 +311,8 @@
    "params": {
     "name": "servo_mount_grid_top_1",
     "expression": "20.5 mm",
-    "comment": "config servo_sts3215.mount_grid_top[1]"
+    "comment": "config servo_sts3215.mount_grid_top[1]",
+    "unit": "mm"
    }
   },
   {
@@ -269,7 +320,8 @@
    "params": {
     "name": "servo_mount_grid_axis_offset",
     "expression": "8.3 mm",
-    "comment": "config servo_sts3215.mount_grid_axis_offset"
+    "comment": "config servo_sts3215.mount_grid_axis_offset",
+    "unit": "mm"
    }
   },
   {
@@ -277,7 +329,8 @@
    "params": {
     "name": "servo_spline_boss_d",
     "expression": "10 mm",
-    "comment": "config servo_sts3215.spline_boss_d"
+    "comment": "config servo_sts3215.spline_boss_d",
+    "unit": "mm"
    }
   },
   {
@@ -285,7 +338,8 @@
    "params": {
     "name": "print_clearance",
     "expression": "0.2 mm",
-    "comment": "config print.clearance"
+    "comment": "config print.clearance",
+    "unit": "mm"
    }
   },
   {
@@ -293,7 +347,8 @@
    "params": {
     "name": "print_insert_hole_m3",
     "expression": "4.2 mm",
-    "comment": "config print.insert_hole_m3"
+    "comment": "config print.insert_hole_m3",
+    "unit": "mm"
    }
   },
   {
@@ -301,7 +356,8 @@
    "params": {
     "name": "print_m2_clear",
     "expression": "2.4 mm",
-    "comment": "config print.m2_clear"
+    "comment": "config print.m2_clear",
+    "unit": "mm"
    }
   },
   {
@@ -309,7 +365,8 @@
    "params": {
     "name": "pelvis_inserts_0_0",
     "expression": "-48 mm",
-    "comment": "config pelvis.inserts[0][0]"
+    "comment": "config pelvis.inserts[0][0]",
+    "unit": "mm"
    }
   },
   {
@@ -317,7 +374,8 @@
    "params": {
     "name": "pelvis_inserts_0_1",
     "expression": "66 mm",
-    "comment": "config pelvis.inserts[0][1]"
+    "comment": "config pelvis.inserts[0][1]",
+    "unit": "mm"
    }
   },
   {
@@ -325,7 +383,8 @@
    "params": {
     "name": "pelvis_inserts_1_0",
     "expression": "48 mm",
-    "comment": "config pelvis.inserts[1][0]"
+    "comment": "config pelvis.inserts[1][0]",
+    "unit": "mm"
    }
   },
   {
@@ -333,7 +392,8 @@
    "params": {
     "name": "pelvis_inserts_1_1",
     "expression": "66 mm",
-    "comment": "config pelvis.inserts[1][1]"
+    "comment": "config pelvis.inserts[1][1]",
+    "unit": "mm"
    }
   },
   {
@@ -341,7 +401,8 @@
    "params": {
     "name": "pelvis_inserts_2_0",
     "expression": "-48 mm",
-    "comment": "config pelvis.inserts[2][0]"
+    "comment": "config pelvis.inserts[2][0]",
+    "unit": "mm"
    }
   },
   {
@@ -349,7 +410,8 @@
    "params": {
     "name": "pelvis_inserts_2_1",
     "expression": "-66 mm",
-    "comment": "config pelvis.inserts[2][1]"
+    "comment": "config pelvis.inserts[2][1]",
+    "unit": "mm"
    }
   },
   {
@@ -357,7 +419,8 @@
    "params": {
     "name": "pelvis_inserts_3_0",
     "expression": "48 mm",
-    "comment": "config pelvis.inserts[3][0]"
+    "comment": "config pelvis.inserts[3][0]",
+    "unit": "mm"
    }
   },
   {
@@ -365,7 +428,8 @@
    "params": {
     "name": "pelvis_inserts_3_1",
     "expression": "-66 mm",
-    "comment": "config pelvis.inserts[3][1]"
+    "comment": "config pelvis.inserts[3][1]",
+    "unit": "mm"
    }
   },
   {
@@ -373,7 +437,8 @@
    "params": {
     "name": "pelvis_inserts_4_0",
     "expression": "-28 mm",
-    "comment": "config pelvis.inserts[4][0]"
+    "comment": "config pelvis.inserts[4][0]",
+    "unit": "mm"
    }
   },
   {
@@ -381,7 +446,8 @@
    "params": {
     "name": "pelvis_inserts_4_1",
     "expression": "30 mm",
-    "comment": "config pelvis.inserts[4][1]"
+    "comment": "config pelvis.inserts[4][1]",
+    "unit": "mm"
    }
   },
   {
@@ -389,7 +455,8 @@
    "params": {
     "name": "pelvis_inserts_5_0",
     "expression": "28 mm",
-    "comment": "config pelvis.inserts[5][0]"
+    "comment": "config pelvis.inserts[5][0]",
+    "unit": "mm"
    }
   },
   {
@@ -397,7 +464,8 @@
    "params": {
     "name": "pelvis_inserts_5_1",
     "expression": "30 mm",
-    "comment": "config pelvis.inserts[5][1]"
+    "comment": "config pelvis.inserts[5][1]",
+    "unit": "mm"
    }
   },
   {
@@ -405,7 +473,8 @@
    "params": {
     "name": "pelvis_inserts_6_0",
     "expression": "-28 mm",
-    "comment": "config pelvis.inserts[6][0]"
+    "comment": "config pelvis.inserts[6][0]",
+    "unit": "mm"
    }
   },
   {
@@ -413,7 +482,8 @@
    "params": {
     "name": "pelvis_inserts_6_1",
     "expression": "-30 mm",
-    "comment": "config pelvis.inserts[6][1]"
+    "comment": "config pelvis.inserts[6][1]",
+    "unit": "mm"
    }
   },
   {
@@ -421,7 +491,8 @@
    "params": {
     "name": "pelvis_inserts_7_0",
     "expression": "28 mm",
-    "comment": "config pelvis.inserts[7][0]"
+    "comment": "config pelvis.inserts[7][0]",
+    "unit": "mm"
    }
   },
   {
@@ -429,7 +500,8 @@
    "params": {
     "name": "pelvis_inserts_7_1",
     "expression": "-30 mm",
-    "comment": "config pelvis.inserts[7][1]"
+    "comment": "config pelvis.inserts[7][1]",
+    "unit": "mm"
    }
   },
   {
@@ -587,7 +659,7 @@
     "height": "wh",
     "base": [
      "cbx0",
-     "hs",
+     "(hs + pelvis_cap_boss_dy_0)",
      "T"
     ],
     "axis": [
@@ -606,7 +678,7 @@
     "height": "wh",
     "base": [
      "cbx1",
-     "hs",
+     "(hs + pelvis_cap_boss_dy_1)",
      "T"
     ],
     "axis": [
@@ -640,7 +712,7 @@
     "height": "wh",
     "base": [
      "cbx0",
-     "-hs",
+     "-(hs + pelvis_cap_boss_dy_0)",
      "T"
     ],
     "axis": [
@@ -659,7 +731,7 @@
     "height": "wh",
     "base": [
      "cbx1",
-     "-hs",
+     "-(hs + pelvis_cap_boss_dy_1)",
      "T"
     ],
     "axis": [
@@ -1045,7 +1117,7 @@
     "height": "pelvis_cap_boss_1 + 1 mm",
     "base": [
      "cbx0",
-     "hs",
+     "(hs + pelvis_cap_boss_dy_0)",
      "T + wh - pelvis_cap_boss_1"
     ],
     "axis": [
@@ -1064,7 +1136,7 @@
     "height": "pelvis_cap_boss_1 + 1 mm",
     "base": [
      "cbx1",
-     "hs",
+     "(hs + pelvis_cap_boss_dy_1)",
      "T + wh - pelvis_cap_boss_1"
     ],
     "axis": [
@@ -1238,7 +1310,7 @@
     "height": "pelvis_cap_boss_1 + 1 mm",
     "base": [
      "cbx0",
-     "-hs",
+     "-(hs + pelvis_cap_boss_dy_0)",
      "T + wh - pelvis_cap_boss_1"
     ],
     "axis": [
@@ -1257,7 +1329,7 @@
     "height": "pelvis_cap_boss_1 + 1 mm",
     "base": [
      "cbx1",
-     "-hs",
+     "-(hs + pelvis_cap_boss_dy_1)",
      "T + wh - pelvis_cap_boss_1"
     ],
     "axis": [

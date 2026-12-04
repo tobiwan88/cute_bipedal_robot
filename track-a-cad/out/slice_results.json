@@ -1,13 +1,13 @@
 {
  "P01_pelvis_base": {
-  "area_mm2": 56738.0,
+  "area_mm2": 56822.7,
   "material": "ASA",
-  "minutes": 160,
+  "minutes": 159,
   "orient": "z_up",
   "part": "P01_pelvis_base",
   "part_g": 72.9,
   "profile_key": "4w35",
-  "volume_mm3": 98491.5
+  "volume_mm3": 98502.3
  },
  "P01c_yaw_servo_cap": {
   "area_mm2": 5286.4,
@@ -50,6 +50,16 @@
   "volume_mm3": 74634.9,
   "with_supports_g": 34.3,
   "with_supports_min": 92
+ },
+ "P08_shell": {
+  "area_mm2": 112078.1,
+  "material": "PLA",
+  "minutes": 161,
+  "orient": "z_up",
+  "part": "P08_shell",
+  "part_g": 117.5,
+  "profile_key": "2w15",
+  "volume_mm3": 101641.9
  },
  "P11a_bench_clamp": {
   "area_mm2": 25136.6,

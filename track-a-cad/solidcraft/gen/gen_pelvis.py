@@ -9,7 +9,7 @@ def cyl(name, d, h, base, op, axis=[0,0,1]):
 params=["legs.hip_spacing","pelvis.width_y","pelvis.depth_x","pelvis.thickness","pelvis.corner_r","pelvis.horn_hole_d",
  "pelvis.battery_bay[0]","pelvis.battery_bay[1]","pelvis.yaw_wall","pelvis.yaw_wall_height","pelvis.rail_height","pelvis.rail_wall",
  "pelvis.insert_boss[0]","pelvis.insert_boss[1]","pelvis.rib[0]","pelvis.rib[1]","pelvis.rib_x[0]","pelvis.rib_x[1]",
- "pelvis.cap_boss[0]","pelvis.cap_boss[1]","pelvis.cable_pass[0]","pelvis.cable_pass[1]","pelvis.cable_pass[2]",
+ "pelvis.cap_boss[0]","pelvis.cap_boss[1]","pelvis.cap_boss_dy[0]","pelvis.cap_boss_dy[1]","pelvis.cable_pass[0]","pelvis.cable_pass[1]","pelvis.cable_pass[2]",
  "pelvis.strap_slot[0]","pelvis.strap_slot[1]","pelvis.strap_slot[2]","pelvis.strap_slot[3]",
  "servo_sts3215.body[0]","servo_sts3215.body[1]","servo_sts3215.main_body_height","servo_sts3215.axis_from_shaft_end",
  "servo_sts3215.mount_grid_top[0]","servo_sts3215.mount_grid_top[1]","servo_sts3215.mount_grid_axis_offset","servo_sts3215.spline_boss_d",
@@ -33,8 +33,8 @@ st.append({"command":"solid.fillet","params":{"edges":[[60,77.5,2],[-60,77.5,2],
 for s,n in ((1,"L"),(-1,"R")):
     y0=f"{'' if s>0 else '-'}hs"
     st.append(box(f"YawWalls{n}","xb - xa + 2*pelvis_yaw_wall","2*(hw + pelvis_yaw_wall)","pelvis_yaw_wall_height",["(xa + xb)/2",y0,"T + pelvis_yaw_wall_height/2"]))
-    for k,x in (("Rear","cbx0"),("Front","cbx1")):
-        st.append(cyl(f"CapBoss{k}{n}","pelvis_cap_boss_0","wh",[x,y0,"T"],"join"))
+    for k,x,dy in (("Rear","cbx0","pelvis_cap_boss_dy_0"),("Front","cbx1","pelvis_cap_boss_dy_1")):
+        st.append(cyl(f"CapBoss{k}{n}","pelvis_cap_boss_0","wh",[x,f"{'' if s>0 else '-'}(hs + {dy})","T"],"join"))
 for s,n in ((1,"L"),(-1,"R")):
     sg="" if s>0 else "-"
     st.append(box(f"Rail{n}","pelvis_battery_bay_0","pelvis_rail_wall","pelvis_rail_height",[0,f"{sg}(pelvis_battery_bay_1/2 + pelvis_rail_wall/2)","T + pelvis_rail_height/2"]))
@@ -51,8 +51,8 @@ for s,n in ((1,"L"),(-1,"R")):
         for gy,yexp in (("p","+ servo_mount_grid_top_1/2"),("m","- servo_mount_grid_top_1/2")):
             st.append(cyl(f"YawM2{gx}{gy}{n}","print_m2_clear","T + 2 mm",[xexp,f"{y0} {yexp}","-1 mm"],"cut"))
     st.append(box(f"CablePass{n}","pelvis_cable_pass_1","pelvis_cable_pass_2","T + 2 mm",["pelvis_cable_pass_0 + pelvis_cable_pass_1/2",y0,"T/2"],op="cut"))
-    for k,x in (("Rear","cbx0"),("Front","cbx1")):
-        st.append(cyl(f"CapInsert{k}{n}","print_insert_hole_m3","pelvis_cap_boss_1 + 1 mm",[x,y0,"T + wh - pelvis_cap_boss_1"],"cut"))
+    for k,x,dy in (("Rear","cbx0","pelvis_cap_boss_dy_0"),("Front","cbx1","pelvis_cap_boss_dy_1")):
+        st.append(cyl(f"CapInsert{k}{n}","print_insert_hole_m3","pelvis_cap_boss_1 + 1 mm",[x,f"{'' if s>0 else '-'}(hs + {dy})","T + wh - pelvis_cap_boss_1"],"cut"))
     for sx,k in (("","F"),("-","B")):
         st.append(box(f"StrapSlot{k}{n}","pelvis_strap_slot_1","pelvis_strap_slot_2","T + 2 mm",[f"{sx}pelvis_strap_slot_0",f"{sg}(ys0 + pelvis_strap_slot_2/2)","T/2"],op="cut"))
 for i in range(8):
@@ -67,7 +67,7 @@ rec={"part":"P01_pelvis_base","doc":"P01 pelvis base (DFM 2026-12-03 B9-B11). Fr
 json.dump(rec,open(R+"P01_pelvis_base.json","w"),indent=1)
 # cap
 cparams=["servo_sts3215.body[0]","servo_sts3215.body[1]","servo_sts3215.axis_from_shaft_end","print.clearance","print.m3_clear",
- "pelvis.yaw_wall","pelvis.cap_boss[0]","pelvis.cap_thickness","pelvis.cap_rim","pelvis.cap_rib[0]","pelvis.cap_rib[1]"]
+ "pelvis.yaw_wall","pelvis.cap_boss[0]","pelvis.cap_boss_dy[0]","pelvis.cap_boss_dy[1]","pelvis.cap_thickness","pelvis.cap_rim","pelvis.cap_rib[0]","pelvis.cap_rib[1]"]
 cder=[["hw","servo_body_1/2 + print_clearance","pocket half width"],
  ["xa","-(servo_body_0 - servo_axis_from_shaft_end) - print_clearance","pocket -X end"],
  ["xb","servo_axis_from_shaft_end + print_clearance","pocket +X end"],
@@ -75,12 +75,12 @@ cder=[["hw","servo_body_1/2 + print_clearance","pocket half width"],
  ["cbx1","xb + pelvis_yaw_wall + pelvis_cap_boss_0/2 - 1 mm","boss x front"],
  ["t","pelvis_cap_thickness","cap thickness"]]
 cst=[box("CapPlate","xb - xa + 2*pelvis_yaw_wall","2*(hw + pelvis_yaw_wall)","t",["(xa + xb)/2",0,"t/2"],op="new",body_name="Part"),
-     cyl("EarRear","pelvis_cap_boss_0","t",["cbx0",0,0],"join"),
-     cyl("EarFront","pelvis_cap_boss_0","t",["cbx1",0,0],"join"),
+     cyl("EarRear","pelvis_cap_boss_0","t",["cbx0","pelvis_cap_boss_dy_0",0],"join"),
+     cyl("EarFront","pelvis_cap_boss_0","t",["cbx1","pelvis_cap_boss_dy_1",0],"join"),
      box("RibL","xb - xa + 2*pelvis_yaw_wall","pelvis_cap_rib_0","pelvis_cap_rib_1",["(xa + xb)/2","hw + pelvis_yaw_wall - pelvis_cap_rib_0/2","t + pelvis_cap_rib_1/2"]),
      box("RibR","xb - xa + 2*pelvis_yaw_wall","pelvis_cap_rib_0","pelvis_cap_rib_1",["(xa + xb)/2","-(hw + pelvis_yaw_wall - pelvis_cap_rib_0/2)","t + pelvis_cap_rib_1/2"]),
      box("ConnectorWindow","xb - xa - 2*pelvis_cap_rim","2*(hw - pelvis_cap_rim)","t + 2 mm",["(xa + xb)/2",0,"t/2"],op="cut"),
-     cyl("ScrewRear","print_m3_clear","t + 2 mm",["cbx0",0,"-1 mm"],"cut"),
-     cyl("ScrewFront","print_m3_clear","t + 2 mm",["cbx1",0,"-1 mm"],"cut")]
-crec={"part":"P01c_yaw_servo_cap","doc":"P01c yaw servo cap (DFM B9): plate + two ribs along X (bending stiffness between the two screws), bolts onto the two P01 boss columns of a pocket (2 x M3 into inserts) and takes the leg load in compression on the servo's upper face. Frame: yaw axis at the origin, cap underside z = 0 (= pocket wall top). Window for the connectors (pending servo #1). Print 2.","params":cparams,"derived":cder,"steps":cst}
+     cyl("ScrewRear","print_m3_clear","t + 2 mm",["cbx0","pelvis_cap_boss_dy_0","-1 mm"],"cut"),
+     cyl("ScrewFront","print_m3_clear","t + 2 mm",["cbx1","pelvis_cap_boss_dy_1","-1 mm"],"cut")]
+crec={"part":"P01c_yaw_servo_cap","doc":"P01c yaw servo cap (DFM B9): plate + two ribs along X (bending stiffness between the two screws), bolts onto the two P01 boss columns of a pocket (2 x M3 into inserts) and takes the leg load in compression on the servo's upper face. Frame: yaw axis at the origin, cap underside z = 0 (= pocket wall top). Window for the connectors (pending servo #1). Drawn for the left (+Y) pocket; print one as is and one mirrored in Y for the right pocket.","params":cparams,"derived":cder,"steps":cst}
 json.dump(crec,open(R+"P01c_yaw_servo_cap.json","w"),indent=1)

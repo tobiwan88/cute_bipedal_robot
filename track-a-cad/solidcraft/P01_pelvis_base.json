@@ -22,6 +22,8 @@
   "pelvis.rib_x[1]",
   "pelvis.cap_boss[0]",
   "pelvis.cap_boss[1]",
+  "pelvis.cap_boss_dy[0]",
+  "pelvis.cap_boss_dy[1]",
   "pelvis.cable_pass[0]",
   "pelvis.cable_pass[1]",
   "pelvis.cable_pass[2]",
@@ -182,7 +184,7 @@
     "height": "wh",
     "base": [
      "cbx0",
-     "hs",
+     "(hs + pelvis_cap_boss_dy_0)",
      "T"
     ],
     "axis": [
@@ -201,7 +203,7 @@
     "height": "wh",
     "base": [
      "cbx1",
-     "hs",
+     "(hs + pelvis_cap_boss_dy_1)",
      "T"
     ],
     "axis": [
@@ -235,7 +237,7 @@
     "height": "wh",
     "base": [
      "cbx0",
-     "-hs",
+     "-(hs + pelvis_cap_boss_dy_0)",
      "T"
     ],
     "axis": [
@@ -254,7 +256,7 @@
     "height": "wh",
     "base": [
      "cbx1",
-     "-hs",
+     "-(hs + pelvis_cap_boss_dy_1)",
      "T"
     ],
     "axis": [
@@ -640,7 +642,7 @@
     "height": "pelvis_cap_boss_1 + 1 mm",
     "base": [
      "cbx0",
-     "hs",
+     "(hs + pelvis_cap_boss_dy_0)",
      "T + wh - pelvis_cap_boss_1"
     ],
     "axis": [
@@ -659,7 +661,7 @@
     "height": "pelvis_cap_boss_1 + 1 mm",
     "base": [
      "cbx1",
-     "hs",
+     "(hs + pelvis_cap_boss_dy_1)",
      "T + wh - pelvis_cap_boss_1"
     ],
     "axis": [
@@ -833,7 +835,7 @@
     "height": "pelvis_cap_boss_1 + 1 mm",
     "base": [
      "cbx0",
-     "-hs",
+     "-(hs + pelvis_cap_boss_dy_0)",
      "T + wh - pelvis_cap_boss_1"
     ],
     "axis": [
@@ -852,7 +854,7 @@
     "height": "pelvis_cap_boss_1 + 1 mm",
     "base": [
      "cbx1",
-     "-hs",
+     "-(hs + pelvis_cap_boss_dy_1)",
      "T + wh - pelvis_cap_boss_1"
     ],
     "axis": [

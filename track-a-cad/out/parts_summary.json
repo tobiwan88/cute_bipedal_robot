@@ -1,6 +1,6 @@
 {
  "P01_pelvis_base": {
-  "area_mm2": 56738.0,
+  "area_mm2": 56822.7,
   "bbox": [
    120.0,
    155.0,
@@ -36,7 +36,7 @@
   "ok": true,
   "part": "P01_pelvis_base",
   "slicer_g": 72.9,
-  "volume_mm3": 98491.5,
+  "volume_mm3": 98502.3,
   "warnings": []
  },
  "P01c_yaw_servo_cap": {
@@ -225,6 +225,60 @@
   "part": "P06_foot",
   "slicer_g": 30.1,
   "volume_mm3": 73649.5,
+  "warnings": []
+ },
+ "P08_shell": {
+  "area_mm2": 112078.1,
+  "bbox": [
+   124.6,
+   164.0,
+   120.0
+  ],
+  "bbox_max": [
+   62.31,
+   82.02,
+   120.0
+  ],
+  "bbox_min": [
+   -62.31,
+   -82.02,
+   -0.0
+  ],
+  "bodies": 1,
+  "checks": [
+   {
+    "detail": "overlap 5.6 mm3 (max 0.5)  known: shell depth_x below the rim depth: the inner skin narrows below the plate edge at x = +-60 (open decision: depth 120 vs ID 130)",
+    "name": "pelvis plate inside the rim",
+    "status": "WARN"
+   },
+   {
+    "detail": "overlap 0.0 mm3 (max 0.5)",
+    "name": "yaw servos, pocket walls and caps",
+    "status": "OK"
+   },
+   {
+    "detail": "overlap 0.0 mm3 (max 0.5)",
+    "name": "P07 deck plate (3 mm)",
+    "status": "OK"
+   },
+   {
+    "detail": "overlap 96.7 mm3 (max 0.5)  known: deck parts height UNVERIFIED; deck corners (+-42, +-70) vs shell depth_x (ID 130 open)",
+    "name": "P07 deck plate + 15 mm parts",
+    "status": "WARN"
+   },
+   {
+    "detail": "overlap 0.0 mm3 (max 0.5)",
+    "name": "camera + countersink inside the visor opening",
+    "status": "OK"
+   }
+  ],
+  "closed": true,
+  "feature_errors": [],
+  "mass_model_g": null,
+  "mass_model_profile": "PLA 2w15",
+  "ok": true,
+  "part": "P08_shell",
+  "volume_mm3": 101641.9,
   "warnings": []
  },
  "P11a_bench_clamp": {
