@@ -17,7 +17,8 @@ puts the shell bottom 6 mm below the torso origin).
 Usage (repo root, venv):
   .venv/bin/python tools/cad/assembly_view.py            # MJCF + PNGs (front/side/iso) + out/assembly.glb + checks
   mjpython tools/cad/assembly_view.py --view            # interactive viewer, static pose (macOS needs mjpython)
-  options: --pose neutral|zero|crouch, --mirror-right-leg, --shell-alpha A, --no-glb, --no-png, --pitch MM
+  options: --pose neutral|zero|crouch, --mirror-right-leg, --shell-alpha A, --no-glb, --no-png, --pitch MM,
+           --png-dir DIR --png-prefix NAME (PNGs elsewhere, e.g. docs/design/cute/bunny opaque / clear)
 Checks (FAIL = exit 1): STL parameters vs config (stale out/*), URDF leg lengths vs config, part placement vs MJCF
 joint anchors, interpenetration of CAD-CAD mesh pairs > OVERLAP_MAX_MM3 (column ray-parity integration). A CAD-CAD
 pair owned by an open decision goes in KNOWN_OVERLAPS with its pinned volume (tools/cad/verdict.py). Pairs with a
@@ -699,6 +700,8 @@ def main():
     ap.add_argument("--shell-alpha", type=float, default=0.35)
     ap.add_argument("--no-glb", action="store_true")
     ap.add_argument("--no-png", action="store_true")
+    ap.add_argument("--png-dir", default=None, help="folder for the PNGs (repo-relative; default docs/research/renders)")
+    ap.add_argument("--png-prefix", default="assembly", help="PNG file name prefix (<prefix>_<view>.png)")
     ap.add_argument("--pitch", type=float, default=0.5, help="grid pitch (mm) of the interpenetration check")
     ap.add_argument("--selftest", action="store_true", help="known-answer test of the interpenetration integrator")
     ap.add_argument("--wait", type=int, default=0, help="retry for N s while out/*.stl is incomplete (rebuild running)")
@@ -840,7 +843,8 @@ def main():
     print("\n".join(hl))
 
     if not args.no_png:
-        PNG_DIR.mkdir(parents=True, exist_ok=True)
+        png_dir = ROOT / args.png_dir if args.png_dir else PNG_DIR
+        png_dir.mkdir(parents=True, exist_ok=True)
         try:
             r = mujoco.Renderer(m, 1200, 1200)
             cam = mujoco.MjvCamera()
@@ -852,7 +856,7 @@ def main():
             for view, az, el in (("front", 180, -5), ("side", 270, -5), ("iso", 140, -22)):
                 cam.azimuth, cam.elevation = az, el
                 r.update_scene(d, cam)
-                p = PNG_DIR / f"assembly_{view}.png"
+                p = png_dir / f"{args.png_prefix}_{view}.png"
                 Image.fromarray(r.render()).save(p, optimize=True)
                 print(f"wrote {p.relative_to(ROOT)}")
             r.close()

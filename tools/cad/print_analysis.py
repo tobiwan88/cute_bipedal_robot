@@ -43,11 +43,12 @@ OVERHANG_DEG = 45.0       # from vertical
 N_SAMPLES = 120000        # area-uniform samples (statistics and the PNG maps), about 2 per mm2
 MIN_COS = 0.2             # ignore grazing hits (ray nearly parallel to the hit face)
 
-# Print-frame rotation, the same as tools/cad/slice_mass.orient_stl (x_down: +X face on the bed, y_down: -Y face).
+# Print-frame rotation, the same as tools/cad/slice_mass.orient_stl (x_down: +X face on the bed, y_down: -Y face, flip: +Z face).
 ORIENT = {"z_up": np.eye(3),
           "x_down": np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]], float),   # (x, y, z) -> (z, y, -x)
-          "y_down": np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)}   # (x, y, z) -> (x, -z, y)
-BED_FACE = {"z_up": "-Z face", "x_down": "+X face", "y_down": "-Y face"}
+          "y_down": np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float),   # (x, y, z) -> (x, -z, y)
+          "flip": np.diag([1.0, -1.0, -1.0])}                               # (x, y, z) -> (x, -y, -z)
+BED_FACE = {"z_up": "-Z face", "x_down": "+X face", "y_down": "-Y face", "flip": "+Z face"}
 
 # Main load directions per part (stress direction in the part frame), DFM 2026-12-03 and spec section 3.
 LOADS = {
