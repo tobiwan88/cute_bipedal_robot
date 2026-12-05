@@ -144,7 +144,7 @@
     "interfaces": {
       "_doc": "Hole interface per part: [regex on the recipe feature name, label]; one callout per label. First match wins.",
       "P01_pelvis_base": [["^HornHole", "yaw horn / spline passage (yaw axis)"], ["^YawM2", "yaw servo M2 screws"], ["^CapInsert", "P01c cap screw insert"],
-                          ["^InsertHole[0-3]$", "P08 shell mount insert (PD-1 open)"], ["^InsertHole[4-7]$", "P07 deck standoff insert (Nucleo layout, PD-4)"]],
+                          ["^InsertHole[0-3]$", "P08 shell mount insert (PD-1 open)"], ["^InsertHole[4-7]$", "P07 deck insert (Nucleo fall-back, superseded by D24/D29, PD-4)"]],
       "P01c_yaw_servo_cap": [["^Screw", "screw into the P01 cap boss insert"]],
       "P04_thigh": [["^CheekM2", "servo M2 screws (far pair)"], ["^HornBolt", "horn screws"], ["^HornRelief", "horn screw relief"], ["^IdlerSeat", "bearing seat, provisional (O3)"]],
       "P05_shin": [["^CheekM2", "servo M2 screws (far pair)"], ["^HornBolt", "horn screws"], ["^HornRelief", "horn screw relief"], ["^IdlerSeat", "bearing seat, provisional (O3)"]],
@@ -156,7 +156,7 @@
     "hardware": {
       "_doc": "Per part: item, the interface label whose hole count is the quantity, grip = sum of the listed config keys (screw length = grip + engagement, UNVERIFIED until chosen), status. A part with no insert holes gets 'no heat-set inserts'.",
       "P01_pelvis_base": [{"item": "M3 heat-set insert", "holes": "P08 shell mount insert (PD-1 open)", "status": "UNVERIFIED (insert type)"},
-                          {"item": "M3 heat-set insert", "holes": "P07 deck standoff insert (Nucleo layout, PD-4)", "status": "UNVERIFIED (insert type)"},
+                          {"item": "M3 heat-set insert", "holes": "P07 deck insert (Nucleo fall-back, superseded by D24/D29, PD-4)", "status": "UNVERIFIED (insert type)"},
                           {"item": "M3 heat-set insert", "holes": "P01c cap screw insert", "status": "UNVERIFIED (insert type)"},
                           {"item": "M2 x L servo screw (servo_sts3215.mount_bolt)", "holes": "yaw servo M2 screws", "grip": ["pelvis.thickness"], "status": "L UNVERIFIED (servo #1)"}],
       "P01c_yaw_servo_cap": [{"item": "M3 x L screw", "holes": "screw into the P01 cap boss insert", "grip": ["pelvis.cap_thickness"], "status": "L UNVERIFIED"}],
