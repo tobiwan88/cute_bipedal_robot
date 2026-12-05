@@ -13,9 +13,14 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from gen_pelvis import pocket_derived, pocket_params  # noqa: E402  (one definition of the yaw pocket / cap bosses)
 ROOT = os.path.join(HERE, "..", "..", "..")
 C = json.load(open(os.path.join(ROOT, "config", "pebble_walker.json")))
 S, PV = C["shell"], C["pelvis"]
+PORT_SIGN = S["port_side_y_sign"]   # read at generation time (the sketch plane direction is not an expression)
+if PORT_SIGN not in (1, -1):
+    sys.exit(f"gen_shell: shell.port_side_y_sign must be 1 or -1, not {PORT_SIGN!r}")
 
 # ---- the section table, numerically (same formulas as the SolidCraft expressions below)
 H, zw, ce = S["height"], S["z_widest"], S["crown_exp"]
@@ -46,12 +51,14 @@ params = ["shell.height", "shell.width_y", "shell.depth_x", "shell.z_widest", "s
           "shell.camera_countersink_d", "shell.hatch_rear[0]", "shell.hatch_rear[1]", "shell.hatch_r", "shell.switch_cut[0]",
           "shell.switch_cut[1]", "shell.switch_recess[0]", "shell.switch_recess[1]", "shell.switch_recess[2]",
           "shell.port_side[0]", "shell.port_side[1]", "shell.port_side_dz_above_deck", "shell.bottom_below_pelvis_floor",
-          "shell.tab_size[0]", "shell.tab_size[1]", "shell.tab_insert_hole", "shell.rim_plate_underside",
+          "shell.tab_size[0]", "shell.tab_size[1]", "shell.tab_insert_hole", "shell.tab_rim_inset", "shell.switch_recess_r",
+          "shell.switch_recess_above_hatch", "shell.face_facet_inner_margin",
           "pelvis.width_y", "pelvis.depth_x", "pelvis.corner_r", "pelvis.thickness", "pelvis.insert_boss[0]", "pelvis.insert_boss[1]",
           "pelvis.inserts[0][0]", "pelvis.inserts[0][1]", "deck.height_above_pelvis", "deck.size[0]", "deck.size[1]",
           "legs.hip_spacing", "servo_sts3215.body[0]", "servo_sts3215.body[1]", "servo_sts3215.main_body_height",
           "servo_sts3215.axis_from_shaft_end", "print.clearance", "pelvis.yaw_wall", "pelvis.cap_boss[0]", "pelvis.cap_boss_dy[0]", "pelvis.cap_boss_dy[1]",
           "pelvis.cap_thickness", "pelvis.cap_rib[1]"]
+params += [k for k in pocket_params() if k not in params]
 H_ = "shell_height"
 fx = lambda t: f"pow(1 - pow({t}, shell_crown_exp), 1/shell_crown_exp)"
 derived = [
@@ -78,13 +85,12 @@ derived += [["zi7", "shell_height - shell_wall", "inner cap"],
             ["bi7", f"b7 + (b6 - b7)*shell_wall/(shell_height - z6) - shell_wall*{s7b:.4f}", "inner cap half width"],
             ["xf", "a3 - shell_face_facet_depth", "face flat x"],
             ["zh1", "zp + shell_hatch_rear_1", "hatch top"],
-            ["zsw", "zh1 + 4 mm + shell_switch_recess_1/2", "switch recess centre"],
+            ["zsw", "zh1 + shell_switch_recess_above_hatch + shell_switch_recess_1/2", "switch recess centre"],
             ["xsw", "-(am - shell_switch_recess_2)", "switch recess floor x (approx. rear skin - depth)"],
-            ["zport", "zp + deck_height_above_pelvis + shell_port_side_dz_above_deck", "side USB opening centre"],
+            # side port, switch recess / cut and the deck checks: Nucleo fall-back, superseded by D24/D29, board mounting open (PD-4)
+            ["zport", "zp + deck_height_above_pelvis + shell_port_side_dz_above_deck", "side USB opening centre (Nucleo fall-back, superseded by D24/D29, board mounting open (PD-4))"],
             ["ztab", "zp + pelvis_insert_boss_1", "tab underside = P01 insert boss top"],
-            ["hs", "legs_hip_spacing/2", ""], ["hw", "servo_body_1/2 + print_clearance", ""],
-            ["xa", "-(servo_body_0 - servo_axis_from_shaft_end) - print_clearance", ""],
-            ["xb", "servo_axis_from_shaft_end + print_clearance", ""],
+            ["hs", "legs_hip_spacing/2", ""]] + pocket_derived() + [
             ["zcap", "zp + servo_main_body_height + print_clearance + pelvis_cap_thickness + pelvis_cap_rib_1", "yaw cap top"]]
 
 
@@ -104,9 +110,9 @@ steps += [{"command": "sketch.create", "params": {"plane": "YZ", "offset": "xf",
           {"command": "sketch.equation_curve", "params": {"x": "shell_face_facet_0/2 * cos(t)", "y": "zf + shell_face_facet_1/2 * sin(t)", "start": 0, "end": 360}},
           {"command": "sketch.finish", "params": {}},
           {"command": "solid.extrude", "params": {"sketch": "FacetSk", "distance": "60 mm", "operation": "cut", "targets": ["Part"], "name": "FaceFlat"}}]
-# switch recess on the outer skin (rounded box from behind)
+# switch recess on the outer skin (rounded box from behind): Nucleo fall-back, superseded by D24/D29, board mounting open (PD-4); D18 loop key (PD-6)
 steps += [{"command": "sketch.create", "params": {"plane": "YZ", "offset": "xsw", "name": "RecessSk"}},
-          {"command": "sketch.rectangle.rounded", "params": {"p0": ["-shell_switch_recess_0/2", "zsw - shell_switch_recess_1/2"], "p1": ["shell_switch_recess_0/2", "zsw + shell_switch_recess_1/2"], "radius": "6 mm"}},
+          {"command": "sketch.rectangle.rounded", "params": {"p0": ["-shell_switch_recess_0/2", "zsw - shell_switch_recess_1/2"], "p1": ["shell_switch_recess_0/2", "zsw + shell_switch_recess_1/2"], "radius": "shell_switch_recess_r"}},
           {"command": "sketch.finish", "params": {}},
           {"command": "solid.extrude", "params": {"sketch": "RecessSk", "distance": "40 mm", "direction": "negative", "operation": "cut", "targets": ["Part"], "name": "SwitchRecess"}}]
 # inner skin
@@ -115,11 +121,11 @@ for name, z, a, b, n in inner:
     steps += [{"command": "sketch.create", "params": {"plane": "XY", "offset": z, "name": name}}, eq(a, b, n), {"command": "sketch.finish", "params": {}}]
 steps.append({"command": "solid.loft", "params": {"sections": [{"sketch": s[0]} for s in inner], "operation": "new", "name": "InnerSkin", "body_name": "Inner"}})
 steps += [{"command": "sketch.create", "params": {"plane": "YZ", "offset": "xf - shell_wall", "name": "FacetInnerSk"}},
-          {"command": "sketch.equation_curve", "params": {"x": "(shell_face_facet_0/2 + 3 mm) * cos(t)", "y": "zf + (shell_face_facet_1/2 + 3 mm) * sin(t)", "start": 0, "end": 360}},
+          {"command": "sketch.equation_curve", "params": {"x": "(shell_face_facet_0/2 + shell_face_facet_inner_margin) * cos(t)", "y": "zf + (shell_face_facet_1/2 + shell_face_facet_inner_margin) * sin(t)", "start": 0, "end": 360}},
           {"command": "sketch.finish", "params": {}},
           {"command": "solid.extrude", "params": {"sketch": "FacetInnerSk", "distance": "60 mm", "operation": "cut", "targets": ["Inner"], "name": "FaceFlatInner"}},
           {"command": "sketch.create", "params": {"plane": "YZ", "offset": "xsw + shell_wall", "name": "RecessInnerSk"}},
-          {"command": "sketch.rectangle.rounded", "params": {"p0": ["-shell_switch_recess_0/2 - shell_wall", "zsw - shell_switch_recess_1/2 - shell_wall"], "p1": ["shell_switch_recess_0/2 + shell_wall", "zsw + shell_switch_recess_1/2 + shell_wall"], "radius": "6 mm + shell_wall"}},
+          {"command": "sketch.rectangle.rounded", "params": {"p0": ["-shell_switch_recess_0/2 - shell_wall", "zsw - shell_switch_recess_1/2 - shell_wall"], "p1": ["shell_switch_recess_0/2 + shell_wall", "zsw + shell_switch_recess_1/2 + shell_wall"], "radius": "shell_switch_recess_r + shell_wall"}},
           {"command": "sketch.finish", "params": {}},
           {"command": "solid.extrude", "params": {"sketch": "RecessInnerSk", "distance": "40 mm", "direction": "negative", "operation": "cut", "targets": ["Inner"], "name": "SwitchRecessInner"}},
           {"command": "solid.combine", "params": {"target": "Part", "tools": ["Inner"], "operation": "cut", "name": "Hollow"}}]
@@ -127,15 +133,17 @@ steps += [{"command": "sketch.create", "params": {"plane": "YZ", "offset": "xf -
 for sx in ("", "-"):
     for sy in ("", "-"):
         nm = f"Tab{'F' if sx == '' else 'B'}{'L' if sy == '' else 'R'}"
-        steps.append({"command": "solid.box", "params": {"length": "shell_tab_size_0", "width": "b0 - 1.5 mm - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
-                      "height": "shell_tab_size_1", "center": [f"{sx}pelvis_inserts_0_0", f"{sy}((b0 - 1.5 mm + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)", "ztab + shell_tab_size_1/2"],
+        steps.append({"command": "solid.box", "params": {"length": "shell_tab_size_0", "width": "b0 - shell_tab_rim_inset - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
+                      "height": "shell_tab_size_1", "center": [f"{sx}pelvis_inserts_0_0", f"{sy}((b0 - shell_tab_rim_inset + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)", "ztab + shell_tab_size_1/2"],
                       "operation": "join", "name": nm}})
 for sx in ("", "-"):
     for sy in ("", "-"):
         nm = f"TabInsert{'F' if sx == '' else 'B'}{'L' if sy == '' else 'R'}"
         steps.append({"command": "solid.cylinder", "params": {"diameter": "shell_tab_insert_hole", "height": "shell_tab_size_1 + 2 mm",
                       "base": [f"{sx}pelvis_inserts_0_0", f"{sy}pelvis_inserts_0_1", "ztab - 1 mm"], "operation": "cut", "name": nm}})
-# openings
+# openings. Literal lengths in the cuts below and above (extrude 60 / 40 / 30 mm, sketch planes xf - 10, -a0 - 10,
+# SwitchCut length 20, tab hole + 2 / - 1 mm) are construction only: cut depths and plane offsets that pass through
+# the wall, they set no drawn size.
 steps += [{"command": "sketch.create", "params": {"plane": "YZ", "offset": "xf - 10 mm", "name": "VisorSk"}},
           {"command": "sketch.rectangle.rounded", "params": {"p0": ["-shell_visor_0/2", "zf - shell_visor_1/2"], "p1": ["shell_visor_0/2", "zf + shell_visor_1/2"], "radius": "shell_visor_r"}},
           {"command": "sketch.finish", "params": {}},
@@ -145,8 +153,10 @@ steps += [{"command": "sketch.create", "params": {"plane": "YZ", "offset": "xf -
           {"command": "sketch.finish", "params": {}},
           {"command": "solid.extrude", "params": {"sketch": "HatchSk", "distance": "30 mm", "operation": "cut", "name": "RearHatch"}},
           {"command": "solid.box", "params": {"length": "20 mm", "width": "shell_switch_cut_0", "height": "shell_switch_cut_1", "center": ["xsw", 0, "zsw"], "operation": "cut", "name": "SwitchCut"}},
-          {"command": "sketch.create", "params": {"plane": {"origin": [0, 0, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, "offset": "-(bm - 15 mm)", "name": "PortSk"}},
-          {"command": "sketch.rectangle.rounded", "params": {"p0": ["-shell_port_side_0/2", "zport - shell_port_side_1/2"], "p1": ["shell_port_side_0/2", "zport + shell_port_side_1/2"], "radius": "shell_port_side_1/2 - 0.1 mm"}},
+          # side port on the shell.port_side_y_sign side: plane normal = x_dir x +Z = -Y * sign, offset -(bm - 15) puts the
+          # sketch 15 mm inside the skin on that side, the "negative" extrude cuts outward (15 mm: construction only)
+          {"command": "sketch.create", "params": {"plane": {"origin": [0, 0, 0], "x_dir": [PORT_SIGN, 0, 0], "y_dir": [0, 0, 1]}, "offset": "-(bm - 15 mm)", "name": "PortSk"}},
+          {"command": "sketch.rectangle.rounded", "params": {"p0": ["-shell_port_side_0/2", "zport - shell_port_side_1/2"], "p1": ["shell_port_side_0/2", "zport + shell_port_side_1/2"], "radius": "shell_port_side_1/2 - 0.1 mm"}},  # - 0.1 mm: corner radius just under half the height (tool limit), cosmetic
           {"command": "sketch.finish", "params": {}},
           {"command": "solid.extrude", "params": {"sketch": "PortSk", "distance": "30 mm", "direction": "negative", "operation": "cut", "name": "SidePort"}}]
 
@@ -164,7 +174,8 @@ checks = [
     {"name": "yaw servos, pocket walls and caps", "kind": "clear", "steps": [
         {"command": "solid.box", "params": {"length": "xb - xa + 2*pelvis_yaw_wall", "width": "2*(hw + pelvis_yaw_wall)", "height": "zcap - zp", "center": ["(xa + xb)/2", y, "(zp + zcap)/2"], "operation": "cut", "targets": ["Part"]}} for y in ("hs", "-hs")]
         + [{"command": "solid.cylinder", "params": {"diameter": "pelvis_cap_boss_0", "height": "zcap - zp", "base": [x, f"{sy}(hs + {dy})", "zp"], "operation": "cut", "targets": ["Part"]}}
-           for x, dy in (("xa - pelvis_yaw_wall - pelvis_cap_boss_0/2 + 1 mm", "pelvis_cap_boss_dy_0"), ("xb + pelvis_yaw_wall + pelvis_cap_boss_0/2 - 1 mm", "pelvis_cap_boss_dy_1")) for sy in ("", "-")]},
+           for x, dy in (("cbx0", "pelvis_cap_boss_dy_0"), ("cbx1", "pelvis_cap_boss_dy_1")) for sy in ("", "-")]},
+    # deck checks: deck.size / height_above_pelvis and the 15 mm part envelope follow the Nucleo stack: Nucleo fall-back, superseded by D24/D29, board mounting open (PD-4)
     {"name": "P07 deck plate (3 mm)", "kind": "clear", "steps": [
         {"command": "solid.box", "params": {"length": "deck_size_0", "width": "deck_size_1", "height": "3 mm", "center": [0, 0, "zp + deck_height_above_pelvis + 1.5 mm"], "operation": "cut", "targets": ["Part"]}}]},
     {"name": "P07 deck plate + 15 mm parts", "kind": "clear", "known": "deck parts height UNVERIFIED (15 mm assumed): the envelope corners (+-42, +-70) touch the inner skin at shell depth_x 130 (D9); P07 not designed yet", "pin_mm3": 12.0, "tol_mm3": 1.0, "steps": [
@@ -172,7 +183,7 @@ checks = [
     {"name": "camera + countersink inside the visor opening", "kind": "clear", "steps": [
         {"command": "solid.cylinder", "params": {"diameter": "shell_camera_countersink_d", "height": "40 mm", "base": ["xf - 20 mm", 0, "zf + shell_camera_offset_z"], "axis": [1, 0, 0], "operation": "cut", "targets": ["Part"]}}]},
 ]
-rec = {"part": "P08_shell", "doc": __doc__.strip().splitlines()[0] + " Frame: z = 0 at the rim (bottom_below_pelvis_floor below the pelvis plate top), +X forward (face), yaw axes at y = +-legs_hip_spacing/2. Prints rim down, tree supports inside only.",
+rec = {"part": "P08_shell", "doc": __doc__.strip().splitlines()[0] + " Frame: z = 0 at the rim (bottom_below_pelvis_floor below the pelvis plate top), +X forward (face), yaw axes at y = +-legs_hip_spacing/2. Prints rim down, tree supports inside only. Side port, switch recess and cut, and the P07 deck checks (deck plate, plate + 15 mm parts): Nucleo fall-back, superseded by D24/D29, board mounting open (PD-4).",
        "params": params, "derived": derived, "steps": steps, "checks": checks}
 json.dump(rec, open(os.path.join(HERE, "..", "P08_shell.json"), "w"), indent=1)
 print("sections z", [round(z, 1) for z in Z])
