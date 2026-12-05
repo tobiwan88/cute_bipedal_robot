@@ -186,16 +186,51 @@ def components(mesh, mask):
     return [c for c in trimesh.graph.connected_components(adj[keep], nodes=idx, min_len=1)]
 
 
+def print_frame(mesh, orient):
+    """The mesh turned to its print orientation and set on z = 0: (print mesh, rotation, bed-face mask, ceiling mask)."""
+    R = ORIENT[orient]
+    pm = mesh.copy()
+    pm.apply_transform(np.vstack([np.hstack([R, np.zeros((3, 1))]), [0, 0, 0, 1]]))
+    pm.apply_translation([0, 0, -pm.bounds[0, 2]])
+    nz = pm.face_normals[:, 2]
+    fz = pm.triangles[:, :, 2]
+    on_bed = (nz < -0.999) & (fz.max(axis=1) < 1e-3)
+    ceil = (nz < -0.98) & ~on_bed
+    return pm, R, on_bed, ceil
+
+
+def ceilings(mesh, orient, min_area=2.0):
+    """Flat ceilings in the print orientation (down-facing, not on the bed), widest span first:
+    [{z, area_mm2, span_mm, length_mm, centre_print, faces (indices into mesh.faces)}]. Used by the analysis and by
+    sc_drawings.py (support zones on the drawing)."""
+    pm, R, on_bed, ceil = print_frame(mesh, orient)
+    out = []
+    for comp in components(pm, ceil):
+        area = float(pm.area_faces[comp].sum())
+        if area < min_area:
+            continue
+        v = pm.triangles[comp].reshape(-1, 3)
+        short, long_ = min_rect(v[:, :2])
+        out.append({"z": round(float(v[:, 2].mean()), 2), "area_mm2": round(area, 1), "span_mm": round(short, 1),
+                    "length_mm": round(long_, 1), "centre_print": [round(float(x), 1) for x in v.mean(axis=0)],
+                    "faces": [int(i) for i in comp]})
+    out.sort(key=lambda b: -b["span_mm"])
+    return out
+
+
 def process_profile():
-    """Layer height and line widths of the slicer profile slice_mass.py uses (Bambu Studio install)."""
+    """Layer height, line widths and printers of the slicer profile slice_mass.py uses (Bambu Studio install)."""
     try:
         import slice_mass
         p = slice_mass.flatten("process", slice_mass.PROCESS)
         return {"layer_height": float(p["layer_height"]), "outer_wall_line_width": float(p["outer_wall_line_width"]),
-                "inner_wall_line_width": float(p["inner_wall_line_width"]), "source": f"Bambu Studio process '{slice_mass.PROCESS}'"}
+                "inner_wall_line_width": float(p["inner_wall_line_width"]), "source": f"Bambu Studio process '{slice_mass.PROCESS}'",
+                "process": slice_mass.PROCESS, "machine": getattr(slice_mass, "MACHINE", ""),
+                "compatible_printers": list(p.get("compatible_printers", []))}
     except Exception as e:  # Bambu Studio not installed
         return {"layer_height": 0.2, "outer_wall_line_width": 0.42, "inner_wall_line_width": 0.45,
-                "source": f"UNVERIFIED defaults (profile not readable: {type(e).__name__})"}
+                "source": f"UNVERIFIED defaults (profile not readable: {type(e).__name__})", "process": "", "machine": "",
+                "compatible_printers": []}
 
 
 # ---------------------------------------------------------------- renders
@@ -273,26 +308,11 @@ def analyse(part, prof, pp, rng):
     a_per = mesh.area / n
 
     # print frame
-    R = ORIENT[orient]
-    pm = mesh.copy()
-    pm.apply_transform(np.vstack([np.hstack([R, np.zeros((3, 1))]), [0, 0, 0, 1]]))
-    pm.apply_translation([0, 0, -pm.bounds[0, 2]])
+    pm, R, on_bed, ceil = print_frame(mesh, orient)
     nz = pm.face_normals[:, 2]
-    fz = pm.triangles[:, :, 2]
-    on_bed = (nz < -0.999) & (fz.max(axis=1) < 1e-3)
     down = nz < -math.sin(math.radians(OVERHANG_DEG))
     over = down & ~on_bed
-    ceil = (nz < -0.98) & ~on_bed
-    bridges = []
-    for comp in components(pm, ceil):
-        area = float(pm.area_faces[comp].sum())
-        if area < 2.0:
-            continue
-        v = pm.triangles[comp].reshape(-1, 3)
-        short, long_ = min_rect(v[:, :2])
-        bridges.append({"z": round(float(v[:, 2].mean()), 2), "area_mm2": round(area, 1), "span_mm": round(short, 1),
-                        "length_mm": round(long_, 1), "centre_print": [round(float(x), 1) for x in v.mean(axis=0)]})
-    bridges.sort(key=lambda b: -b["span_mm"])
+    bridges = [{k: v for k, v in b.items() if k != "faces"} for b in ceilings(mesh, orient)]
 
     # thin tall features: near-vertical faces thinner than the perimeter-only wall, grouped
     thin_v = (np.abs(nz) < 0.2) & (t_face < t_perim)
@@ -397,6 +417,17 @@ def git_rev():
     return r.stdout.strip() or "unknown"
 
 
+def gate_verdict(check):
+    """Status of a CAD gate row (track-a-cad/out/cad_gate.json, sc_build.py) with its detail; 'not in cad_gate.json' when absent."""
+    p = OUT / "cad_gate.json"
+    rows = json.loads(p.read_text()).get("verdicts", []) if p.exists() else []
+    for r in rows:
+        if r.get("check") == check:
+            d = r.get("detail") or ""
+            return r["status"] + (f" ({d})" if d and r["status"] != "PASS" else "")
+    return "not in cad_gate.json"
+
+
 def write_readme(results):
     slices = json.loads((OUT / "slice_results.json").read_text()) if (OUT / "slice_results.json").exists() else {}
     checks = {}
@@ -405,8 +436,9 @@ def write_readme(results):
         checks = json.loads(cj.read_text())
     jc = checks.get("_joint_contact_deg", {}).get("knee")
     lim = sc_params.load_cfg()["joint_limits_deg"]["knee"]
-    knee = (f"Knee: the links touch at {jc[0]} / {jc[1]} deg in the leg assembly (joint.find_limits), config limit {lim} deg: "
-            "open decision O18 (D10 chamfer stopped, docs/DECISIONS.md); P04/P05 are drawn as built." if jc else
+    gate = gate_verdict("leg_assembly knee range")
+    knee = (f"Knee: the links touch at {jc[0]} / {jc[1]} deg in the leg assembly (joint.find_limits), config limit {lim} deg; "
+            f"CAD gate verdict {gate} (track-a-cad/out/cad_gate.json)." if jc else
             "Knee contact: not measured in this run (sc_drawings.py runs joint.find_limits).")
     L = ["# Technical drawings and print analysis", "",
          "Generated, do not edit: `tools/cad/sc_drawings.py` (SolidCraft drawings, PDF + SVG) and "
@@ -420,6 +452,10 @@ def write_readme(results):
          "print orientation, build plate excluded. Bridge span = short side of a flat ceiling region (estimate). "
          "Layer vs load: in-layer when the main stress runs square to the print-up axis (load cases from the DFM report "
          "2026-12-03). " + knee, "",
+         "Drawings: sheet 1 carries the views, datums, joint and hole-position dimensions and the short notes; parts with "
+         "sections have a section sheet; the last sheet holds the full notes (hardware, tolerances per feature, holes with "
+         "their recipe keys, CAD gate rows, UNVERIFIED keys, what the tool could not draw) and is a PDF page only (an SVG "
+         "draws each glyph as a path). `drawing_check.json` has the findings and coverage per sheet.", "",
          "| Part | Orient (bed face) | Min / p5 wall mm | Area < 1.2 mm | Area < perim. wall | Overhang mm2 | Max bridge mm | "
          "1st layer mm2 | Height mm | Thinnest tall feature | Layer vs load | Sliced g | drawing.check | Files |",
          "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
@@ -432,6 +468,10 @@ def write_readme(results):
         sg = f"{s.get('part_g', '-')}" + (f" ({s['with_supports_g']} w/ sup.)" if s.get("with_supports_g") else "")
         ck = checks.get(r["part"], {}) if not r["part"].startswith("_") else {}
         cks = ck.get("summary", "not run") if ck else "not run"
+        cov = ck.get("coverage_counts", {}) if ck else {}
+        if cov:
+            cks += " (coverage: " + "; ".join(f"{sh} {c.get('covered', 0)} covered / {c.get('not_covered', 0)} not covered"
+                                              for sh, c in cov.items() if c.get("covered") or c.get("not_covered")) + ")"
         p = r["part"]
         dfiles = ck.get("files") or [f"{p}.pdf", f"{p}.svg"]
         files = " ".join(f"[{f.split('.')[-1] if '_sheet' not in f else 'svg 2'}]({f})" for f in dfiles) + \
@@ -446,8 +486,9 @@ def write_readme(results):
         o = r["overhang"]
         c = o["ceilings"][0] if o["ceilings"] else None
         cs = f"widest flat ceiling span {c['span_mm']} mm x {c['length_mm']} at print z {c['z']}" if c else "no flat ceiling"
+        dec = sc_params.load_cfg().get("drawing", {}).get("support_decisions", {}).get(r["part"])
         L.append(f"- **{r['part']}**: thinnest at {t['thinnest_1pct_median_at_part']} (p5 {t['p5_mm']} mm); {cs}; "
-                 f"supports in config: {o['supports_in_config']}.")
+                 f"supports in config: {o['supports_in_config']}" + (f" (decision {dec} open)" if dec else "") + ".")
     L += ["", "Load cases and verdicts are in `print_analysis.json` (`loads`). Numbers only: the DFM reviewer judges reinforcements.", ""]
     (DOCS / "README.md").write_text("\n".join(L))
 
