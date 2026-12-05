@@ -93,7 +93,7 @@
   {"name": "horn disc clear of the foot", "kind": "clear", "steps": [
     {"command": "solid.cylinder", "params": {"radius": "servo_horn_diameter/2", "height": "servo_horn_thickness - 0.05 mm",
       "base": [0, "py0 - servo_horn_thickness", "az"], "axis": [0, 1, 0], "operation": "cut", "targets": ["Part"]}}]},
-  {"name": "ankle servo +-45 deg sweep clear", "kind": "clear", "steps": [
+  {"name": "ankle servo end sweep clear over the full 360 deg turn (covers any ankle limit)", "kind": "clear", "steps": [
     {"command": "solid.cylinder", "params": {"radius": "sweep", "height": "servo_body_2",
       "base": [0, "-servo_body_2/2", "az"], "axis": [0, 1, 0], "operation": "cut", "targets": ["Part"]}}]},
   {"name": "horn bolt heads (d5.5 x 3) clear", "kind": "clear", "steps": [
