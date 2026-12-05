@@ -312,7 +312,8 @@ cp += [{"command": "solid.cylinder", "params": {"diameter": "ears_hub_flange_0 +
        {"command": "solid.box", "params": {"length": "ears_spigot_0", "width": "ears_spigot_0 + 2 mm", "height": "ears_spigot_2 + 2 mm",
                                            "center": [f"{xd} + ears_spigot_0 - ears_spigot_1 - print_friction_plug", "row1_y", "1 mm + ears_spigot_2/2"], "operation": "cut", "targets": ["CDH"], "name": "CDHoleFlat"}},
        {"command": "solid.combine", "params": {"target": "Part", "tools": ["CDH"], "operation": "cut", "name": "CDHoleCut"}},
-       {"command": "solid.box", "params": {"length": "sprue", "width": "-row1_y", "height": "sprue", "center": [xd, "row1_y/2", "sprue/2"], "operation": "join", "targets": ["Part"], "name": "CSprueD"}},
+       # the D-hole block sits past the plate end in x: its sprue runs along the hub row to the last hub
+       {"command": "solid.box", "params": {"length": f"{pitch:.3f} mm", "width": "sprue", "height": "sprue", "center": [f"plate_x0 + {pitch * len(FITS):.3f} mm", "row1_y", "sprue/2"], "operation": "join", "targets": ["Part"], "name": "CSprueD"}},
        # arm stub: 20 mm of paddle at the pivot thickness, axle bore + head counterbore, sprue to the first hub
        {"command": "solid.box", "params": {"length": "20 mm", "width": "arms_boss_d", "height": "arm_t_piv", "center": ["plate_x0 + 10 mm", "row2_y", "arm_t_piv/2"], "operation": "join", "targets": ["Part"], "name": "CArmStub"}},
        {"command": "solid.cylinder", "params": {"diameter": "print_screw_slide_clear", "height": "arm_t_piv + 2 mm", "base": ["plate_x0 + 10 mm", "row2_y", "-1 mm"], "operation": "cut", "targets": ["Part"], "name": "CStubBore"}},

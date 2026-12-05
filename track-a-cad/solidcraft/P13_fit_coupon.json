@@ -1103,12 +1103,12 @@
   {
    "command": "solid.box",
    "params": {
-    "length": "sprue",
-    "width": "-row1_y",
+    "length": "15.000 mm",
+    "width": "sprue",
     "height": "sprue",
     "center": [
-     "plate_x0 + 67.500 mm",
-     "row1_y/2",
+     "plate_x0 + 60.000 mm",
+     "row1_y",
      "sprue/2"
     ],
     "operation": "join",
