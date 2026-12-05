@@ -161,7 +161,8 @@ PROJECTED = {"back": ("right", "right"), "bottom": ("front", "below"), "left": (
 VERT = {"front": (2, 1), "back": (2, 1), "right": (2, 1), "left": (2, 1), "top": (1, 1), "bottom": (1, -1)}   # paper-up axis, sign
 SIDE = {"front": "-Y", "back": "+Y", "top": "+Z", "bottom": "-Z", "right": "+X", "left": "-X"}   # the side a view shows
 ROOM = {}                                  # paper room above a view for its stacked hole callouts (set per part)
-HOLE_SHEET_MIN = 3                         # a view with this many callout groups gets its own hole-position sheet
+HOLE_SHEET_MIN = 5                         # a view with this many callout groups gets its own hole-position sheet
+SHEET1_CALLOUTS = 2                        # ... and keeps this many on sheet 1 (drawing.check counts no coverage on a copied view)
 CALLOUT_H = 4.5                            # paper height of one stacked callout text
 LABEL_H = 12.0                             # paper room for a view label (tool label above a section, note under an extra view)
 
@@ -787,7 +788,7 @@ def draw_part(part, cfg, work, pp, slices, limits, today):
                 ccount[vn_] = ccount.get(vn_, 0) + 1
     hole_sheet_views = [vn_ for vn_, c_ in ccount.items() if c_ >= HOLE_SHEET_MIN]
     ROOM.clear()
-    ROOM.update({vn_: c_ * CALLOUT_H + 3 for vn_, c_ in ccount.items() if vn_ not in hole_sheet_views})
+    ROOM.update({vn_: min(c_, SHEET1_CALLOUTS if vn_ in hole_sheet_views else c_) * CALLOUT_H + 3 for vn_, c_ in ccount.items()})
 
     # holes text for the notes (numbers from inspect.hole_stacks, names from the recipe)
     htxt, gcount, tol_keys = [], {}, []
@@ -1176,6 +1177,12 @@ def draw_part(part, cfg, work, pp, slices, limits, today):
         hw_ = len(txt) * 3.5 * 0.76 / 2 + 2
         dim(views[hv], {"radial": {"edge": v[0], "diameter": True}}, f"hole {len(mem)}x Ø{d} {label}", override_text=txt, decimals=2,
             text_to_mm=[min(max((b[0] + b[2]) / 2, FREE[0] + hw_), FREE[2] - hw_), b[3] + 3 + 4.5 * i])
+        if hv != vn and stack.get(vn, 0) < SHEET1_CALLOUTS:     # the first interfaces also on sheet 1 (coverage counts there)
+            j_ = stack.get(vn, 0)
+            stack[vn] = j_ + 1
+            b1 = bnd[vn]
+            dim(views[vn], {"radial": {"edge": v[0], "diameter": True}}, f"hole {len(mem)}x Ø{d} {label} (sheet 1)", override_text=txt,
+                decimals=2, text_to_mm=[min(max((b1[0] + b1[2]) / 2, FREE[0] + hw_), FREE[2] - hw_), b1[3] + 3 + 4.5 * j_])
         bc = bolt_circle(mem)
         if bc and bc[1]["vis"] and bc[2]["vis"]:
             dim(views[hv], {"linear": {"a": {"centre": bc[1]["vis"][0]}, "b": {"centre": bc[2]["vis"][0]}}},
@@ -1275,6 +1282,9 @@ def draw_part(part, cfg, work, pp, slices, limits, today):
             y_abs = b[1] - 11 - 4.5 * z["n"]                  # under the BUILD PLATE note; above the view when off the sheet
             if y_abs < FREE[1] + 2:
                 y_abs = b[3] + 4 + 4.5 * (z["n"] + stack.get(vn, 0))
+            nb_ = pos.get("notes") if pos else None        # (x0, top y, width) of the notes block: never write on it
+            if nb_ and y_abs - 3 < nb_[1] and b[0] < nb_[0] + nb_[2] and b[0] + len(txt) * CAP * 0.8 > nb_[0]:
+                continue
             at = [-(b[2] - b[0]) / 2, y_abs - (b[1] + b[3]) / 2]
             r = None
             for corner in cands:
