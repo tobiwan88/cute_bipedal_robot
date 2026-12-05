@@ -1,6 +1,6 @@
 {
  "part": "P08_shell",
- "doc": "Writes ../P08_shell.json: one-piece lift-off pebble shell (ID 2026-12-03 M1-M5). Frame: z = 0 at the rim (bottom_below_pelvis_floor below the pelvis plate top), +X forward (face), yaw axes at y = +-legs_hip_spacing/2. Prints rim down, tree supports inside only.",
+ "doc": "Writes ../P08_shell.json: one-piece lift-off pebble shell (ID 2026-12-03 M1-M5). Frame: z = 0 at the rim (bottom_below_pelvis_floor below the pelvis plate top), +X forward (face), yaw axes at y = +-legs_hip_spacing/2. Prints rim down, tree supports inside only. Side port, switch recess and cut, and the P07 deck checks (deck plate, plate + 15 mm parts): Nucleo fall-back, superseded by D24/D29, board mounting open (PD-4).",
  "params": [
   "shell.height",
   "shell.width_y",
@@ -467,7 +467,7 @@
   [
    "zport",
    "zp + deck_height_above_pelvis + shell_port_side_dz_above_deck",
-   "side USB opening centre"
+   "side USB opening centre (Nucleo fall-back, superseded by D24/D29, board mounting open (PD-4))"
   ],
   [
    "ztab",

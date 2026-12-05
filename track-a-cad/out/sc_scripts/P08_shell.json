@@ -1215,7 +1215,7 @@
    "params": {
     "name": "zport",
     "expression": "zp + deck_height_above_pelvis + shell_port_side_dz_above_deck",
-    "comment": "side USB opening centre"
+    "comment": "side USB opening centre (Nucleo fall-back, superseded by D24/D29, board mounting open (PD-4))"
    }
   },
   {

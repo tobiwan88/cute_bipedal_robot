@@ -87,7 +87,8 @@ derived += [["zi7", "shell_height - shell_wall", "inner cap"],
             ["zh1", "zp + shell_hatch_rear_1", "hatch top"],
             ["zsw", "zh1 + shell_switch_recess_above_hatch + shell_switch_recess_1/2", "switch recess centre"],
             ["xsw", "-(am - shell_switch_recess_2)", "switch recess floor x (approx. rear skin - depth)"],
-            ["zport", "zp + deck_height_above_pelvis + shell_port_side_dz_above_deck", "side USB opening centre"],
+            # side port, switch recess / cut and the deck checks: Nucleo fall-back, superseded by D24/D29, board mounting open (PD-4)
+            ["zport", "zp + deck_height_above_pelvis + shell_port_side_dz_above_deck", "side USB opening centre (Nucleo fall-back, superseded by D24/D29, board mounting open (PD-4))"],
             ["ztab", "zp + pelvis_insert_boss_1", "tab underside = P01 insert boss top"],
             ["hs", "legs_hip_spacing/2", ""]] + pocket_derived() + [
             ["zcap", "zp + servo_main_body_height + print_clearance + pelvis_cap_thickness + pelvis_cap_rib_1", "yaw cap top"]]
@@ -109,7 +110,7 @@ steps += [{"command": "sketch.create", "params": {"plane": "YZ", "offset": "xf",
           {"command": "sketch.equation_curve", "params": {"x": "shell_face_facet_0/2 * cos(t)", "y": "zf + shell_face_facet_1/2 * sin(t)", "start": 0, "end": 360}},
           {"command": "sketch.finish", "params": {}},
           {"command": "solid.extrude", "params": {"sketch": "FacetSk", "distance": "60 mm", "operation": "cut", "targets": ["Part"], "name": "FaceFlat"}}]
-# switch recess on the outer skin (rounded box from behind)
+# switch recess on the outer skin (rounded box from behind): Nucleo fall-back, superseded by D24/D29, board mounting open (PD-4); D18 loop key (PD-6)
 steps += [{"command": "sketch.create", "params": {"plane": "YZ", "offset": "xsw", "name": "RecessSk"}},
           {"command": "sketch.rectangle.rounded", "params": {"p0": ["-shell_switch_recess_0/2", "zsw - shell_switch_recess_1/2"], "p1": ["shell_switch_recess_0/2", "zsw + shell_switch_recess_1/2"], "radius": "shell_switch_recess_r"}},
           {"command": "sketch.finish", "params": {}},
@@ -174,6 +175,7 @@ checks = [
         {"command": "solid.box", "params": {"length": "xb - xa + 2*pelvis_yaw_wall", "width": "2*(hw + pelvis_yaw_wall)", "height": "zcap - zp", "center": ["(xa + xb)/2", y, "(zp + zcap)/2"], "operation": "cut", "targets": ["Part"]}} for y in ("hs", "-hs")]
         + [{"command": "solid.cylinder", "params": {"diameter": "pelvis_cap_boss_0", "height": "zcap - zp", "base": [x, f"{sy}(hs + {dy})", "zp"], "operation": "cut", "targets": ["Part"]}}
            for x, dy in (("cbx0", "pelvis_cap_boss_dy_0"), ("cbx1", "pelvis_cap_boss_dy_1")) for sy in ("", "-")]},
+    # deck checks: deck.size / height_above_pelvis and the 15 mm part envelope follow the Nucleo stack: Nucleo fall-back, superseded by D24/D29, board mounting open (PD-4)
     {"name": "P07 deck plate (3 mm)", "kind": "clear", "steps": [
         {"command": "solid.box", "params": {"length": "deck_size_0", "width": "deck_size_1", "height": "3 mm", "center": [0, 0, "zp + deck_height_above_pelvis + 1.5 mm"], "operation": "cut", "targets": ["Part"]}}]},
     {"name": "P07 deck plate + 15 mm parts", "kind": "clear", "known": "deck parts height UNVERIFIED (15 mm assumed): the envelope corners (+-42, +-70) touch the inner skin at shell depth_x 130 (D9); P07 not designed yet", "pin_mm3": 12.0, "tol_mm3": 1.0, "steps": [
@@ -181,7 +183,7 @@ checks = [
     {"name": "camera + countersink inside the visor opening", "kind": "clear", "steps": [
         {"command": "solid.cylinder", "params": {"diameter": "shell_camera_countersink_d", "height": "40 mm", "base": ["xf - 20 mm", 0, "zf + shell_camera_offset_z"], "axis": [1, 0, 0], "operation": "cut", "targets": ["Part"]}}]},
 ]
-rec = {"part": "P08_shell", "doc": __doc__.strip().splitlines()[0] + " Frame: z = 0 at the rim (bottom_below_pelvis_floor below the pelvis plate top), +X forward (face), yaw axes at y = +-legs_hip_spacing/2. Prints rim down, tree supports inside only.",
+rec = {"part": "P08_shell", "doc": __doc__.strip().splitlines()[0] + " Frame: z = 0 at the rim (bottom_below_pelvis_floor below the pelvis plate top), +X forward (face), yaw axes at y = +-legs_hip_spacing/2. Prints rim down, tree supports inside only. Side port, switch recess and cut, and the P07 deck checks (deck plate, plate + 15 mm parts): Nucleo fall-back, superseded by D24/D29, board mounting open (PD-4).",
        "params": params, "derived": derived, "steps": steps, "checks": checks}
 json.dump(rec, open(os.path.join(HERE, "..", "P08_shell.json"), "w"), indent=1)
 print("sections z", [round(z, 1) for z in Z])
