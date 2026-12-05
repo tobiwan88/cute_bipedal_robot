@@ -16,6 +16,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..", "..", "..")
 C = json.load(open(os.path.join(ROOT, "config", "pebble_walker.json")))
 S, PV = C["shell"], C["pelvis"]
+PORT_SIGN = S["port_side_y_sign"]   # read at generation time (the sketch plane direction is not an expression)
+if PORT_SIGN not in (1, -1):
+    sys.exit(f"gen_shell: shell.port_side_y_sign must be 1 or -1, not {PORT_SIGN!r}")
 
 # ---- the section table, numerically (same formulas as the SolidCraft expressions below)
 H, zw, ce = S["height"], S["z_widest"], S["crown_exp"]
@@ -46,7 +49,7 @@ params = ["shell.height", "shell.width_y", "shell.depth_x", "shell.z_widest", "s
           "shell.camera_countersink_d", "shell.hatch_rear[0]", "shell.hatch_rear[1]", "shell.hatch_r", "shell.switch_cut[0]",
           "shell.switch_cut[1]", "shell.switch_recess[0]", "shell.switch_recess[1]", "shell.switch_recess[2]",
           "shell.port_side[0]", "shell.port_side[1]", "shell.port_side_dz_above_deck", "shell.bottom_below_pelvis_floor",
-          "shell.tab_size[0]", "shell.tab_size[1]", "shell.tab_insert_hole", "shell.rim_plate_underside",
+          "shell.tab_size[0]", "shell.tab_size[1]", "shell.tab_insert_hole",
           "pelvis.width_y", "pelvis.depth_x", "pelvis.corner_r", "pelvis.thickness", "pelvis.insert_boss[0]", "pelvis.insert_boss[1]",
           "pelvis.inserts[0][0]", "pelvis.inserts[0][1]", "deck.height_above_pelvis", "deck.size[0]", "deck.size[1]",
           "legs.hip_spacing", "servo_sts3215.body[0]", "servo_sts3215.body[1]", "servo_sts3215.main_body_height",
@@ -145,7 +148,9 @@ steps += [{"command": "sketch.create", "params": {"plane": "YZ", "offset": "xf -
           {"command": "sketch.finish", "params": {}},
           {"command": "solid.extrude", "params": {"sketch": "HatchSk", "distance": "30 mm", "operation": "cut", "name": "RearHatch"}},
           {"command": "solid.box", "params": {"length": "20 mm", "width": "shell_switch_cut_0", "height": "shell_switch_cut_1", "center": ["xsw", 0, "zsw"], "operation": "cut", "name": "SwitchCut"}},
-          {"command": "sketch.create", "params": {"plane": {"origin": [0, 0, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, "offset": "-(bm - 15 mm)", "name": "PortSk"}},
+          # side port on the shell.port_side_y_sign side: plane normal = x_dir x +Z = -Y * sign, offset -(bm - 15) puts the
+          # sketch 15 mm inside the skin on that side, the "negative" extrude cuts outward (15 mm: construction only)
+          {"command": "sketch.create", "params": {"plane": {"origin": [0, 0, 0], "x_dir": [PORT_SIGN, 0, 0], "y_dir": [0, 0, 1]}, "offset": "-(bm - 15 mm)", "name": "PortSk"}},
           {"command": "sketch.rectangle.rounded", "params": {"p0": ["-shell_port_side_0/2", "zport - shell_port_side_1/2"], "p1": ["shell_port_side_0/2", "zport + shell_port_side_1/2"], "radius": "shell_port_side_1/2 - 0.1 mm"}},
           {"command": "sketch.finish", "params": {}},
           {"command": "solid.extrude", "params": {"sketch": "PortSk", "distance": "30 mm", "direction": "negative", "operation": "cut", "name": "SidePort"}}]

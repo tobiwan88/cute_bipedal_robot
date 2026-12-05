@@ -345,15 +345,6 @@
   {
    "command": "parameters.add",
    "params": {
-    "name": "shell_rim_plate_underside",
-    "expression": "2 mm",
-    "comment": "config shell.rim_plate_underside",
-    "unit": "mm"
-   }
-  },
-  {
-   "command": "parameters.add",
-   "params": {
     "name": "pelvis_width_y",
     "expression": "155 mm",
     "comment": "config pelvis.width_y",
