@@ -552,6 +552,15 @@
   {
    "command": "parameters.add",
    "params": {
+    "name": "pelvis_cap_boss_wall_overlap",
+    "expression": "1 mm",
+    "comment": "config pelvis.cap_boss_wall_overlap",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
     "name": "zw",
     "expression": "shell_z_widest",
     "comment": "widest line above the rim"
@@ -1194,7 +1203,7 @@
    "params": {
     "name": "hw",
     "expression": "servo_body_1/2 + print_clearance",
-    "comment": ""
+    "comment": "yaw pocket half width (y)"
    }
   },
   {
@@ -1202,7 +1211,7 @@
    "params": {
     "name": "xa",
     "expression": "-(servo_body_0 - servo_axis_from_shaft_end) - print_clearance",
-    "comment": ""
+    "comment": "yaw pocket -X end"
    }
   },
   {
@@ -1210,7 +1219,23 @@
    "params": {
     "name": "xb",
     "expression": "servo_axis_from_shaft_end + print_clearance",
-    "comment": ""
+    "comment": "yaw pocket +X end"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "cbx0",
+    "expression": "xa - pelvis_yaw_wall - pelvis_cap_boss_0/2 + pelvis_cap_boss_wall_overlap",
+    "comment": "cap boss column x, rear (overlaps the pocket wall)"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "cbx1",
+    "expression": "xb + pelvis_yaw_wall + pelvis_cap_boss_0/2 - pelvis_cap_boss_wall_overlap",
+    "comment": "cap boss column x, front (overlaps the pocket wall)"
    }
   },
   {

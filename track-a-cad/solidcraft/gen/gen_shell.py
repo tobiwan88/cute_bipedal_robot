@@ -13,6 +13,8 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from gen_pelvis import pocket_derived, pocket_params  # noqa: E402  (one definition of the yaw pocket / cap bosses)
 ROOT = os.path.join(HERE, "..", "..", "..")
 C = json.load(open(os.path.join(ROOT, "config", "pebble_walker.json")))
 S, PV = C["shell"], C["pelvis"]
@@ -55,6 +57,7 @@ params = ["shell.height", "shell.width_y", "shell.depth_x", "shell.z_widest", "s
           "legs.hip_spacing", "servo_sts3215.body[0]", "servo_sts3215.body[1]", "servo_sts3215.main_body_height",
           "servo_sts3215.axis_from_shaft_end", "print.clearance", "pelvis.yaw_wall", "pelvis.cap_boss[0]", "pelvis.cap_boss_dy[0]", "pelvis.cap_boss_dy[1]",
           "pelvis.cap_thickness", "pelvis.cap_rib[1]"]
+params += [k for k in pocket_params() if k not in params]
 H_ = "shell_height"
 fx = lambda t: f"pow(1 - pow({t}, shell_crown_exp), 1/shell_crown_exp)"
 derived = [
@@ -85,9 +88,7 @@ derived += [["zi7", "shell_height - shell_wall", "inner cap"],
             ["xsw", "-(am - shell_switch_recess_2)", "switch recess floor x (approx. rear skin - depth)"],
             ["zport", "zp + deck_height_above_pelvis + shell_port_side_dz_above_deck", "side USB opening centre"],
             ["ztab", "zp + pelvis_insert_boss_1", "tab underside = P01 insert boss top"],
-            ["hs", "legs_hip_spacing/2", ""], ["hw", "servo_body_1/2 + print_clearance", ""],
-            ["xa", "-(servo_body_0 - servo_axis_from_shaft_end) - print_clearance", ""],
-            ["xb", "servo_axis_from_shaft_end + print_clearance", ""],
+            ["hs", "legs_hip_spacing/2", ""]] + pocket_derived() + [
             ["zcap", "zp + servo_main_body_height + print_clearance + pelvis_cap_thickness + pelvis_cap_rib_1", "yaw cap top"]]
 
 
@@ -169,7 +170,7 @@ checks = [
     {"name": "yaw servos, pocket walls and caps", "kind": "clear", "steps": [
         {"command": "solid.box", "params": {"length": "xb - xa + 2*pelvis_yaw_wall", "width": "2*(hw + pelvis_yaw_wall)", "height": "zcap - zp", "center": ["(xa + xb)/2", y, "(zp + zcap)/2"], "operation": "cut", "targets": ["Part"]}} for y in ("hs", "-hs")]
         + [{"command": "solid.cylinder", "params": {"diameter": "pelvis_cap_boss_0", "height": "zcap - zp", "base": [x, f"{sy}(hs + {dy})", "zp"], "operation": "cut", "targets": ["Part"]}}
-           for x, dy in (("xa - pelvis_yaw_wall - pelvis_cap_boss_0/2 + 1 mm", "pelvis_cap_boss_dy_0"), ("xb + pelvis_yaw_wall + pelvis_cap_boss_0/2 - 1 mm", "pelvis_cap_boss_dy_1")) for sy in ("", "-")]},
+           for x, dy in (("cbx0", "pelvis_cap_boss_dy_0"), ("cbx1", "pelvis_cap_boss_dy_1")) for sy in ("", "-")]},
     {"name": "P07 deck plate (3 mm)", "kind": "clear", "steps": [
         {"command": "solid.box", "params": {"length": "deck_size_0", "width": "deck_size_1", "height": "3 mm", "center": [0, 0, "zp + deck_height_above_pelvis + 1.5 mm"], "operation": "cut", "targets": ["Part"]}}]},
     {"name": "P07 deck plate + 15 mm parts", "kind": "clear", "known": "deck parts height UNVERIFIED (15 mm assumed): the envelope corners (+-42, +-70) touch the inner skin at shell depth_x 130 (D9); P07 not designed yet", "pin_mm3": 12.0, "tol_mm3": 1.0, "steps": [

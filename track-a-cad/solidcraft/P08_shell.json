@@ -62,7 +62,8 @@
   "pelvis.cap_boss_dy[0]",
   "pelvis.cap_boss_dy[1]",
   "pelvis.cap_thickness",
-  "pelvis.cap_rib[1]"
+  "pelvis.cap_rib[1]",
+  "pelvis.cap_boss_wall_overlap"
  ],
  "derived": [
   [
@@ -477,17 +478,27 @@
   [
    "hw",
    "servo_body_1/2 + print_clearance",
-   ""
+   "yaw pocket half width (y)"
   ],
   [
    "xa",
    "-(servo_body_0 - servo_axis_from_shaft_end) - print_clearance",
-   ""
+   "yaw pocket -X end"
   ],
   [
    "xb",
    "servo_axis_from_shaft_end + print_clearance",
-   ""
+   "yaw pocket +X end"
+  ],
+  [
+   "cbx0",
+   "xa - pelvis_yaw_wall - pelvis_cap_boss_0/2 + pelvis_cap_boss_wall_overlap",
+   "cap boss column x, rear (overlaps the pocket wall)"
+  ],
+  [
+   "cbx1",
+   "xb + pelvis_yaw_wall + pelvis_cap_boss_0/2 - pelvis_cap_boss_wall_overlap",
+   "cap boss column x, front (overlaps the pocket wall)"
   ],
   [
    "zcap",
@@ -1498,7 +1509,7 @@
       "diameter": "pelvis_cap_boss_0",
       "height": "zcap - zp",
       "base": [
-       "xa - pelvis_yaw_wall - pelvis_cap_boss_0/2 + 1 mm",
+       "cbx0",
        "(hs + pelvis_cap_boss_dy_0)",
        "zp"
       ],
@@ -1514,7 +1525,7 @@
       "diameter": "pelvis_cap_boss_0",
       "height": "zcap - zp",
       "base": [
-       "xa - pelvis_yaw_wall - pelvis_cap_boss_0/2 + 1 mm",
+       "cbx0",
        "-(hs + pelvis_cap_boss_dy_0)",
        "zp"
       ],
@@ -1530,7 +1541,7 @@
       "diameter": "pelvis_cap_boss_0",
       "height": "zcap - zp",
       "base": [
-       "xb + pelvis_yaw_wall + pelvis_cap_boss_0/2 - 1 mm",
+       "cbx1",
        "(hs + pelvis_cap_boss_dy_1)",
        "zp"
       ],
@@ -1546,7 +1557,7 @@
       "diameter": "pelvis_cap_boss_0",
       "height": "zcap - zp",
       "base": [
-       "xb + pelvis_yaw_wall + pelvis_cap_boss_0/2 - 1 mm",
+       "cbx1",
        "-(hs + pelvis_cap_boss_dy_1)",
        "zp"
       ],
