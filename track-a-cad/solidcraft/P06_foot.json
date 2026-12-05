@@ -1,6 +1,6 @@
 {
  "part": "P06_foot",
- "doc": "P06 foot, DFM 2026-12-03 section 3 proposal. Frame: ankle axis along Y at (0, 0, legs_ankle_height), sole on z = 0, toe +X. Horn side +Y. Print sole down, supports from the build plate only under the pad pocket.",
+ "doc": "P06 foot, DFM 2026-12-03 section 3 proposal. Frame: ankle axis along Y at (0, 0, legs_ankle_height), sole on z = 0, toe +X. Horn side +Y. Print sole down, supports from the build plate only under the pad pocket. Every size is a config key or a derived expression; the remaining literals (1 mm, 2 mm, 0.5 mm) are cut-through overruns and join overlaps of tool bodies, not part sizes, and the 5.5 x 3 head in the check is a keep-out tool. Corner fillet picks are expressions evaluated by sc_build.py; the probe rebuilds the foot at another size and FAILs when the fillet loses its edges.",
  "params": ["legs.ankle_height", "foot.length", "foot.width", "foot.thickness", "foot.ankle_aft_of_centre",
             "foot.toe_chamfer_deg", "foot.toe_chamfer_len", "foot.pad_pocket_depth", "foot.pad_inset", "foot.corner_r",
             "foot.plate_thickness_outer", "foot.block_half_length", "foot.tab_half_x", "foot.tab_wall",

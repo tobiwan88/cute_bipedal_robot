@@ -33,6 +33,7 @@
   },
   "print": {"clearance": 0.2, "wall": 3.5, "wire_channel": 10.0, "insert_hole_m3": 4.2, "m3_clear": 3.4, "m2_clear": 2.4,
             "bearing_seat_d": 10.1, "m5_clear": 5.5, "m8_clear": 8.6, "m8_nut_af": 13.3, "m8_nut_h": 6.5,
+            "_wire_channel": "spec section 3 rule (>= wire_channel recessed channel under every servo pocket); no feature reads it: the link recipe's gaps row reports the free space (KNOWN under L1 of the leg drawing sheet, pinned)",
             "_bearing_seat_d": "MF105ZZ seat; set from coupon C1 (DFM 2026-12-03); 13.3 nut AF from DFM A4",
             "mass_model": {
               "_doc": "m = rho * (A * t_shell + (V - A * t_shell) * f_core), V/A from SolidCraft; fitted to Bambu Studio slicer masses by tools/cad/slice_mass.py --fit --write",
