@@ -60,7 +60,7 @@ NOT_IN_CONFIG = {
 RGBA = {  # colours only (cosmetic)
     "P01": "0.93 0.62 0.25 1", "P01c": "0.98 0.80 0.35 1", "P04": "0.35 0.62 0.90 1", "P05": "0.30 0.75 0.65 1",
     "P06": "0.55 0.45 0.80 1", "P08": "0.92 0.94 0.97 {a}", "servo": "0.12 0.12 0.14 1", "P02": "0.90 0.35 0.35 1",
-    "P03": "0.85 0.50 0.20 1", "P07": "0.60 0.80 0.40 1", "P10": "0.95 0.60 0.75 1", "ear_servo": "0.25 0.25 0.30 1",
+    "P03": "0.85 0.50 0.20 1", "P07": "0.60 0.80 0.40 1", "P10": "0.95 0.60 0.75 1", "P12": "1.0 0.55 0.45 1", "ear_servo": "0.25 0.25 0.30 1",
     "nucleo": "0.15 0.45 0.25 1", "shield": "0.10 0.30 0.60 1", "face": "0.10 0.10 0.10 1", "battery": "0.85 0.80 0.15 1",
     "standoff": "0.70 0.70 0.70 1",
 }
@@ -265,24 +265,39 @@ def build_xml(cfg, args):
     vis_w, vis_h = SH["visor"]
     x_in = inner_wall(shell, 0, (zf - vis_h / 2, zf, zf + vis_h / 2), (-vis_w / 2, 0, vis_w / 2))
     box("torso", "face_board", [x_in - ft / 2, 0, zf - z0], [ft, vis_w, vis_h], "face")
-    z_ear = SH["z_widest"] + 0.5 * (SH["height"] - SH["z_widest"])   # P08 crown station z4 (gen_shell.py)
+    EA = cfg.get("ears") or {}
+    x_ear = EA.get("x_offset", 0.0)
+    z_ear = SH["z_widest"] + EA.get("crown_t", 0.5) * (SH["height"] - SH["z_widest"])   # crown station (0.5 = P08 section z4, gen_shell.py)
     (el, ew, eh), (fx_, fy_, fz_) = NOT_IN_CONFIG["ear_servo"][0], NOT_IN_CONFIG["ear_flap"][0]
-    y_out = line_crossings(shell, z_ear, 1)[-1]
+    y_out = line_crossings(shell, z_ear, 1, x_ear)[-1]
     y_in = inner_wall(shell, 1, (z_ear - ew / 2, z_ear, z_ear + ew / 2), (-el / 2, 0, el / 2))
     for side, n in ((1, "l"), (-1, "r")):
         box("torso", f"{n}_ear_servo", [0, side * (y_in - eh / 2), z_ear - z0], [el, eh, ew], "ear_servo")
-        EA = cfg.get("ears")
-        if EA is None or EA["shape"] == "box" and not EA["tilt_out_deg"]:
+        if not EA or EA["shape"] == "box" and not EA["tilt_out_deg"]:
             fx_, fy_, fz_ = EA["size"] if EA else (fx_, fy_, fz_)
-            box("torso", f"{n}_P10_ear", [0, side * (y_out + fy_ / 2), z_ear - z0 + fz_ / 2 + (EA["rise"] if EA else 0)], [fx_, fy_, fz_], "P10")
+            box("torso", f"{n}_P10_ear", [x_ear, side * (y_out + fy_ / 2), z_ear - z0 + fz_ / 2 + (EA["rise"] if EA else 0)], [fx_, fy_, fz_], "P10")
         else:                                        # tilted or ellipsoid ear stand-in (config ears)
             ex, ey, ez = EA["size"]
             tilt = math.radians(EA["tilt_out_deg"]) * side
             g = {"class": "cad", "name": f"{n}_P10_ear", "type": EA["shape"], "rgba": RGBA["P10"],
-                 "pos": fmt(0, mm(side * (y_out + ey / 2) + ez / 2 * math.sin(tilt)), mm(z_ear - z0 + EA["rise"] + ez / 2 * math.cos(tilt))),
+                 "pos": fmt(mm(x_ear), mm(side * (y_out + ey / 2) + ez / 2 * math.sin(tilt)), mm(z_ear - z0 + EA["rise"] + ez / 2 * math.cos(tilt))),
                  "euler": fmt(-math.degrees(tilt), 0, 0)}
             g["size"] = fmt(mm(ex) / 2, mm(ey) / 2, mm(ez) / 2) if EA["shape"] == "ellipsoid" else fmt(mm(ex) / 2, mm(ey) / 2, mm(ez) / 2)
             ET.SubElement(bodies["torso"], "geom", g)
+
+    AR = cfg.get("arms")
+    if AR and AR.get("enabled", True):                # simple passive arms (config arms): ellipsoid stand-in hung from the shell side
+        ax_, ay_, az_ = AR["size"]
+        z_p = AR["z_frac"] * SH["height"]
+        y_p = line_crossings(shell, z_p, 1, AR.get("x_offset", 0.0))[-1]
+        out, fwd = math.radians(AR["rest_out_deg"]), math.radians(AR["rest_fwd_deg"])
+        for side, n in ((1, "l"), (-1, "r")):
+            d = np.array([math.sin(fwd), side * math.sin(out), -math.cos(out) * math.cos(fwd)])
+            d /= np.linalg.norm(d)                    # from the pivot down the arm
+            piv = np.array([AR.get("x_offset", 0.0), side * y_p + side * ay_ / 2, z_p - z0])
+            c = piv + d * (az_ / 2 - AR["pivot_from_top"])
+            ET.SubElement(bodies["torso"], "geom", {"class": "cad", "name": f"{n}_P12_arm", "type": "ellipsoid", "rgba": RGBA["P12"],
+                          "pos": fmt(*[mm(v) for v in c]), "zaxis": fmt(*d), "size": fmt(mm(ax_) / 2, mm(ay_) / 2, mm(az_) / 2)})
 
     # --- legs
     th, sh_, ah = L["thigh"], L["shin"], L["ankle_height"]
