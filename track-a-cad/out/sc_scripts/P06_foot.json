@@ -13,7 +13,7 @@
    "command": "parameters.add",
    "params": {
     "name": "foot_length",
-    "expression": "110 mm",
+    "expression": "96 mm",
     "comment": "config foot.length",
     "unit": "mm"
    }
@@ -22,7 +22,7 @@
    "command": "parameters.add",
    "params": {
     "name": "foot_width",
-    "expression": "65 mm",
+    "expression": "58 mm",
     "comment": "config foot.width",
     "unit": "mm"
    }
@@ -40,7 +40,7 @@
    "command": "parameters.add",
    "params": {
     "name": "foot_ankle_aft_of_centre",
-    "expression": "10 mm",
+    "expression": "8 mm",
     "comment": "config foot.ankle_aft_of_centre",
     "unit": "mm"
    }
@@ -58,7 +58,7 @@
    "command": "parameters.add",
    "params": {
     "name": "foot_toe_chamfer_len",
-    "expression": "20 mm",
+    "expression": "16 mm",
     "comment": "config foot.toe_chamfer_len",
     "unit": "mm"
    }
@@ -85,7 +85,7 @@
    "command": "parameters.add",
    "params": {
     "name": "foot_corner_r",
-    "expression": "5 mm",
+    "expression": "16 mm",
     "comment": "config foot.corner_r",
     "unit": "mm"
    }
@@ -369,23 +369,23 @@
    "params": {
     "edges": [
      [
-      65.0,
-      32.5,
+      56.0,
+      29.0,
       7.0
      ],
      [
-      65.0,
-      -32.5,
+      56.0,
+      -29.0,
       7.0
      ],
      [
-      -45.0,
-      32.5,
+      -40.0,
+      29.0,
       7.0
      ],
      [
-      -45.0,
-      -32.5,
+      -40.0,
+      -29.0,
       7.0
      ]
     ],

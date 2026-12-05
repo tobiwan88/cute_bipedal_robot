@@ -1,0 +1,444 @@
+{
+ "commands": [
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_visor_0",
+    "expression": "88 mm",
+    "comment": "config shell.visor[0]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_visor_1",
+    "expression": "62 mm",
+    "comment": "config shell.visor[1]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_visor_r",
+    "expression": "24 mm",
+    "comment": "config shell.visor_r",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_wall",
+    "expression": "1.8 mm",
+    "comment": "config shell.wall",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell_camera_offset_z",
+    "expression": "-22 mm",
+    "comment": "config shell.camera_offset_z",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bezel_w",
+    "expression": "6 mm",
+    "comment": "config bezel.w",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bezel_t",
+    "expression": "2 mm",
+    "comment": "config bezel.t",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bezel_gap",
+    "expression": "0.2 mm",
+    "comment": "config bezel.gap",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bezel_boss_od",
+    "expression": "5.5 mm",
+    "comment": "config bezel.boss_od",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bezel_boss_len",
+    "expression": "5 mm",
+    "comment": "config bezel.boss_len",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bezel_tab_0",
+    "expression": "8 mm",
+    "comment": "config bezel.tab[0]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bezel_tab_1",
+    "expression": "2 mm",
+    "comment": "config bezel.tab[1]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bezel_lens_seat_0",
+    "expression": "14 mm",
+    "comment": "config bezel.lens_seat[0]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bezel_lens_seat_1",
+    "expression": "1 mm",
+    "comment": "config bezel.lens_seat[1]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bezel_lens_aperture_d",
+    "expression": "10 mm",
+    "comment": "config bezel.lens_aperture_d",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "print_m2_clear",
+    "expression": "2.4 mm",
+    "comment": "config print.m2_clear",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "print_line_width",
+    "expression": "0.45 mm",
+    "comment": "config print.line_width",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ow",
+    "expression": "shell_visor_0 - 2*bezel_gap",
+    "comment": "ring outer width"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "oh",
+    "expression": "shell_visor_1 - 2*bezel_gap",
+    "comment": "ring outer height"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "orr",
+    "expression": "shell_visor_r - bezel_gap",
+    "comment": "ring outer corner radius"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bz_yb",
+    "expression": "50.2500 mm",
+    "comment": "boss offset (head_features.bezel_geom)"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "zt0",
+    "expression": "-(shell_wall + bezel_boss_len)",
+    "comment": "tab front = boss end"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "zt1",
+    "expression": "zt0 - bezel_tab_1",
+    "comment": "tab back"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "tab_x1",
+    "expression": "bz_yb + bezel_boss_od/2 + 1 mm",
+    "comment": "tab outer end"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "-bezel_t",
+    "name": "RingSk"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     "-ow/2",
+     "-oh/2"
+    ],
+    "p1": [
+     "ow/2",
+     "oh/2"
+    ],
+    "radius": "orr"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "RingSk",
+    "distance": "bezel_t",
+    "operation": "new",
+    "body_name": "Part",
+    "name": "Ring"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "-bezel_t - 1 mm",
+    "name": "WindowSk"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     "-ow/2 + bezel_w",
+     "-oh/2 + bezel_w"
+    ],
+    "p1": [
+     "ow/2 - bezel_w",
+     "oh/2 - bezel_w"
+    ],
+    "radius": "orr - bezel_w"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "WindowSk",
+    "distance": "bezel_t + 2 mm",
+    "operation": "cut",
+    "targets": [
+     "Part"
+    ],
+    "name": "Window"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "bezel_lens_seat_0 + 8*print_line_width",
+    "height": "bezel_t",
+    "base": [
+     0,
+     "shell_camera_offset_z",
+     "-bezel_t"
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "LensRing"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "bezel_lens_aperture_d",
+    "height": "bezel_t + 2 mm",
+    "base": [
+     0,
+     "shell_camera_offset_z",
+     "-bezel_t - 1 mm"
+    ],
+    "operation": "cut",
+    "targets": [
+     "Part"
+    ],
+    "name": "LensAperture"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "bezel_lens_seat_0",
+    "height": "bezel_lens_seat_1 + 1 mm",
+    "base": [
+     0,
+     "shell_camera_offset_z",
+     "-bezel_t - 1 mm"
+    ],
+    "operation": "cut",
+    "targets": [
+     "Part"
+    ],
+    "name": "LensSeat"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "bezel_tab_1",
+    "width": "bezel_tab_0",
+    "height": "-bezel_t + 0.01 mm - zt1",
+    "center": [
+     "(ow/2 - bezel_tab_1/2)",
+     0,
+     "(zt1 + (-bezel_t + 0.01 mm))/2"
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "LegL"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "tab_x1 - (ow/2 - bezel_tab_1)",
+    "width": "bezel_tab_0",
+    "height": "bezel_tab_1",
+    "center": [
+     "((tab_x1 + ow/2 - bezel_tab_1)/2)",
+     0,
+     "zt0 - bezel_tab_1/2"
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "TabL"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_m2_clear",
+    "height": "bezel_tab_1 + 2 mm",
+    "base": [
+     "bz_yb",
+     0,
+     "zt1 - 1 mm"
+    ],
+    "operation": "cut",
+    "targets": [
+     "Part"
+    ],
+    "name": "ScrewHoleL"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "bezel_tab_1",
+    "width": "bezel_tab_0",
+    "height": "-bezel_t + 0.01 mm - zt1",
+    "center": [
+     "-(ow/2 - bezel_tab_1/2)",
+     0,
+     "(zt1 + (-bezel_t + 0.01 mm))/2"
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "LegR"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "tab_x1 - (ow/2 - bezel_tab_1)",
+    "width": "bezel_tab_0",
+    "height": "bezel_tab_1",
+    "center": [
+     "-((tab_x1 + ow/2 - bezel_tab_1)/2)",
+     0,
+     "zt0 - bezel_tab_1/2"
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "TabR"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_m2_clear",
+    "height": "bezel_tab_1 + 2 mm",
+    "base": [
+     "-bz_yb",
+     0,
+     "zt1 - 1 mm"
+    ],
+    "operation": "cut",
+    "targets": [
+     "Part"
+    ],
+    "name": "ScrewHoleR"
+   }
+  }
+ ]
+}

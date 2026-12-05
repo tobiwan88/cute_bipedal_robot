@@ -52,16 +52,64 @@
   "with_supports_min": 97
  },
  "P08_shell": {
-  "area_mm2": 116792.2,
-  "material": "PLA",
-  "minutes": 168,
+  "area_mm2": 125519.3,
+  "material": "PETG",
+  "minutes": 226,
   "orient": "z_up",
   "part": "P08_shell",
-  "part_g": 123.2,
-  "profile_key": "2w15",
-  "volume_mm3": 108316.7,
-  "with_supports_g": 257.1,
-  "with_supports_min": 345
+  "part_g": 147.9,
+  "profile_key": "4w15",
+  "volume_mm3": 127589.4,
+  "with_supports_g": 313.8,
+  "with_supports_min": 446
+ },
+ "P09_bezel": {
+  "area_mm2": 4802.9,
+  "material": "PETG",
+  "minutes": 11,
+  "orient": "flip",
+  "part": "P09_bezel",
+  "part_g": 4.1,
+  "profile_key": "3w15",
+  "volume_mm3": 3497.9,
+  "with_supports_g": 4.7,
+  "with_supports_min": 13
+ },
+ "P10_ear": {
+  "area_mm2": 5331.2,
+  "material": "PETG",
+  "minutes": 57,
+  "orient": "z_up",
+  "part": "P10_ear",
+  "part_g": 6.5,
+  "profile_key": "2w5",
+  "volume_mm3": 16086.9,
+  "with_supports_g": 6.4,
+  "with_supports_min": 57
+ },
+ "P10a_ear_hub": {
+  "area_mm2": 617.0,
+  "material": "PETG",
+  "minutes": 8,
+  "orient": "z_up",
+  "part": "P10a_ear_hub",
+  "part_g": 0.9,
+  "profile_key": "4w15",
+  "volume_mm3": 720.6,
+  "with_supports_g": 1.4,
+  "with_supports_min": 11
+ },
+ "P10b_ear_cradle": {
+  "area_mm2": 2996.7,
+  "material": "PETG",
+  "minutes": 18,
+  "orient": "flip",
+  "part": "P10b_ear_cradle",
+  "part_g": 3.1,
+  "profile_key": "3w15",
+  "volume_mm3": 2571.5,
+  "with_supports_g": 3.8,
+  "with_supports_min": 18
  },
  "P11a_bench_clamp": {
   "area_mm2": 25136.6,
@@ -82,5 +130,39 @@
   "part_g": 43.4,
   "profile_key": "4w25",
   "volume_mm3": 55126.8
+ },
+ "P12_arm": {
+  "area_mm2": 3926.2,
+  "material": "PETG",
+  "minutes": 15,
+  "orient": "z_up",
+  "part": "P12_arm",
+  "part_g": 6.8,
+  "profile_key": "4w15",
+  "volume_mm3": 11463.0,
+  "with_supports_g": 6.9,
+  "with_supports_min": 15
+ },
+ "P12a_arm_hub": {
+  "area_mm2": 219.5,
+  "material": "PETG",
+  "minutes": 3,
+  "orient": "z_up",
+  "part": "P12a_arm_hub",
+  "part_g": 0.3,
+  "profile_key": "4w15",
+  "volume_mm3": 157.4,
+  "with_supports_g": 0.3,
+  "with_supports_min": 3
+ },
+ "P13_fit_coupon": {
+  "area_mm2": 9407.3,
+  "material": "PETG",
+  "minutes": 36,
+  "orient": "z_up",
+  "part": "P13_fit_coupon",
+  "part_g": 14.0,
+  "profile_key": "4w15",
+  "volume_mm3": 14781.0
  }
 }

@@ -38,16 +38,25 @@
     <mesh name="P05_shin_m" file="P05_shin.stl" scale="0.001 -0.001 0.001" />
     <mesh name="P06_foot" file="P06_foot.stl" scale="0.001 0.001 0.001" />
     <mesh name="P06_foot_m" file="P06_foot.stl" scale="0.001 -0.001 0.001" />
-    <mesh name="P08_shell" file="P08_shell.stl" scale="0.001 0.001 0.001" />
-    <mesh name="P08_shell_m" file="P08_shell.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="P08_shell" file="view/P08_shell.stl" scale="0.001 0.001 0.001" />
+    <mesh name="P08_shell_m" file="view/P08_shell.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="P12_arm" file="P12_arm.stl" scale="0.001 0.001 0.001" />
+    <mesh name="P12a_arm_hub" file="P12a_arm_hub.stl" scale="0.001 0.001 0.001" />
+    <mesh name="P10_ear" file="P10_ear.stl" scale="0.001 0.001 0.001" />
+    <mesh name="P10a_ear_hub" file="P10a_ear_hub.stl" scale="0.001 0.001 0.001" />
+    <mesh name="P10b_ear_cradle" file="P10b_ear_cradle.stl" scale="0.001 0.001 0.001" />
+    <mesh name="P10_ear_m" file="P10_ear.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="P10a_ear_hub_m" file="P10a_ear_hub.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="P10b_ear_cradle_m" file="P10b_ear_cradle.stl" scale="0.001 -0.001 0.001" />
+    <mesh name="P09_bezel" file="P09_bezel.stl" scale="0.001 0.001 0.001" />
   </asset>
   <worldbody>
     <light pos="0 0 2" dir="0 0 -1" directional="true" />
     <geom name="floor" type="plane" size="0 0 0.05" material="grid" />
     <body name="torso" pos="0 0 0.2595">
       <freejoint name="root" />
-      <inertial pos="0 0 0.030" mass="0.7835" diaginertia="2.6e-3 2.0e-3 2.4e-3" />
-      <geom name="shell" type="ellipsoid" size="0.0650 0.0820 0.0600" pos="0 0 0.0540" rgba="0.89 0.92 0.95 1" contype="1" conaffinity="1" mass="0" group="3" />
+      <inertial pos="0 0 0.030" mass="0.8399" diaginertia="2.6e-3 2.0e-3 2.4e-3" />
+      <geom name="shell" type="ellipsoid" size="0.0680 0.0860 0.0600" pos="0 0 0.0540" rgba="0.89 0.92 0.95 1" contype="1" conaffinity="1" mass="0" group="3" />
       <site name="imu" pos="0 0 0.080" />
       <body name="l_hip_yaw" pos="0 0.0600 0">
         <joint name="l_hip_yaw" axis="0 0 1" range="-20 35" class="sts" />
@@ -63,27 +72,27 @@
               <inertial pos="0 0 -0.0589" mass="0.0931" diaginertia="7.5e-5 8.0e-5 1.6e-5" />
               <body name="l_foot" pos="0 0 -0.0950">
                 <joint name="l_ankle" axis="0 1 0" range="-45 45" class="sts" />
-                <inertial pos="0.0100 0 -0.0190" mass="0.0374" diaginertia="1.2e-5 3.0e-5 4.0e-5" />
-                <geom name="l_sole" class="foot" type="box" size="0.0550 0.0325 0.0070" pos="0.0100 0 -0.0190" group="3" />
-                <site name="l_foot_site" pos="0.0100 0 -0.0260" />
-                <geom class="cad" name="l_P06_foot" type="mesh" mesh="P06_foot" pos="0 0 -0.026" rgba="0.55 0.45 0.80 1" />
+                <inertial pos="0.0080 0 -0.0190" mass="0.0374" diaginertia="1.2e-5 3.0e-5 4.0e-5" />
+                <geom name="l_sole" class="foot" type="box" size="0.0480 0.0290 0.0070" pos="0.0080 0 -0.0190" group="3" />
+                <site name="l_foot_site" pos="0.0080 0 -0.0260" />
+                <geom class="cad" name="l_P06_foot" type="mesh" mesh="P06_foot" pos="0 0 -0.026" rgba="1 0.55 0.45 1" />
               </body>
-              <geom class="cad" name="l_P05_shin" type="mesh" mesh="P05_shin" pos="0 0 -0.095" rgba="0.30 0.75 0.65 1" />
-              <geom class="cad" name="l_ankle_servo" type="box" pos="0 0 -0.082495" size="0.012365 0.016 0.022615" rgba="0.12 0.12 0.14 1" />
+              <geom class="cad" name="l_P05_shin" type="mesh" mesh="P05_shin" pos="0 0 -0.095" rgba="0.22 0.22 0.24 1" />
+              <geom class="cad" name="l_ankle_servo" type="box" pos="0 0 -0.082495" size="0.012365 0.016 0.022615" rgba="0.15 0.15 0.16 1" />
             </body>
-            <geom class="cad" name="l_P04_thigh" type="mesh" mesh="P04_thigh" pos="0 0 -0.095" rgba="0.35 0.62 0.90 1" />
-            <geom class="cad" name="l_knee_servo" type="box" pos="0 0 -0.082495" size="0.012365 0.016 0.022615" rgba="0.12 0.12 0.14 1" />
+            <geom class="cad" name="l_P04_thigh" type="mesh" mesh="P04_thigh" pos="0 0 -0.095" rgba="0.22 0.22 0.24 1" />
+            <geom class="cad" name="l_knee_servo" type="box" pos="0 0 -0.082495" size="0.012365 0.016 0.022615" rgba="0.15 0.15 0.16 1" />
           </body>
-          <geom class="cad" name="l_pitch_servo" type="box" pos="-0.012505 0 -0.026" size="0.022615 0.016 0.012365" rgba="0.12 0.12 0.14 1" />
-          <geom class="cad" name="l_P03_cheekf" type="box" pos="0.02275 0 -0.00183" size="0.00175 0.012365 0.011805" rgba="0.85 0.50 0.20 1" />
-          <geom class="cad" name="l_P03_cheekb" type="box" pos="-0.02275 0 -0.00183" size="0.00175 0.012365 0.011805" rgba="0.85 0.50 0.20 1" />
-          <geom class="cad" name="l_P03_bridge" type="box" pos="-0.02981 0 -0.011885" size="0.00881 0.0197 0.00175" rgba="0.85 0.50 0.20 1" />
-          <geom class="cad" name="l_P03_rear" type="box" pos="-0.03687 0 -0.02425" size="0.00175 0.0197 0.014115" rgba="0.85 0.50 0.20 1" />
+          <geom class="cad" name="l_pitch_servo" type="box" pos="-0.012505 0 -0.026" size="0.022615 0.016 0.012365" rgba="0.15 0.15 0.16 1" />
+          <geom class="cad" name="l_P03_cheekf" type="box" pos="0.02275 0 -0.00183" size="0.00175 0.012365 0.011805" rgba="0.22 0.22 0.24 1" />
+          <geom class="cad" name="l_P03_cheekb" type="box" pos="-0.02275 0 -0.00183" size="0.00175 0.012365 0.011805" rgba="0.22 0.22 0.24 1" />
+          <geom class="cad" name="l_P03_bridge" type="box" pos="-0.02981 0 -0.011885" size="0.00881 0.0197 0.00175" rgba="0.22 0.22 0.24 1" />
+          <geom class="cad" name="l_P03_rear" type="box" pos="-0.03687 0 -0.02425" size="0.00175 0.0197 0.014115" rgba="0.22 0.22 0.24 1" />
         </body>
-        <geom class="cad" name="l_roll_servo" type="box" pos="0 -0.012505 -0.024" size="0.016 0.022615 0.012365" rgba="0.12 0.12 0.14 1" />
-        <geom class="cad" name="l_P02_plate" type="box" pos="0 -0.012505 -0.009885" size="0.0197 0.022615 0.00175" rgba="0.90 0.35 0.35 1" />
-        <geom class="cad" name="l_P02_cheekf" type="box" pos="0.01795 -0.0226475 -0.02225" size="0.00175 0.0124725 0.014115" rgba="0.90 0.35 0.35 1" />
-        <geom class="cad" name="l_P02_cheekb" type="box" pos="-0.01795 -0.0226475 -0.02225" size="0.00175 0.0124725 0.014115" rgba="0.90 0.35 0.35 1" />
+        <geom class="cad" name="l_roll_servo" type="box" pos="0 -0.012505 -0.024" size="0.016 0.022615 0.012365" rgba="0.15 0.15 0.16 1" />
+        <geom class="cad" name="l_P02_plate" type="box" pos="0 -0.012505 -0.009885" size="0.0197 0.022615 0.00175" rgba="0.22 0.22 0.24 1" />
+        <geom class="cad" name="l_P02_cheekf" type="box" pos="0.01795 -0.0226475 -0.02225" size="0.00175 0.0124725 0.014115" rgba="0.22 0.22 0.24 1" />
+        <geom class="cad" name="l_P02_cheekb" type="box" pos="-0.01795 -0.0226475 -0.02225" size="0.00175 0.0124725 0.014115" rgba="0.22 0.22 0.24 1" />
       </body>
       <body name="r_hip_yaw" pos="0 -0.0600 0">
         <joint name="r_hip_yaw" axis="0 0 1" range="-35 20" class="sts" />
@@ -99,43 +108,53 @@
               <inertial pos="0 0 -0.0589" mass="0.0931" diaginertia="7.5e-5 8.0e-5 1.6e-5" />
               <body name="r_foot" pos="0 0 -0.0950">
                 <joint name="r_ankle" axis="0 1 0" range="-45 45" class="sts" />
-                <inertial pos="0.0100 0 -0.0190" mass="0.0374" diaginertia="1.2e-5 3.0e-5 4.0e-5" />
-                <geom name="r_sole" class="foot" type="box" size="0.0550 0.0325 0.0070" pos="0.0100 0 -0.0190" group="3" />
-                <site name="r_foot_site" pos="0.0100 0 -0.0260" />
-                <geom class="cad" name="r_P06_foot" type="mesh" mesh="P06_foot" pos="0 0 -0.026" rgba="0.55 0.45 0.80 1" />
+                <inertial pos="0.0080 0 -0.0190" mass="0.0374" diaginertia="1.2e-5 3.0e-5 4.0e-5" />
+                <geom name="r_sole" class="foot" type="box" size="0.0480 0.0290 0.0070" pos="0.0080 0 -0.0190" group="3" />
+                <site name="r_foot_site" pos="0.0080 0 -0.0260" />
+                <geom class="cad" name="r_P06_foot" type="mesh" mesh="P06_foot" pos="0 0 -0.026" rgba="1 0.55 0.45 1" />
               </body>
-              <geom class="cad" name="r_P05_shin" type="mesh" mesh="P05_shin" pos="0 0 -0.095" rgba="0.30 0.75 0.65 1" />
-              <geom class="cad" name="r_ankle_servo" type="box" pos="0 0 -0.082495" size="0.012365 0.016 0.022615" rgba="0.12 0.12 0.14 1" />
+              <geom class="cad" name="r_P05_shin" type="mesh" mesh="P05_shin" pos="0 0 -0.095" rgba="0.22 0.22 0.24 1" />
+              <geom class="cad" name="r_ankle_servo" type="box" pos="0 0 -0.082495" size="0.012365 0.016 0.022615" rgba="0.15 0.15 0.16 1" />
             </body>
-            <geom class="cad" name="r_P04_thigh" type="mesh" mesh="P04_thigh" pos="0 0 -0.095" rgba="0.35 0.62 0.90 1" />
-            <geom class="cad" name="r_knee_servo" type="box" pos="0 0 -0.082495" size="0.012365 0.016 0.022615" rgba="0.12 0.12 0.14 1" />
+            <geom class="cad" name="r_P04_thigh" type="mesh" mesh="P04_thigh" pos="0 0 -0.095" rgba="0.22 0.22 0.24 1" />
+            <geom class="cad" name="r_knee_servo" type="box" pos="0 0 -0.082495" size="0.012365 0.016 0.022615" rgba="0.15 0.15 0.16 1" />
           </body>
-          <geom class="cad" name="r_pitch_servo" type="box" pos="-0.012505 0 -0.026" size="0.022615 0.016 0.012365" rgba="0.12 0.12 0.14 1" />
-          <geom class="cad" name="r_P03_cheekf" type="box" pos="0.02275 0 -0.00183" size="0.00175 0.012365 0.011805" rgba="0.85 0.50 0.20 1" />
-          <geom class="cad" name="r_P03_cheekb" type="box" pos="-0.02275 0 -0.00183" size="0.00175 0.012365 0.011805" rgba="0.85 0.50 0.20 1" />
-          <geom class="cad" name="r_P03_bridge" type="box" pos="-0.02981 0 -0.011885" size="0.00881 0.0197 0.00175" rgba="0.85 0.50 0.20 1" />
-          <geom class="cad" name="r_P03_rear" type="box" pos="-0.03687 0 -0.02425" size="0.00175 0.0197 0.014115" rgba="0.85 0.50 0.20 1" />
+          <geom class="cad" name="r_pitch_servo" type="box" pos="-0.012505 0 -0.026" size="0.022615 0.016 0.012365" rgba="0.15 0.15 0.16 1" />
+          <geom class="cad" name="r_P03_cheekf" type="box" pos="0.02275 0 -0.00183" size="0.00175 0.012365 0.011805" rgba="0.22 0.22 0.24 1" />
+          <geom class="cad" name="r_P03_cheekb" type="box" pos="-0.02275 0 -0.00183" size="0.00175 0.012365 0.011805" rgba="0.22 0.22 0.24 1" />
+          <geom class="cad" name="r_P03_bridge" type="box" pos="-0.02981 0 -0.011885" size="0.00881 0.0197 0.00175" rgba="0.22 0.22 0.24 1" />
+          <geom class="cad" name="r_P03_rear" type="box" pos="-0.03687 0 -0.02425" size="0.00175 0.0197 0.014115" rgba="0.22 0.22 0.24 1" />
         </body>
-        <geom class="cad" name="r_roll_servo" type="box" pos="0 0.012505 -0.024" size="0.016 0.022615 0.012365" rgba="0.12 0.12 0.14 1" />
-        <geom class="cad" name="r_P02_plate" type="box" pos="0 0.012505 -0.009885" size="0.0197 0.022615 0.00175" rgba="0.90 0.35 0.35 1" />
-        <geom class="cad" name="r_P02_cheekf" type="box" pos="0.01795 0.0226475 -0.02225" size="0.00175 0.0124725 0.014115" rgba="0.90 0.35 0.35 1" />
-        <geom class="cad" name="r_P02_cheekb" type="box" pos="-0.01795 0.0226475 -0.02225" size="0.00175 0.0124725 0.014115" rgba="0.90 0.35 0.35 1" />
+        <geom class="cad" name="r_roll_servo" type="box" pos="0 0.012505 -0.024" size="0.016 0.022615 0.012365" rgba="0.15 0.15 0.16 1" />
+        <geom class="cad" name="r_P02_plate" type="box" pos="0 0.012505 -0.009885" size="0.0197 0.022615 0.00175" rgba="0.22 0.22 0.24 1" />
+        <geom class="cad" name="r_P02_cheekf" type="box" pos="0.01795 0.0226475 -0.02225" size="0.00175 0.0124725 0.014115" rgba="0.22 0.22 0.24 1" />
+        <geom class="cad" name="r_P02_cheekb" type="box" pos="-0.01795 0.0226475 -0.02225" size="0.00175 0.0124725 0.014115" rgba="0.22 0.22 0.24 1" />
       </body>
-      <geom class="cad" name="P01_pelvis_base" type="mesh" mesh="P01_pelvis_base" pos="0 0 -0.004" rgba="0.93 0.62 0.25 1" />
-      <geom class="cad" name="P08_shell" type="mesh" mesh="P08_shell" pos="0 0 -0.006" rgba="0.92 0.94 0.97 0.35" />
-      <geom class="cad" name="l_P01c_yaw_servo_cap" type="mesh" mesh="P01c_yaw_servo_cap" pos="0 0.06 0.0322" rgba="0.98 0.80 0.35 1" />
-      <geom class="cad" name="l_yaw_servo" type="box" pos="-0.012505 0.06 0.016" size="0.022615 0.012365 0.016" rgba="0.12 0.12 0.14 1" />
-      <geom class="cad" name="r_P01c_yaw_servo_cap" type="mesh" mesh="P01c_yaw_servo_cap_m" pos="0 -0.06 0.0322" rgba="0.98 0.80 0.35 1" />
-      <geom class="cad" name="r_yaw_servo" type="box" pos="-0.012505 -0.06 0.016" size="0.022615 0.012365 0.016" rgba="0.12 0.12 0.14 1" />
+      <geom class="cad" name="P01_pelvis_base" type="mesh" mesh="P01_pelvis_base" pos="0 0 -0.004" rgba="0.22 0.22 0.24 1" />
+      <geom class="cad" name="P08_shell" type="mesh" mesh="P08_shell" pos="0 0 -0.006" rgba="0.96 0.95 0.92 0.35" />
+      <geom class="cad" name="l_P01c_yaw_servo_cap" type="mesh" mesh="P01c_yaw_servo_cap" pos="0 0.06 0.0322" rgba="0.22 0.22 0.24 1" />
+      <geom class="cad" name="l_yaw_servo" type="box" pos="-0.012505 0.06 0.016" size="0.022615 0.012365 0.016" rgba="0.15 0.15 0.16 1" />
+      <geom class="cad" name="r_P01c_yaw_servo_cap" type="mesh" mesh="P01c_yaw_servo_cap_m" pos="0 -0.06 0.0322" rgba="0.22 0.22 0.24 1" />
+      <geom class="cad" name="r_yaw_servo" type="box" pos="-0.012505 -0.06 0.016" size="0.022615 0.012365 0.016" rgba="0.15 0.15 0.16 1" />
       <geom class="cad" name="battery" type="box" pos="0 0 0.0125" size="0.0525 0.017 0.0125" rgba="0.85 0.80 0.15 1" />
       <geom class="cad" name="P07_deck" type="box" pos="0 0 0.0475" size="0.042 0.07 0.0015" rgba="0.60 0.80 0.40 1" />
       <geom class="cad" name="nucleo" type="box" pos="0 0 0.055" size="0.035 0.06665 0.006" rgba="0.15 0.45 0.25 1" />
       <geom class="cad" name="shield" type="box" pos="0 0 0.0728" size="0.04 0.045 0.0008" rgba="0.10 0.30 0.60 1" />
-      <geom class="cad" name="face_board" type="box" pos="0.0441921 0 0.0504" size="0.004 0.04 0.029" rgba="0.10 0.10 0.10 1" />
-      <geom class="cad" name="l_ear_servo" type="box" pos="0 0.0541468 0.074" size="0.0114 0.01425 0.0061" rgba="0.25 0.25 0.30 1" />
-      <geom class="cad" name="l_P10_ear" type="box" pos="0 0.0772896 0.099" size="0.015 0.003 0.025" rgba="0.95 0.60 0.75 1" />
-      <geom class="cad" name="r_ear_servo" type="box" pos="0 -0.0541468 0.074" size="0.0114 0.01425 0.0061" rgba="0.25 0.25 0.30 1" />
-      <geom class="cad" name="r_P10_ear" type="box" pos="0 -0.0772896 0.099" size="0.015 0.003 0.025" rgba="0.95 0.60 0.75 1" />
+      <geom class="cad" name="face_board" type="box" pos="0.0470586 0 0.0456" size="0.004 0.044 0.031" rgba="0.05 0.05 0.05 1" />
+      <geom class="cad" name="lens" type="cylinder" rgba="0.05 0.05 0.05 1" pos="0.0478586 0 0.0236" zaxis="1 0 0" size="0.007 0.003" />
+      <geom class="cad" name="l_P12_arm" type="mesh" mesh="P12_arm" pos="0.024 0.087943 0.0302574" xyaxes="-0.965926 0.027054 -0.257401 -0.258819 -0.100967 0.960634" rgba="1 0.55 0.45 1" />
+      <geom class="cad" name="l_P12a_arm_hub" type="mesh" mesh="P12a_arm_hub" pos="0.024 0.087943 0.0302574" xyaxes="-0.965926 0.027054 -0.257401 -0.258819 -0.100967 0.960634" rgba="0.96 0.95 0.92 1" />
+      <geom class="cad" name="r_P12_arm" type="mesh" mesh="P12_arm" pos="0.024 -0.087943 0.0302574" xyaxes="0.965926 0.027054 0.257401 -0.258819 0.100967 0.960634" rgba="1 0.55 0.45 1" />
+      <geom class="cad" name="r_P12a_arm_hub" type="mesh" mesh="P12a_arm_hub" pos="0.024 -0.087943 0.0302574" xyaxes="0.965926 0.027054 0.257401 -0.258819 0.100967 0.960634" rgba="0.96 0.95 0.92 1" />
+      <geom class="cad" name="l_P10_ear" type="mesh" mesh="P10_ear" pos="-0.00601005 0.0695021 0.0900979" xyaxes="0.997752 0.0506984 0.0438275 0 0.653983 -0.756509" rgba="1 0.55 0.45 1" />
+      <geom class="cad" name="l_P10a_ear_hub" type="mesh" mesh="P10a_ear_hub" pos="-0.006 0.0693889 0.09" xyaxes="0.997752 0.0506984 0.0438275 0 0.653983 -0.756509" rgba="0.96 0.95 0.92 1" />
+      <geom class="cad" name="l_ear_servo" type="box" pos="-0.00883423 0.0550284 0.0775857" xyaxes="0.997752 0.0506984 0.0438275 0 0.653983 -0.756509" size="0.0081 0.0041 0.00825" rgba="0.15 0.15 0.16 1" />
+      <geom class="cad" name="l_P10b_ear_cradle" type="mesh" mesh="P10b_ear_cradle" pos="-0.00529633 0.0614634 0.0831486" xyaxes="0.997752 0.0506984 0.0438275 0 0.653983 -0.756509" rgba="0.22 0.22 0.24 1" />
+      <geom class="cad" name="r_P10_ear" type="mesh" mesh="P10_ear_m" pos="-0.00601005 -0.0695021 0.0900979" xyaxes="0.997752 -0.0506984 0.0438275 0 0.653983 0.756509" rgba="1 0.55 0.45 1" />
+      <geom class="cad" name="r_P10a_ear_hub" type="mesh" mesh="P10a_ear_hub_m" pos="-0.006 -0.0693889 0.09" xyaxes="0.997752 -0.0506984 0.0438275 0 0.653983 0.756509" rgba="0.96 0.95 0.92 1" />
+      <geom class="cad" name="r_ear_servo" type="box" pos="-0.00883423 -0.0550284 0.0775857" xyaxes="0.997752 -0.0506984 0.0438275 0 0.653983 0.756509" size="0.0081 0.0041 0.00825" rgba="0.15 0.15 0.16 1" />
+      <geom class="cad" name="r_P10b_ear_cradle" type="mesh" mesh="P10b_ear_cradle_m" pos="-0.00529633 -0.0614634 0.0831486" xyaxes="0.997752 -0.0506984 0.0438275 0 0.653983 0.756509" rgba="0.22 0.22 0.24 1" />
+      <geom class="cad" name="P09_bezel" type="mesh" mesh="P09_bezel" pos="0.0627817 0 0.0456" xyaxes="0 1 0 0 0 1" rgba="0.05 0.05 0.05 1" />
     </body>
   </worldbody>
   <contact>

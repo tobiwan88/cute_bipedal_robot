@@ -852,190 +852,190 @@
  "P08_shell": {
   "part": "P08_shell",
   "stl": "track-a-cad/out/P08_shell.stl",
-  "faces": 157204,
+  "faces": 259853,
   "orient": "z_up",
   "bed_face": "-Z face",
-  "walls": 2,
+  "walls": 4,
   "infill_pct": 15,
-  "material": "PLA",
+  "material": "PETG",
   "thickness": {
    "method": "ray from 120000 area-uniform samples along the inward normal, max 15.0 mm",
-   "min_mm": 0.01,
-   "p5_mm": 1.45,
-   "p50_mm": 1.71,
-   "face_centre_min_mm": 0.3,
+   "min_mm": 0.0,
+   "p5_mm": 1.84,
+   "p50_mm": 1.87,
+   "face_centre_min_mm": 0.0,
    "thresholds_mm": {
     "three_perimeters": 1.2,
-    "perimeter_only_wall": 1.74,
+    "perimeter_only_wall": 3.54,
     "print_wall": 3.5
    },
-   "area_below_1p2_mm2": 150.9,
-   "area_below_perimeter_wall_mm2": 60541.2,
-   "area_below_print_wall_mm2": 108718.2,
-   "area_total_mm2": 116818.6,
+   "area_below_1p2_mm2": 160.0,
+   "area_below_perimeter_wall_mm2": 111492.0,
+   "area_below_print_wall_mm2": 111475.3,
+   "area_total_mm2": 125515.2,
    "thinnest_1pct_median_at_part": [
-    43.4,
-    16.8,
-    72.1
+    61.0,
+    1.6,
+    27.8
    ]
   },
   "overhang": {
    "limit_deg_from_vertical": 45.0,
-   "area_mm2": 11581.7,
-   "flat_ceiling_area_mm2": 2589.5,
-   "max_bridge_span_mm": 36.2,
+   "area_mm2": 12800.9,
+   "flat_ceiling_area_mm2": 2466.6,
+   "max_bridge_span_mm": 36.1,
    "ceilings": [
     {
-     "z": 118.4,
-     "area_mm2": 1416.9,
-     "span_mm": 36.2,
-     "length_mm": 46.3,
+     "z": 118.2,
+     "area_mm2": 1349.6,
+     "span_mm": 36.1,
+     "length_mm": 46.1,
      "centre_print": [
-      0.0,
-      -0.9,
-      118.4
+      -1.1,
+      -0.2,
+      118.2
      ]
     },
     {
      "z": 14.0,
-     "area_mm2": 195.1,
+     "area_mm2": 226.5,
      "span_mm": 12.0,
-     "length_mm": 18.3,
+     "length_mm": 21.0,
      "centre_print": [
-      -48.1,
-      67.1,
+      -48.2,
+      71.2,
       14.0
      ]
     },
     {
      "z": 14.0,
-     "area_mm2": 195.1,
+     "area_mm2": 226.5,
      "span_mm": 12.0,
-     "length_mm": 18.3,
+     "length_mm": 21.0,
      "centre_print": [
-      -48.0,
-      -67.3,
+      47.8,
+      -71.5,
       14.0
      ]
     },
     {
      "z": 14.0,
-     "area_mm2": 195.1,
+     "area_mm2": 226.5,
      "span_mm": 12.0,
-     "length_mm": 18.3,
+     "length_mm": 21.0,
      "centre_print": [
-      48.1,
-      67.7,
+      -47.6,
+      -71.9,
       14.0
      ]
     },
     {
      "z": 14.0,
-     "area_mm2": 195.1,
+     "area_mm2": 226.6,
      "span_mm": 12.0,
-     "length_mm": 18.3,
+     "length_mm": 21.0,
      "centre_print": [
-      48.3,
-      -66.9,
+      46.8,
+      74.0,
       14.0
      ]
     },
     {
-     "z": 18.87,
-     "area_mm2": 97.2,
-     "span_mm": 3.7,
-     "length_mm": 27.3,
+     "z": 82.57,
+     "area_mm2": 99.9,
+     "span_mm": 4.2,
+     "length_mm": 50.3,
      "centre_print": [
-      60.4,
-      -0.4,
-      18.9
+      59.2,
+      13.7,
+      82.6
      ]
     },
     {
-     "z": 46.43,
-     "area_mm2": 61.3,
-     "span_mm": 3.6,
-     "length_mm": 17.1,
+     "z": 11.12,
+     "area_mm2": 62.2,
+     "span_mm": 2.3,
+     "length_mm": 31.0,
      "centre_print": [
-      -61.2,
-      0.1,
-      46.4
+      62.1,
+      -0.0,
+      11.1
      ]
     },
     {
-     "z": 85.37,
-     "area_mm2": 86.0,
-     "span_mm": 3.3,
-     "length_mm": 47.4,
+     "z": 43.98,
+     "area_mm2": 46.0,
+     "span_mm": 1.9,
+     "length_mm": 25.2,
      "centre_print": [
-      55.1,
-      -0.1,
-      85.4
+      -66.4,
+      -1.6,
+      44.0
      ]
     }
    ],
    "supports_in_config": "tree, inside only (rim down)"
   },
-  "first_layer_contact_mm2": 1108.2,
+  "first_layer_contact_mm2": 1016.4,
   "height_print_mm": 120.0,
   "footprint_print_mm": [
-   129.6,
-   164.0
+   135.2,
+   177.4
   ],
   "thin_tall": [
    {
-    "height_mm": 46.3,
-    "thickness_mm": 1.6,
-    "aspect": 28.9,
-    "area_mm2": 634.2,
+    "height_mm": 65.3,
+    "thickness_mm": 1.96,
+    "aspect": 33.2,
+    "area_mm2": 17022.4,
     "centre_part": [
-     60.3,
-     1.6,
-     43.2
+     -9.3,
+     0.9,
+     34.0
     ]
    },
    {
-    "height_mm": 37.0,
-    "thickness_mm": 1.6,
-    "aspect": 23.1,
-    "area_mm2": 206.5,
+    "height_mm": 64.3,
+    "thickness_mm": 1.95,
+    "aspect": 32.9,
+    "area_mm2": 16314.6,
     "centre_part": [
-     58.7,
-     41.5,
-     50.6
+     -9.5,
+     -0.8,
+     33.1
     ]
    },
    {
-    "height_mm": 36.3,
-    "thickness_mm": 1.6,
-    "aspect": 22.7,
-    "area_mm2": 206.0,
+    "height_mm": 52.6,
+    "thickness_mm": 1.8,
+    "aspect": 29.2,
+    "area_mm2": 776.0,
     "centre_part": [
-     58.7,
-     -41.7,
-     50.5
+     62.9,
+     2.2,
+     41.1
     ]
    },
    {
-    "height_mm": 23.2,
-    "thickness_mm": 1.6,
-    "aspect": 14.5,
-    "area_mm2": 348.7,
+    "height_mm": 38.6,
+    "thickness_mm": 1.8,
+    "aspect": 21.5,
+    "area_mm2": 524.0,
     "centre_part": [
-     -59.4,
-     -0.1,
-     58.3
+     61.0,
+     0.3,
+     34.6
     ]
    },
    {
-    "height_mm": 20.0,
-    "thickness_mm": 1.6,
-    "aspect": 12.5,
-    "area_mm2": 362.8,
+    "height_mm": 13.7,
+    "thickness_mm": 1.8,
+    "aspect": 7.6,
+    "area_mm2": 47.2,
     "centre_part": [
-     -61.1,
-     0.2,
-     58.4
+     61.0,
+     47.2,
+     57.1
     ]
    }
   ],
@@ -1053,6 +1053,309 @@
    }
   ],
   "layer_vs_load": "across layers: shell wall, handling / drop on the crown"
+ },
+ "P10_ear": {
+  "part": "P10_ear",
+  "stl": "track-a-cad/out/P10_ear.stl",
+  "faces": 133880,
+  "orient": "z_up",
+  "bed_face": "-Z face",
+  "walls": 2,
+  "infill_pct": 5,
+  "material": "PETG",
+  "thickness": {
+   "method": "ray from 20000 area-uniform samples along the inward normal, max 15.0 mm",
+   "min_mm": 0.43,
+   "p5_mm": 2.8,
+   "p50_mm": 9.21,
+   "face_centre_min_mm": 1.19,
+   "thresholds_mm": {
+    "three_perimeters": 1.2,
+    "perimeter_only_wall": 1.74,
+    "print_wall": 3.5
+   },
+   "area_below_1p2_mm2": 1.1,
+   "area_below_perimeter_wall_mm2": 4.5,
+   "area_below_print_wall_mm2": 442.5,
+   "area_total_mm2": 5330.9,
+   "thinnest_1pct_median_at_part": [
+    -1.1,
+    -0.9,
+    0.7
+   ]
+  },
+  "overhang": {
+   "limit_deg_from_vertical": 45.0,
+   "area_mm2": 132.0,
+   "flat_ceiling_area_mm2": 132.0,
+   "max_bridge_span_mm": 12.4,
+   "ceilings": [
+    {
+     "z": 1.4,
+     "area_mm2": 94.9,
+     "span_mm": 12.4,
+     "length_mm": 12.4,
+     "centre_print": [
+      -0.3,
+      0.0,
+      1.4
+     ]
+    },
+    {
+     "z": 6.39,
+     "area_mm2": 25.9,
+     "span_mm": 5.3,
+     "length_mm": 5.9,
+     "centre_print": [
+      -0.5,
+      0.0,
+      6.4
+     ]
+    },
+    {
+     "z": 2.0,
+     "area_mm2": 6.0,
+     "span_mm": 2.2,
+     "length_mm": 8.0,
+     "centre_print": [
+      8.1,
+      -0.5,
+      2.0
+     ]
+    },
+    {
+     "z": 2.0,
+     "area_mm2": 5.2,
+     "span_mm": 2.0,
+     "length_mm": 7.8,
+     "centre_print": [
+      -8.1,
+      -0.0,
+      2.0
+     ]
+    }
+   ],
+   "supports_in_config": "none (collar down, brim)"
+  },
+  "first_layer_contact_mm2": 80.3,
+  "height_print_mm": 77.54,
+  "footprint_print_mm": [
+   32.7,
+   28.1
+  ],
+  "thin_tall": [],
+  "loads": [],
+  "layer_vs_load": "no load case defined"
+ },
+ "P10a_ear_hub": {
+  "part": "P10a_ear_hub",
+  "stl": "track-a-cad/out/P10a_ear_hub.stl",
+  "faces": 58042,
+  "orient": "z_up",
+  "bed_face": "-Z face",
+  "walls": 4,
+  "infill_pct": 15,
+  "material": "PETG",
+  "thickness": {
+   "method": "ray from 20000 area-uniform samples along the inward normal, max 15.0 mm",
+   "min_mm": 1.0,
+   "p5_mm": 1.2,
+   "p50_mm": 8.0,
+   "face_centre_min_mm": 1.0,
+   "thresholds_mm": {
+    "three_perimeters": 1.2,
+    "perimeter_only_wall": 3.54,
+    "print_wall": 3.5
+   },
+   "area_below_1p2_mm2": 136.8,
+   "area_below_perimeter_wall_mm2": 153.5,
+   "area_below_print_wall_mm2": 153.5,
+   "area_total_mm2": 616.9,
+   "thinnest_1pct_median_at_part": [
+    4.0,
+    0.0,
+    -6.7
+   ]
+  },
+  "overhang": {
+   "limit_deg_from_vertical": 45.0,
+   "area_mm2": 64.8,
+   "flat_ceiling_area_mm2": 64.8,
+   "max_bridge_span_mm": 12.0,
+   "ceilings": [
+    {
+     "z": 9.15,
+     "area_mm2": 62.8,
+     "span_mm": 12.0,
+     "length_mm": 12.0,
+     "centre_print": [
+      0.1,
+      0.2,
+      9.2
+     ]
+    },
+    {
+     "z": 4.5,
+     "area_mm2": 2.0,
+     "span_mm": 1.6,
+     "length_mm": 1.6,
+     "centre_print": [
+      2.3,
+      0.0,
+      4.5
+     ]
+    }
+   ],
+   "supports_in_config": "none (inner end down, flange ledge bridged)"
+  },
+  "first_layer_contact_mm2": 48.3,
+  "height_print_mm": 15.35,
+  "footprint_print_mm": [
+   12.0,
+   12.0
+  ],
+  "thin_tall": [
+   {
+    "height_mm": 4.6,
+    "thickness_mm": 1.17,
+    "aspect": 3.9,
+    "area_mm2": 13.0,
+    "centre_part": [
+     3.9,
+     0.2,
+     -7.0
+    ]
+   },
+   {
+    "height_mm": 4.5,
+    "thickness_mm": 1.48,
+    "aspect": 3.0,
+    "area_mm2": 14.2,
+    "centre_part": [
+     2.6,
+     0.0,
+     -6.8
+    ]
+   }
+  ],
+  "loads": [],
+  "layer_vs_load": "no load case defined"
+ },
+ "P10b_ear_cradle": {
+  "part": "P10b_ear_cradle",
+  "stl": "track-a-cad/out/P10b_ear_cradle.stl",
+  "faces": 13230,
+  "orient": "flip",
+  "bed_face": "+Z face",
+  "walls": 3,
+  "infill_pct": 15,
+  "material": "PETG",
+  "thickness": {
+   "method": "ray from 20000 area-uniform samples along the inward normal, max 15.0 mm",
+   "min_mm": 1.06,
+   "p5_mm": 1.8,
+   "p50_mm": 1.8,
+   "face_centre_min_mm": 1.4,
+   "thresholds_mm": {
+    "three_perimeters": 1.2,
+    "perimeter_only_wall": 2.64,
+    "print_wall": 3.5
+   },
+   "area_below_1p2_mm2": 1.3,
+   "area_below_perimeter_wall_mm2": 1979.9,
+   "area_below_print_wall_mm2": 2023.1,
+   "area_total_mm2": 2996.7,
+   "thinnest_1pct_median_at_part": [
+    -1.2,
+    -0.4,
+    -16.7
+   ]
+  },
+  "overhang": {
+   "limit_deg_from_vertical": 45.0,
+   "area_mm2": 127.3,
+   "flat_ceiling_area_mm2": 127.3,
+   "max_bridge_span_mm": 8.6,
+   "ceilings": [
+    {
+     "z": 16.7,
+     "area_mm2": 127.3,
+     "span_mm": 8.6,
+     "length_mm": 16.6,
+     "centre_print": [
+      -5.5,
+      -0.2,
+      16.7
+     ]
+    }
+   ],
+   "supports_in_config": "none (lugs down)"
+  },
+  "first_layer_contact_mm2": 221.6,
+  "height_print_mm": 18.5,
+  "footprint_print_mm": [
+   20.2,
+   31.1
+  ],
+  "thin_tall": [
+   {
+    "height_mm": 18.5,
+    "thickness_mm": 1.8,
+    "aspect": 10.3,
+    "area_mm2": 972.7,
+    "centre_part": [
+     -3.5,
+     -0.8,
+     -8.4
+    ]
+   },
+   {
+    "height_mm": 18.5,
+    "thickness_mm": 1.8,
+    "aspect": 10.3,
+    "area_mm2": 799.5,
+    "centre_part": [
+     -5.3,
+     0.0,
+     -8.6
+    ]
+   },
+   {
+    "height_mm": 3.6,
+    "thickness_mm": 1.92,
+    "aspect": 1.9,
+    "area_mm2": 10.8,
+    "centre_part": [
+     -3.8,
+     11.8,
+     -1.8
+    ]
+   },
+   {
+    "height_mm": 3.6,
+    "thickness_mm": 2.04,
+    "aspect": 1.8,
+    "area_mm2": 12.5,
+    "centre_part": [
+     3.8,
+     -11.8,
+     -2.3
+    ]
+   },
+   {
+    "height_mm": 3.6,
+    "thickness_mm": 1.95,
+    "aspect": 1.8,
+    "area_mm2": 10.1,
+    "centre_part": [
+     -3.8,
+     -11.6,
+     -1.9
+    ]
+   }
+  ],
+  "loads": [],
+  "layer_vs_load": "no load case defined"
  },
  "P11a_bench_clamp": {
   "part": "P11a_bench_clamp",
@@ -1286,5 +1589,147 @@
    }
   ],
   "layer_vs_load": "across layers: leg weight on the socket block"
+ },
+ "P12_arm": {
+  "part": "P12_arm",
+  "stl": "track-a-cad/out/P12_arm.stl",
+  "faces": 108392,
+  "orient": "z_up",
+  "bed_face": "-Z face",
+  "walls": 4,
+  "infill_pct": 15,
+  "material": "PETG",
+  "thickness": {
+   "method": "ray from 20000 area-uniform samples along the inward normal, max 15.0 mm",
+   "min_mm": 0.04,
+   "p5_mm": 5.29,
+   "p50_mm": 8.59,
+   "face_centre_min_mm": 0.11,
+   "thresholds_mm": {
+    "three_perimeters": 1.2,
+    "perimeter_only_wall": 3.54,
+    "print_wall": 3.5
+   },
+   "area_below_1p2_mm2": 1.6,
+   "area_below_perimeter_wall_mm2": 51.8,
+   "area_below_print_wall_mm2": 51.0,
+   "area_total_mm2": 3925.9,
+   "thinnest_1pct_median_at_part": [
+    0.2,
+    0.1,
+    6.0
+   ]
+  },
+  "overhang": {
+   "limit_deg_from_vertical": 45.0,
+   "area_mm2": 38.2,
+   "flat_ceiling_area_mm2": 38.2,
+   "max_bridge_span_mm": 7.3,
+   "ceilings": [
+    {
+     "z": 4.0,
+     "area_mm2": 38.2,
+     "span_mm": 7.3,
+     "length_mm": 7.9,
+     "centre_print": [
+      -0.4,
+      -0.1,
+      4.0
+     ]
+    }
+   ],
+   "supports_in_config": "none (friction face down)"
+  },
+  "first_layer_contact_mm2": 1473.1,
+  "height_print_mm": 10.0,
+  "footprint_print_mm": [
+   44.0,
+   44.0
+  ],
+  "thin_tall": [],
+  "loads": [],
+  "layer_vs_load": "no load case defined"
+ },
+ "P12a_arm_hub": {
+  "part": "P12a_arm_hub",
+  "stl": "track-a-cad/out/P12a_arm_hub.stl",
+  "faces": 23868,
+  "orient": "z_up",
+  "bed_face": "-Z face",
+  "walls": 4,
+  "infill_pct": 15,
+  "material": "PETG",
+  "thickness": {
+   "method": "ray from 20000 area-uniform samples along the inward normal, max 15.0 mm",
+   "min_mm": 1.4,
+   "p5_mm": 1.89,
+   "p50_mm": 2.3,
+   "face_centre_min_mm": 1.66,
+   "thresholds_mm": {
+    "three_perimeters": 1.2,
+    "perimeter_only_wall": 3.54,
+    "print_wall": 3.5
+   },
+   "area_below_1p2_mm2": 0.0,
+   "area_below_perimeter_wall_mm2": 140.9,
+   "area_below_print_wall_mm2": 140.9,
+   "area_total_mm2": 219.5,
+   "thinnest_1pct_median_at_part": [
+    3.4,
+    -0.0,
+    1.7
+   ]
+  },
+  "overhang": {
+   "limit_deg_from_vertical": 45.0,
+   "area_mm2": 2.4,
+   "flat_ceiling_area_mm2": 0.0,
+   "max_bridge_span_mm": 0.0,
+   "ceilings": [],
+   "supports_in_config": "none (friction face down)"
+  },
+  "first_layer_contact_mm2": 36.0,
+  "height_print_mm": 4.0,
+  "footprint_print_mm": [
+   7.4,
+   8.0
+  ],
+  "thin_tall": [
+   {
+    "height_mm": 4.0,
+    "thickness_mm": 2.27,
+    "aspect": 1.8,
+    "area_mm2": 13.6,
+    "centre_part": [
+     3.4,
+     0.1,
+     1.9
+    ]
+   },
+   {
+    "height_mm": 4.0,
+    "thickness_mm": 2.3,
+    "aspect": 1.7,
+    "area_mm2": 82.8,
+    "centre_part": [
+     -0.7,
+     0.0,
+     2.0
+    ]
+   },
+   {
+    "height_mm": 3.7,
+    "thickness_mm": 2.3,
+    "aspect": 1.6,
+    "area_mm2": 39.5,
+    "centre_part": [
+     0.0,
+     0.0,
+     2.1
+    ]
+   }
+  ],
+  "loads": [],
+  "layer_vs_load": "no load case defined"
  }
 }
