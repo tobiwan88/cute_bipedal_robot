@@ -21,7 +21,7 @@
     "body": [45.23, 24.73, 35.0],
     "main_body_height": 32.0,
     "axis_from_shaft_end": 10.11,
-    "horn_diameter": 19.95, "horn_thickness": 4.5, "horn_bolt_circle": 14.0, "horn_bolt": "M3",
+    "horn_diameter": 19.2, "horn_clearance": 0.75, "_horn_clearance": "diametral clearance added to horn_diameter (vendor 19.2, DXF = STEP) for the horn relief in P04/P05 and P06 and the assembly view: relief diameter 19.95 as before (D46)", "horn_thickness": 4.5, "horn_bolt_circle": 14.0, "horn_bolt": "M3",
     "horn_relief_diameter": 7.0,
     "mount_grid_top": [20.7, 20.5], "mount_grid_bottom": [24.45, 20.5], "_mount_grid_bottom": "read by no part yet (links use the top grid); kept as servo data for the P02/P03 hip brackets and the servo #1 measurement (_verify)", "mount_bolt": "M2",
     "mount_grid_axis_offset": 8.3,

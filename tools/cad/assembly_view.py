@@ -287,7 +287,7 @@ def build_xml(cfg, args):
         if top - bot < wall:
             top = bot + wall
         box(f"{n}_hip_yaw", f"{n}_P02_plate", [0, yc, (top + bot) / 2], [mbh + 2 * (clr + wall), yl, top - bot], "P02")
-        ic, il = span(-side * (SV["horn_diameter"] / 2 + clr), -side * (b0 - a_ax))
+        ic, il = span(-side * ((SV["horn_diameter"] + SV["horn_clearance"]) / 2 + clr), -side * (b0 - a_ax))
         for sx_ in (1, -1):
             box(f"{n}_hip_yaw", f"{n}_P02_cheek{'fb'[sx_ < 0]}", [sx_ * (hc + wall / 2), ic, (top - yr - b1 / 2) / 2],
                 [wall, il, top + yr + b1 / 2], "P02")
@@ -296,7 +296,7 @@ def build_xml(cfg, args):
         # P03: clevis plates on the roll horn / idler down to the pitch servo top, a rear bridge and a rear wall
         # behind the pitch servo (kept out of the thigh clevis sweep; front connection not modelled)
         ci = LK["clevis_inner"] / 2
-        p_top, p_bot = SV["horn_diameter"] / 2, -ra + b1 / 2
+        p_top, p_bot = (SV["horn_diameter"] + SV["horn_clearance"]) / 2, -ra + b1 / 2
         for sx_ in (1, -1):
             box(f"{n}_hip_roll", f"{n}_P03_cheek{'fb'[sx_ < 0]}", [sx_ * (ci + wall / 2), 0, (p_top + p_bot) / 2],
                 [wall, b1, p_top - p_bot], "P03")

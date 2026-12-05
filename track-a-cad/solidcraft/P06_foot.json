@@ -6,7 +6,7 @@
             "foot.plate_thickness_outer", "foot.block_half_length", "foot.tab_half_x", "foot.tab_wall",
             "foot.tab_root_fillet", "foot.tab_fillet_x_min", "foot.pad_toe_gap", "foot.sweep_clear", "link.clevis_inner",
             "servo_sts3215.body[1]", "servo_sts3215.body[2]", "servo_sts3215.axis_from_shaft_end",
-            "servo_sts3215.horn_diameter", "servo_sts3215.horn_thickness", "servo_sts3215.horn_bolt_circle",
+            "servo_sts3215.horn_diameter", "servo_sts3215.horn_clearance", "servo_sts3215.horn_thickness", "servo_sts3215.horn_bolt_circle",
             "servo_sts3215.horn_relief_diameter", "print.m3_clear", "print.bearing_seat_d"],
  "derived": [
   ["az", "legs_ankle_height", "ankle axis height"],
@@ -91,7 +91,7 @@
  ],
  "checks": [
   {"name": "horn disc clear of the foot", "kind": "clear", "steps": [
-    {"command": "solid.cylinder", "params": {"radius": "servo_horn_diameter/2", "height": "servo_horn_thickness - 0.05 mm",
+    {"command": "solid.cylinder", "params": {"radius": "(servo_horn_diameter + servo_horn_clearance)/2", "height": "servo_horn_thickness - 0.05 mm",
       "base": [0, "py0 - servo_horn_thickness", "az"], "axis": [0, 1, 0], "operation": "cut", "targets": ["Part"]}}]},
   {"name": "ankle servo end sweep clear over the full 360 deg turn (covers any ankle limit)", "kind": "clear", "steps": [
     {"command": "solid.cylinder", "params": {"radius": "sweep", "height": "servo_body_2",

@@ -38,3 +38,6 @@ servo_vendor_check: 12 checks, 2 DIFF (vendor CAD, not a measurement of the part
   (the protocol manual points to a per-model memory table that is not included).
 - Correction: an earlier chat remark that the output axis sits 9.61 mm from the body end was wrong; the STEP's axis at x = 0 is
   the encoder/motor side, the horn axis is at x = -25.5 and 10.11 from the end, as config says.
+
+## After D46
+`horn_diameter` is 19.2 (MATCH); the 0.75 mm sits in the new key `horn_clearance`, relief diameter unchanged (19.95).

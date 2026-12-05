@@ -1,7 +1,7 @@
 {
  "doc": "Link template for P04 thigh / P05 shin (DFM 2026-12-03 A2, A3, B5-B8). Link frame: lower servo axis along Y at the origin, link along +Z to the upper (parent) axis at z = length; servo horn side +Y. The servo slides into the cradle from below (no floor stop) and is held by the far M2 pair through both cheeks; connector window in the -Y cheek; closed box spine; clevis faces flush with the spine so the part prints X-down (+X face on the bed). O18-B (D28): bridge gap 6, 5 x 5 bridge chamfers for the knee range, 8 mm clevis skirt (spine side wall to plate outer face under the bridge) for the horn-torque load path. The root fillet edge picks are expressions [0, +-py0, zb] (bridge top meets the clevis plate inner face), evaluated by sc_build.py, so they follow length and bridge gap; the probes rebuild the link at another length and bridge gap and FAIL when the fillet loses its edges. Literal 1, 2, 4, 6 and 10 mm and the multiples of xo in the steps are cut-through overruns of tool bodies; 150, 162, -69, 60, 100, 200 mm and the 0.05 to 2 mm offsets in the checks are keep-out tool sizes and margins. The gaps row shows print.wire_channel (spec section 3), which no feature reads.",
  "params": ["servo_sts3215.body[0]", "servo_sts3215.body[1]", "servo_sts3215.body[2]", "servo_sts3215.main_body_height",
-            "servo_sts3215.axis_from_shaft_end", "servo_sts3215.horn_diameter", "servo_sts3215.horn_thickness",
+            "servo_sts3215.axis_from_shaft_end", "servo_sts3215.horn_diameter", "servo_sts3215.horn_clearance", "servo_sts3215.horn_thickness",
             "servo_sts3215.horn_bolt_circle", "servo_sts3215.horn_relief_diameter",
             "servo_sts3215.mount_grid_top[0]", "servo_sts3215.mount_grid_top[1]", "servo_sts3215.mount_grid_axis_offset",
             "servo_sts3215.connector_window[0]", "servo_sts3215.connector_window[1]", "servo_sts3215.connector_window_z",
@@ -119,7 +119,7 @@
     {"command": "solid.box", "params": {"length": "2*xo - 2 mm", "width": "1 mm", "height": "link_clevis_skirt - 1 mm", "center": [0, "yo + 0.5 mm", "zs1 - link_clevis_skirt/2"],
       "operation": "cut", "targets": ["Part"]}}]},
   {"name": "parent horn disc in the clevis", "kind": "clear", "steps": [
-    {"command": "solid.cylinder", "params": {"radius": "servo_horn_diameter/2", "height": "servo_horn_thickness - 0.05 mm", "base": [0, "py0 - servo_horn_thickness", "length"],
+    {"command": "solid.cylinder", "params": {"radius": "(servo_horn_diameter + servo_horn_clearance)/2", "height": "servo_horn_thickness - 0.05 mm", "base": [0, "py0 - servo_horn_thickness", "length"],
       "axis": [0, 1, 0], "operation": "cut", "targets": ["Part"]}}]}
  ]
 }
