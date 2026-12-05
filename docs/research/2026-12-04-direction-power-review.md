@@ -6,7 +6,7 @@ in `docs/DECISIONS.md`. Evidence: datasheets read (TPS62933, INA226, UM3417); ST
 ## Direction
 - Keep scale 1.0, STS3215 12 V, 3S (D23). 7.4 V / 2S gives 2.1x torque margin vs 3.2x and doubles currents; rejected.
 - Microduck is inspiration only (no ears or screen face in its published pages); own design (D24).
-- First build on the ESP32-S31-DevKitC-3 alone; Nucleo files are the fall-back. The Zero's 15 GPIO do not cover about 23 pins (O36).
+- First build on the ESP32-S31-DevKitC-3 alone; Nucleo files are the fall-back. The Zero's 15 GPIO do not cover about 23 pins; pin map D30.
 - Antigravity's 427.36 EUR is not like-for-like (no fuse, loop key, LiPo bag; 10 servos; cheaper unverified charger; lower print estimate).
 
 ## Motor control
@@ -24,4 +24,4 @@ Warnings kept on purpose: XT30 1.84x and 5264 contacts 2.7x / 1.8x at stall (sta
 protect against stall (firmware rule), UV trip needs averaging, TVS does not protect the servos. Fixes: D26.
 
 ## Open
-Netlist v2 and S31 pin map (O36), S31 bring-up gate (O37), FET part (O38).
+S31 bring-up gate (O37), FET part (O38).

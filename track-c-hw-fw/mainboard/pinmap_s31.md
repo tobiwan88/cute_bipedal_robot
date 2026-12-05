@@ -1,6 +1,6 @@
-# S31 pin map proposal - ESP32-S31-DevKitC-3 (ESP32-S31-WROOM-3-N16R16V) on the main board
+# S31 pin map - ESP32-S31-DevKitC-3 (ESP32-S31-WROOM-3-N16R16V) on the main board
 
-Proposal for the engineer (O36); pin assignment is the engineer's decision. Nets as in `netlist.csv`.
+Accepted by the engineer 2026-12-05 (D30). Nets as in `netlist.csv`.
 J_DEVKIT_A = DevKit header U6, J_DEVKIT_B = header U8 (31 pins each, X6511WV-31H-C30D60).
 
 ## Sources
