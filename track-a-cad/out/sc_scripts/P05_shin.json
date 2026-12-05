@@ -345,6 +345,15 @@
   {
    "command": "parameters.add",
    "params": {
+    "name": "print_wire_channel",
+    "expression": "10 mm",
+    "comment": "config print.wire_channel",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
     "name": "length",
     "expression": "legs_shin",
     "comment": "link length (axis to axis), config legs.shin"

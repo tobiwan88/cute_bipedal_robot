@@ -147,15 +147,6 @@
   {
    "command": "parameters.add",
    "params": {
-    "name": "foot_horn_recess_gap",
-    "expression": "1 mm",
-    "comment": "config foot.horn_recess_gap",
-    "unit": "mm"
-   }
-  },
-  {
-   "command": "parameters.add",
-   "params": {
     "name": "foot_pad_toe_gap",
     "expression": "2 mm",
     "comment": "config foot.pad_toe_gap",
@@ -246,15 +237,6 @@
   {
    "command": "parameters.add",
    "params": {
-    "name": "print_clearance",
-    "expression": "0.2 mm",
-    "comment": "config print.clearance",
-    "unit": "mm"
-   }
-  },
-  {
-   "command": "parameters.add",
-   "params": {
     "name": "print_m3_clear",
     "expression": "3.4 mm",
     "comment": "config print.m3_clear",
@@ -308,14 +290,6 @@
     "name": "py1",
     "expression": "py0 + foot_tab_wall",
     "comment": "tab outer face |y|"
-   }
-  },
-  {
-   "command": "parameters.add",
-   "params": {
-    "name": "ht",
-    "expression": "servo_body_2/2 + print_clearance",
-    "comment": "servo half thickness + clearance"
    }
   },
   {
@@ -785,25 +759,6 @@
     "distance": "foot_tab_half_x - foot_tab_fillet_x_min",
     "operation": "join",
     "name": "GussetsHeel"
-   }
-  },
-  {
-   "command": "solid.cylinder",
-   "params": {
-    "radius": "servo_horn_diameter/2 + foot_horn_recess_gap",
-    "height": "py0 - ht + 1 mm",
-    "base": [
-     0,
-     "ht - 1 mm",
-     "az"
-    ],
-    "axis": [
-     0,
-     1,
-     0
-    ],
-    "operation": "cut",
-    "name": "HornRecess"
    }
   },
   {
