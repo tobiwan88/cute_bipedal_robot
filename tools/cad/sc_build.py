@@ -29,7 +29,7 @@ For each recipe track-a-cad/solidcraft/<part>.json:
 Verdicts: track-a-cad/out/cad_gate.json (PASS | FAIL | KNOWN | UNVERIFIED, config hash, SolidCraft version);
 summary: track-a-cad/out/parts_summary.json. Last line `sc_build: OK|FAILED`. Standard library only.
     python3 -I tools/cad/sc_build.py --selftest   # gate logic on the recorded find_limits fixture; with
-        solidcraft-cli also the link probes on the recipe (PASS) and on the literal-pick fixture (FAIL), else SKIP
+        solidcraft-cli also the link and foot probes on the recipe (PASS) and on the literal-pick fixtures (FAIL), else SKIP
 """
 import json
 import math
@@ -424,25 +424,32 @@ def selftest():
         raise AssertionError("override of an unknown parameter must raise")
     except ValueError:
         pass
-    print(probe_selftest(link, real))
+    print(probe_selftest(real))
 
 
-def probe_selftest(link, cfg):
-    """Review G1 regression (needs solidcraft-cli): the link probes PASS on the recipe and FAIL with the pre-stage-2
-    literal fillet pick (fixture). Without solidcraft-cli the probes are reported as SKIP, never as a pass."""
+PICK_FIXTURES = ("link_fillet_literal_pick_2026-12-05.json", "foot_corner_literal_pick_2026-12-05.json")
+
+
+def probe_selftest(cfg):
+    """Review G1/G4 regression (needs solidcraft-cli): each fixture holds the pre-stage-2 step with literal picks;
+    the part's probes must PASS on the recipe and FAIL with the fixture step swapped in. Without solidcraft-cli the
+    probes are reported as SKIP, never as a pass."""
     if not (shutil.which("solidcraft-cli") or Path(CLI).exists()):
-        return "sc_build selftest: OK (logic only; SKIP link parameter probes: no solidcraft-cli)"
-    assert link.get("probes"), "link recipe has no probes"
-    now = [run_probe(link, cfg, p) for p in link["probes"]]
-    assert all(v["status"] == V.PASS for v in now), [(v["check"], v["status"], v["detail"]) for v in now]
-    fx = json.loads((FIXTURES / "link_fillet_literal_pick_2026-12-05.json").read_text())
-    name = fx["step"]["params"]["name"]
-    old = dict(link, steps=[fx["step"] if s.get("params", {}).get("name") == name else s for s in link["steps"]])
-    assert old["steps"] != link["steps"], f"no step {name} in the link recipe"
-    was = [run_probe(old, cfg, p) for p in link["probes"]]
-    assert all(v["status"] == V.FAIL for v in was), [(v["check"], v["status"], v["detail"]) for v in was]
-    return "sc_build selftest: OK (link probes PASS on the recipe, FAIL on the literal-pick fixture: " \
-           + "; ".join(v["detail"] for v in was) + ")"
+        return "sc_build selftest: OK (logic only; SKIP parameter probes: no solidcraft-cli)"
+    lines = []
+    for f in PICK_FIXTURES:
+        fx = json.loads((FIXTURES / f).read_text())
+        rec = sc_params.load_recipe(fx["part"])
+        assert rec.get("probes"), f"{fx['part']} recipe has no probes"
+        now = [run_probe(rec, cfg, p) for p in rec["probes"]]
+        assert all(v["status"] == V.PASS for v in now), [(v["check"], v["status"], v["detail"]) for v in now]
+        name = fx["step"]["params"]["name"]
+        old = dict(rec, steps=[fx["step"] if s.get("params", {}).get("name") == name else s for s in rec["steps"]])
+        assert old["steps"] != rec["steps"], f"no step {name} in the {fx['part']} recipe"
+        was = [run_probe(old, cfg, p) for p in rec["probes"]]
+        assert all(v["status"] == V.FAIL for v in was), [(v["check"], v["status"], v["detail"]) for v in was]
+        lines.append(f"  {fx['part']}: {len(now)} probes PASS on the recipe, FAIL on {f}: " + "; ".join(v["detail"] for v in was))
+    return "\n".join(lines + ["sc_build selftest: OK"])
 
 
 def main(argv):

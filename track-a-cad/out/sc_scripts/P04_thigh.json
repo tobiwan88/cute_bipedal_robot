@@ -336,6 +336,15 @@
   {
    "command": "parameters.add",
    "params": {
+    "name": "foot_sweep_clear",
+    "expression": "1 mm",
+    "comment": "config foot.sweep_clear",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
     "name": "length",
     "expression": "legs_thigh",
     "comment": "link length (axis to axis), config legs.thigh"

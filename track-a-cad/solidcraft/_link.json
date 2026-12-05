@@ -9,7 +9,7 @@
             "link.clevis_inner", "link.spine_width_y", "link.spine_depth_x", "link.clevis_depth_x", "link.spine_wall",
             "link.spine_cap_hole[0]", "link.spine_cap_hole[1]", "link.cheek_wall", "link.cradle_below", "link.cradle_above",
             "link.clevis_bridge_gap", "link.clevis_root_fillet", "link.cradle_trim_gap",
-            "link.bridge_chamfer[0]", "link.bridge_chamfer[1]", "link.clevis_skirt"],
+            "link.bridge_chamfer[0]", "link.bridge_chamfer[1]", "link.clevis_skirt", "foot.sweep_clear"],
  "derived": [
   ["hw", "servo_body_1/2 + print_clearance", "pocket half width (x)"],
   ["xo", "link_spine_depth_x/2", "spine half depth (x)"],
@@ -103,9 +103,9 @@
   {"name": "servo bosses (body[2]) pass below cheeks", "kind": "clear", "steps": [
     {"command": "solid.box", "params": {"length": "servo_body_1", "width": "servo_body_2", "height": "162 mm",
       "center": [0, 0, "-69 mm"], "operation": "cut", "targets": ["Part"]}}]},
-  {"name": "below-axis keep-out r > sweep+1 (foot, child)", "kind": "clear", "steps": [
+  {"name": "below-axis keep-out r > sweep + foot.sweep_clear (foot, child)", "kind": "clear", "steps": [
     {"command": "solid.cylinder", "params": {"radius": "60 mm", "height": "2*py0 - 0.2 mm", "base": [0, "-py0 + 0.1 mm", 0], "axis": [0, 1, 0], "operation": "new", "body_name": "KO"}},
-    {"command": "solid.cylinder", "params": {"radius": "sweep + 1 mm", "height": "2*py0 + 2 mm", "base": [0, "-py0 - 1 mm", 0], "axis": [0, 1, 0], "operation": "cut", "targets": ["KO"]}},
+    {"command": "solid.cylinder", "params": {"radius": "sweep + foot_sweep_clear", "height": "2*py0 + 2 mm", "base": [0, "-py0 - 1 mm", 0], "axis": [0, 1, 0], "operation": "cut", "targets": ["KO"]}},
     {"command": "solid.box", "params": {"length": "200 mm", "width": "100 mm", "height": "100 mm", "center": [0, 0, "50 mm"], "operation": "cut", "targets": ["KO"]}},
     {"command": "solid.combine", "params": {"target": "Part", "tools": ["KO"], "operation": "cut"}}]},
   {"name": "parent servo sweep in the clevis", "kind": "clear", "steps": [
