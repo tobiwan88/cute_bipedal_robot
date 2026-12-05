@@ -1,5 +1,5 @@
 {
- "doc": "Link template for P04 thigh / P05 shin (DFM 2026-12-03 A2, A3, B5-B8). Link frame: lower servo axis along Y at the origin, link along +Z to the upper (parent) axis at z = length; servo horn side +Y. The servo slides into the cradle from below (no floor stop) and is held by the far M2 pair through both cheeks; connector window in the -Y cheek; closed box spine; clevis faces flush with the spine so the part prints X-down (+X face on the bed). O18-B (D28): bridge gap 6, 5 x 5 bridge chamfers for the knee range, 8 mm clevis skirt (spine side wall to plate outer face under the bridge) for the horn-torque load path. The fillet edge picks sit at z = zb (72.91 for length 95, gap 6): update them when length or gap change.",
+ "doc": "Link template for P04 thigh / P05 shin (DFM 2026-12-03 A2, A3, B5-B8). Link frame: lower servo axis along Y at the origin, link along +Z to the upper (parent) axis at z = length; servo horn side +Y. The servo slides into the cradle from below (no floor stop) and is held by the far M2 pair through both cheeks; connector window in the -Y cheek; closed box spine; clevis faces flush with the spine so the part prints X-down (+X face on the bed). O18-B (D28): bridge gap 6, 5 x 5 bridge chamfers for the knee range, 8 mm clevis skirt (spine side wall to plate outer face under the bridge) for the horn-torque load path. The root fillet edge picks are expressions [0, +-py0, zb] (bridge top meets the clevis plate inner face), evaluated by sc_build.py, so they follow length and bridge gap; the probes rebuild the link at another length and bridge gap and FAIL when the fillet loses its edges.",
  "params": ["servo_sts3215.body[0]", "servo_sts3215.body[1]", "servo_sts3215.body[2]", "servo_sts3215.main_body_height",
             "servo_sts3215.axis_from_shaft_end", "servo_sts3215.horn_diameter", "servo_sts3215.horn_thickness",
             "servo_sts3215.horn_bolt_circle", "servo_sts3215.horn_relief_diameter",
@@ -51,7 +51,7 @@
     "operation": "join", "name": "ClevisPlateIdler"}},
   {"command": "solid.cylinder", "params": {"radius": "xc", "height": "print_wall", "base": [0, "-py1", "length"], "axis": [0, 1, 0],
     "operation": "join", "name": "ClevisLobeIdler"}},
-  {"command": "solid.fillet", "params": {"edges": [[0, 21, 72.9104], [0, -21, 72.9104]], "radius": "link_clevis_root_fillet", "name": "ClevisRootFillets"}},
+  {"command": "solid.fillet", "params": {"edges": [[0, "py0", "zb"], [0, "-py0", "zb"]], "radius": "link_clevis_root_fillet", "name": "ClevisRootFillets"}},
   {"command": "sketch.create", "params": {"plane": {"origin": [0, 0, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, "name": "BridgeChamferSk"}},
   {"command": "sketch.line", "params": {"closed": true, "points": [
     ["xc - link_bridge_chamfer_0", "zb"], ["xc", "zb - link_bridge_chamfer_1"], ["xc + 1 mm", "zb - link_bridge_chamfer_1"], ["xc + 1 mm", "zb + 1 mm"], ["xc - link_bridge_chamfer_0", "zb + 1 mm"]]}},
@@ -91,6 +91,10 @@
   {"command": "solid.box", "params": {"length": "6*xo", "width": "2*yo + 10 mm", "height": "4*xo", "center": [0, 0, "2*xo"],
     "operation": "cut", "targets": ["Trim"], "name": "TrimUpperHalf"}},
   {"command": "solid.combine", "params": {"target": "Part", "tools": ["Trim"], "operation": "cut", "name": "CradleTrim"}}
+ ],
+ "probes": [
+  {"name": "probe: builds at link length 85, clevis root fillet acts", "set": {"length": "85 mm"}, "acts": "ClevisRootFillets", "min_mm3": 1.0},
+  {"name": "probe: clevis root fillet acts at bridge gap 3", "set": {"link_clevis_bridge_gap": "3 mm"}, "acts": "ClevisRootFillets", "min_mm3": 1.0}
  ],
  "checks": [
   {"name": "servo slides in from below (main body)", "kind": "clear", "steps": [
