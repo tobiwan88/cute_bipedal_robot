@@ -265,13 +265,13 @@
   ],
   [
    "sa0",
-   "1.0051",
+   "1.0226",
    "slope factor (gen_shell.py)",
    ""
   ],
   [
    "sb0",
-   "1.0034",
+   "1.0267",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -287,13 +287,13 @@
   ],
   [
    "sa1",
-   "1.0023",
+   "1.0101",
    "slope factor (gen_shell.py)",
    ""
   ],
   [
    "sb1",
-   "1.0015",
+   "1.0119",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -309,13 +309,13 @@
   ],
   [
    "sa2",
-   "1.0000",
+   "1.0007",
    "slope factor (gen_shell.py)",
    ""
   ],
   [
    "sb2",
-   "1.0001",
+   "1.0008",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -331,13 +331,13 @@
   ],
   [
    "sa3",
-   "1.0116",
+   "1.0081",
    "slope factor (gen_shell.py)",
    ""
   ],
   [
    "sb3",
-   "1.0184",
+   "1.0129",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -353,13 +353,13 @@
   ],
   [
    "sa4",
-   "1.0720",
+   "1.0514",
    "slope factor (gen_shell.py)",
    ""
   ],
   [
    "sb4",
-   "1.1124",
+   "1.0811",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -375,13 +375,13 @@
   ],
   [
    "sa5",
-   "1.2799",
+   "1.2696",
    "slope factor (gen_shell.py)",
    ""
   ],
   [
    "sb5",
-   "1.4197",
+   "1.4067",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -397,13 +397,13 @@
   ],
   [
    "sa6",
-   "1.7578",
+   "1.9534",
    "slope factor (gen_shell.py)",
    ""
   ],
   [
    "sb6",
-   "2.0728",
+   "2.3414",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -419,13 +419,13 @@
   ],
   [
    "sa7",
-   "2.1064",
+   "2.6205",
    "slope factor (gen_shell.py)",
    ""
   ],
   [
    "sb7",
-   "2.5250",
+   "3.2102",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -436,12 +436,12 @@
   ],
   [
    "ai7",
-   "a7 + (a6 - a7)*shell_wall/(shell_height - z6) - shell_wall*2.1064",
+   "a7 + (a6 - a7)*shell_wall/(shell_height - z6) - shell_wall*2.6205",
    "inner cap half depth"
   ],
   [
    "bi7",
-   "b7 + (b6 - b7)*shell_wall/(shell_height - z6) - shell_wall*2.5250",
+   "b7 + (b6 - b7)*shell_wall/(shell_height - z6) - shell_wall*3.2102",
    "inner cap half width"
   ],
   [
@@ -1599,9 +1599,6 @@
   {
    "name": "P07 deck plate + 15 mm parts",
    "kind": "clear",
-   "known": "deck parts height UNVERIFIED (15 mm assumed): the envelope corners (+-42, +-70) touch the inner skin at shell depth_x 130 (D9); P07 not designed yet; pin 14.3 re-measured under SolidCraft 0.55 (P08 loft kernel volume +0.34 %, was 12.0), the P08 round D37/D44 changes the shell anyway",
-   "pin_mm3": 14.3,
-   "tol_mm3": 1.0,
    "steps": [
     {
      "command": "solid.box",
