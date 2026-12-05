@@ -271,7 +271,18 @@ def build_xml(cfg, args):
     y_in = inner_wall(shell, 1, (z_ear - ew / 2, z_ear, z_ear + ew / 2), (-el / 2, 0, el / 2))
     for side, n in ((1, "l"), (-1, "r")):
         box("torso", f"{n}_ear_servo", [0, side * (y_in - eh / 2), z_ear - z0], [el, eh, ew], "ear_servo")
-        box("torso", f"{n}_P10_ear", [0, side * (y_out + fy_ / 2), z_ear - z0 + fz_ / 2], [fx_, fy_, fz_], "P10")
+        EA = cfg.get("ears")
+        if EA is None or EA["shape"] == "box" and not EA["tilt_out_deg"]:
+            fx_, fy_, fz_ = EA["size"] if EA else (fx_, fy_, fz_)
+            box("torso", f"{n}_P10_ear", [0, side * (y_out + fy_ / 2), z_ear - z0 + fz_ / 2 + (EA["rise"] if EA else 0)], [fx_, fy_, fz_], "P10")
+        else:                                        # tilted or ellipsoid ear stand-in (config ears)
+            ex, ey, ez = EA["size"]
+            tilt = math.radians(EA["tilt_out_deg"]) * side
+            g = {"class": "cad", "name": f"{n}_P10_ear", "type": EA["shape"], "rgba": RGBA["P10"],
+                 "pos": fmt(0, mm(side * (y_out + ey / 2) + ez / 2 * math.sin(tilt)), mm(z_ear - z0 + EA["rise"] + ez / 2 * math.cos(tilt))),
+                 "euler": fmt(-math.degrees(tilt), 0, 0)}
+            g["size"] = fmt(mm(ex) / 2, mm(ey) / 2, mm(ez) / 2) if EA["shape"] == "ellipsoid" else fmt(mm(ex) / 2, mm(ey) / 2, mm(ez) / 2)
+            ET.SubElement(bodies["torso"], "geom", g)
 
     # --- legs
     th, sh_, ah = L["thigh"], L["shin"], L["ankle_height"]
