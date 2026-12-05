@@ -2,7 +2,7 @@
 
 Date: 2026-12-03. Role: industrial designer (`.claude/agents/industrial-designer.md`). Status: these are proposals only.
 No repo files were changed apart from this report, and SolidCraft was not used.
-Inputs: spec v1.3 (including the ASCII front and side views), `config/pebble_walker_v13.json`, `config/requirements_v13.json`,
+Inputs: spec v1.3 (including the ASCII front and side views), `config/pebble_walker.json`, `config/requirements.json`,
 `track-a-cad/pw_parts.py`, the STLs in `track-a-cad/out/` and `docs/DECISIONS.md`.
 
 **About the numbers.** Areas, masses and clearances come from scratch scripts run this turn

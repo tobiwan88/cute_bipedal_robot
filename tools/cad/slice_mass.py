@@ -22,7 +22,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CFG = ROOT / "config/pebble_walker_v13.json"
+CFG = ROOT / "config/pebble_walker.json"
 OUT = ROOT / "track-a-cad/out"
 RES = OUT / "slice_results.json"
 APP = Path("/Applications/BambuStudio.app")

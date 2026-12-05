@@ -60,7 +60,7 @@ def failed(verdicts):
 
 
 def config_hash():
-    return hashlib.sha256((ROOT / "config/pebble_walker_v13.json").read_bytes()).hexdigest()[:16]
+    return hashlib.sha256((ROOT / "config/pebble_walker.json").read_bytes()).hexdigest()[:16]
 
 
 def write(path, verdicts, **meta):

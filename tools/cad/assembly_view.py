@@ -43,7 +43,7 @@ OUT = ROOT / "track-a-cad" / "out"
 XML_OUT = SIM / "pebble_walker_assembly.xml"
 GLB_OUT = OUT / "assembly.glb"
 PNG_DIR = ROOT / "docs" / "research" / "renders"
-CFG_PATH = ROOT / "config" / "pebble_walker_v13.json"
+CFG_PATH = ROOT / "config" / "pebble_walker.json"
 GLB_MAX_MB = 15.0
 
 # Sizes that config does not hold yet (mm). Each is UNVERIFIED; proposed config keys in the report.

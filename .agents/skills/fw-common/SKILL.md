@@ -15,7 +15,7 @@ Read `robot-base`. Shared code: `track-c-hw-fw/fw-common/{include,src,test}`; ho
   length check. A field change updates both MCUs, the spec section 4 table and the tests in the same commit.
 - Every change to `src/` comes with a test in `test/`: round trip, corrupted CRC, truncated frame, max length, and a
   servo that does not answer (must not desync the others).
-- Timing budgets are test rows with thresholds from `requirements_v13.json`: STS bus busy per 250 Hz cycle
+- Timing budgets are test rows with thresholds from `requirements.json`: STS bus busy per 250 Hz cycle
   (`timing_ms.servo_bus_busy_max`), link time per 50 Hz cycle at 2 Mbps. Print the numbers; fail above the limit.
 - Loop rates come from config `rates_hz`: IMU 1 kHz, servo bus 250 Hz, policy 50 Hz; DMA for every UART.
 - Watchdog: no valid `CmdPacket` for `timing_ms.cmd_watchdog` ms -> zero velocity, hold stance; tested on the host with
