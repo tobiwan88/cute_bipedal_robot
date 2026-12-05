@@ -1,6 +1,6 @@
 {
  "part": "P01c_yaw_servo_cap",
- "doc": "P01c yaw servo cap (DFM B9): plate + two ribs along X (bending stiffness between the two screws), bolts onto the two P01 boss columns of a pocket (2 x M3 into inserts) and takes the leg load in compression on the servo's upper face. Frame: yaw axis at the origin, cap underside z = 0 (= pocket wall top). Window for the connectors (pending servo #1). Drawn for the left (+Y) pocket; print one as is and one mirrored in Y for the right pocket.",
+ "doc": "P01c yaw servo cap (DFM B9): plate + two ribs along X (bending stiffness between the two screws), bolts onto the two P01 boss columns of a pocket (2 x M3 into inserts) and takes the leg load in compression on the servo's upper face. Frame: yaw axis at the origin, cap underside z = 0 = boss column top = P01 plate top + servo main_body_height + print.clearance (the seat sits print.clearance above the servo top until the screws pull it down; the pocket walls end lower, at plate top + yaw_wall_height, and only locate the servo). Window for the connectors (pending servo #1). Drawn for the left (+Y) pocket; print one as is and one mirrored in Y for the right pocket.",
  "params": [
   "servo_sts3215.body[0]",
   "servo_sts3215.body[1]",

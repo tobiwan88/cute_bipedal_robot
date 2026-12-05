@@ -114,7 +114,7 @@ def main():
          box("ConnectorWindow","xb - xa - 2*pelvis_cap_rim","2*(hw - pelvis_cap_rim)","t + 2 mm",["(xa + xb)/2",0,"t/2"],op="cut"),
          cyl("ScrewRear","print_m3_clear","t + 2 mm",["cbx0","pelvis_cap_boss_dy_0","-1 mm"],"cut"),
          cyl("ScrewFront","print_m3_clear","t + 2 mm",["cbx1","pelvis_cap_boss_dy_1","-1 mm"],"cut")]
-    crec={"part":"P01c_yaw_servo_cap","doc":"P01c yaw servo cap (DFM B9): plate + two ribs along X (bending stiffness between the two screws), bolts onto the two P01 boss columns of a pocket (2 x M3 into inserts) and takes the leg load in compression on the servo's upper face. Frame: yaw axis at the origin, cap underside z = 0 (= pocket wall top). Window for the connectors (pending servo #1). Drawn for the left (+Y) pocket; print one as is and one mirrored in Y for the right pocket.","params":cparams,"derived":cder,"steps":cst}
+    crec={"part":"P01c_yaw_servo_cap","doc":"P01c yaw servo cap (DFM B9): plate + two ribs along X (bending stiffness between the two screws), bolts onto the two P01 boss columns of a pocket (2 x M3 into inserts) and takes the leg load in compression on the servo's upper face. Frame: yaw axis at the origin, cap underside z = 0 = boss column top = P01 plate top + servo main_body_height + print.clearance (the seat sits print.clearance above the servo top until the screws pull it down; the pocket walls end lower, at plate top + yaw_wall_height, and only locate the servo). Window for the connectors (pending servo #1). Drawn for the left (+Y) pocket; print one as is and one mirrored in Y for the right pocket.","params":cparams,"derived":cder,"steps":cst}
     json.dump(crec,open(R+"P01c_yaw_servo_cap.json","w"),indent=1)
 
 
