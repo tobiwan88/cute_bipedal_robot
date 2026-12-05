@@ -1,5 +1,10 @@
 # Face board, servo sources and battery, 2026-12-04
 
+Status 2026-12-05: sections 1 (S31-Zero proposal O34, replaced by the DevKitC-3, D13 / D24 / D30), 2 (servo sources, D14) and
+3 (battery, D16; the BOM now lists one 35C pack, see REVIEW R14) are history. Section 4 judges torque against stall; the rated-torque view and
+the actuators it missed (HL-2915, ST3020, ST3025, XC330-T288) are in `docs/REVIEW-2026-12-05.md` (O39, O40). Masses here are old snapshots (1579.7 g);
+current: `tools/calc/mass_budget.py`.
+
 Follow-up to `2026-12-04-bom-challenge.md` after the engineer's round: IMU = LSM6DSV16X (D12), face = ESP32-S31 + separate
 AliExpress display (D13), "what battery and how large", "another servo research".
 Evidence: `page` = product page text read in the in-app browser today, `search` = AliExpress DE search-result text,

@@ -7,13 +7,14 @@ Gate command: `scripts/check.sh` (quick) / `scripts/check.sh --full` (adds CAD e
 |---|---|---|---|
 | all | starter runs on the MacBook | passed 2026-12-03 | `check.sh --full` OK: stand_test PASS (1615 g, peak knee 0.36 N m, tilt 1.63 deg), env 10 s, ONNX 122.7 KB, fw tests passed, 6 parts exported |
 | A | servo #1 measured, config updated | open | body, `axis_from_shaft_end`, M2 grids, rear boss (O3) |
+| A + B | actuator qualification (servo #1 + #2) | open | O39: rated and stall torque ratios, 30 min thermal run, loaded speed at 12.6 V / 10.5 V, backlash and spread, 2 buses at 250 Hz; `docs/REVIEW-2026-12-05.md` R8, R9; before the other 9 servos (D14) |
 | A | fit print P05 + P06 | open | after servo #1; ankle clearance done (D8, ankle contact +-64.5 deg vs limit 45); foot 30.8 g (D5); knee contact +-112.0 deg vs 110 (D28, 2026-12-04); clevis root strip 32 x 11.08 mm (DFM margin 3.53 at stall, was 0.51); do not print P04/P05 before the rest of O33 (tip cut, pocket-ceiling supports, filled spine) |
 | A | full part set P01-P11 | in progress | SolidCraft 2026-12-04: P01, P01c, P04, P05, P06 (30.8 g, D8), P08 shell (123.2 g, depth 130, D9), P11a/b built, `check.sh --full` OK; P02/P03, P07, P10 open; print-review drawings + print analysis in `docs/drawings/` (2026-12-04); CAD gate fail-closed 2026-12-04 (`tools/cad/verdict.py`): `check.sh --full` OK, sc_build PASS 24 / KNOWN 2 (knee O18 pinned +-95.8 deg, P08 deck envelope 12.0 mm3); after D28: PASS 26 / KNOWN 1 (deck envelope) / FAIL 0 / UNVERIFIED 0, assembly view PASS 32 |
 | B | stand / squat | passed 2026-12-03 | `stand_test.py` RESULT: PASS |
-| B | sysID-fitted actuators | open | needs bench logs (`servo-sysid`) |
+| B | sysID-fitted actuators | open | needs bench logs (`servo-sysid`); sim has no torque-speed envelope (O41, REVIEW R10) |
 | B | walking policy | open | stack proposal O13 (RSL-RL PPO on Mac, then mjlab on GPU); trainer not in repo; `stedgeai` not run |
 | C | fw-common host libs | passed 2026-12-03 | `make test`: link 110 + 190 us / 50 Hz cycle; bus 1160 us budget per leg |
-| C | main board pin map + schematic | in progress | D29 board decided, BOM `track-c-hw-fw/bom.csv` (`bom_total.py`), power `power_harness.py` OK; S31 pin map decided (D30), netlist v2 drafted in `track-c-hw-fw/mainboard/`, schematic open; Nucleo `pinmap.md` is fall-back only |
+| C | main board pin map + schematic | in progress | D29 board decided, BOM `track-c-hw-fw/bom.csv` (`bom_total.py`), power `power_harness.py` OK; S31 pin map decided (D30), netlist v2 drafted in `track-c-hw-fw/mainboard/`, schematic open and to take O42 (REVIEW R1-R6) in; Nucleo `pinmap.md` is fall-back only |
 | C | main board layout + order | open | 2-layer JLC PCBA, DRC 0, fab preview checked by the engineer |
 | all | bench bring-up, one leg on P11 | open | STS register table UNVERIFIED |
 

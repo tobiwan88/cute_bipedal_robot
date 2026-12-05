@@ -1,5 +1,9 @@
 # BOM challenge and IMU options, 2026-12-04
 
+Status 2026-12-05: history. The Nucleo shield BOM (`order_list_proposed.csv`, 729.09 EUR), `shield_cost.py` and the shield chip-down
+plan were replaced by D24 and D29 (one main board, `track-c-hw-fw/bom.csv`, `board_cost.py`, `bom_total.py`). Kept: the IMU table and
+findings A2-A5 as background for the main-board design. Current review: `docs/REVIEW-2026-12-05.md`.
+
 Sources: an independent opus BOM review (read-only, ran stack_check, mass_budget, jlcparts and its own stall/shunt/wire
 calcs), two haiku research runs (ST IMU chips; IMU breakouts and shops), one haiku price check of the 14 top lines, and
 spot checks of AliExpress search pages in a browser. Evidence: `page` = product page or datasheet read, `snippet` =
