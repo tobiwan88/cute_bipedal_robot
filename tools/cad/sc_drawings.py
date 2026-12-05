@@ -82,7 +82,7 @@ SECTIONS = {
 }
 SECTIONS["P05_shin"] = SECTIONS["P04_thigh"]
 # a cut SolidCraft cannot hatch (open fill loop) is moved by these steps (mm), first that exports wins
-SECTION_MOVES = (0.0, 0.5, -0.5, 1.5, -1.5, 5.0, -5.0, 10.0, -10.0, 20.0, -20.0, 30.0)
+SECTION_MOVES = (0.0, 0.5, -0.5, 1.5, -1.5, 5.0, -5.0, 10.0, -10.0, 20.0, -20.0, 30.0, -35.0)   # -35: P08 z 40 -> 5, the only plan cut it hatches
 
 # Datums, origin marks and joint dimensions. Picks are [x, y, z] expressions in the part's SolidCraft parameters:
 # ("pt", p) a point on an edge or a vertex, ("centre", p) a point on a circle or arc edge (its centre), ("face", p)
@@ -147,7 +147,7 @@ DATUMS = {
     },
     "P08_shell": {
         "marks": [],
-        "datums": [("A", "rim plane z = 0 (bed face)", "front", ("pt", ["0", "-b0", "0"])),
+        "datums": [("A", "rim plane z = 0 (bed face)", "front", ("pt", ["a0/4", "-b0", "0"])),
                    ("B", "XZ plane y = 0 (symmetry plane: no edge to attach a leader)", None, None),
                    ("C", "YZ plane x = 0 (no edge to attach a leader)", None, None)],
         "origin": "ORIGIN = rim centre on datum A (x 0, y 0); P01 plate top at z {zp:.1f}",
@@ -298,7 +298,7 @@ def place(w, h, taken, target, step=2.5):
 
 
 def notes_h(n):
-    return n * CAP * 1.62 + 4
+    return (n + 1) * CAP * 1.62 + 4
 
 
 def chars_for(width):
@@ -671,12 +671,16 @@ def notes_text(part, cfg, prof, pp, sl, s_text, secs, holes_txt, limits, bbox, c
 
 
 SHORT = ("PEBBLE-WALKER", "QTY", "DATUM", "ORIGIN", "PRINT ORIENTATION", "SUPPORTS", "SUPPORT ZONE", "MASS", "TOLERANCES:")
+# sheet 1 of these parts keeps fewer lines: their views alone take about 1 MB of SVG (loft isolines), and each note line
+# about 25 kB, so the full short set would pass the 2 MB SVG limit; the rest is on the notes sheet
+# (and their sections go on sheet 2 even when one sheet would take them)
+LEAN = {"P08_shell": ("PEBBLE-WALKER", "QTY")}
 
 
 def short_notes(lines, part, cfg, ctx, notes_sheet):
     """Sheet 1 keeps the identification, datums, print and mass lines; the full notes go on the notes sheet (a PDF page:
     an SVG draws each glyph as a path, about 25 kB per note line)."""
-    out = [ln for ln in lines if ln.startswith(SHORT)]
+    out = [ln for ln in lines if ln.startswith(LEAN.get(part, SHORT))]
     if ctx.get("servo_keys"):
         out.append(f"UNVERIFIED: servo-dependent sizes until servo #1 is measured ({len(ctx['servo_keys'])} servo keys, listed on sheet "
                    f"{notes_sheet}).")
@@ -771,6 +775,19 @@ def draw_part(part, cfg, work, pp, slices, limits, today):
     for nm in extra_views:
         sizes[nm] = view_size(nm, ext)
     proj_ok = tuple(nm for nm in extra_views if nm in PROJECTED)
+    # stacked callouts per view: room above it, or a hole-position sheet when the view carries many interfaces
+    vdir = {"front": (0, 1, 0), "top": (0, 0, -1), "right": (-1, 0, 0)}
+    vdir.update({nm: [k for k, v in NAMED.items() if v == nm][0] for nm in extra_views})
+    ccount = {}
+    for key, mem in groups.items():
+        vm_ = [m for m in mem if m["vis"]]
+        if vm_:
+            vn_ = next((n for n, dd in vdir.items() if tuple(dd) == tuple(int(round(x)) for x in vm_[0]["vis"][1])), None)
+            if vn_:
+                ccount[vn_] = ccount.get(vn_, 0) + 1
+    hole_sheet_views = [vn_ for vn_, c_ in ccount.items() if c_ >= HOLE_SHEET_MIN]
+    ROOM.clear()
+    ROOM.update({vn_: c_ * CALLOUT_H + 3 for vn_, c_ in ccount.items() if vn_ not in hole_sheet_views})
 
     # holes text for the notes (numbers from inspect.hole_stacks, names from the recipe)
     htxt, gcount, tol_keys = [], {}, []
@@ -821,7 +838,7 @@ def draw_part(part, cfg, work, pp, slices, limits, today):
                                    ch)) + 1
 
     def n_sec(ch):
-        return len(wrap(sec_note(part, "1:10", sec_letters, ["reserve"] * 2), ch)) + 1
+        return len(wrap(sec_note(part, "1:10", sec_letters, ["reserve"] * 2), ch)) + 1 + 6 * len(sec_letters)   # + room for a moved cut's reason and its wall list
 
     s1 = {k: v for k, v in sizes.items() if not k.startswith("sec")}
     s2 = {k: v for k, v in sizes.items() if k.startswith("sec")}
@@ -839,7 +856,7 @@ def draw_part(part, cfg, work, pp, slices, limits, today):
                 two = (st_, p1, p2)
                 break
     st2 = None
-    if two and (not one or scale_factor(two[0]) > scale_factor(one[0])):
+    if two and (not one or scale_factor(two[0]) > scale_factor(one[0]) or part in LEAN):   # LEAN: sections off the heavy sheet 1
         st, pos, pos2 = two
         report["sheets"] = 2
         for st_ in SCALES:                          # the sections get the largest scale sheet 2 takes
@@ -881,8 +898,8 @@ def draw_part(part, cfg, work, pp, slices, limits, today):
             p_ = [[q[0] + (dc if (sc["axis"] == "x") else 0), q[1] + (dc if sc["axis"] != "x" else 0)] for q in pts]
             probe = D.run([{"command": "drawing.view.section", "params": {"parent": par, "line": {"kind": "full", "points": p_,
                                                                                                     "arrows": "left"}}},
-                           {"command": "drawing.export", "params": {"sheet": sheet, "format": "png", "dpi": 25,
-                                                                    "path": str(work / "probe.png")}}], save=False, need=False)
+                           {"command": "drawing.export", "params": {"sheets": [sheet], "format": "pdf",
+                                                                    "path": str(work / "probe.pdf")}}], save=False, need=False)
             if probe is None:
                 tried.append(f"{c + dc:.2f}")
                 continue
@@ -892,7 +909,8 @@ def draw_part(part, cfg, work, pp, slices, limits, today):
                 why = D.log[-1]["error"] if D.log else ""
                 why = re.sub(r".*\(paper scene: ", "", str(why.get("error", why) if isinstance(why, dict) else why)).rstrip(")'} ")
                 sc["why"] += (f", moved {dc:+.1f} mm to {axis_name(sc['axis'])} = {c + dc:.2f}: SolidCraft could not hatch the cut at "
-                              f"{', '.join(tried)} (export refused: '{why}')")
+                              + (f"{', '.join(tried)}" if len(tried) <= 3 else f"{len(tried)} positions from {min(map(float, tried)):.2f} to "
+                              f"{max(map(float, tried)):.2f}") + f" (export refused: '{why}')")
             break
         if r:
             views[f"sec{i}"] = r["view"]
@@ -912,7 +930,8 @@ def draw_part(part, cfg, work, pp, slices, limits, today):
         if not r:
             r = D.one("drawing.view.base", {"sheet": sheet, "view": nm, "scale": st}, need=False)
             if r:
-                extra_label[nm] = f"VIEW OF THE {SIDE[nm]} SIDE ({nm.upper()} VIEW, placed freely: not a projected position)"
+                extra_label[nm] = (f"VIEW OF THE {SIDE[nm]} SIDE ({nm.upper()} VIEW, placed freely: its third-angle place does not fit "
+                                    f"on A3 at {st} next to the notes)")
         if r:
             views[nm] = r["view"]
             report["steps"].append(f"extra {nm} view for hole callouts: ok ({extra_label[nm]})")
@@ -952,6 +971,34 @@ def draw_part(part, cfg, work, pp, slices, limits, today):
                     else:
                         report["failed"].append(f"section scale {st2}: {D.last_error()}")
         report["scale2"] = st2 or st
+
+    # hole-position sheet: a copy of a crowded view at the largest scale that fits, with its callouts and positions
+    hole_view = {}
+    for vn_ in hole_sheet_views:
+        if vn_ not in views:
+            continue
+        room = ccount[vn_] * CALLOUT_H + 3
+        w_, h_ = view_size(vn_, ext)
+        aw, ah = FREE[2] - FREE[0] - 2 * M, FREE[3] - TITLE[3] - 2 - 2 * M - room - 8
+        sh_ = next((x for x in SCALES if w_ * scale_factor(x) <= aw and h_ * scale_factor(x) <= ah), SCALES[-1])
+        shh = D.one("drawing.sheet.add", {"name": f"Sheet {len(sheets) + 1} holes", "size": {"standard": "a3"},
+                                          "orientation": "landscape", "title_block": "built-in"})["sheet"]
+        sheets.append(shh)
+        ctr = [(FREE[0] + FREE[2]) / 2, (TITLE[3] + 2 + FREE[3] - room - 8) / 2]
+        r_ = D.one("drawing.view.copy_to_sheet", {"view": views[vn_], "sheet": shh, "position_mm": ctr, "with_linked": False}, need=False)
+        if not r_:
+            report["failed"].append(f"hole sheet {vn_}: {D.last_error()}")
+            continue
+        if D.one("drawing.view.edit", {"view": r_["view"], "set": {"scale": sh_}}, need=False):
+            D.one("drawing.view.move", {"view": r_["view"], "to_mm": ctr}, need=False)
+        views[f"holes_{vn_}"] = r_["view"]
+        hole_view[vn_] = f"holes_{vn_}"
+        D.one("drawing.note.add", {"anchor": {"sheet": shh}, "at": [FREE[0], FREE[3] - 4],
+                                   "content": f"{part} sheet {len(sheets)}: hole callouts and positions, {vn_.upper()} view (shows the "
+                                              f"{SIDE[vn_]} side) at {sh_}; positions from the datum hole, spacing between holes of one "
+                                              "interface.", "cap_mm": CAP})
+        report["steps"].append(f"hole sheet {len(sheets)} {vn_} {sh_}: ok")
+        ctx["section_notes"].append(f"HOLES of the {vn_.upper()} view: sheet {len(sheets)} at {sh_} ({ccount[vn_]} interfaces).")
 
     # dimensions
     dims = []
@@ -1120,15 +1167,18 @@ def draw_part(part, cfg, work, pp, slices, limits, today):
         if not vn or vn not in views:
             report["failed"].append(f"hole callout {label} Ø{d}: axis {vd} not along a view (callout in notes only)")
             continue
-        i = stack.get(vn, 0)
-        stack[vn] = i + 1
-        b = bnd[vn]
-        # callout texts stacked above the view (paper mm) so they do not sit on each other or on the part
-        dim(views[vn], {"radial": {"edge": v[0], "diameter": True}}, f"hole {len(mem)}x Ø{d} {label}", override_text=txt, decimals=2,
-            text_to_mm=[(b[0] + b[2]) / 2, b[3] + 3 + 4.5 * i])
+        hv = hole_view.get(vn, vn)                      # the copy on the hole-position sheet, when there is one
+        i = stack.get(hv, 0)
+        stack[hv] = i + 1
+        b = bnd[hv]
+        # callout texts stacked above the view (paper mm) so they do not sit on each other or on the part; kept on the
+        # paper (dimension text about 3.5 mm high, 0.76 x height per character)
+        hw_ = len(txt) * 3.5 * 0.76 / 2 + 2
+        dim(views[hv], {"radial": {"edge": v[0], "diameter": True}}, f"hole {len(mem)}x Ø{d} {label}", override_text=txt, decimals=2,
+            text_to_mm=[min(max((b[0] + b[2]) / 2, FREE[0] + hw_), FREE[2] - hw_), b[3] + 3 + 4.5 * i])
         bc = bolt_circle(mem)
         if bc and bc[1]["vis"] and bc[2]["vis"]:
-            dim(views[vn], {"linear": {"a": {"centre": bc[1]["vis"][0]}, "b": {"centre": bc[2]["vis"][0]}}},
+            dim(views[hv], {"linear": {"a": {"centre": bc[1]["vis"][0]}, "b": {"centre": bc[2]["vis"][0]}}},
                 f"bolt circle {bc[0]} {label}", override_text="BC {value}", decimals=2)
             continue
         ha, va = VIEW_AXES[vn]
@@ -1138,14 +1188,14 @@ def draw_part(part, cfg, work, pp, slices, limits, today):
             cand = [m for m in vm[1:] if abs(m["vis"][2][oax] - c0[oax]) < 0.05 and abs(m["vis"][2][kax] - c0[kax]) > 0.05]
             if cand:
                 m1 = max(cand, key=lambda m: abs(m["vis"][2][kax] - c0[kax]))
-                dim(views[vn], {"linear": {"a": {"centre": m0["vis"][0]}, "b": {"centre": m1["vis"][0]}, "direction": dirn}},
+                dim(views[hv], {"linear": {"a": {"centre": m0["vis"][0]}, "b": {"centre": m1["vis"][0]}, "direction": dirn}},
                     f"spacing {dirn} {label}", decimals=2)
         ref_m = next((m for m in refs if tuple(int(round(x)) for x in m["vis"][1]) == vd), None)
         if ref_m and ref_m is not m0 and not any(ref_m is m for m in vm):
             cr = np.array(ref_m["vis"][2])
             for kax, dirn in ((ha, "horizontal"), (va, "vertical")):
                 if abs(cr[kax] - c0[kax]) > 0.05:
-                    dim(views[vn], {"linear": {"a": {"centre": ref_m["vis"][0]}, "b": {"centre": m0["vis"][0]}, "direction": dirn}},
+                    dim(views[hv], {"linear": {"a": {"centre": ref_m["vis"][0]}, "b": {"centre": m0["vis"][0]}, "direction": dirn}},
                         f"position {dirn} {label} from datum hole", decimals=2)
     # walls on the sections
     for i, sc in enumerate(secs):
@@ -1176,7 +1226,7 @@ def draw_part(part, cfg, work, pp, slices, limits, today):
     for nm, txt in extra_label.items():
         if nm in bnd:
             b = bnd[nm]
-            D.one("drawing.note.add", {"anchor": {"view": views[nm]}, "at": [0, -(b[3] - b[1]) / 2 - 5], "content": txt.split(" (")[0],
+            D.one("drawing.note.add", {"anchor": {"view": views[nm]}, "at": [0, -(b[3] - b[1]) / 2 - 11], "content": txt.split(" (")[0],   # below the spacing dimension
                                        "cap_mm": 3.0, "align": "centre"}, need=False)
             ctx["section_notes"].append(txt + ": extra view for the hole callouts.")
     if secs:
@@ -1289,8 +1339,8 @@ def draw_part(part, cfg, work, pp, slices, limits, today):
     mat = prof.get("material", "")
     D.one("document.metadata.set", {"values": {"material": f"{mat} (Bambu), FDM", "finish": f"as printed, {prof.get('orient')} "
                                                f"({BED_FACE[prof.get('orient', 'z_up')]} on plate)", "organization": "Pebble-Walker",
-                                               "author": "Pebble-Walker", "part_number": part, "project": "Pebble-Walker"}}, need=False)
-    D.one("drawing.properties.set", {"values": {"part_number": part, "organization": "Pebble-Walker", "author": "Pebble-Walker",
+                                               "author": "Pebble-Walker", "part_number": part.split("_")[0], "project": "Pebble-Walker"}}, need=False)
+    D.one("drawing.properties.set", {"values": {"part_number": part.split("_")[0], "organization": "Pebble-Walker", "author": "Pebble-Walker",
                                                 "material": f"{mat} (Bambu), FDM", "project": "Pebble-Walker"}}, need=False)
     rev = str(cfg.get("revision", "-"))
     D.one("drawing.revision.add", {"set": {"revision": rev, "description": f"config revision {rev}, track-a-cad/sc at {git_rev()} "
@@ -1306,7 +1356,7 @@ def draw_part(part, cfg, work, pp, slices, limits, today):
     for kk_, sh in enumerate(sheets):
         o = dict(ov, scale=st) if kk_ == 0 and report.get("iso_scale") else dict(ov)
         if sh == shn:
-            o["scale"] = "none (notes)"
+            o["scale"] = "-"
         D.one("drawing.sheet.set", {"sheet": sh, "title_block_overrides": o}, need=False)
     # text that does not fit its title block cell: shorter text, then report
     ins = D.one("drawing.inspect", {}, save=False, need=False) or {}
@@ -1318,7 +1368,7 @@ def draw_part(part, cfg, work, pp, slices, limits, today):
     for sh, f in fix.items():
         base_o = dict(ov, scale=st) if sh == sheets[0] and report.get("iso_scale") else dict(ov)
         if sh == shn:
-            base_o["scale"] = "none (notes)"
+            base_o["scale"] = "-"
         D.one("drawing.sheet.set", {"sheet": sh, "title_block_overrides": dict(base_o, **f)}, need=False)
     ins = D.one("drawing.inspect", {}, save=False, need=False) or {}
     over = [f"{shd['name']}: {c['name']} ({c['notes']})" for shd in ins.get("sheets", []) for c in shd.get("title_block_cells", [])
@@ -1412,6 +1462,13 @@ def main(argv):
             continue
         summ, counts, cov = summarise_check(rep["check"])
         sizes = {f: (DOCS / f).stat().st_size for f in rep.get("files", [])}
+        # whole drawing: a feature counts as covered when one sheet covers it (sections and hole sheets split the views)
+        st_ = {}
+        for c in rep["check"].values():
+            for x in c.get("coverage", []):
+                st_.setdefault(x.get("name"), set()).add(x.get("state"))
+        cov["all_sheets"] = {"covered": sum("covered" in s for s in st_.values()),
+                             "not_covered": sum("covered" not in s and "not_covered" in s for s in st_.values())}
         allchk[part] = {"summary": summ, "counts": counts, "coverage_counts": cov, "scale": rep["scale"],
                         "findings": {sh: [{k: f.get(k) for k in ("kind", "why")} | {"object": f.get("object", {}).get("kind")}
                                           for f in c.get("findings", [])] for sh, c in rep["check"].items()},
