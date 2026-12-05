@@ -1,6 +1,6 @@
 {
  "part": "P08_shell",
- "doc": "Writes ../P08_shell.json: one-piece lift-off pebble shell (ID 2026-12-03 M1-M5). Frame: z = 0 at the rim (bottom_below_pelvis_floor below the pelvis plate top), +X forward (face), yaw axes at y = +-legs_hip_spacing/2. Prints rim down, tree supports inside only. Side port, switch recess and cut, and the P07 deck checks (deck plate, plate + 15 mm parts): Nucleo fall-back, superseded by D24/D29, board mounting open (PD-4).",
+ "doc": "Writes ../P08_shell.json: one-piece lift-off pebble shell (ID 2026-12-03 M1-M5, D47-D49). Frame: z = 0 at the rim (bottom_below_pelvis_floor below the pelvis plate top), +X forward (face), yaw axes at y = +-legs_hip_spacing/2. Prints rim down, tree supports inside only. P07 deck checks (deck plate, plate + 15 mm parts): Nucleo fall-back, superseded by D24/D29, board mounting open (PD-4).",
  "params": [
   "shell.height",
   "shell.width_y",
@@ -14,8 +14,6 @@
   "shell.cap_d[0]",
   "shell.cap_d[1]",
   "shell.wall",
-  "shell.wall_lower_band",
-  "shell.lower_band_h",
   "shell.face_facet[0]",
   "shell.face_facet[1]",
   "shell.face_facet_depth",
@@ -28,21 +26,10 @@
   "shell.hatch_rear[0]",
   "shell.hatch_rear[1]",
   "shell.hatch_r",
-  "shell.switch_cut[0]",
-  "shell.switch_cut[1]",
-  "shell.switch_recess[0]",
-  "shell.switch_recess[1]",
-  "shell.switch_recess[2]",
-  "shell.port_side[0]",
-  "shell.port_side[1]",
-  "shell.port_side_dz_above_deck",
   "shell.bottom_below_pelvis_floor",
   "shell.tab_size[0]",
   "shell.tab_size[1]",
   "shell.tab_insert_hole",
-  "shell.tab_rim_inset",
-  "shell.switch_recess_r",
-  "shell.switch_recess_above_hatch",
   "shell.face_facet_inner_margin",
   "pelvis.width_y",
   "pelvis.depth_x",
@@ -67,7 +54,10 @@
   "pelvis.cap_boss_dy[1]",
   "pelvis.cap_thickness",
   "pelvis.cap_rib[1]",
-  "pelvis.cap_boss_wall_overlap"
+  "pelvis.cap_boss_wall_overlap",
+  "print.line_width",
+  "shell.boss_pad",
+  "shell.boss_pad_fillet"
  ],
  "derived": [
   [
@@ -264,185 +254,970 @@
    ""
   ],
   [
-   "sa0",
-   "1.0226",
-   "slope factor (gen_shell.py)",
+   "zo1",
+   "5.0000 mm",
+   "fill-in section height (gen_shell.py, shell_model)"
+  ],
+  [
+   "ao1",
+   "63.5233 mm",
+   "fill-in half depth (shell_model)"
+  ],
+  [
+   "bo1",
+   "81.1313 mm",
+   "fill-in half width (shell_model)"
+  ],
+  [
+   "no1",
+   "9.2000",
+   "fill-in plan exponent (shell_model)",
    ""
   ],
   [
-   "sb0",
-   "1.0267",
-   "slope factor (gen_shell.py)",
+   "zo2",
+   "10.0000 mm",
+   "fill-in section height (gen_shell.py, shell_model)"
+  ],
+  [
+   "ao2",
+   "64.6840 mm",
+   "fill-in half depth (shell_model)"
+  ],
+  [
+   "bo2",
+   "82.3941 mm",
+   "fill-in half width (shell_model)"
+  ],
+  [
+   "no2",
+   "8.4000",
+   "fill-in plan exponent (shell_model)",
    ""
+  ],
+  [
+   "zo3",
+   "15.0000 mm",
+   "fill-in section height (gen_shell.py, shell_model)"
+  ],
+  [
+   "ao3",
+   "65.7209 mm",
+   "fill-in half depth (shell_model)"
+  ],
+  [
+   "bo3",
+   "83.5216 mm",
+   "fill-in half width (shell_model)"
+  ],
+  [
+   "no3",
+   "7.6000",
+   "fill-in plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zo5",
+   "25.0000 mm",
+   "fill-in section height (gen_shell.py, shell_model)"
+  ],
+  [
+   "ao5",
+   "67.2057 mm",
+   "fill-in half depth (shell_model)"
+  ],
+  [
+   "bo5",
+   "85.1358 mm",
+   "fill-in half width (shell_model)"
+  ],
+  [
+   "no5",
+   "5.8500",
+   "fill-in plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zo6",
+   "30.0000 mm",
+   "fill-in section height (gen_shell.py, shell_model)"
+  ],
+  [
+   "ao6",
+   "67.6325 mm",
+   "fill-in half depth (shell_model)"
+  ],
+  [
+   "bo6",
+   "85.6004 mm",
+   "fill-in half width (shell_model)"
+  ],
+  [
+   "no6",
+   "4.8000",
+   "fill-in plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zo7",
+   "35.0000 mm",
+   "fill-in section height (gen_shell.py, shell_model)"
+  ],
+  [
+   "ao7",
+   "67.8873 mm",
+   "fill-in half depth (shell_model)"
+  ],
+  [
+   "bo7",
+   "85.8780 mm",
+   "fill-in half width (shell_model)"
+  ],
+  [
+   "no7",
+   "3.9500",
+   "fill-in plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zo9",
+   "43.8667 mm",
+   "fill-in section height (gen_shell.py, shell_model)"
+  ],
+  [
+   "ao9",
+   "68.0044 mm",
+   "fill-in half depth (shell_model)"
+  ],
+  [
+   "bo9",
+   "86.0019 mm",
+   "fill-in half width (shell_model)"
+  ],
+  [
+   "no9",
+   "3.6000",
+   "fill-in plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zo10",
+   "47.7333 mm",
+   "fill-in section height (gen_shell.py, shell_model)"
+  ],
+  [
+   "ao10",
+   "67.9339 mm",
+   "fill-in half depth (shell_model)"
+  ],
+  [
+   "bo10",
+   "85.9144 mm",
+   "fill-in half width (shell_model)"
+  ],
+  [
+   "no10",
+   "3.6000",
+   "fill-in plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zo12",
+   "56.3333 mm",
+   "fill-in section height (gen_shell.py, shell_model)"
+  ],
+  [
+   "ao12",
+   "67.4724 mm",
+   "fill-in half depth (shell_model)"
+  ],
+  [
+   "bo12",
+   "85.3306 mm",
+   "fill-in half width (shell_model)"
+  ],
+  [
+   "no12",
+   "3.4963",
+   "fill-in plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zo13",
+   "61.0667 mm",
+   "fill-in section height (gen_shell.py, shell_model)"
+  ],
+  [
+   "ao13",
+   "67.0042 mm",
+   "fill-in half depth (shell_model)"
+  ],
+  [
+   "bo13",
+   "84.7345 mm",
+   "fill-in half width (shell_model)"
+  ],
+  [
+   "no13",
+   "3.2370",
+   "fill-in plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zo14",
+   "65.8000 mm",
+   "fill-in section height (gen_shell.py, shell_model)"
+  ],
+  [
+   "ao14",
+   "66.3482 mm",
+   "fill-in half depth (shell_model)"
+  ],
+  [
+   "bo14",
+   "83.9030 mm",
+   "fill-in half width (shell_model)"
+  ],
+  [
+   "no14",
+   "2.9000",
+   "fill-in plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zo15",
+   "70.5333 mm",
+   "fill-in section height (gen_shell.py, shell_model)"
+  ],
+  [
+   "ao15",
+   "65.4724 mm",
+   "fill-in half depth (shell_model)"
+  ],
+  [
+   "bo15",
+   "82.7976 mm",
+   "fill-in half width (shell_model)"
+  ],
+  [
+   "no15",
+   "2.5630",
+   "fill-in plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zo16",
+   "75.2667 mm",
+   "fill-in section height (gen_shell.py, shell_model)"
+  ],
+  [
+   "ao16",
+   "64.3403 mm",
+   "fill-in half depth (shell_model)"
+  ],
+  [
+   "bo16",
+   "81.3705 mm",
+   "fill-in half width (shell_model)"
+  ],
+  [
+   "no16",
+   "2.3037",
+   "fill-in plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zo18",
+   "85.0000 mm",
+   "fill-in section height (gen_shell.py, shell_model)"
+  ],
+  [
+   "ao18",
+   "61.0186 mm",
+   "fill-in half depth (shell_model)"
+  ],
+  [
+   "bo18",
+   "77.1591 mm",
+   "fill-in half width (shell_model)"
+  ],
+  [
+   "no18",
+   "2.2000",
+   "fill-in plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zo19",
+   "90.0000 mm",
+   "fill-in section height (gen_shell.py, shell_model)"
+  ],
+  [
+   "ao19",
+   "58.6656 mm",
+   "fill-in half depth (shell_model)"
+  ],
+  [
+   "bo19",
+   "74.1705 mm",
+   "fill-in half width (shell_model)"
+  ],
+  [
+   "no19",
+   "2.2000",
+   "fill-in plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zo20",
+   "95.0000 mm",
+   "fill-in section height (gen_shell.py, shell_model)"
+  ],
+  [
+   "ao20",
+   "55.7400 mm",
+   "fill-in half depth (shell_model)"
+  ],
+  [
+   "bo20",
+   "70.4722 mm",
+   "fill-in half width (shell_model)"
+  ],
+  [
+   "no20",
+   "2.2000",
+   "fill-in plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zo22",
+   "104.0000 mm",
+   "fill-in section height (gen_shell.py, shell_model)"
+  ],
+  [
+   "ao22",
+   "48.3763 mm",
+   "fill-in half depth (shell_model)"
+  ],
+  [
+   "bo22",
+   "61.1984 mm",
+   "fill-in half width (shell_model)"
+  ],
+  [
+   "no22",
+   "2.2000",
+   "fill-in plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zo23",
+   "108.0000 mm",
+   "fill-in section height (gen_shell.py, shell_model)"
+  ],
+  [
+   "ao23",
+   "43.7986 mm",
+   "fill-in half depth (shell_model)"
+  ],
+  [
+   "bo23",
+   "55.4036 mm",
+   "fill-in half width (shell_model)"
+  ],
+  [
+   "no23",
+   "2.2000",
+   "fill-in plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zo25",
+   "116.0000 mm",
+   "fill-in section height (gen_shell.py, shell_model)"
+  ],
+  [
+   "ao25",
+   "29.6055 mm",
+   "fill-in half depth (shell_model)"
+  ],
+  [
+   "bo25",
+   "37.5187 mm",
+   "fill-in half width (shell_model)"
+  ],
+  [
+   "no25",
+   "2.2000",
+   "fill-in plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zi0",
+   "0.0000 mm",
+   "inner section height (gen_shell.py)"
   ],
   [
    "ai0",
-   "a0 - shell_wall_lower_band*sa0",
-   "inner"
+   "60.4449 mm",
+   "inner half depth: superellipse inside the offset by shell_wall along the normal (shell_model)"
   ],
   [
    "bi0",
-   "b0 - shell_wall_lower_band*sb0",
-   "inner"
+   "77.9452 mm",
+   "inner half width (shell_model)"
   ],
   [
-   "sa1",
-   "1.0101",
-   "slope factor (gen_shell.py)",
+   "ni0",
+   "10.1556",
+   "inner plan exponent (shell_model)",
    ""
   ],
   [
-   "sb1",
-   "1.0119",
-   "slope factor (gen_shell.py)",
-   ""
+   "zi1",
+   "5.0000 mm",
+   "inner section height (gen_shell.py)"
   ],
   [
    "ai1",
-   "a1 - shell_wall_lower_band*sa1",
-   "inner"
+   "61.6100 mm",
+   "inner half depth: superellipse inside the offset by shell_wall along the normal (shell_model)"
   ],
   [
    "bi1",
-   "b1 - shell_wall_lower_band*sb1",
-   "inner"
+   "79.2084 mm",
+   "inner half width (shell_model)"
   ],
   [
-   "sa2",
-   "1.0007",
-   "slope factor (gen_shell.py)",
+   "ni1",
+   "9.3982",
+   "inner plan exponent (shell_model)",
    ""
   ],
   [
-   "sb2",
-   "1.0008",
-   "slope factor (gen_shell.py)",
-   ""
+   "zi2",
+   "10.0000 mm",
+   "inner section height (gen_shell.py)"
   ],
   [
    "ai2",
-   "a2 - shell_wall_lower_band*sa2",
-   "inner"
+   "62.7784 mm",
+   "inner half depth: superellipse inside the offset by shell_wall along the normal (shell_model)"
   ],
   [
    "bi2",
-   "b2 - shell_wall_lower_band*sb2",
-   "inner"
+   "80.4803 mm",
+   "inner half width (shell_model)"
   ],
   [
-   "sa3",
-   "1.0081",
-   "slope factor (gen_shell.py)",
+   "ni2",
+   "8.5690",
+   "inner plan exponent (shell_model)",
    ""
   ],
   [
-   "sb3",
-   "1.0129",
-   "slope factor (gen_shell.py)",
-   ""
+   "zi3",
+   "15.0000 mm",
+   "inner section height (gen_shell.py)"
   ],
   [
    "ai3",
-   "a3 - shell_wall*sa3",
-   "inner"
+   "63.8268 mm",
+   "inner half depth: superellipse inside the offset by shell_wall along the normal (shell_model)"
   ],
   [
    "bi3",
-   "b3 - shell_wall*sb3",
-   "inner"
+   "81.6213 mm",
+   "inner half width (shell_model)"
   ],
   [
-   "sa4",
-   "1.0514",
-   "slope factor (gen_shell.py)",
+   "ni3",
+   "7.7393",
+   "inner plan exponent (shell_model)",
    ""
   ],
   [
-   "sb4",
-   "1.0811",
-   "slope factor (gen_shell.py)",
-   ""
+   "zi4",
+   "20.0000 mm",
+   "inner section height (gen_shell.py)"
   ],
   [
    "ai4",
-   "a4 - shell_wall*sa4",
-   "inner"
+   "64.6942 mm",
+   "inner half depth: superellipse inside the offset by shell_wall along the normal (shell_model)"
   ],
   [
    "bi4",
-   "b4 - shell_wall*sb4",
-   "inner"
+   "82.5654 mm",
+   "inner half width (shell_model)"
   ],
   [
-   "sa5",
-   "1.2696",
-   "slope factor (gen_shell.py)",
+   "ni4",
+   "6.9089",
+   "inner plan exponent (shell_model)",
    ""
   ],
   [
-   "sb5",
-   "1.4067",
-   "slope factor (gen_shell.py)",
-   ""
+   "zi5",
+   "25.0000 mm",
+   "inner section height (gen_shell.py)"
   ],
   [
    "ai5",
-   "a5 - shell_wall*sa5",
-   "inner"
+   "65.3354 mm",
+   "inner half depth: superellipse inside the offset by shell_wall along the normal (shell_model)"
   ],
   [
    "bi5",
-   "b5 - shell_wall*sb5",
-   "inner"
+   "83.2636 mm",
+   "inner half width (shell_model)"
   ],
   [
-   "sa6",
-   "1.9534",
-   "slope factor (gen_shell.py)",
+   "ni5",
+   "5.9368",
+   "inner plan exponent (shell_model)",
    ""
   ],
   [
-   "sb6",
-   "2.3414",
-   "slope factor (gen_shell.py)",
-   ""
+   "zi6",
+   "30.0000 mm",
+   "inner section height (gen_shell.py)"
   ],
   [
    "ai6",
-   "a6 - shell_wall*sa6",
-   "inner"
+   "65.7682 mm",
+   "inner half depth: superellipse inside the offset by shell_wall along the normal (shell_model)"
   ],
   [
    "bi6",
-   "b6 - shell_wall*sb6",
-   "inner"
+   "83.7354 mm",
+   "inner half width (shell_model)"
   ],
   [
-   "sa7",
-   "2.6205",
-   "slope factor (gen_shell.py)",
-   ""
-  ],
-  [
-   "sb7",
-   "3.2102",
-   "slope factor (gen_shell.py)",
+   "ni6",
+   "4.8540",
+   "inner plan exponent (shell_model)",
    ""
   ],
   [
    "zi7",
-   "shell_height - shell_wall",
-   "inner cap"
+   "35.0000 mm",
+   "inner section height (gen_shell.py)"
   ],
   [
    "ai7",
-   "a7 + (a6 - a7)*shell_wall/(shell_height - z6) - shell_wall*2.6205",
-   "inner cap half depth"
+   "66.0261 mm",
+   "inner half depth: superellipse inside the offset by shell_wall along the normal (shell_model)"
   ],
   [
    "bi7",
-   "b7 + (b6 - b7)*shell_wall/(shell_height - z6) - shell_wall*3.2102",
-   "inner cap half width"
+   "84.0166 mm",
+   "inner half width (shell_model)"
+  ],
+  [
+   "ni7",
+   "3.9766",
+   "inner plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zi8",
+   "40.0000 mm",
+   "inner section height (gen_shell.py)"
+  ],
+  [
+   "ai8",
+   "66.1399 mm",
+   "inner half depth: superellipse inside the offset by shell_wall along the normal (shell_model)"
+  ],
+  [
+   "bi8",
+   "84.1399 mm",
+   "inner half width (shell_model)"
+  ],
+  [
+   "ni8",
+   "3.6140",
+   "inner plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zi9",
+   "43.8667 mm",
+   "inner section height (gen_shell.py)"
+  ],
+  [
+   "ai9",
+   "66.1443 mm",
+   "inner half depth: superellipse inside the offset by shell_wall along the normal (shell_model)"
+  ],
+  [
+   "bi9",
+   "84.1418 mm",
+   "inner half width (shell_model)"
+  ],
+  [
+   "ni9",
+   "3.6139",
+   "inner plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zi10",
+   "47.7333 mm",
+   "inner section height (gen_shell.py)"
+  ],
+  [
+   "ai10",
+   "66.0731 mm",
+   "inner half depth: superellipse inside the offset by shell_wall along the normal (shell_model)"
+  ],
+  [
+   "bi10",
+   "84.0532 mm",
+   "inner half width (shell_model)"
+  ],
+  [
+   "ni10",
+   "3.6140",
+   "inner plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zi11",
+   "51.6000 mm",
+   "inner section height (gen_shell.py)"
+  ],
+  [
+   "ai11",
+   "65.9193 mm",
+   "inner half depth: superellipse inside the offset by shell_wall along the normal (shell_model)"
+  ],
+  [
+   "bi11",
+   "83.8601 mm",
+   "inner half width (shell_model)"
+  ],
+  [
+   "ni11",
+   "3.6139",
+   "inner plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zi12",
+   "56.3333 mm",
+   "inner section height (gen_shell.py)"
+  ],
+  [
+   "ai12",
+   "65.6062 mm",
+   "inner half depth: superellipse inside the offset by shell_wall along the normal (shell_model)"
+  ],
+  [
+   "bi12",
+   "83.4605 mm",
+   "inner half width (shell_model)"
+  ],
+  [
+   "ni12",
+   "3.5029",
+   "inner plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zi13",
+   "61.0667 mm",
+   "inner section height (gen_shell.py)"
+  ],
+  [
+   "ai13",
+   "65.1311 mm",
+   "inner half depth: superellipse inside the offset by shell_wall along the normal (shell_model)"
+  ],
+  [
+   "bi13",
+   "82.8534 mm",
+   "inner half width (shell_model)"
+  ],
+  [
+   "ni13",
+   "3.2330",
+   "inner plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zi14",
+   "65.8000 mm",
+   "inner section height (gen_shell.py)"
+  ],
+  [
+   "ai14",
+   "64.4640 mm",
+   "inner half depth: superellipse inside the offset by shell_wall along the normal (shell_model)"
+  ],
+  [
+   "bi14",
+   "82.0042 mm",
+   "inner half width (shell_model)"
+  ],
+  [
+   "ni14",
+   "2.8706",
+   "inner plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zi15",
+   "70.5333 mm",
+   "inner section height (gen_shell.py)"
+  ],
+  [
+   "ai15",
+   "63.5707 mm",
+   "inner half depth: superellipse inside the offset by shell_wall along the normal (shell_model)"
+  ],
+  [
+   "bi15",
+   "80.8713 mm",
+   "inner half width (shell_model)"
+  ],
+  [
+   "ni15",
+   "2.5226",
+   "inner plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zi16",
+   "75.2667 mm",
+   "inner section height (gen_shell.py)"
+  ],
+  [
+   "ai16",
+   "62.4125 mm",
+   "inner half depth: superellipse inside the offset by shell_wall along the normal (shell_model)"
+  ],
+  [
+   "bi16",
+   "79.4031 mm",
+   "inner half width (shell_model)"
+  ],
+  [
+   "ni16",
+   "2.2790",
+   "inner plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zi17",
+   "80.0000 mm",
+   "inner section height (gen_shell.py)"
+  ],
+  [
+   "ai17",
+   "60.9437 mm",
+   "inner half depth: superellipse inside the offset by shell_wall along the normal (shell_model)"
+  ],
+  [
+   "bi17",
+   "77.5335 mm",
+   "inner half width (shell_model)"
+  ],
+  [
+   "ni17",
+   "2.2025",
+   "inner plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zi18",
+   "85.0000 mm",
+   "inner section height (gen_shell.py)"
+  ],
+  [
+   "ai18",
+   "58.9951 mm",
+   "inner half depth: superellipse inside the offset by shell_wall along the normal (shell_model)"
+  ],
+  [
+   "bi18",
+   "75.0393 mm",
+   "inner half width (shell_model)"
+  ],
+  [
+   "ni18",
+   "2.2025",
+   "inner plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zi19",
+   "90.0000 mm",
+   "inner section height (gen_shell.py)"
+  ],
+  [
+   "ai19",
+   "56.5575 mm",
+   "inner half depth: superellipse inside the offset by shell_wall along the normal (shell_model)"
+  ],
+  [
+   "bi19",
+   "71.9229 mm",
+   "inner half width (shell_model)"
+  ],
+  [
+   "ni19",
+   "2.2025",
+   "inner plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zi20",
+   "95.0000 mm",
+   "inner section height (gen_shell.py)"
+  ],
+  [
+   "ai20",
+   "53.5026 mm",
+   "inner half depth: superellipse inside the offset by shell_wall along the normal (shell_model)"
+  ],
+  [
+   "bi20",
+   "68.0362 mm",
+   "inner half width (shell_model)"
+  ],
+  [
+   "ni20",
+   "2.2025",
+   "inner plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zi21",
+   "100.0000 mm",
+   "inner section height (gen_shell.py)"
+  ],
+  [
+   "ai21",
+   "49.6124 mm",
+   "inner half depth: superellipse inside the offset by shell_wall along the normal (shell_model)"
+  ],
+  [
+   "bi21",
+   "63.1015 mm",
+   "inner half width (shell_model)"
+  ],
+  [
+   "ni21",
+   "2.2025",
+   "inner plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zi22",
+   "104.0000 mm",
+   "inner section height (gen_shell.py)"
+  ],
+  [
+   "ai22",
+   "45.6661 mm",
+   "inner half depth: superellipse inside the offset by shell_wall along the normal (shell_model)"
+  ],
+  [
+   "bi22",
+   "58.0812 mm",
+   "inner half width (shell_model)"
+  ],
+  [
+   "ni22",
+   "2.2025",
+   "inner plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zi23",
+   "108.0000 mm",
+   "inner section height (gen_shell.py)"
+  ],
+  [
+   "ai23",
+   "40.6742 mm",
+   "inner half depth: superellipse inside the offset by shell_wall along the normal (shell_model)"
+  ],
+  [
+   "bi23",
+   "51.7059 mm",
+   "inner half width (shell_model)"
+  ],
+  [
+   "ni23",
+   "2.2024",
+   "inner plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zi24",
+   "112.0000 mm",
+   "inner section height (gen_shell.py)"
+  ],
+  [
+   "ai24",
+   "33.9580 mm",
+   "inner half depth: superellipse inside the offset by shell_wall along the normal (shell_model)"
+  ],
+  [
+   "bi24",
+   "43.1703 mm",
+   "inner half width (shell_model)"
+  ],
+  [
+   "ni24",
+   "2.2022",
+   "inner plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zi25",
+   "116.0000 mm",
+   "inner section height (gen_shell.py)"
+  ],
+  [
+   "ai25",
+   "24.3966 mm",
+   "inner half depth: superellipse inside the offset by shell_wall along the normal (shell_model)"
+  ],
+  [
+   "bi25",
+   "31.1134 mm",
+   "inner half width (shell_model)"
+  ],
+  [
+   "ni25",
+   "2.2024",
+   "inner plan exponent (shell_model)",
+   ""
+  ],
+  [
+   "zi26",
+   "118.2000 mm",
+   "inner section height (gen_shell.py)"
+  ],
+  [
+   "ai26",
+   "18.0171 mm",
+   "inner half depth: superellipse inside the offset by shell_wall along the normal (shell_model)"
+  ],
+  [
+   "bi26",
+   "23.0313 mm",
+   "inner half width (shell_model)"
+  ],
+  [
+   "ni26",
+   "2.2030",
+   "inner plan exponent (shell_model)",
+   ""
   ],
   [
    "xf",
@@ -453,21 +1228,6 @@
    "zh1",
    "zp + shell_hatch_rear_1",
    "hatch top"
-  ],
-  [
-   "zsw",
-   "zh1 + shell_switch_recess_above_hatch + shell_switch_recess_1/2",
-   "switch recess centre"
-  ],
-  [
-   "xsw",
-   "-(am - shell_switch_recess_2)",
-   "switch recess floor x (approx. rear skin - depth)"
-  ],
-  [
-   "zport",
-   "zp + deck_height_above_pelvis + shell_port_side_dz_above_deck",
-   "side USB opening centre (Nucleo fall-back, superseded by D24/D29, board mounting open (PD-4))"
   ],
   [
    "ztab",
@@ -537,8 +1297,74 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
-    "offset": "z1",
+    "offset": "zo1",
     "name": "OuterSec1"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ao1 * sign(cos(t)) * pow(abs(cos(t)), 2/no1)",
+    "y": "bo1 * sign(sin(t)) * pow(abs(sin(t)), 2/no1)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zo2",
+    "name": "OuterSec2"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ao2 * sign(cos(t)) * pow(abs(cos(t)), 2/no2)",
+    "y": "bo2 * sign(sin(t)) * pow(abs(sin(t)), 2/no2)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zo3",
+    "name": "OuterSec3"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ao3 * sign(cos(t)) * pow(abs(cos(t)), 2/no3)",
+    "y": "bo3 * sign(sin(t)) * pow(abs(sin(t)), 2/no3)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "z1",
+    "name": "OuterSec4"
    }
   },
   {
@@ -559,8 +1385,74 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
+    "offset": "zo5",
+    "name": "OuterSec5"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ao5 * sign(cos(t)) * pow(abs(cos(t)), 2/no5)",
+    "y": "bo5 * sign(sin(t)) * pow(abs(sin(t)), 2/no5)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zo6",
+    "name": "OuterSec6"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ao6 * sign(cos(t)) * pow(abs(cos(t)), 2/no6)",
+    "y": "bo6 * sign(sin(t)) * pow(abs(sin(t)), 2/no6)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zo7",
+    "name": "OuterSec7"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ao7 * sign(cos(t)) * pow(abs(cos(t)), 2/no7)",
+    "y": "bo7 * sign(sin(t)) * pow(abs(sin(t)), 2/no7)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
     "offset": "z2",
-    "name": "OuterSec2"
+    "name": "OuterSec8"
    }
   },
   {
@@ -581,8 +1473,52 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
+    "offset": "zo9",
+    "name": "OuterSec9"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ao9 * sign(cos(t)) * pow(abs(cos(t)), 2/no9)",
+    "y": "bo9 * sign(sin(t)) * pow(abs(sin(t)), 2/no9)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zo10",
+    "name": "OuterSec10"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ao10 * sign(cos(t)) * pow(abs(cos(t)), 2/no10)",
+    "y": "bo10 * sign(sin(t)) * pow(abs(sin(t)), 2/no10)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
     "offset": "z3",
-    "name": "OuterSec3"
+    "name": "OuterSec11"
    }
   },
   {
@@ -603,8 +1539,118 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
+    "offset": "zo12",
+    "name": "OuterSec12"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ao12 * sign(cos(t)) * pow(abs(cos(t)), 2/no12)",
+    "y": "bo12 * sign(sin(t)) * pow(abs(sin(t)), 2/no12)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zo13",
+    "name": "OuterSec13"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ao13 * sign(cos(t)) * pow(abs(cos(t)), 2/no13)",
+    "y": "bo13 * sign(sin(t)) * pow(abs(sin(t)), 2/no13)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zo14",
+    "name": "OuterSec14"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ao14 * sign(cos(t)) * pow(abs(cos(t)), 2/no14)",
+    "y": "bo14 * sign(sin(t)) * pow(abs(sin(t)), 2/no14)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zo15",
+    "name": "OuterSec15"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ao15 * sign(cos(t)) * pow(abs(cos(t)), 2/no15)",
+    "y": "bo15 * sign(sin(t)) * pow(abs(sin(t)), 2/no15)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zo16",
+    "name": "OuterSec16"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ao16 * sign(cos(t)) * pow(abs(cos(t)), 2/no16)",
+    "y": "bo16 * sign(sin(t)) * pow(abs(sin(t)), 2/no16)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
     "offset": "z4",
-    "name": "OuterSec4"
+    "name": "OuterSec17"
    }
   },
   {
@@ -625,8 +1671,74 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
+    "offset": "zo18",
+    "name": "OuterSec18"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ao18 * sign(cos(t)) * pow(abs(cos(t)), 2/no18)",
+    "y": "bo18 * sign(sin(t)) * pow(abs(sin(t)), 2/no18)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zo19",
+    "name": "OuterSec19"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ao19 * sign(cos(t)) * pow(abs(cos(t)), 2/no19)",
+    "y": "bo19 * sign(sin(t)) * pow(abs(sin(t)), 2/no19)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zo20",
+    "name": "OuterSec20"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ao20 * sign(cos(t)) * pow(abs(cos(t)), 2/no20)",
+    "y": "bo20 * sign(sin(t)) * pow(abs(sin(t)), 2/no20)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
     "offset": "z5",
-    "name": "OuterSec5"
+    "name": "OuterSec21"
    }
   },
   {
@@ -647,8 +1759,52 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
+    "offset": "zo22",
+    "name": "OuterSec22"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ao22 * sign(cos(t)) * pow(abs(cos(t)), 2/no22)",
+    "y": "bo22 * sign(sin(t)) * pow(abs(sin(t)), 2/no22)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zo23",
+    "name": "OuterSec23"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ao23 * sign(cos(t)) * pow(abs(cos(t)), 2/no23)",
+    "y": "bo23 * sign(sin(t)) * pow(abs(sin(t)), 2/no23)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
     "offset": "z6",
-    "name": "OuterSec6"
+    "name": "OuterSec24"
    }
   },
   {
@@ -669,8 +1825,30 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
+    "offset": "zo25",
+    "name": "OuterSec25"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ao25 * sign(cos(t)) * pow(abs(cos(t)), 2/no25)",
+    "y": "bo25 * sign(sin(t)) * pow(abs(sin(t)), 2/no25)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
     "offset": "z7",
-    "name": "OuterSec7"
+    "name": "OuterSec26"
    }
   },
   {
@@ -714,6 +1892,63 @@
      },
      {
       "sketch": "OuterSec7"
+     },
+     {
+      "sketch": "OuterSec8"
+     },
+     {
+      "sketch": "OuterSec9"
+     },
+     {
+      "sketch": "OuterSec10"
+     },
+     {
+      "sketch": "OuterSec11"
+     },
+     {
+      "sketch": "OuterSec12"
+     },
+     {
+      "sketch": "OuterSec13"
+     },
+     {
+      "sketch": "OuterSec14"
+     },
+     {
+      "sketch": "OuterSec15"
+     },
+     {
+      "sketch": "OuterSec16"
+     },
+     {
+      "sketch": "OuterSec17"
+     },
+     {
+      "sketch": "OuterSec18"
+     },
+     {
+      "sketch": "OuterSec19"
+     },
+     {
+      "sketch": "OuterSec20"
+     },
+     {
+      "sketch": "OuterSec21"
+     },
+     {
+      "sketch": "OuterSec22"
+     },
+     {
+      "sketch": "OuterSec23"
+     },
+     {
+      "sketch": "OuterSec24"
+     },
+     {
+      "sketch": "OuterSec25"
+     },
+     {
+      "sketch": "OuterSec26"
      }
     ],
     "name": "OuterSkin",
@@ -756,45 +1991,6 @@
   {
    "command": "sketch.create",
    "params": {
-    "plane": "YZ",
-    "offset": "xsw",
-    "name": "RecessSk"
-   }
-  },
-  {
-   "command": "sketch.rectangle.rounded",
-   "params": {
-    "p0": [
-     "-shell_switch_recess_0/2",
-     "zsw - shell_switch_recess_1/2"
-    ],
-    "p1": [
-     "shell_switch_recess_0/2",
-     "zsw + shell_switch_recess_1/2"
-    ],
-    "radius": "shell_switch_recess_r"
-   }
-  },
-  {
-   "command": "sketch.finish",
-   "params": {}
-  },
-  {
-   "command": "solid.extrude",
-   "params": {
-    "sketch": "RecessSk",
-    "distance": "40 mm",
-    "direction": "negative",
-    "operation": "cut",
-    "targets": [
-     "Part"
-    ],
-    "name": "SwitchRecess"
-   }
-  },
-  {
-   "command": "sketch.create",
-   "params": {
     "plane": "XY",
     "offset": "-1 mm",
     "name": "InnerSec_"
@@ -803,8 +1999,8 @@
   {
    "command": "sketch.equation_curve",
    "params": {
-    "x": "ai0 * sign(cos(t)) * pow(abs(cos(t)), 2/n0)",
-    "y": "bi0 * sign(sin(t)) * pow(abs(sin(t)), 2/n0)",
+    "x": "ai0 * sign(cos(t)) * pow(abs(cos(t)), 2/ni0)",
+    "y": "bi0 * sign(sin(t)) * pow(abs(sin(t)), 2/ni0)",
     "start": 0,
     "end": 360,
     "tolerance": 0.02
@@ -818,15 +2014,15 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
-    "offset": "z0",
+    "offset": "zi0",
     "name": "InnerSec0"
    }
   },
   {
    "command": "sketch.equation_curve",
    "params": {
-    "x": "ai0 * sign(cos(t)) * pow(abs(cos(t)), 2/n0)",
-    "y": "bi0 * sign(sin(t)) * pow(abs(sin(t)), 2/n0)",
+    "x": "ai0 * sign(cos(t)) * pow(abs(cos(t)), 2/ni0)",
+    "y": "bi0 * sign(sin(t)) * pow(abs(sin(t)), 2/ni0)",
     "start": 0,
     "end": 360,
     "tolerance": 0.02
@@ -840,15 +2036,15 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
-    "offset": "z1",
+    "offset": "zi1",
     "name": "InnerSec1"
    }
   },
   {
    "command": "sketch.equation_curve",
    "params": {
-    "x": "ai1 * sign(cos(t)) * pow(abs(cos(t)), 2/n1)",
-    "y": "bi1 * sign(sin(t)) * pow(abs(sin(t)), 2/n1)",
+    "x": "ai1 * sign(cos(t)) * pow(abs(cos(t)), 2/ni1)",
+    "y": "bi1 * sign(sin(t)) * pow(abs(sin(t)), 2/ni1)",
     "start": 0,
     "end": 360,
     "tolerance": 0.02
@@ -862,15 +2058,15 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
-    "offset": "z2",
+    "offset": "zi2",
     "name": "InnerSec2"
    }
   },
   {
    "command": "sketch.equation_curve",
    "params": {
-    "x": "ai2 * sign(cos(t)) * pow(abs(cos(t)), 2/n2)",
-    "y": "bi2 * sign(sin(t)) * pow(abs(sin(t)), 2/n2)",
+    "x": "ai2 * sign(cos(t)) * pow(abs(cos(t)), 2/ni2)",
+    "y": "bi2 * sign(sin(t)) * pow(abs(sin(t)), 2/ni2)",
     "start": 0,
     "end": 360,
     "tolerance": 0.02
@@ -884,15 +2080,15 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
-    "offset": "z3",
+    "offset": "zi3",
     "name": "InnerSec3"
    }
   },
   {
    "command": "sketch.equation_curve",
    "params": {
-    "x": "ai3 * sign(cos(t)) * pow(abs(cos(t)), 2/n3)",
-    "y": "bi3 * sign(sin(t)) * pow(abs(sin(t)), 2/n3)",
+    "x": "ai3 * sign(cos(t)) * pow(abs(cos(t)), 2/ni3)",
+    "y": "bi3 * sign(sin(t)) * pow(abs(sin(t)), 2/ni3)",
     "start": 0,
     "end": 360,
     "tolerance": 0.02
@@ -906,15 +2102,15 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
-    "offset": "z4",
+    "offset": "zi4",
     "name": "InnerSec4"
    }
   },
   {
    "command": "sketch.equation_curve",
    "params": {
-    "x": "ai4 * sign(cos(t)) * pow(abs(cos(t)), 2/n4)",
-    "y": "bi4 * sign(sin(t)) * pow(abs(sin(t)), 2/n4)",
+    "x": "ai4 * sign(cos(t)) * pow(abs(cos(t)), 2/ni4)",
+    "y": "bi4 * sign(sin(t)) * pow(abs(sin(t)), 2/ni4)",
     "start": 0,
     "end": 360,
     "tolerance": 0.02
@@ -928,15 +2124,15 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
-    "offset": "z5",
+    "offset": "zi5",
     "name": "InnerSec5"
    }
   },
   {
    "command": "sketch.equation_curve",
    "params": {
-    "x": "ai5 * sign(cos(t)) * pow(abs(cos(t)), 2/n5)",
-    "y": "bi5 * sign(sin(t)) * pow(abs(sin(t)), 2/n5)",
+    "x": "ai5 * sign(cos(t)) * pow(abs(cos(t)), 2/ni5)",
+    "y": "bi5 * sign(sin(t)) * pow(abs(sin(t)), 2/ni5)",
     "start": 0,
     "end": 360,
     "tolerance": 0.02
@@ -950,15 +2146,15 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
-    "offset": "z6",
+    "offset": "zi6",
     "name": "InnerSec6"
    }
   },
   {
    "command": "sketch.equation_curve",
    "params": {
-    "x": "ai6 * sign(cos(t)) * pow(abs(cos(t)), 2/n6)",
-    "y": "bi6 * sign(sin(t)) * pow(abs(sin(t)), 2/n6)",
+    "x": "ai6 * sign(cos(t)) * pow(abs(cos(t)), 2/ni6)",
+    "y": "bi6 * sign(sin(t)) * pow(abs(sin(t)), 2/ni6)",
     "start": 0,
     "end": 360,
     "tolerance": 0.02
@@ -979,8 +2175,426 @@
   {
    "command": "sketch.equation_curve",
    "params": {
-    "x": "ai7 * sign(cos(t)) * pow(abs(cos(t)), 2/n7)",
-    "y": "bi7 * sign(sin(t)) * pow(abs(sin(t)), 2/n7)",
+    "x": "ai7 * sign(cos(t)) * pow(abs(cos(t)), 2/ni7)",
+    "y": "bi7 * sign(sin(t)) * pow(abs(sin(t)), 2/ni7)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zi8",
+    "name": "InnerSec8"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai8 * sign(cos(t)) * pow(abs(cos(t)), 2/ni8)",
+    "y": "bi8 * sign(sin(t)) * pow(abs(sin(t)), 2/ni8)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zi9",
+    "name": "InnerSec9"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai9 * sign(cos(t)) * pow(abs(cos(t)), 2/ni9)",
+    "y": "bi9 * sign(sin(t)) * pow(abs(sin(t)), 2/ni9)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zi10",
+    "name": "InnerSec10"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai10 * sign(cos(t)) * pow(abs(cos(t)), 2/ni10)",
+    "y": "bi10 * sign(sin(t)) * pow(abs(sin(t)), 2/ni10)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zi11",
+    "name": "InnerSec11"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai11 * sign(cos(t)) * pow(abs(cos(t)), 2/ni11)",
+    "y": "bi11 * sign(sin(t)) * pow(abs(sin(t)), 2/ni11)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zi12",
+    "name": "InnerSec12"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai12 * sign(cos(t)) * pow(abs(cos(t)), 2/ni12)",
+    "y": "bi12 * sign(sin(t)) * pow(abs(sin(t)), 2/ni12)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zi13",
+    "name": "InnerSec13"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai13 * sign(cos(t)) * pow(abs(cos(t)), 2/ni13)",
+    "y": "bi13 * sign(sin(t)) * pow(abs(sin(t)), 2/ni13)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zi14",
+    "name": "InnerSec14"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai14 * sign(cos(t)) * pow(abs(cos(t)), 2/ni14)",
+    "y": "bi14 * sign(sin(t)) * pow(abs(sin(t)), 2/ni14)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zi15",
+    "name": "InnerSec15"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai15 * sign(cos(t)) * pow(abs(cos(t)), 2/ni15)",
+    "y": "bi15 * sign(sin(t)) * pow(abs(sin(t)), 2/ni15)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zi16",
+    "name": "InnerSec16"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai16 * sign(cos(t)) * pow(abs(cos(t)), 2/ni16)",
+    "y": "bi16 * sign(sin(t)) * pow(abs(sin(t)), 2/ni16)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zi17",
+    "name": "InnerSec17"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai17 * sign(cos(t)) * pow(abs(cos(t)), 2/ni17)",
+    "y": "bi17 * sign(sin(t)) * pow(abs(sin(t)), 2/ni17)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zi18",
+    "name": "InnerSec18"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai18 * sign(cos(t)) * pow(abs(cos(t)), 2/ni18)",
+    "y": "bi18 * sign(sin(t)) * pow(abs(sin(t)), 2/ni18)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zi19",
+    "name": "InnerSec19"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai19 * sign(cos(t)) * pow(abs(cos(t)), 2/ni19)",
+    "y": "bi19 * sign(sin(t)) * pow(abs(sin(t)), 2/ni19)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zi20",
+    "name": "InnerSec20"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai20 * sign(cos(t)) * pow(abs(cos(t)), 2/ni20)",
+    "y": "bi20 * sign(sin(t)) * pow(abs(sin(t)), 2/ni20)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zi21",
+    "name": "InnerSec21"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai21 * sign(cos(t)) * pow(abs(cos(t)), 2/ni21)",
+    "y": "bi21 * sign(sin(t)) * pow(abs(sin(t)), 2/ni21)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zi22",
+    "name": "InnerSec22"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai22 * sign(cos(t)) * pow(abs(cos(t)), 2/ni22)",
+    "y": "bi22 * sign(sin(t)) * pow(abs(sin(t)), 2/ni22)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zi23",
+    "name": "InnerSec23"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai23 * sign(cos(t)) * pow(abs(cos(t)), 2/ni23)",
+    "y": "bi23 * sign(sin(t)) * pow(abs(sin(t)), 2/ni23)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zi24",
+    "name": "InnerSec24"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai24 * sign(cos(t)) * pow(abs(cos(t)), 2/ni24)",
+    "y": "bi24 * sign(sin(t)) * pow(abs(sin(t)), 2/ni24)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zi25",
+    "name": "InnerSec25"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai25 * sign(cos(t)) * pow(abs(cos(t)), 2/ni25)",
+    "y": "bi25 * sign(sin(t)) * pow(abs(sin(t)), 2/ni25)",
+    "start": 0,
+    "end": 360,
+    "tolerance": 0.02
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "zi26",
+    "name": "InnerSec26"
+   }
+  },
+  {
+   "command": "sketch.equation_curve",
+   "params": {
+    "x": "ai26 * sign(cos(t)) * pow(abs(cos(t)), 2/ni26)",
+    "y": "bi26 * sign(sin(t)) * pow(abs(sin(t)), 2/ni26)",
     "start": 0,
     "end": 360,
     "tolerance": 0.02
@@ -1020,6 +2634,63 @@
      },
      {
       "sketch": "InnerSec7"
+     },
+     {
+      "sketch": "InnerSec8"
+     },
+     {
+      "sketch": "InnerSec9"
+     },
+     {
+      "sketch": "InnerSec10"
+     },
+     {
+      "sketch": "InnerSec11"
+     },
+     {
+      "sketch": "InnerSec12"
+     },
+     {
+      "sketch": "InnerSec13"
+     },
+     {
+      "sketch": "InnerSec14"
+     },
+     {
+      "sketch": "InnerSec15"
+     },
+     {
+      "sketch": "InnerSec16"
+     },
+     {
+      "sketch": "InnerSec17"
+     },
+     {
+      "sketch": "InnerSec18"
+     },
+     {
+      "sketch": "InnerSec19"
+     },
+     {
+      "sketch": "InnerSec20"
+     },
+     {
+      "sketch": "InnerSec21"
+     },
+     {
+      "sketch": "InnerSec22"
+     },
+     {
+      "sketch": "InnerSec23"
+     },
+     {
+      "sketch": "InnerSec24"
+     },
+     {
+      "sketch": "InnerSec25"
+     },
+     {
+      "sketch": "InnerSec26"
      }
     ],
     "operation": "new",
@@ -1061,45 +2732,6 @@
    }
   },
   {
-   "command": "sketch.create",
-   "params": {
-    "plane": "YZ",
-    "offset": "xsw + shell_wall",
-    "name": "RecessInnerSk"
-   }
-  },
-  {
-   "command": "sketch.rectangle.rounded",
-   "params": {
-    "p0": [
-     "-shell_switch_recess_0/2 - shell_wall",
-     "zsw - shell_switch_recess_1/2 - shell_wall"
-    ],
-    "p1": [
-     "shell_switch_recess_0/2 + shell_wall",
-     "zsw + shell_switch_recess_1/2 + shell_wall"
-    ],
-    "radius": "shell_switch_recess_r + shell_wall"
-   }
-  },
-  {
-   "command": "sketch.finish",
-   "params": {}
-  },
-  {
-   "command": "solid.extrude",
-   "params": {
-    "sketch": "RecessInnerSk",
-    "distance": "40 mm",
-    "direction": "negative",
-    "operation": "cut",
-    "targets": [
-     "Inner"
-    ],
-    "name": "SwitchRecessInner"
-   }
-  },
-  {
    "command": "solid.combine",
    "params": {
     "target": "Part",
@@ -1114,60 +2746,195 @@
    "command": "solid.box",
    "params": {
     "length": "shell_tab_size_0",
-    "width": "b0 - shell_tab_rim_inset - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
+    "width": "bm + 2 mm - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
     "height": "shell_tab_size_1",
     "center": [
      "pelvis_inserts_0_0",
-     "((b0 - shell_tab_rim_inset + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
+     "((bm + 2 mm + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
      "ztab + shell_tab_size_1/2"
     ],
-    "operation": "join",
-    "name": "TabFL"
+    "name": "TabFL",
+    "operation": "new",
+    "body_name": "Adds"
    }
   },
   {
    "command": "solid.box",
    "params": {
     "length": "shell_tab_size_0",
-    "width": "b0 - shell_tab_rim_inset - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
+    "width": "bm + 2 mm - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
     "height": "shell_tab_size_1",
     "center": [
      "pelvis_inserts_0_0",
-     "-((b0 - shell_tab_rim_inset + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
+     "-((bm + 2 mm + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
      "ztab + shell_tab_size_1/2"
     ],
+    "name": "TabFR",
     "operation": "join",
-    "name": "TabFR"
+    "targets": [
+     "Adds"
+    ]
    }
   },
   {
    "command": "solid.box",
    "params": {
     "length": "shell_tab_size_0",
-    "width": "b0 - shell_tab_rim_inset - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
+    "width": "bm + 2 mm - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
     "height": "shell_tab_size_1",
     "center": [
      "-pelvis_inserts_0_0",
-     "((b0 - shell_tab_rim_inset + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
+     "((bm + 2 mm + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
      "ztab + shell_tab_size_1/2"
     ],
+    "name": "TabBL",
     "operation": "join",
-    "name": "TabBL"
+    "targets": [
+     "Adds"
+    ]
    }
   },
   {
    "command": "solid.box",
    "params": {
     "length": "shell_tab_size_0",
-    "width": "b0 - shell_tab_rim_inset - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
+    "width": "bm + 2 mm - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
     "height": "shell_tab_size_1",
     "center": [
      "-pelvis_inserts_0_0",
-     "-((b0 - shell_tab_rim_inset + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
+     "-((bm + 2 mm + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
      "ztab + shell_tab_size_1/2"
     ],
+    "name": "TabBR",
     "operation": "join",
-    "name": "TabBR"
+    "targets": [
+     "Adds"
+    ]
+   }
+  },
+  {
+   "command": "solid.loft",
+   "params": {
+    "sections": [
+     {
+      "sketch": "OuterSec0"
+     },
+     {
+      "sketch": "OuterSec1"
+     },
+     {
+      "sketch": "OuterSec2"
+     },
+     {
+      "sketch": "OuterSec3"
+     },
+     {
+      "sketch": "OuterSec4"
+     },
+     {
+      "sketch": "OuterSec5"
+     },
+     {
+      "sketch": "OuterSec6"
+     },
+     {
+      "sketch": "OuterSec7"
+     },
+     {
+      "sketch": "OuterSec8"
+     },
+     {
+      "sketch": "OuterSec9"
+     },
+     {
+      "sketch": "OuterSec10"
+     },
+     {
+      "sketch": "OuterSec11"
+     },
+     {
+      "sketch": "OuterSec12"
+     },
+     {
+      "sketch": "OuterSec13"
+     },
+     {
+      "sketch": "OuterSec14"
+     },
+     {
+      "sketch": "OuterSec15"
+     },
+     {
+      "sketch": "OuterSec16"
+     },
+     {
+      "sketch": "OuterSec17"
+     },
+     {
+      "sketch": "OuterSec18"
+     },
+     {
+      "sketch": "OuterSec19"
+     },
+     {
+      "sketch": "OuterSec20"
+     },
+     {
+      "sketch": "OuterSec21"
+     },
+     {
+      "sketch": "OuterSec22"
+     },
+     {
+      "sketch": "OuterSec23"
+     },
+     {
+      "sketch": "OuterSec24"
+     },
+     {
+      "sketch": "OuterSec25"
+     },
+     {
+      "sketch": "OuterSec26"
+     }
+    ],
+    "operation": "new",
+    "name": "OuterKeep",
+    "body_name": "Keep"
+   }
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "FacetSk",
+    "distance": "60 mm",
+    "operation": "cut",
+    "targets": [
+     "Keep"
+    ],
+    "name": "FaceFlatKeep"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Adds",
+    "tools": [
+     "Keep"
+    ],
+    "operation": "intersect",
+    "name": "AddsToSkin"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "Adds"
+    ],
+    "operation": "join",
+    "name": "AddsJoin"
    }
   },
   {
@@ -1258,6 +3025,9 @@
     "sketch": "VisorSk",
     "distance": "30 mm",
     "operation": "cut",
+    "targets": [
+     "Part"
+    ],
     "name": "Visor"
    }
   },
@@ -1293,74 +3063,10 @@
     "sketch": "HatchSk",
     "distance": "30 mm",
     "operation": "cut",
+    "targets": [
+     "Part"
+    ],
     "name": "RearHatch"
-   }
-  },
-  {
-   "command": "solid.box",
-   "params": {
-    "length": "20 mm",
-    "width": "shell_switch_cut_0",
-    "height": "shell_switch_cut_1",
-    "center": [
-     "xsw",
-     0,
-     "zsw"
-    ],
-    "operation": "cut",
-    "name": "SwitchCut"
-   }
-  },
-  {
-   "command": "sketch.create",
-   "params": {
-    "plane": {
-     "origin": [
-      0,
-      0,
-      0
-     ],
-     "x_dir": [
-      1,
-      0,
-      0
-     ],
-     "y_dir": [
-      0,
-      0,
-      1
-     ]
-    },
-    "offset": "-(bm - 15 mm)",
-    "name": "PortSk"
-   }
-  },
-  {
-   "command": "sketch.rectangle.rounded",
-   "params": {
-    "p0": [
-     "-shell_port_side_0/2",
-     "zport - shell_port_side_1/2"
-    ],
-    "p1": [
-     "shell_port_side_0/2",
-     "zport + shell_port_side_1/2"
-    ],
-    "radius": "shell_port_side_1/2 - 0.1 mm"
-   }
-  },
-  {
-   "command": "sketch.finish",
-   "params": {}
-  },
-  {
-   "command": "solid.extrude",
-   "params": {
-    "sketch": "PortSk",
-    "distance": "30 mm",
-    "direction": "negative",
-    "operation": "cut",
-    "name": "SidePort"
    }
   }
  ],
@@ -1599,6 +3305,9 @@
   {
    "name": "P07 deck plate + 15 mm parts",
    "kind": "clear",
+   "known": "PD-4 (deck and board layout open since D24/D38; envelope = Nucleo fall-back)",
+   "pin_mm3": 1.8,
+   "tol_mm3": 1.0,
    "steps": [
     {
      "command": "solid.box",
@@ -1645,6 +3354,157 @@
      }
     }
    ]
+  },
+  {
+   "name": "tabs and bosses inside the outer skin",
+   "kind": "clear",
+   "max_mm3": 0.5,
+   "steps": [
+    {
+     "command": "solid.loft",
+     "params": {
+      "sections": [
+       {
+        "sketch": "OuterSec0"
+       },
+       {
+        "sketch": "OuterSec1"
+       },
+       {
+        "sketch": "OuterSec2"
+       },
+       {
+        "sketch": "OuterSec3"
+       },
+       {
+        "sketch": "OuterSec4"
+       },
+       {
+        "sketch": "OuterSec5"
+       },
+       {
+        "sketch": "OuterSec6"
+       },
+       {
+        "sketch": "OuterSec7"
+       },
+       {
+        "sketch": "OuterSec8"
+       },
+       {
+        "sketch": "OuterSec9"
+       },
+       {
+        "sketch": "OuterSec10"
+       },
+       {
+        "sketch": "OuterSec11"
+       },
+       {
+        "sketch": "OuterSec12"
+       },
+       {
+        "sketch": "OuterSec13"
+       },
+       {
+        "sketch": "OuterSec14"
+       },
+       {
+        "sketch": "OuterSec15"
+       },
+       {
+        "sketch": "OuterSec16"
+       },
+       {
+        "sketch": "OuterSec17"
+       },
+       {
+        "sketch": "OuterSec18"
+       },
+       {
+        "sketch": "OuterSec19"
+       },
+       {
+        "sketch": "OuterSec20"
+       },
+       {
+        "sketch": "OuterSec21"
+       },
+       {
+        "sketch": "OuterSec22"
+       },
+       {
+        "sketch": "OuterSec23"
+       },
+       {
+        "sketch": "OuterSec24"
+       },
+       {
+        "sketch": "OuterSec25"
+       },
+       {
+        "sketch": "OuterSec26"
+       }
+      ],
+      "operation": "new",
+      "body_name": "SkinCopy"
+     }
+    },
+    {
+     "command": "solid.extrude",
+     "params": {
+      "sketch": "FacetSk",
+      "distance": "60 mm",
+      "operation": "cut",
+      "targets": [
+       "SkinCopy"
+      ]
+     }
+    },
+    {
+     "command": "solid.box",
+     "params": {
+      "length": "2*am + 40 mm",
+      "width": "2*bm + 40 mm",
+      "height": "shell_height + 20 mm",
+      "center": [
+       0,
+       0,
+       "shell_height/2"
+      ],
+      "operation": "new",
+      "body_name": "OutsideSkin"
+     }
+    },
+    {
+     "command": "solid.combine",
+     "params": {
+      "target": "OutsideSkin",
+      "tools": [
+       "SkinCopy"
+      ],
+      "operation": "cut"
+     }
+    },
+    {
+     "command": "solid.combine",
+     "params": {
+      "target": "Part",
+      "tools": [
+       "OutsideSkin"
+      ],
+      "operation": "cut"
+     }
+    }
+   ]
   }
- ]
+ ],
+ "gaps": [],
+ "head": {
+  "kind": "shell",
+  "wall_min": "print.line_width*4",
+  "pad_min": "shell.boss_pad",
+  "overhang_max_deg": "print.overhang_max_deg",
+  "bosses": []
+ }
 }

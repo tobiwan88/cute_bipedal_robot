@@ -19,6 +19,8 @@ For each recipe track-a-cad/solidcraft/<part>.json:
      recipe "gaps": a config rule no feature reads (value and min are expressions; "known" + "pin_mm" for KNOWN)
      recipe "probes": rebuild with other parameter values ("set"), must build as one body; "acts": <step> must
      still change the volume (a pick or size that does not follow config FAILs)
+  4b. recipe "head" (head parts, gen/head_features.py): mesh checks on the export (tools/cad/head_checks.py, numpy):
+     wall along the normal, boss pad wall, openings near bosses, boss underside overhang; numpy missing = UNVERIFIED
   5. mass: the effective-density model (README "Mass") with the print profile of config print.parts.<part>
      and the calibration in config print.mass_model; slicer masses from tools/cad/slice_mass.py when present
   6. assemblies track-a-cad/solidcraft/assemblies/*.json (after a full build): "@vars" replaced by config
@@ -29,7 +31,9 @@ For each recipe track-a-cad/solidcraft/<part>.json:
 Verdicts: track-a-cad/out/cad_gate.json (PASS | FAIL | KNOWN | UNVERIFIED, config hash, SolidCraft version);
 summary: track-a-cad/out/parts_summary.json. Last line `sc_build: OK|FAILED`. Standard library only.
     python3 -I tools/cad/sc_build.py --selftest   # gate logic on the recorded find_limits fixture; with
-        solidcraft-cli also the link and foot probes on the recipe (PASS) and on the literal-pick fixtures (FAIL), else SKIP
+        solidcraft-cli also the link and foot probes on the recipe (PASS) and on the literal-pick fixtures (FAIL), else SKIP;
+        head mesh checks (head_checks.selftest: fixtures cut from the pre-D47 P08 export must FAIL)
+    python3 -I tools/cad/sc_build.py --selftest-geometry   # recipe keep-out checks on old-geometry fixtures (full builds)
 """
 import json
 import math
@@ -225,6 +229,8 @@ def build(rec, cfg, export=True):
         res["checks"].append(judge_gap(part, chk, ev))
     for pr in rec.get("probes", []):
         res["checks"].append(run_probe(rec, cfg, pr))
+    if rec.get("head"):
+        res["checks"] += [dict(v, name=v["check"].split(": ", 1)[-1]) for v in run_head(rec, cfg, export)]
     if V.failed(res["checks"]):
         res["ok"] = False
     return res
@@ -244,6 +250,34 @@ def run_check(part, chk, v0, ev):
         return dict(V.verdict(f"{part}: {name}", V.UNVERIFIED, method=method, detail="part body gone after the check steps"),
                     name=name)
     return judge_check(part, chk, v0 - body["volume_mm3"])
+
+
+def head_spec(rec, cfg):
+    """Recipe "head" block -> numbers: string values are config expressions (cfg_expr)."""
+    h = dict(rec["head"])
+    for k in ("wall_min", "pad_min", "overhang_max_deg"):
+        if isinstance(h.get(k), str):
+            h[k] = cfg_expr(h[k], cfg)
+    return h
+
+
+def run_head(rec, cfg, export):
+    """Mesh checks of a head part on its STL (the export of this run, else a temporary export of the saved design)."""
+    part = rec["part"]
+    try:
+        import head_checks
+    except ImportError as e:                       # numpy missing: the checks did not run -> failure
+        return [V.verdict(f"{part}: head mesh checks", V.UNVERIFIED, method="head_checks", detail=f"not run: {e}")]
+    spec = head_spec(rec, cfg)
+    with tempfile.TemporaryDirectory() as td:
+        stl = OUT / f"{part}.stl"
+        if not export:
+            stl = Path(td) / f"{part}.stl"
+            rc, so, se = run(["run", "--in", str(SC / f"{part}.sc"), "--out", str(stl), "--quality", EXPORT_QUALITY, "--quiet"])
+            if rc != 0:
+                return [V.verdict(f"{part}: head mesh checks", V.UNVERIFIED, method="head_checks", detail=f"export failed: {(se or so)[-300:]}")]
+        out, _ = head_checks.run_shell(part, stl, spec) if spec.get("kind", "shell") == "shell" else ([], None)
+    return out
 
 
 def judge_check(part, chk, removed):
@@ -426,10 +460,56 @@ def selftest():
         raise AssertionError("override of an unknown parameter must raise")
     except ValueError:
         pass
+    try:                                            # head mesh checks: known answers + old-geometry fixtures (numpy)
+        import head_checks
+        assert head_checks.selftest() == 0, "head_checks selftest failed"
+    except ImportError as e:
+        raise AssertionError(f"head_checks selftest did not run: {e}")
     print(probe_selftest(real))
 
 
 PICK_FIXTURES = ("link_fillet_literal_pick_2026-12-05.json", "foot_corner_literal_pick_2026-12-05.json")
+GEOM_FIXTURES = ("p08_tab_untrimmed_pre_d47.json",)
+
+
+def geometry_selftest(cfg):
+    """Recipe checks against the old geometry (needs solidcraft-cli, a full part build each, ~2 min for P08): each
+    fixture appends the old features to the current recipe; the named keep-out check must PASS on the recipe as
+    built (out/cad_gate.json) and FAIL on the fixture build. Run by check.sh --full."""
+    if not (shutil.which("solidcraft-cli") or Path(CLI).exists()):
+        print("sc_build geometry selftest: SKIP (no solidcraft-cli)")
+        return 1
+    ok = True
+    for f in GEOM_FIXTURES:
+        fx = json.loads((FIXTURES / f).read_text())
+        rec = sc_params.load_recipe(fx["part"])
+        chk = next(c for c in rec["checks"] if c["name"] == fx["check"])
+        old = dict(rec, steps=rec["steps"] + fx["append"])
+        script, ev = script_for(old, cfg)
+        with tempfile.TemporaryDirectory() as td:
+            sp, design = Path(td) / "s.json", Path(td) / "fixture.sc"
+            sp.write_text(json.dumps(script))
+            rc, so, se = run(["run", str(sp), "--save", str(design), "--quiet", "--param-check", "strict"])
+            if rc != 0:
+                print(f"FAIL {f}: fixture build failed: {(se or so)[-300:]}")
+                ok = False
+                continue
+            m, err = evaluate(design)
+            cs = Path(td) / "check.json"
+            cs.write_text(json.dumps({"commands": eval_picks(chk["steps"], ev)}))
+            m2, err2 = evaluate(design, cs)
+        if m is None or m2 is None:
+            print(f"FAIL {f}: check did not run: {err or err2}")
+            ok = False
+            continue
+        v0 = next(b for b in m["bodies"] if b["name"] == "Part")["volume_mm3"]
+        v1 = next(b for b in m2["bodies"] if b["name"] == "Part")["volume_mm3"]
+        v = judge_check(fx["part"], chk, v0 - v1)
+        good = v["status"] == V.FAIL
+        ok &= good
+        print(f"{'OK' if good else 'FAIL'}   {fx['part']}: {fx['check']} on {f} -> {v['status']} ({v['detail']})")
+    print(f"sc_build geometry selftest: {'OK' if ok else 'FAILED'}")
+    return 0 if ok else 1
 
 
 def probe_selftest(cfg):
@@ -455,6 +535,8 @@ def probe_selftest(cfg):
 
 
 def main(argv):
+    if "--selftest-geometry" in argv:
+        return geometry_selftest(sc_params.load_cfg())
     if "--selftest" in argv:
         return selftest()
     export = "--no-export" not in argv
