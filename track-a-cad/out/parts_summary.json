@@ -373,14 +373,14 @@
   "warnings": []
  },
  "P08_shell": {
-  "area_mm2": 116792.2,
+  "area_mm2": 116823.6,
   "bbox": [
    129.6,
    164.0,
    120.0
   ],
   "bbox_max": [
-   64.69,
+   64.66,
    82.02,
    120.0
   ],
@@ -420,9 +420,9 @@
    },
    {
     "check": "P08_shell: P07 deck plate + 15 mm parts",
-    "detail": "overlap 12.0 mm3 (max 0.5)  pinned 12.0 +-1.0  known: deck parts height UNVERIFIED (15 mm assumed): the envelope corners (+-42, +-70) touch the inner skin at shell depth_x 130 (D9); P07 not designed yet",
-    "known": "deck parts height UNVERIFIED (15 mm assumed): the envelope corners (+-42, +-70) touch the inner skin at shell depth_x 130 (D9); P07 not designed yet",
-    "measured": 12.0,
+    "detail": "overlap 14.3 mm3 (max 0.5)  pinned 14.3 +-1.0  known: deck parts height UNVERIFIED (15 mm assumed): the envelope corners (+-42, +-70) touch the inner skin at shell depth_x 130 (D9); P07 not designed yet; pin 14.3 re-measured under SolidCraft 0.55 (P08 loft kernel volume +0.34 %, was 12.0), the P08 round D37/D44 changes the shell anyway",
+    "known": "deck parts height UNVERIFIED (15 mm assumed): the envelope corners (+-42, +-70) touch the inner skin at shell depth_x 130 (D9); P07 not designed yet; pin 14.3 re-measured under SolidCraft 0.55 (P08 loft kernel volume +0.34 %, was 12.0), the P08 round D37/D44 changes the shell anyway",
+    "measured": 14.3,
     "method": "keep-out clear (solidcraft-cli eval)",
     "name": "P07 deck plate + 15 mm parts",
     "required": "<= 0.5 mm3",
@@ -440,12 +440,12 @@
   ],
   "closed": true,
   "feature_errors": [],
-  "mass_model_g": 123.2,
+  "mass_model_g": 123.3,
   "mass_model_profile": "PLA 2w15",
   "ok": true,
   "part": "P08_shell",
   "slicer_g": 123.2,
-  "volume_mm3": 108316.7,
+  "volume_mm3": 108689.7,
   "warnings": []
  },
  "P11a_bench_clamp": {

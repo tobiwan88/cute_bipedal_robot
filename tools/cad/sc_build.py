@@ -50,6 +50,8 @@ OUT = CAD / "out"
 SC = CAD / "sc"
 SCRIPTS = OUT / "sc_scripts"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
+# STL tessellation (SolidCraft 0.55: standard gives 44k faces for the shell and a volume 0.29 % off the kernel; fine ~ the 0.50 face count)
+EXPORT_QUALITY = "fine"
 CLI = shutil.which("solidcraft-cli") or "/Applications/SolidCraft.app/Contents/MacOS/solidcraft-cli"
 DENSITY = {"ASA": 1.05, "PETG": 1.27, "PLA": 1.24}   # g/cm3, Bambu filament profiles (filament_density)
 
@@ -187,7 +189,7 @@ def build(rec, cfg, export=True):
     set_aside(SC / f"{part}.sc")
     args = ["run", str(sp.relative_to(CAD)), "--save", f"sc/{part}.sc", "--quiet"]
     if export:
-        args += ["--out", f"out/{part}.step", "--out", f"out/{part}.stl"]
+        args += ["--out", f"out/{part}.step", "--out", f"out/{part}.stl", "--quality", EXPORT_QUALITY]
     rc, so, se = run(args)
     keep_if_same(SC / f"{part}.sc")
     res = {"part": part, "ok": rc == 0}

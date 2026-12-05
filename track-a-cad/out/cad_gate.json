@@ -1,7 +1,7 @@
 {
- "config_sha256_16": "b165b7874eac6ba8",
+ "config_sha256_16": "bba4b7eb48638901",
  "tool": "sc_build",
- "solidcraft": "solidcraft-cli 0.50.0",
+ "solidcraft": "solidcraft-cli 0.55.0",
  "export": true,
  "failed": false,
  "counts": {
@@ -232,11 +232,11 @@
   {
    "check": "P08_shell: P07 deck plate + 15 mm parts",
    "status": "KNOWN",
-   "measured": 12.0,
+   "measured": 14.3,
    "required": "<= 0.5 mm3",
    "method": "keep-out clear (solidcraft-cli eval)",
-   "detail": "overlap 12.0 mm3 (max 0.5)  pinned 12.0 +-1.0  known: deck parts height UNVERIFIED (15 mm assumed): the envelope corners (+-42, +-70) touch the inner skin at shell depth_x 130 (D9); P07 not designed yet",
-   "known": "deck parts height UNVERIFIED (15 mm assumed): the envelope corners (+-42, +-70) touch the inner skin at shell depth_x 130 (D9); P07 not designed yet"
+   "detail": "overlap 14.3 mm3 (max 0.5)  pinned 14.3 +-1.0  known: deck parts height UNVERIFIED (15 mm assumed): the envelope corners (+-42, +-70) touch the inner skin at shell depth_x 130 (D9); P07 not designed yet; pin 14.3 re-measured under SolidCraft 0.55 (P08 loft kernel volume +0.34 %, was 12.0), the P08 round D37/D44 changes the shell anyway",
+   "known": "deck parts height UNVERIFIED (15 mm assumed): the envelope corners (+-42, +-70) touch the inner skin at shell depth_x 130 (D9); P07 not designed yet; pin 14.3 re-measured under SolidCraft 0.55 (P08 loft kernel volume +0.34 %, was 12.0), the P08 round D37/D44 changes the shell anyway"
   },
   {
    "check": "P08_shell: camera + countersink inside the visor opening",

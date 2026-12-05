@@ -8,8 +8,8 @@
   },
   "coverage_counts": {
    "sheet1": {
-    "covered": 11,
-    "not_covered": 41
+    "covered": 10,
+    "not_covered": 42
    },
    "sheet2": {
     "covered": 13,
@@ -19,8 +19,8 @@
     "not_applicable": 52
    },
    "all_sheets": {
-    "covered": 20,
-    "not_covered": 32
+    "covered": 19,
+    "not_covered": 33
    }
   },
   "scale": "1:2",
@@ -39,7 +39,7 @@
     {
      "feature": 2,
      "name": "PlateCorners",
-     "state": "covered"
+     "state": "not_covered"
     },
     {
      "feature": 3,
@@ -864,12 +864,13 @@
    "wall 4.0 section B: 4.00"
   ],
   "not_drawn": [
-   "dim wall 2.4 section A: face `F5:side` isn't flat"
+   "dim wall 2.4 section A: face `F5:side` isn't flat",
+   "build-plate leader: no corner accepted (stated in the notes)"
   ],
   "bytes": {
-   "P01_pelvis_base.pdf": 179820,
-   "P01_pelvis_base.svg": 1162830,
-   "P01_pelvis_base_sheet2.svg": 568903
+   "P01_pelvis_base.pdf": 179045,
+   "P01_pelvis_base.svg": 1147573,
+   "P01_pelvis_base_sheet2.svg": 568892
   }
  },
  "P01c_yaw_servo_cap": {
@@ -1002,8 +1003,8 @@
    "dim overall X (front): body `Part` reaches 16.000 mm past its two flat faces along the view's width: dimension what bounds it there (silhouettes), or turn the view square to the part"
   ],
   "bytes": {
-   "P01c_yaw_servo_cap.pdf": 131936,
-   "P01c_yaw_servo_cap.svg": 1122386
+   "P01c_yaw_servo_cap.pdf": 132028,
+   "P01c_yaw_servo_cap.svg": 1122305
   }
  },
  "P04_thigh": {
@@ -1496,6 +1497,7 @@
   "dimensions": [
    "overall X (front): 32.0",
    "overall Y (top): 49.0",
+   "A to B, axis to axis: 95.0",
    "B to cradle bottom (overall Z = this + lobe radius): 105.7",
    "clevis lobe radius (top of overall Z): R16.00",
    "cradle trim radius about A: R16.47",
@@ -1520,13 +1522,12 @@
   "not_drawn": [
    "dim overall Z (front): body `Part` reaches 63.595 mm past its two flat faces along the view's height: dimension what bounds it there (silhouettes), or turn the view square to the part",
    "dim overall Z (right): body `Part` reaches 63.595 mm past its two flat faces along the view's height: dimension what bounds it there (silhouettes), or turn the view square to the part",
-   "dim A to B, axis to axis: edge 241 isn't a circle or an arc: a centre is a circle's or an arc's",
    "support zone 2: no corner accepted"
   ],
   "bytes": {
-   "P04_thigh.pdf": 184176,
-   "P04_thigh.svg": 1415484,
-   "P04_thigh_sheet2.svg": 741654
+   "P04_thigh.pdf": 183764,
+   "P04_thigh.svg": 1418346,
+   "P04_thigh_sheet2.svg": 741365
   }
  },
  "P05_shin": {
@@ -2019,6 +2020,7 @@
   "dimensions": [
    "overall X (front): 32.0",
    "overall Y (top): 49.0",
+   "A to B, axis to axis: 95.0",
    "B to cradle bottom (overall Z = this + lobe radius): 105.7",
    "clevis lobe radius (top of overall Z): R16.00",
    "cradle trim radius about A: R16.47",
@@ -2043,13 +2045,12 @@
   "not_drawn": [
    "dim overall Z (front): body `Part` reaches 63.595 mm past its two flat faces along the view's height: dimension what bounds it there (silhouettes), or turn the view square to the part",
    "dim overall Z (right): body `Part` reaches 63.595 mm past its two flat faces along the view's height: dimension what bounds it there (silhouettes), or turn the view square to the part",
-   "dim A to B, axis to axis: edge 241 isn't a circle or an arc: a centre is a circle's or an arc's",
    "support zone 2: no corner accepted"
   ],
   "bytes": {
-   "P05_shin.pdf": 183770,
-   "P05_shin.svg": 1415183,
-   "P05_shin_sheet2.svg": 741763
+   "P05_shin.pdf": 183737,
+   "P05_shin.svg": 1418046,
+   "P05_shin_sheet2.svg": 741463
   }
  },
  "P06_foot": {
@@ -2438,8 +2439,8 @@
    "dim wall 7.0 section A: face `F17:side` isn't flat"
   ],
   "bytes": {
-   "P06_foot.pdf": 164155,
-   "P06_foot.svg": 1217860,
+   "P06_foot.pdf": 164988,
+   "P06_foot.svg": 1217691,
    "P06_foot_sheet2.svg": 669868
   }
  },
@@ -3145,19 +3146,20 @@
    "wall 1.6 section B: 1.60"
   ],
   "not_drawn": [
-   "dim overall X (front): body `Part` reaches 8.386 mm past its two flat faces along the view's width: dimension what bounds it there (silhouettes), or turn the view square to the part",
+   "dim overall X (front): body `Part` reaches 8.358 mm past its two flat faces along the view's width: dimension what bounds it there (silhouettes), or turn the view square to the part",
    "dim overall Y (top): body `Part` reaches 7.442 mm past its two flat faces along the view's height: dimension what bounds it there (silhouettes), or turn the view square to the part",
-   "dim wall 1.7 section A: face `F23:side:s1#[F23:end,F25:start]#98` isn't flat",
-   "dim wall 1.9 section A: face `F9:side:s1#25` isn't flat",
-   "dim wall 2.0 section A: face `F23:side:s1#169` isn't flat",
-   "dim wall 2.1 section A: face `F9:side:s1#25` isn't flat",
-   "dim wall 1.9 section B: face `F9:side:s1#109` isn't flat",
-   "dim wall 2.0 section B: face `F9:side:s1#1` isn't flat"
+   "dim wall 1.7 section A: face `F23:side:s1` isn't flat",
+   "dim wall 1.8 section A: face `F23:side:s1` isn't flat",
+   "dim wall 1.9 section A: face `F9:side:s1` isn't flat",
+   "dim wall 2.0 section A: face `F9:side:s1` isn't flat",
+   "dim wall 1.9 section B: face `F9:side:s1` isn't flat",
+   "dim wall 2.0 section B: face `F23:side:s1` isn't flat",
+   "build-plate leader: no corner accepted (stated in the notes)"
   ],
   "bytes": {
-   "P08_shell.pdf": 643775,
-   "P08_shell.svg": 1612648,
-   "P08_shell_sheet2.svg": 1656186
+   "P08_shell.pdf": 204663,
+   "P08_shell.svg": 946452,
+   "P08_shell_sheet2.svg": 935447
   }
  },
  "P11a_bench_clamp": {
@@ -3301,8 +3303,8 @@
   ],
   "not_drawn": [],
   "bytes": {
-   "P11a_bench_clamp.pdf": 124787,
-   "P11a_bench_clamp.svg": 1058714
+   "P11a_bench_clamp.pdf": 124760,
+   "P11a_bench_clamp.svg": 1058697
   }
  },
  "P11b_bench_leg_mount": {
@@ -3474,8 +3476,8 @@
    "hole callout M5 T-nut screw \u00d85.5: no unobstructed end (callout in notes only)"
   ],
   "bytes": {
-   "P11b_bench_leg_mount.pdf": 135132,
-   "P11b_bench_leg_mount.svg": 1117628
+   "P11b_bench_leg_mount.pdf": 135285,
+   "P11b_bench_leg_mount.svg": 1117608
   }
  },
  "_joint_contact_deg": {

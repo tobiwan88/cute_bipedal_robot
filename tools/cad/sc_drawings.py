@@ -1363,10 +1363,13 @@ def draw_part(part, cfg, work, pp, slices, limits, today):
         ov["mass"] = f"{sl['part_g']} g sliced"
     short = {"mass": [f"{sl['part_g']} g" if sl else ""], "finish": ["as printed"], "title": [part.split("_")[0]],
              "material": [f"{mat}, FDM"], "document_type": ["Print review"], "department": ["track A"]}
+    cur = {}
     for kk_, sh in enumerate(sheets):
-        o = dict(ov, scale=st) if kk_ == 0 and report.get("iso_scale") else dict(ov)
+        # SolidCraft 0.55 title block already shows the base-view scale; typing the same text is an "overridden" finding
+        o = dict(ov)
         if sh == shn:
             o["scale"] = "-"
+        cur[sh] = o
         D.one("drawing.sheet.set", {"sheet": sh, "title_block_overrides": o}, need=False)
     # text that does not fit its title block cell: shorter text, then report
     ins = D.one("drawing.inspect", {}, save=False, need=False) or {}
@@ -1376,13 +1379,20 @@ def draw_part(part, cfg, work, pp, slices, limits, today):
             if cell.get("notes") and cell["name"] in short:
                 fix.setdefault(shd["id"], {})[cell["name"]] = short[cell["name"]][0]
     for sh, f in fix.items():
-        base_o = dict(ov, scale=st) if sh == sheets[0] and report.get("iso_scale") else dict(ov)
+        base_o = dict(ov)
         if sh == shn:
             base_o["scale"] = "-"
-        D.one("drawing.sheet.set", {"sheet": sh, "title_block_overrides": dict(base_o, **f)}, need=False)
+        cur[sh] = dict(base_o, **f)
+        D.one("drawing.sheet.set", {"sheet": sh, "title_block_overrides": cur[sh]}, need=False)
     ins = D.one("drawing.inspect", {}, save=False, need=False) or {}
     over = [f"{shd['name']}: {c['name']} ({c['notes']})" for shd in ins.get("sheets", []) for c in shd.get("title_block_cells", [])
             if c.get("notes")]
+    # the title block shows the base-view scale itself; with views at mixed scales it has no value: type it then
+    # (typing it when it is shown is an "overridden" finding, SolidCraft 0.55)
+    s0 = sheets[0]
+    if "sheet.scale has no value" in json.dumps(D.one("drawing.check", {"sheet": s0}, save=False, need=False) or {}):
+        cur[s0] = dict(cur[s0], scale=st)
+        D.one("drawing.sheet.set", {"sheet": s0, "title_block_overrides": cur[s0]}, need=False)
     report["title_overflow"] = over
     for o_ in over:
         report["failed"].append(f"title block overflow {o_}")

@@ -202,8 +202,17 @@
    "command": "parameters.add",
    "params": {
     "name": "servo_horn_diameter",
-    "expression": "19.95 mm",
+    "expression": "19.2 mm",
     "comment": "config servo_sts3215.horn_diameter",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_horn_clearance",
+    "expression": "0.75 mm",
+    "comment": "config servo_sts3215.horn_clearance",
     "unit": "mm"
    }
   },
