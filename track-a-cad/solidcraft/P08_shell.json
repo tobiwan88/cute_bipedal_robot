@@ -40,6 +40,10 @@
   "shell.tab_size[0]",
   "shell.tab_size[1]",
   "shell.tab_insert_hole",
+  "shell.tab_rim_inset",
+  "shell.switch_recess_r",
+  "shell.switch_recess_above_hatch",
+  "shell.face_facet_inner_margin",
   "pelvis.width_y",
   "pelvis.depth_x",
   "pelvis.corner_r",
@@ -452,7 +456,7 @@
   ],
   [
    "zsw",
-   "zh1 + 4 mm + shell_switch_recess_1/2",
+   "zh1 + shell_switch_recess_above_hatch + shell_switch_recess_1/2",
    "switch recess centre"
   ],
   [
@@ -768,7 +772,7 @@
      "shell_switch_recess_0/2",
      "zsw + shell_switch_recess_1/2"
     ],
-    "radius": "6 mm"
+    "radius": "shell_switch_recess_r"
    }
   },
   {
@@ -1034,8 +1038,8 @@
   {
    "command": "sketch.equation_curve",
    "params": {
-    "x": "(shell_face_facet_0/2 + 3 mm) * cos(t)",
-    "y": "zf + (shell_face_facet_1/2 + 3 mm) * sin(t)",
+    "x": "(shell_face_facet_0/2 + shell_face_facet_inner_margin) * cos(t)",
+    "y": "zf + (shell_face_facet_1/2 + shell_face_facet_inner_margin) * sin(t)",
     "start": 0,
     "end": 360
    }
@@ -1075,7 +1079,7 @@
      "shell_switch_recess_0/2 + shell_wall",
      "zsw + shell_switch_recess_1/2 + shell_wall"
     ],
-    "radius": "6 mm + shell_wall"
+    "radius": "shell_switch_recess_r + shell_wall"
    }
   },
   {
@@ -1110,11 +1114,11 @@
    "command": "solid.box",
    "params": {
     "length": "shell_tab_size_0",
-    "width": "b0 - 1.5 mm - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
+    "width": "b0 - shell_tab_rim_inset - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
     "height": "shell_tab_size_1",
     "center": [
      "pelvis_inserts_0_0",
-     "((b0 - 1.5 mm + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
+     "((b0 - shell_tab_rim_inset + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
      "ztab + shell_tab_size_1/2"
     ],
     "operation": "join",
@@ -1125,11 +1129,11 @@
    "command": "solid.box",
    "params": {
     "length": "shell_tab_size_0",
-    "width": "b0 - 1.5 mm - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
+    "width": "b0 - shell_tab_rim_inset - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
     "height": "shell_tab_size_1",
     "center": [
      "pelvis_inserts_0_0",
-     "-((b0 - 1.5 mm + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
+     "-((b0 - shell_tab_rim_inset + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
      "ztab + shell_tab_size_1/2"
     ],
     "operation": "join",
@@ -1140,11 +1144,11 @@
    "command": "solid.box",
    "params": {
     "length": "shell_tab_size_0",
-    "width": "b0 - 1.5 mm - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
+    "width": "b0 - shell_tab_rim_inset - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
     "height": "shell_tab_size_1",
     "center": [
      "-pelvis_inserts_0_0",
-     "((b0 - 1.5 mm + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
+     "((b0 - shell_tab_rim_inset + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
      "ztab + shell_tab_size_1/2"
     ],
     "operation": "join",
@@ -1155,11 +1159,11 @@
    "command": "solid.box",
    "params": {
     "length": "shell_tab_size_0",
-    "width": "b0 - 1.5 mm - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
+    "width": "b0 - shell_tab_rim_inset - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
     "height": "shell_tab_size_1",
     "center": [
      "-pelvis_inserts_0_0",
-     "-((b0 - 1.5 mm + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
+     "-((b0 - shell_tab_rim_inset + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
      "ztab + shell_tab_size_1/2"
     ],
     "operation": "join",
