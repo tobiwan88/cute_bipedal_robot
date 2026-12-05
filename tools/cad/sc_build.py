@@ -187,7 +187,7 @@ def build(rec, cfg, export=True):
     sp = SCRIPTS / f"{part}.json"
     sp.write_text(json.dumps(script, indent=1) + "\n")
     set_aside(SC / f"{part}.sc")
-    args = ["run", str(sp.relative_to(CAD)), "--save", f"sc/{part}.sc", "--quiet"]
+    args = ["run", str(sp.relative_to(CAD)), "--save", f"sc/{part}.sc", "--quiet", "--param-check", "strict"]   # typos in a command key stop the run
     if export:
         args += ["--out", f"out/{part}.step", "--out", f"out/{part}.stl", "--quality", EXPORT_QUALITY]
     rc, so, se = run(args)
