@@ -208,7 +208,7 @@ def inner_wall(mesh, axis, zs, cs):
 
 # ---------------------------------------------------------------- MJCF assembly
 CMF_KEYS = {"head": ("P08", "P10a", "P12a"), "accent": ("P10", "P12", "P06"), "legs": ("P01", "P01c", "P02", "P03", "P04", "P05", "P10b", "standoff"),
-            "servo": ("servo", "ear_servo"), "black": ("P09", "lens", "face")}
+            "servo": ("servo", "ear_servo"), "black": ("P09", "lens", "face"), "feet": ("P06",)}   # feet last: overrides accent
 
 
 def apply_cmf(cfg):
@@ -454,6 +454,12 @@ def _samples(tm, spacing=SAMPLE_MM):
     return np.concatenate([np.asarray(tm.vertices), pts])
 
 
+RESERVE_KNOWN = {   # target -> {"known": "Oxx ...", "pin": overlap mm3, "tol": mm3}: a reserve-volume overlap owned by an open decision
+    "P07_deck": {"known": "O56 (D54 arm pivot z_frac 0.40: the reserve box reaches 2.7 mm into the deck plate; deck size PD-4, servo UNVERIFIED)",
+                 "pin": 127.9, "tol": 2.0},
+}
+
+
 def _box_dist(pts, centre, R, half):
     """Distance (mm) of points to a box (centre, rotation, half extents); 0 inside."""
     q = np.abs((pts - centre) @ R) - half
@@ -529,20 +535,31 @@ def head_clearances(m, d, cfg, wm, place_torso):
         g1 = np.stack(np.meshgrid(*[np.linspace(-1, 1, 9)] * 3, indexing="ij"), -1).reshape(-1, 3)
         g1 = g1[np.any(np.abs(g1) == 1, axis=1)] * half                          # box surface grid (local)
         rpts = g1 @ Rw.T + cw
-        rows = []
+        rows, over = [], {}
+        gv = np.stack(np.meshgrid(*[np.arange(-hh + 0.25, hh, 0.5) for hh in half], indexing="ij"), -1).reshape(-1, 3)
         for tname in ("P07_deck", "face_board", "battery"):
             c, R, h = _geom_box(m, d, tname)
             rows.append((tname, float(_box_dist(rpts, c, R, h).min())))
+            if rows[-1][1] == 0.0:                   # boxes intersect: overlap volume (0.5 mm grid in the reserve box)
+                over[tname] = float((_box_dist(gv @ Rw.T + cw, c, R, h) == 0.0).sum()) * 0.125
         for n in wm:
             if n.endswith(("P10b_ear_cradle", "ear_servo")) and n[0] == ("l" if side > 0 else "r"):
                 rows.append((n, float(_box_dist(_samples(wm[n][0].copy().apply_scale(1000.0)), cw, Rw, half).min())))
         sh_d = _box_dist(sh_pts, cw, Rw, half)
         rows.append(("P08 wall", float(sh_d.min())))
         for tname, dd in rows:
-            v = V.judge(f"arm servo reserve volume {tag} vs {tname} (D52)", dd >= HEAD_CLEAR_MM, round(dd, 2), f">= {HEAD_CLEAR_MM} mm",
-                        "assembly_view box (arms.reserve, ears.servo placeholder UNVERIFIED) vs box / surface samples")
+            if tname in over:                        # intersecting: judged on the overlap volume (KNOWN only with a matching pin)
+                k = RESERVE_KNOWN.get(tname, {})
+                v = V.judge(f"arm servo reserve volume {tag} vs {tname} (D52)", False, round(over[tname], 1), f"no overlap, >= {HEAD_CLEAR_MM} mm",
+                            "assembly_view box (arms.reserve, ears.servo placeholder UNVERIFIED) overlap volume, 0.5 mm grid",
+                            known=k.get("known"), pin=k.get("pin"), tol=k.get("tol", 0.0))
+                note = f"overlap {over[tname]:7.1f} mm3" + (f"  known: {k['known']}" if v["status"] == V.KNOWN else "")
+            else:
+                v = V.judge(f"arm servo reserve volume {tag} vs {tname} (D52)", dd >= HEAD_CLEAR_MM, round(dd, 2), f">= {HEAD_CLEAR_MM} mm",
+                            "assembly_view box (arms.reserve, ears.servo placeholder UNVERIFIED) vs box / surface samples")
+                note = f"{dd:7.2f} mm"
             gate.append(v)
-            lines.append(f"{'OK' if v['status'] == V.PASS else v['status']:7s} arm reserve {tag} {2 * half.round(1)} vs {tname:24s} {dd:7.2f} mm")
+            lines.append(f"{'OK' if v['status'] == V.PASS else v['status']:7s} arm reserve {tag} {2 * half.round(1)} vs {tname:24s} {note}")
 
     # check 4, legs: arm sweep x hip roll / pitch grid
     q0 = d.qpos.copy()

@@ -1,6 +1,6 @@
 {
  "part": "P10_ear",
- "doc": "Ear (D50): ears.size half ellipsoid with neck ears.neck_w and tip ears.tip_r, leaning 14.7 deg off the hub axis (tilt_out_deg vs the skin normal); collar (ears.skirt) over the hub flange; D-hole for the hub spigot with print.friction_plug per side. Frame: origin = hub axis at the collar underside (= flange underside), +Z = hub axis. Prints collar down.",
+ "doc": "Ear (D50): ears.size half ellipsoid with neck ears.neck_w and tip ears.tip_r, leaning 27.8 deg off the hub axis (tilt_out_deg vs the skin normal); collar (ears.skirt) over the hub flange; D-hole for the hub spigot with print.friction_plug per side. Frame: origin = hub axis at the collar underside (= flange underside), +Z = hub axis. Prints collar down.",
  "params": [
   "ears.size[0]",
   "ears.size[1]",
@@ -63,10 +63,10 @@
      0
     ],
     "major": [
-     9.0,
+     11.0,
      0
     ],
-    "minor_radius": 6.0
+    "minor_radius": 8.0
    }
   },
   {
@@ -89,10 +89,10 @@
      0
     ],
     "major": [
-     9.0,
+     11.0,
      0
     ],
-    "minor_radius": 6.0
+    "minor_radius": 8.0
    }
   },
   {
@@ -103,7 +103,7 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
-    "offset": "5.7690 mm",
+    "offset": "4.3850 mm",
     "name": "EarSec2"
    }
   },
@@ -115,10 +115,10 @@
      0
     ],
     "major": [
-     10.2097,
+     11.7388,
      0
     ],
-    "minor_radius": 5.9836
+    "minor_radius": 7.9786
    }
   },
   {
@@ -129,7 +129,7 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
-    "offset": "11.5380 mm",
+    "offset": "8.7690 mm",
     "name": "EarSec3"
    }
   },
@@ -141,10 +141,10 @@
      0
     ],
     "major": [
-     12.6866,
+     13.4488,
      0
     ],
-    "minor_radius": 5.934
+    "minor_radius": 7.9141
    }
   },
   {
@@ -155,7 +155,7 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
-    "offset": "17.3080 mm",
+    "offset": "13.1540 mm",
     "name": "EarSec4"
    }
   },
@@ -167,10 +167,10 @@
      0
     ],
     "major": [
-     14.7032,
+     15.3722,
      0
     ],
-    "minor_radius": 5.8504
+    "minor_radius": 7.8054
    }
   },
   {
@@ -181,7 +181,7 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
-    "offset": "23.0770 mm",
+    "offset": "17.5380 mm",
     "name": "EarSec5"
    }
   },
@@ -193,10 +193,10 @@
      0
     ],
     "major": [
-     15.0,
+     16.7496,
      0
     ],
-    "minor_radius": 5.7314
+    "minor_radius": 7.6506
    }
   },
   {
@@ -207,7 +207,7 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
-    "offset": "28.8460 mm",
+    "offset": "21.9230 mm",
     "name": "EarSec6"
    }
   },
@@ -219,10 +219,10 @@
      0
     ],
     "major": [
-     15.0,
+     17.0,
      0
     ],
-    "minor_radius": 5.5746
+    "minor_radius": 7.4469
    }
   },
   {
@@ -233,7 +233,7 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
-    "offset": "34.6150 mm",
+    "offset": "26.3080 mm",
     "name": "EarSec7"
    }
   },
@@ -245,10 +245,10 @@
      0
     ],
     "major": [
-     15.0,
+     17.0,
      0
     ],
-    "minor_radius": 5.3768
+    "minor_radius": 7.19
    }
   },
   {
@@ -259,7 +259,7 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
-    "offset": "40.3850 mm",
+    "offset": "30.6920 mm",
     "name": "EarSec8"
    }
   },
@@ -271,10 +271,10 @@
      0
     ],
     "major": [
-     15.0,
+     17.0,
      0
     ],
-    "minor_radius": 5.1332
+    "minor_radius": 6.8741
    }
   },
   {
@@ -285,7 +285,7 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
-    "offset": "46.1540 mm",
+    "offset": "35.0770 mm",
     "name": "EarSec9"
    }
   },
@@ -297,10 +297,10 @@
      0
     ],
     "major": [
-     15.0,
+     17.0,
      0
     ],
-    "minor_radius": 4.8369
+    "minor_radius": 6.4905
    }
   },
   {
@@ -311,7 +311,7 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
-    "offset": "51.9230 mm",
+    "offset": "39.4620 mm",
     "name": "EarSec10"
    }
   },
@@ -323,10 +323,10 @@
      0
     ],
     "major": [
-     15.0,
+     17.0,
      0
     ],
-    "minor_radius": 4.4774
+    "minor_radius": 6.0262
    }
   },
   {
@@ -337,7 +337,7 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
-    "offset": "57.6920 mm",
+    "offset": "43.8460 mm",
     "name": "EarSec11"
    }
   },
@@ -349,10 +349,10 @@
      0
     ],
     "major": [
-     15.0,
+     16.9789,
      0
     ],
-    "minor_radius": 4.038
+    "minor_radius": 5.461
    }
   },
   {
@@ -363,7 +363,7 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
-    "offset": "63.4620 mm",
+    "offset": "48.2310 mm",
     "name": "EarSec12"
    }
   },
@@ -375,10 +375,10 @@
      0
     ],
     "major": [
-     14.9929,
+     16.1752,
      0
     ],
-    "minor_radius": 3.4884
+    "minor_radius": 4.7587
    }
   },
   {
@@ -389,7 +389,7 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
-    "offset": "69.2310 mm",
+    "offset": "52.6150 mm",
     "name": "EarSec13"
    }
   },
@@ -401,10 +401,10 @@
      0
     ],
     "major": [
-     13.6446,
+     14.0197,
      0
     ],
-    "minor_radius": 2.764
+    "minor_radius": 3.8451
    }
   },
   {
@@ -415,7 +415,7 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
-    "offset": "75.0000 mm",
+    "offset": "57.0000 mm",
     "name": "EarSec14"
    }
   },
@@ -427,10 +427,10 @@
      0
     ],
     "major": [
-     9.0,
+     9.6437,
      0
     ],
-    "minor_radius": 1.648
+    "minor_radius": 2.498
    }
   },
   {
@@ -496,7 +496,7 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
-    "offset": "78.0000 mm",
+    "offset": "60.0000 mm",
     "name": "EarApexSk"
    }
   },
@@ -541,21 +541,21 @@
     ],
     "matrix": [
      [
-      0.997886516,
+      0.9939024751883118,
       0.0,
-      0.064980775,
+      0.11026273085021787,
       0.0
      ],
      [
-      0.015927108,
-      0.969496558,
-      -0.244586898,
+      0.050204989753816986,
+      0.8903271029393734,
+      -0.4525451455660544,
       0.0
      ],
      [
-      -0.062998637,
-      0.245104924,
-      0.967447543,
+      -0.09816989772005835,
+      0.45532147958511937,
+      0.8848983113386819,
       2.0
      ]
     ],
@@ -681,7 +681,7 @@
  "gaps": [
   {
    "name": "neck wall beside the D-hole >= 4 x line_width",
-   "value": "4.8490 mm - ears_spigot_0/2",
+   "value": "5.6840 mm - ears_spigot_0/2",
    "min": "4*print_line_width"
   }
  ],

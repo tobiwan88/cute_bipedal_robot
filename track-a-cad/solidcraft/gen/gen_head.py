@@ -1,8 +1,8 @@
 """Writes the head part recipes ../P12_arm.json (and the other head parts as they are added) from config.
 
-P12 arm (D49): paddle disc arms.paddle_d x paddle_t, flat inner face on z = 0 (prints face down, no support), domed
-outer face (sphere arms.dome_r), round edge arms.edge_r between dome and side; pivot at the origin, the paddle hangs
-along -Y (disc centre paddle_d/2 - pivot_from_top below the pivot); axle bore print.screw_slide_clear with an
+P12 arm (D49, D54): oval paddle (stadium: width arms.paddle_d, length arms.paddle_len along the arm) x paddle_t, flat inner face on z = 0 (prints face down, no support), domed
+outer face (sphere arms.dome_r swept along the straight part), round edge arms.edge_r between dome and side; pivot at the origin, the paddle hangs
+along -Y (paddle centre paddle_len/2 - pivot_from_top below the pivot); axle bore print.screw_slide_clear with an
 chamfer at the bed edge now on the P12a bushing (D52); counterbore for the screw head (arms.screw_head + print.clearance) so the
 head sits below the dome. Frame: z = 0 is the friction face that bears on the P08 friction pad.
 """
@@ -33,17 +33,26 @@ ap = HF.arm_part_derived(C)
 arm = {
     "part": "P12_arm",
     "doc": __doc__.strip().splitlines()[2].strip() + " Frame: origin = pivot on the friction face (z = 0, bed face), +Z = axle outward, paddle along -Y.",
-    "params": ["arms.paddle_d", "arms.paddle_t", "arms.dome_r", "arms.edge_r", "arms.pivot_from_top", "arms.screw_head[0]",
+    "params": ["arms.paddle_d", "arms.paddle_len", "arms.paddle_t", "arms.dome_r", "arms.edge_r", "arms.pivot_from_top", "arms.screw_head[0]",
                "arms.screw_head[1]", "print.screw_slide_clear", "print.clearance", "arms.interface[0]", "arms.interface[1]",
                "arms.interface[2]", "print.friction_plug", "print.line_width"],
-    "derived": [["c_off", "arms_paddle_d/2 - arms_pivot_from_top", "disc centre below the pivot"],
+    "derived": [["c_off", "arms_paddle_len/2 - arms_pivot_from_top", "paddle centre below the pivot"],
+                ["s_half", "(arms_paddle_len - arms_paddle_d)/2", "half the straight part of the oval"],
+                ["y_a", "s_half - c_off", "arc centre near the pivot (y)"], ["y_b", "-s_half - c_off", "arc centre at the hand (y)"],
                 ["z_edge", "arms_paddle_t - (arms_dome_r - sqrt(arms_dome_r*arms_dome_r - arms_paddle_d*arms_paddle_d/4))", "dome edge height"],
-                ["t_piv", "arms_paddle_t - (arms_dome_r - sqrt(arms_dome_r*arms_dome_r - c_off*c_off))", "dome height over the pivot"],
+                ["t_piv", "arms_paddle_t - (arms_dome_r - sqrt(arms_dome_r*arms_dome_r - max(c_off - s_half, 0 mm)*max(c_off - s_half, 0 mm)))", "dome height over the pivot"],
                 ["arm_grip", "t_piv - arms_screw_head_1 - print_clearance", "counterbore floor = screw grip in the arm"]],
     "steps": [
-        {"command": "solid.cylinder", "params": {"diameter": "arms_paddle_d", "height": "arms_paddle_t", "base": [0, "-c_off", 0], "operation": "new", "body_name": "Part", "name": "Paddle"}},
-        {"command": "solid.sphere", "params": {"radius": "arms_dome_r", "center": [0, "-c_off", "arms_paddle_t - arms_dome_r"], "operation": "intersect", "targets": ["Part"], "name": "Dome"}},
-        {"command": "solid.fillet", "params": {"edges": [["arms_paddle_d/2", "-c_off", "z_edge"]], "radius": "arms_edge_r", "name": "EdgeRound"}},
+        # oval = two discs + the box between them (primitives: a sketch slot takes numbers only, these follow config)
+        {"command": "solid.cylinder", "params": {"diameter": "arms_paddle_d", "height": "arms_paddle_t", "base": [0, "y_a", 0], "operation": "new", "body_name": "Part", "name": "Paddle"}},
+        {"command": "solid.cylinder", "params": {"diameter": "arms_paddle_d", "height": "arms_paddle_t", "base": [0, "y_b", 0], "operation": "join", "targets": ["Part"], "name": "PaddleHand"}},
+        {"command": "solid.box", "params": {"length": "arms_paddle_d", "width": "2*s_half", "height": "arms_paddle_t", "center": [0, "-c_off", "arms_paddle_t/2"], "operation": "join", "targets": ["Part"], "name": "PaddleMid"}},
+        # dome: sphere arms.dome_r swept along the straight part (two spheres + a cylinder) -> uniform edge height z_edge
+        {"command": "solid.sphere", "params": {"radius": "arms_dome_r", "center": [0, "y_a", "arms_paddle_t - arms_dome_r"], "operation": "new", "body_name": "DomeTool", "name": "DomeA"}},
+        {"command": "solid.sphere", "params": {"radius": "arms_dome_r", "center": [0, "y_b", "arms_paddle_t - arms_dome_r"], "operation": "join", "targets": ["DomeTool"], "name": "DomeB"}},
+        {"command": "solid.cylinder", "params": {"radius": "arms_dome_r", "height": "2*s_half", "base": [0, "y_a", "arms_paddle_t - arms_dome_r"], "axis": [0, -1, 0], "operation": "join", "targets": ["DomeTool"], "name": "DomeMid"}},
+        {"command": "solid.combine", "params": {"target": "Part", "tools": ["DomeTool"], "operation": "intersect", "name": "Dome"}},
+        {"command": "solid.fillet", "params": {"edges": [["arms_paddle_d/2", "-c_off", "z_edge"], ["-arms_paddle_d/2", "-c_off", "z_edge"], [0, "y_a + arms_paddle_d/2", "z_edge"], [0, "y_b - arms_paddle_d/2", "z_edge"]], "radius": "arms_edge_r", "name": "EdgeRound"}},
         {"command": "solid.cylinder", "params": {"diameter": "print_screw_slide_clear", "height": "arms_paddle_t + 2 mm", "base": [0, 0, "-1 mm"], "operation": "cut", "targets": ["Part"], "name": "AxleBore"}},
         {"command": "solid.cylinder", "params": {"diameter": "arms_screw_head_0 + 2*print_clearance", "height": "arms_paddle_t", "base": [0, 0, "arm_grip"], "operation": "cut", "targets": ["Part"], "name": "HeadCounterbore"}},
         # D52 swappable hub: keyed D-socket in the friction face (passive bushing P12a now, driven adapter later)
@@ -220,7 +229,13 @@ bz_steps = [
     {"command": "sketch.rectangle.rounded", "params": {"p0": ["-ow/2 + bezel_w", "-oh/2 + bezel_w"], "p1": ["ow/2 - bezel_w", "oh/2 - bezel_w"], "radius": "orr - bezel_w"}},
     {"command": "sketch.finish", "params": {}},
     {"command": "solid.extrude", "params": {"sketch": "WindowSk", "distance": "bezel_t + 2 mm", "operation": "cut", "targets": ["Part"], "name": "Window"}},
-    {"command": "solid.cylinder", "params": {"diameter": "bezel_lens_seat_0 + 8*print_line_width", "height": "bezel_t", "base": [0, "shell_camera_offset_z", "-bezel_t"], "operation": "join", "targets": ["Part"], "name": "LensRing"}},
+    # lens ring clipped to the ring outline (D54: visor 60 high, the ring would reach past the opening into the wall)
+    {"command": "solid.cylinder", "params": {"diameter": "bezel_lens_seat_0 + 8*print_line_width", "height": "bezel_t", "base": [0, "shell_camera_offset_z", "-bezel_t"], "operation": "new", "body_name": "LensR", "name": "LensRing"}},
+    {"command": "sketch.create", "params": {"plane": "XY", "offset": "-bezel_t - 1 mm", "name": "LensClipSk"}},
+    {"command": "sketch.rectangle.rounded", "params": {"p0": ["-ow/2", "-oh/2"], "p1": ["ow/2", "oh/2"], "radius": "orr"}},
+    {"command": "sketch.finish", "params": {}},
+    {"command": "solid.extrude", "params": {"sketch": "LensClipSk", "distance": "bezel_t + 2 mm", "operation": "intersect", "targets": ["LensR"], "name": "LensClip"}},
+    {"command": "solid.combine", "params": {"target": "Part", "tools": ["LensR"], "operation": "join", "name": "LensJoin"}},
     {"command": "solid.cylinder", "params": {"diameter": "bezel_lens_aperture_d", "height": "bezel_t + 2 mm", "base": [0, "shell_camera_offset_z", "-bezel_t - 1 mm"], "operation": "cut", "targets": ["Part"], "name": "LensAperture"}},
     {"command": "solid.cylinder", "params": {"diameter": "bezel_lens_seat_0", "height": "bezel_lens_seat_1 + 1 mm", "base": [0, "shell_camera_offset_z", "-bezel_t - 1 mm"], "operation": "cut", "targets": ["Part"], "name": "LensSeat"}},
 ]
@@ -250,7 +265,9 @@ bezel = {
     "steps": bz_steps,
     "checks": [{"name": "screw holes cut the tabs", "kind": "hits", "min_mm3": 1.0, "steps": [
         {"command": "solid.cylinder", "params": {"diameter": "print_m2_clear + 1 mm", "height": "bezel_tab_1", "base": ["bz_yb", 0, "zt1"], "operation": "cut", "targets": ["Part"]}}]}],
-    "gaps": [{"name": "ring clear of the visor edge (bezel.gap per side)", "value": "(shell_visor_0 - ow)/2", "min": "bezel_gap"}],
+    "gaps": [{"name": "ring clear of the visor edge (bezel.gap per side)", "value": "(shell_visor_0 - ow)/2", "min": "bezel_gap"},
+             {"name": "bezel rim below the lens seat >= 2 x line_width", "value": "oh/2 + shell_camera_offset_z - bezel_lens_seat_0/2", "min": "2*print_line_width",
+              "known": "O63 (visor 60 high vs camera_offset_z -22: camera position UNVERIFIED)", "pin_mm": 0.8, "tol_mm": 0.05}],
     "radii": [{"name": "screw hole r = print.m2_clear/2 (check 6)", "point": [num(BG["yb"]), 0, 0], "axis": [0, 0, 1], "r": "print_m2_clear/2"},
               {"name": "lens seat r = bezel.lens_seat[0]/2 (check 6)", "point": [0, num(C["shell"]["camera_offset_z"]), 0], "axis": [0, 0, 1], "r": "bezel_lens_seat_0/2"}],
 }

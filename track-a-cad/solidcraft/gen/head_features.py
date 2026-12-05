@@ -37,7 +37,7 @@ def frame(axis, up=(0, 0, 1)):
 def matrix(X, Y, Z, p):
     """solid.move matrix (row-major 3x4) of the local frame (X, Y, Z) at p."""
     R = np.column_stack([X, Y, Z])
-    return [[round(float(R[i, 0]), 9), round(float(R[i, 1]), 9), round(float(R[i, 2]), 9), round(float(p[i]), 6)] for i in range(3)]
+    return [[float(R[i, 0]), float(R[i, 1]), float(R[i, 2]), round(float(p[i]), 6)] for i in range(3)]   # R unrounded: solid.move wants |RtR - I| < 1e-9
 
 
 def num(v, unit_="mm"):
@@ -55,7 +55,8 @@ def arm_geom(SM, C, side):
     X, Y, Z = frame(a)
     d0 = np.array([0.0, side * math.sin(o), -math.cos(o)])          # hanging direction (square to a)
     w = a if np.dot(np.cross(a, d0), [1, 0, 0]) > 0 else -a        # +angle about w swings the tip forward (+X)
-    R_p, c_off = AR["paddle_d"] / 2, AR["paddle_d"] / 2 - AR["pivot_from_top"]
+    R_p, c_off = AR["paddle_d"] / 2, AR["paddle_len"] / 2 - AR["pivot_from_top"]
+    s_half = (AR["paddle_len"] - AR["paddle_d"]) / 2                # oval paddle (D54): disc swept over +-s_half
     # highest skin point (along a) under the paddle disc over the whole range -> friction face height
     xs, zs = np.meshgrid(np.arange(xp - 40, xp + 40.01, 0.5), np.arange(max(zp - 40, 0.5), min(zp + 40, H - 0.5), 0.5))
     pts = np.array([SM.point_on(x, z, side) for x, z in zip(xs.ravel(), zs.ravel())])
@@ -67,7 +68,8 @@ def arm_geom(SM, C, side):
     cov = np.zeros(len(pts), bool)
     for deg in np.arange(lo, hi + 0.01, 2.0):
         u = rot(w, math.radians(deg)) @ d0
-        cov |= np.linalg.norm(q - c_off * u, axis=1) <= R_p
+        t_ = np.clip(q @ u, c_off - s_half, c_off + s_half)         # nearest point on the paddle centre line
+        cov |= np.linalg.norm(q - t_[:, None] * u, axis=1) <= R_p
     bulge = float(h[cov].max())
     hF = max(bulge, 0.0) + AR["skin_gap"]
     pad_r = AR["boss_d"] / 2 + S["boss_pad"]
@@ -92,8 +94,9 @@ def arm_reserve(C, g):
 def arm_part_derived(C):
     """Arm paddle numbers used by P12 and by the P08 screw-stack rule (local thickness at the pivot, screw grip)."""
     AR, PR = C["arms"], C["print"]
-    t, Rd, c_off = AR["paddle_t"], AR["dome_r"], AR["paddle_d"] / 2 - AR["pivot_from_top"]
-    t_piv = t - (Rd - math.sqrt(Rd ** 2 - c_off ** 2))               # dome height over the pivot
+    t, Rd = AR["paddle_t"], AR["dome_r"]
+    r_piv = max(AR["paddle_len"] / 2 - AR["pivot_from_top"] - (AR["paddle_len"] - AR["paddle_d"]) / 2, 0.0)   # pivot to the swept centre line
+    t_piv = t - (Rd - math.sqrt(Rd ** 2 - r_piv ** 2))               # dome height over the pivot
     cb_depth = AR["screw_head"][1] + PR["clearance"]
     return {"t_piv": t_piv, "grip": t_piv - cb_depth, "cb_depth": cb_depth}
 
@@ -383,7 +386,8 @@ def shell_after_trim(C):
     for side, tag in SIDES:
         ag = g["arm"][side]
         nm = f"ArmFriction{tag}"
-        steps += _teardrop(nm, "arms_friction_od/2", C["arms"]["friction_od"] / 2, "-1 mm", "arm_hF + 1 mm")
+        # starts half the pad depth inside the pad: a start 1 mm below P met the skin there (z_frac 0.40: internal face, open mesh)
+        steps += _teardrop(nm, "arms_friction_od/2", C["arms"]["friction_od"] / 2, "-arm_Dpad/2", "arm_hF + arm_Dpad/2")
         steps += [{"command": "solid.move", "params": {"bodies": [nm], "matrix": matrix(-ag["X"], -ag["Y"], ag["a"], ag["P"]), "name": f"{nm}Place"}},
                   {"command": "solid.combine", "params": {"target": "Part", "tools": [nm], "operation": "join", "name": f"{nm}Join"}}]
     return steps
@@ -444,7 +448,7 @@ def skin_allow(C, target):
     for side, tag in SIDES:
         ag = g["arm"][side]
         nm = f"AllowFriction{tag}"
-        steps += _teardrop(nm, "arms_friction_od/2 + 0.05 mm", C["arms"]["friction_od"] / 2 + 0.05, "-1 mm", "arm_hF + 1.05 mm")
+        steps += _teardrop(nm, "arms_friction_od/2 + 0.05 mm", C["arms"]["friction_od"] / 2 + 0.05, "-arm_Dpad/2", "arm_hF + arm_Dpad/2 + 0.05 mm")   # start as ArmFriction
         steps += [{"command": "solid.move", "params": {"bodies": [nm], "matrix": matrix(-ag["X"], -ag["Y"], ag["a"], ag["P"])}},
                   {"command": "solid.combine", "params": {"target": target, "tools": [nm], "operation": "join"}}]
     return steps

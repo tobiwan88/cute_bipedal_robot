@@ -38,7 +38,7 @@
   ],
   [
    "bz_yb",
-   "50.2500 mm",
+   "48.2500 mm",
    "boss offset (head_features.bezel_geom)"
   ],
   [
@@ -142,11 +142,58 @@
      "shell_camera_offset_z",
      "-bezel_t"
     ],
-    "operation": "join",
-    "targets": [
-     "Part"
-    ],
+    "operation": "new",
+    "body_name": "LensR",
     "name": "LensRing"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "-bezel_t - 1 mm",
+    "name": "LensClipSk"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     "-ow/2",
+     "-oh/2"
+    ],
+    "p1": [
+     "ow/2",
+     "oh/2"
+    ],
+    "radius": "orr"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "LensClipSk",
+    "distance": "bezel_t + 2 mm",
+    "operation": "intersect",
+    "targets": [
+     "LensR"
+    ],
+    "name": "LensClip"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "LensR"
+    ],
+    "operation": "join",
+    "name": "LensJoin"
    }
   },
   {
@@ -320,13 +367,21 @@
    "name": "ring clear of the visor edge (bezel.gap per side)",
    "value": "(shell_visor_0 - ow)/2",
    "min": "bezel_gap"
+  },
+  {
+   "name": "bezel rim below the lens seat >= 2 x line_width",
+   "value": "oh/2 + shell_camera_offset_z - bezel_lens_seat_0/2",
+   "min": "2*print_line_width",
+   "known": "O63 (visor 60 high vs camera_offset_z -22: camera position UNVERIFIED)",
+   "pin_mm": 0.8,
+   "tol_mm": 0.05
   }
  ],
  "radii": [
   {
    "name": "screw hole r = print.m2_clear/2 (check 6)",
    "point": [
-    "50.2500 mm",
+    "48.2500 mm",
     0,
     0
    ],

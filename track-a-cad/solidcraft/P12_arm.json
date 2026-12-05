@@ -1,8 +1,9 @@
 {
  "part": "P12_arm",
- "doc": "P12 arm (D49): paddle disc arms.paddle_d x paddle_t, flat inner face on z = 0 (prints face down, no support), domed Frame: origin = pivot on the friction face (z = 0, bed face), +Z = axle outward, paddle along -Y.",
+ "doc": "P12 arm (D49, D54): oval paddle (stadium: width arms.paddle_d, length arms.paddle_len along the arm) x paddle_t, flat inner face on z = 0 (prints face down, no support), domed Frame: origin = pivot on the friction face (z = 0, bed face), +Z = axle outward, paddle along -Y.",
  "params": [
   "arms.paddle_d",
+  "arms.paddle_len",
   "arms.paddle_t",
   "arms.dome_r",
   "arms.edge_r",
@@ -20,8 +21,23 @@
  "derived": [
   [
    "c_off",
-   "arms_paddle_d/2 - arms_pivot_from_top",
-   "disc centre below the pivot"
+   "arms_paddle_len/2 - arms_pivot_from_top",
+   "paddle centre below the pivot"
+  ],
+  [
+   "s_half",
+   "(arms_paddle_len - arms_paddle_d)/2",
+   "half the straight part of the oval"
+  ],
+  [
+   "y_a",
+   "s_half - c_off",
+   "arc centre near the pivot (y)"
+  ],
+  [
+   "y_b",
+   "-s_half - c_off",
+   "arc centre at the hand (y)"
   ],
   [
    "z_edge",
@@ -30,7 +46,7 @@
   ],
   [
    "t_piv",
-   "arms_paddle_t - (arms_dome_r - sqrt(arms_dome_r*arms_dome_r - c_off*c_off))",
+   "arms_paddle_t - (arms_dome_r - sqrt(arms_dome_r*arms_dome_r - max(c_off - s_half, 0 mm)*max(c_off - s_half, 0 mm)))",
    "dome height over the pivot"
   ],
   [
@@ -47,7 +63,7 @@
     "height": "arms_paddle_t",
     "base": [
      0,
-     "-c_off",
+     "y_a",
      0
     ],
     "operation": "new",
@@ -56,18 +72,100 @@
    }
   },
   {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "arms_paddle_d",
+    "height": "arms_paddle_t",
+    "base": [
+     0,
+     "y_b",
+     0
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "PaddleHand"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "arms_paddle_d",
+    "width": "2*s_half",
+    "height": "arms_paddle_t",
+    "center": [
+     0,
+     "-c_off",
+     "arms_paddle_t/2"
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "PaddleMid"
+   }
+  },
+  {
    "command": "solid.sphere",
    "params": {
     "radius": "arms_dome_r",
     "center": [
      0,
-     "-c_off",
+     "y_a",
      "arms_paddle_t - arms_dome_r"
     ],
-    "operation": "intersect",
-    "targets": [
-     "Part"
+    "operation": "new",
+    "body_name": "DomeTool",
+    "name": "DomeA"
+   }
+  },
+  {
+   "command": "solid.sphere",
+   "params": {
+    "radius": "arms_dome_r",
+    "center": [
+     0,
+     "y_b",
+     "arms_paddle_t - arms_dome_r"
     ],
+    "operation": "join",
+    "targets": [
+     "DomeTool"
+    ],
+    "name": "DomeB"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "radius": "arms_dome_r",
+    "height": "2*s_half",
+    "base": [
+     0,
+     "y_a",
+     "arms_paddle_t - arms_dome_r"
+    ],
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "join",
+    "targets": [
+     "DomeTool"
+    ],
+    "name": "DomeMid"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "DomeTool"
+    ],
+    "operation": "intersect",
     "name": "Dome"
    }
   },
@@ -78,6 +176,21 @@
      [
       "arms_paddle_d/2",
       "-c_off",
+      "z_edge"
+     ],
+     [
+      "-arms_paddle_d/2",
+      "-c_off",
+      "z_edge"
+     ],
+     [
+      0,
+      "y_a + arms_paddle_d/2",
+      "z_edge"
+     ],
+     [
+      0,
+      "y_b - arms_paddle_d/2",
       "z_edge"
      ]
     ],

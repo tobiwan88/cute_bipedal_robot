@@ -17,10 +17,10 @@ m3_nyloc_pocket) to the measured fits, regenerate, then print the parts.
 |---|---|---|
 | P08 shell | 1 | PETG 4 walls, rim down, tree supports inside only |
 | P09 bezel | 1 | black PETG, face down, supports under the two tabs |
-| P10 ear | 2 | left as built, right printed mirrored; PETG 2 walls 5 % (mass limit 6.8 g) |
+| P10 ear | 2 | left as built, right printed mirrored; PETG 2 walls 5 %, slicer 6.2 g (mass limit 6.8 g; plush 34 x 16 x 60, D54) |
 | P10a ear hub | 2 | inner end down |
 | P10b ear cradle | 2 | left as built, right mirrored; lugs down |
-| P12 arm | 2 | friction face down |
+| P12 arm | 2 | oval paddle 44 x 56 (D54), friction face down; slicer 8.9 g |
 | P12a arm hub (bushing) | 2 | friction face down; pressed into the keyed socket of P12 (D52) |
 | M3 x 20 DIN 912 + M3 nyloc | 2 + 2 | arm axles (screw from outside, nyloc pressed into the boss pocket inside) |
 | M2 x 6 + washer d5 | 2 | servo horn onto the hub inner end |
@@ -41,7 +41,7 @@ nylocs, 1.6 mm drill to clean the M2 pilots, side cutter for the tab supports.
    document commands a servo.
 6. Put the horn on the servo spline, line it up with the hub end and fix it with the M2 x 6 and the d5 washer into the
    hub pilot. Keep a 150 mm service loop on each servo cable so the shell lifts off without strain.
-7. Bezel P09 from inside: tabs behind the wall, ring into the visor opening (front flush with the face flat), lens in
+7. Bezel P09 from inside (visor 84 x 60, D54; the rim under the lens seat is 0.8 mm, O63): tabs behind the wall, ring into the visor opening (front flush with the face flat), lens in
    its seat; two M2 x 6 through the tabs into the bezel bosses.
 8. Fit the shell over the pelvis plate and fix it with the 4 screws from below (into the tab inserts).
 9. Plug the ears P10 onto the hub D-spigots from outside (flat to flat, press until the collar sits on the hub
