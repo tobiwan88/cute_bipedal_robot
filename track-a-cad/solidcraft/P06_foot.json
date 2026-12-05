@@ -1,31 +1,30 @@
 {
  "part": "P06_foot",
- "doc": "P06 foot, DFM 2026-12-03 section 3 proposal. Frame: ankle axis along Y at (0, 0, legs_ankle_height), sole on z = 0, toe +X. Horn side +Y. Print sole down, supports from the build plate only under the pad pocket.",
+ "doc": "P06 foot, DFM 2026-12-03 section 3 proposal. Frame: ankle axis along Y at (0, 0, legs_ankle_height), sole on z = 0, toe +X. Horn side +Y. Print sole down, supports from the build plate only under the pad pocket. Every size is a config key or a derived expression; the remaining literals (1 mm, 2 mm, 0.5 mm) are cut-through overruns and join overlaps of tool bodies, not part sizes, and the 5.5 x 3 head in the check is a keep-out tool. Corner fillet picks are expressions evaluated by sc_build.py; the probe rebuilds the foot at another size and FAILs when the fillet loses its edges.",
  "params": ["legs.ankle_height", "foot.length", "foot.width", "foot.thickness", "foot.ankle_aft_of_centre",
             "foot.toe_chamfer_deg", "foot.toe_chamfer_len", "foot.pad_pocket_depth", "foot.pad_inset", "foot.corner_r",
             "foot.plate_thickness_outer", "foot.block_half_length", "foot.tab_half_x", "foot.tab_wall",
-            "foot.tab_root_fillet", "foot.tab_fillet_x_min", "foot.horn_recess_gap", "link.clevis_inner",
+            "foot.tab_root_fillet", "foot.tab_fillet_x_min", "foot.pad_toe_gap", "foot.sweep_clear", "link.clevis_inner",
             "servo_sts3215.body[1]", "servo_sts3215.body[2]", "servo_sts3215.axis_from_shaft_end",
             "servo_sts3215.horn_diameter", "servo_sts3215.horn_thickness", "servo_sts3215.horn_bolt_circle",
-            "servo_sts3215.horn_relief_diameter", "print.clearance", "print.m3_clear", "print.bearing_seat_d"],
+            "servo_sts3215.horn_relief_diameter", "print.m3_clear", "print.bearing_seat_d"],
  "derived": [
   ["az", "legs_ankle_height", "ankle axis height"],
   ["x0", "-(foot_length/2 - foot_ankle_aft_of_centre)", "heel x"],
   ["x1", "x0 + foot_length", "toe x"],
   ["py0", "link_clevis_inner/2", "tab inner face |y|"],
   ["py1", "py0 + foot_tab_wall", "tab outer face |y|"],
-  ["ht", "servo_body_2/2 + print_clearance", "servo half thickness + clearance"],
   ["sweep", "hypot(servo_axis_from_shaft_end, servo_body_1/2)", "radius swept by the ankle servo end"],
   ["ramp", "foot_thickness - foot_plate_thickness_outer", "45 deg ramp length"],
   ["rise", "(foot_toe_chamfer_len + 1 mm) * tan(foot_toe_chamfer_deg)", "toe chamfer rise at x1 + 1"],
   ["pk_x0", "x0 + foot_pad_inset", "pad pocket heel end"],
-  ["pk_x1", "x1 - foot_toe_chamfer_len - 2 mm", "pad pocket toe end"],
+  ["pk_x1", "x1 - foot_toe_chamfer_len - foot_pad_toe_gap", "pad pocket toe end"],
   ["hbc", "servo_horn_bolt_circle/2 * cos(45 deg)", "horn bolt x/z offset"]
  ],
  "steps": [
   {"command": "solid.box", "params": {"length": "foot_length", "width": "foot_width", "height": "foot_thickness",
     "center": ["x0 + foot_length/2", 0, "foot_thickness/2"], "name": "Plate", "body_name": "Part"}},
-  {"command": "solid.fillet", "params": {"edges": [[65, 32.5, 7], [65, -32.5, 7], [-45, 32.5, 7], [-45, -32.5, 7]],
+  {"command": "solid.fillet", "params": {"edges": [["x1", "foot_width/2", "foot_thickness/2"], ["x1", "-foot_width/2", "foot_thickness/2"], ["x0", "foot_width/2", "foot_thickness/2"], ["x0", "-foot_width/2", "foot_thickness/2"]],
     "radius": "foot_corner_r", "name": "PlateCorners"}},
 
   {"command": "sketch.create", "params": {"plane": {"origin": [0, 0, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, "name": "ThinToeSk"}},
@@ -76,9 +75,7 @@
   {"command": "solid.extrude", "params": {"sketch": "GussetSk", "start_offset": "-foot_tab_half_x", "distance": "foot_tab_half_x - foot_tab_fillet_x_min",
     "operation": "join", "name": "GussetsHeel"}},
 
-  {"command": "solid.cylinder", "params": {"radius": "servo_horn_diameter/2 + foot_horn_recess_gap", "height": "py0 - ht + 1 mm",
-    "base": [0, "ht - 1 mm", "az"], "axis": [0, 1, 0], "operation": "cut", "name": "HornRecess"}},
-  {"command": "solid.cylinder", "params": {"radius": "sweep + 1 mm", "height": "2*py0",
+  {"command": "solid.cylinder", "params": {"radius": "sweep + foot_sweep_clear", "height": "2*py0",
     "base": [0, "-py0", "az"], "axis": [0, 1, 0], "operation": "cut", "name": "AnkleSweepRelief"}},
   {"command": "solid.cylinder", "params": {"diameter": "print_m3_clear", "height": "foot_tab_wall + 2 mm",
     "base": ["hbc", "py0 - 1 mm", "az + hbc"], "axis": [0, 1, 0], "operation": "cut", "name": "HornBolt"}},
@@ -88,11 +85,15 @@
   {"command": "solid.cylinder", "params": {"diameter": "print_bearing_seat_d", "height": "foot_tab_wall + 2 mm",
     "base": [0, "-py1 - 1 mm", "az"], "axis": [0, 1, 0], "operation": "cut", "name": "IdlerSeat"}}
  ],
+ "probes": [
+  {"name": "probe: corner fillets act at foot 140 x 85 x 20", "set": {"foot_length": "140 mm", "foot_width": "85 mm", "foot_thickness": "20 mm"},
+   "acts": "PlateCorners", "min_mm3": 1.0}
+ ],
  "checks": [
   {"name": "horn disc clear of the foot", "kind": "clear", "steps": [
     {"command": "solid.cylinder", "params": {"radius": "servo_horn_diameter/2", "height": "servo_horn_thickness - 0.05 mm",
       "base": [0, "py0 - servo_horn_thickness", "az"], "axis": [0, 1, 0], "operation": "cut", "targets": ["Part"]}}]},
-  {"name": "ankle servo +-45 deg sweep clear", "kind": "clear", "steps": [
+  {"name": "ankle servo end sweep clear over the full 360 deg turn (covers any ankle limit)", "kind": "clear", "steps": [
     {"command": "solid.cylinder", "params": {"radius": "sweep", "height": "servo_body_2",
       "base": [0, "-servo_body_2/2", "az"], "axis": [0, 1, 0], "operation": "cut", "targets": ["Part"]}}]},
   {"name": "horn bolt heads (d5.5 x 3) clear", "kind": "clear", "steps": [

@@ -336,6 +336,24 @@
   {
    "command": "parameters.add",
    "params": {
+    "name": "foot_sweep_clear",
+    "expression": "1 mm",
+    "comment": "config foot.sweep_clear",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "print_wire_channel",
+    "expression": "10 mm",
+    "comment": "config print.wire_channel",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
     "name": "length",
     "expression": "legs_thigh",
     "comment": "link length (axis to axis), config legs.thigh"
@@ -649,13 +667,13 @@
     "edges": [
      [
       0,
-      21,
-      72.9104
+      21.0,
+      73.027983
      ],
      [
       0,
-      -21,
-      72.9104
+      -21.0,
+      73.027983
      ]
     ],
     "radius": "link_clevis_root_fillet",

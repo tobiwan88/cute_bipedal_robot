@@ -1,6 +1,6 @@
 {
  "part": "P08_shell",
- "doc": "Writes ../P08_shell.json: one-piece lift-off pebble shell (ID 2026-12-03 M1-M5). Frame: z = 0 at the rim (bottom_below_pelvis_floor below the pelvis plate top), +X forward (face), yaw axes at y = +-legs_hip_spacing/2. Prints rim down, tree supports inside only.",
+ "doc": "Writes ../P08_shell.json: one-piece lift-off pebble shell (ID 2026-12-03 M1-M5). Frame: z = 0 at the rim (bottom_below_pelvis_floor below the pelvis plate top), +X forward (face), yaw axes at y = +-legs_hip_spacing/2. Prints rim down, tree supports inside only. Side port, switch recess and cut, and the P07 deck checks (deck plate, plate + 15 mm parts): Nucleo fall-back, superseded by D24/D29, board mounting open (PD-4).",
  "params": [
   "shell.height",
   "shell.width_y",
@@ -40,7 +40,10 @@
   "shell.tab_size[0]",
   "shell.tab_size[1]",
   "shell.tab_insert_hole",
-  "shell.rim_plate_underside",
+  "shell.tab_rim_inset",
+  "shell.switch_recess_r",
+  "shell.switch_recess_above_hatch",
+  "shell.face_facet_inner_margin",
   "pelvis.width_y",
   "pelvis.depth_x",
   "pelvis.corner_r",
@@ -63,7 +66,8 @@
   "pelvis.cap_boss_dy[0]",
   "pelvis.cap_boss_dy[1]",
   "pelvis.cap_thickness",
-  "pelvis.cap_rib[1]"
+  "pelvis.cap_rib[1]",
+  "pelvis.cap_boss_wall_overlap"
  ],
  "derived": [
   [
@@ -452,7 +456,7 @@
   ],
   [
    "zsw",
-   "zh1 + 4 mm + shell_switch_recess_1/2",
+   "zh1 + shell_switch_recess_above_hatch + shell_switch_recess_1/2",
    "switch recess centre"
   ],
   [
@@ -463,7 +467,7 @@
   [
    "zport",
    "zp + deck_height_above_pelvis + shell_port_side_dz_above_deck",
-   "side USB opening centre"
+   "side USB opening centre (Nucleo fall-back, superseded by D24/D29, board mounting open (PD-4))"
   ],
   [
    "ztab",
@@ -478,17 +482,27 @@
   [
    "hw",
    "servo_body_1/2 + print_clearance",
-   ""
+   "yaw pocket half width (y)"
   ],
   [
    "xa",
    "-(servo_body_0 - servo_axis_from_shaft_end) - print_clearance",
-   ""
+   "yaw pocket -X end"
   ],
   [
    "xb",
    "servo_axis_from_shaft_end + print_clearance",
-   ""
+   "yaw pocket +X end"
+  ],
+  [
+   "cbx0",
+   "xa - pelvis_yaw_wall - pelvis_cap_boss_0/2 + pelvis_cap_boss_wall_overlap",
+   "cap boss column x, rear (overlaps the pocket wall)"
+  ],
+  [
+   "cbx1",
+   "xb + pelvis_yaw_wall + pelvis_cap_boss_0/2 - pelvis_cap_boss_wall_overlap",
+   "cap boss column x, front (overlaps the pocket wall)"
   ],
   [
    "zcap",
@@ -758,7 +772,7 @@
      "shell_switch_recess_0/2",
      "zsw + shell_switch_recess_1/2"
     ],
-    "radius": "6 mm"
+    "radius": "shell_switch_recess_r"
    }
   },
   {
@@ -1024,8 +1038,8 @@
   {
    "command": "sketch.equation_curve",
    "params": {
-    "x": "(shell_face_facet_0/2 + 3 mm) * cos(t)",
-    "y": "zf + (shell_face_facet_1/2 + 3 mm) * sin(t)",
+    "x": "(shell_face_facet_0/2 + shell_face_facet_inner_margin) * cos(t)",
+    "y": "zf + (shell_face_facet_1/2 + shell_face_facet_inner_margin) * sin(t)",
     "start": 0,
     "end": 360
    }
@@ -1065,7 +1079,7 @@
      "shell_switch_recess_0/2 + shell_wall",
      "zsw + shell_switch_recess_1/2 + shell_wall"
     ],
-    "radius": "6 mm + shell_wall"
+    "radius": "shell_switch_recess_r + shell_wall"
    }
   },
   {
@@ -1100,11 +1114,11 @@
    "command": "solid.box",
    "params": {
     "length": "shell_tab_size_0",
-    "width": "b0 - 1.5 mm - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
+    "width": "b0 - shell_tab_rim_inset - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
     "height": "shell_tab_size_1",
     "center": [
      "pelvis_inserts_0_0",
-     "((b0 - 1.5 mm + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
+     "((b0 - shell_tab_rim_inset + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
      "ztab + shell_tab_size_1/2"
     ],
     "operation": "join",
@@ -1115,11 +1129,11 @@
    "command": "solid.box",
    "params": {
     "length": "shell_tab_size_0",
-    "width": "b0 - 1.5 mm - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
+    "width": "b0 - shell_tab_rim_inset - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
     "height": "shell_tab_size_1",
     "center": [
      "pelvis_inserts_0_0",
-     "-((b0 - 1.5 mm + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
+     "-((b0 - shell_tab_rim_inset + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
      "ztab + shell_tab_size_1/2"
     ],
     "operation": "join",
@@ -1130,11 +1144,11 @@
    "command": "solid.box",
    "params": {
     "length": "shell_tab_size_0",
-    "width": "b0 - 1.5 mm - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
+    "width": "b0 - shell_tab_rim_inset - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
     "height": "shell_tab_size_1",
     "center": [
      "-pelvis_inserts_0_0",
-     "((b0 - 1.5 mm + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
+     "((b0 - shell_tab_rim_inset + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
      "ztab + shell_tab_size_1/2"
     ],
     "operation": "join",
@@ -1145,11 +1159,11 @@
    "command": "solid.box",
    "params": {
     "length": "shell_tab_size_0",
-    "width": "b0 - 1.5 mm - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
+    "width": "b0 - shell_tab_rim_inset - (pelvis_inserts_0_1 - shell_tab_size_0/2)",
     "height": "shell_tab_size_1",
     "center": [
      "-pelvis_inserts_0_0",
-     "-((b0 - 1.5 mm + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
+     "-((b0 - shell_tab_rim_inset + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)",
      "ztab + shell_tab_size_1/2"
     ],
     "operation": "join",
@@ -1499,7 +1513,7 @@
       "diameter": "pelvis_cap_boss_0",
       "height": "zcap - zp",
       "base": [
-       "xa - pelvis_yaw_wall - pelvis_cap_boss_0/2 + 1 mm",
+       "cbx0",
        "(hs + pelvis_cap_boss_dy_0)",
        "zp"
       ],
@@ -1515,7 +1529,7 @@
       "diameter": "pelvis_cap_boss_0",
       "height": "zcap - zp",
       "base": [
-       "xa - pelvis_yaw_wall - pelvis_cap_boss_0/2 + 1 mm",
+       "cbx0",
        "-(hs + pelvis_cap_boss_dy_0)",
        "zp"
       ],
@@ -1531,7 +1545,7 @@
       "diameter": "pelvis_cap_boss_0",
       "height": "zcap - zp",
       "base": [
-       "xb + pelvis_yaw_wall + pelvis_cap_boss_0/2 - 1 mm",
+       "cbx1",
        "(hs + pelvis_cap_boss_dy_1)",
        "zp"
       ],
@@ -1547,7 +1561,7 @@
       "diameter": "pelvis_cap_boss_0",
       "height": "zcap - zp",
       "base": [
-       "xb + pelvis_yaw_wall + pelvis_cap_boss_0/2 - 1 mm",
+       "cbx1",
        "-(hs + pelvis_cap_boss_dy_1)",
        "zp"
       ],

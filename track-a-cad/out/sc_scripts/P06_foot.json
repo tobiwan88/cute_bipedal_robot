@@ -147,9 +147,18 @@
   {
    "command": "parameters.add",
    "params": {
-    "name": "foot_horn_recess_gap",
+    "name": "foot_pad_toe_gap",
+    "expression": "2 mm",
+    "comment": "config foot.pad_toe_gap",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "foot_sweep_clear",
     "expression": "1 mm",
-    "comment": "config foot.horn_recess_gap",
+    "comment": "config foot.sweep_clear",
     "unit": "mm"
    }
   },
@@ -228,15 +237,6 @@
   {
    "command": "parameters.add",
    "params": {
-    "name": "print_clearance",
-    "expression": "0.2 mm",
-    "comment": "config print.clearance",
-    "unit": "mm"
-   }
-  },
-  {
-   "command": "parameters.add",
-   "params": {
     "name": "print_m3_clear",
     "expression": "3.4 mm",
     "comment": "config print.m3_clear",
@@ -295,14 +295,6 @@
   {
    "command": "parameters.add",
    "params": {
-    "name": "ht",
-    "expression": "servo_body_2/2 + print_clearance",
-    "comment": "servo half thickness + clearance"
-   }
-  },
-  {
-   "command": "parameters.add",
-   "params": {
     "name": "sweep",
     "expression": "hypot(servo_axis_from_shaft_end, servo_body_1/2)",
     "comment": "radius swept by the ankle servo end"
@@ -336,7 +328,7 @@
    "command": "parameters.add",
    "params": {
     "name": "pk_x1",
-    "expression": "x1 - foot_toe_chamfer_len - 2 mm",
+    "expression": "x1 - foot_toe_chamfer_len - foot_pad_toe_gap",
     "comment": "pad pocket toe end"
    }
   },
@@ -368,24 +360,24 @@
    "params": {
     "edges": [
      [
-      65,
+      65.0,
       32.5,
-      7
+      7.0
      ],
      [
-      65,
+      65.0,
       -32.5,
-      7
+      7.0
      ],
      [
-      -45,
+      -45.0,
       32.5,
-      7
+      7.0
      ],
      [
-      -45,
+      -45.0,
       -32.5,
-      7
+      7.0
      ]
     ],
     "radius": "foot_corner_r",
@@ -772,26 +764,7 @@
   {
    "command": "solid.cylinder",
    "params": {
-    "radius": "servo_horn_diameter/2 + foot_horn_recess_gap",
-    "height": "py0 - ht + 1 mm",
-    "base": [
-     0,
-     "ht - 1 mm",
-     "az"
-    ],
-    "axis": [
-     0,
-     1,
-     0
-    ],
-    "operation": "cut",
-    "name": "HornRecess"
-   }
-  },
-  {
-   "command": "solid.cylinder",
-   "params": {
-    "radius": "sweep + 1 mm",
+    "radius": "sweep + foot_sweep_clear",
     "height": "2*py0",
     "base": [
      0,
