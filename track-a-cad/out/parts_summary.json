@@ -373,20 +373,20 @@
   "warnings": []
  },
  "P08_shell": {
-  "area_mm2": 125519.3,
+  "area_mm2": 126299.5,
   "bbox": [
    135.2,
-   177.4,
+   177.5,
    120.0
   ],
   "bbox_max": [
    67.21,
-   88.68,
+   88.74,
    120.0
   ],
   "bbox_min": [
    -68.01,
-   -88.68,
+   -88.74,
    -0.0
   ],
   "bodies": 1,
@@ -448,8 +448,8 @@
    },
    {
     "check": "P08_shell: arm screw: thread past the nyloc >= 1 mm (check 7)",
-    "detail": "arms_screw_1 - (arm_grip + arm_hF + arms_boss_len - print_m3_nyloc_pocket_1 + arms_nut_h) = 4.78 mm (min 1 mm = 1.00)",
-    "measured": 4.78,
+    "detail": "arms_screw_1 - (arm_grip + arm_hF + arms_boss_len - print_m3_nyloc_pocket_1 + arms_nut_h) = 5.03 mm (min 1 mm = 1.00)",
+    "measured": 5.03,
     "method": "recipe expression (sc_params.Evaluator)",
     "name": "arm screw: thread past the nyloc >= 1 mm (check 7)",
     "required": ">= 1.0 mm",
@@ -529,7 +529,7 @@
    },
    {
     "check": "P08_shell: wall along the normal >= 4 x line_width",
-    "detail": "min 1.800 mm at [62.8, 44.0, 32.0], p5 1.854, median 1.882; 276488 samples judged, 10385 edge samples (opening/rim sides)",
+    "detail": "min 1.800 mm at [61.0, -42.4, 48.8], p5 1.853, median 1.881; 272067 samples judged, 10423 edge samples (opening/rim sides)",
     "measured": 1.8,
     "method": "head_checks ray wall (mesh_checks)",
     "name": "wall along the normal >= 4 x line_width",
@@ -538,8 +538,8 @@
    },
    {
     "check": "P08_shell: arm boss L pad wall >= boss_pad",
-    "detail": "min 4.106 mm over 855 samples (ring r 3.9..8.5)",
-    "measured": 4.106,
+    "detail": "min 4.682 mm over 732 samples (ring r 3.9..8.5)",
+    "measured": 4.682,
     "method": "head_checks ray wall over the pad ring",
     "name": "arm boss L pad wall >= boss_pad",
     "required": ">= 3.50 mm",
@@ -547,8 +547,8 @@
    },
    {
     "check": "P08_shell: arm boss R pad wall >= boss_pad",
-    "detail": "min 4.091 mm over 600 samples (ring r 3.9..8.5)",
-    "measured": 4.091,
+    "detail": "min 4.577 mm over 690 samples (ring r 3.9..8.5)",
+    "measured": 4.577,
     "method": "head_checks ray wall over the pad ring",
     "name": "arm boss R pad wall >= boss_pad",
     "required": ">= 3.50 mm",
@@ -556,8 +556,8 @@
    },
    {
     "check": "P08_shell: ear boss L pad wall >= boss_pad",
-    "detail": "min 4.544 mm over 2123 samples (ring r 6.4..13.7)",
-    "measured": 4.544,
+    "detail": "min 4.582 mm over 1292 samples (ring r 6.4..13.7)",
+    "measured": 4.582,
     "method": "head_checks ray wall over the pad ring",
     "name": "ear boss L pad wall >= boss_pad",
     "required": ">= 3.50 mm",
@@ -565,8 +565,8 @@
    },
    {
     "check": "P08_shell: ear boss R pad wall >= boss_pad",
-    "detail": "min 4.549 mm over 2105 samples (ring r 6.4..13.7)",
-    "measured": 4.549,
+    "detail": "min 4.519 mm over 1274 samples (ring r 6.4..13.7)",
+    "measured": 4.519,
     "method": "head_checks ray wall over the pad ring",
     "name": "ear boss R pad wall >= boss_pad",
     "required": ">= 3.50 mm",
@@ -574,7 +574,7 @@
    },
    {
     "check": "P08_shell: bezel boss L pad wall >= boss_pad",
-    "detail": "min 3.500 mm over 270 samples (ring r 1.3..6.2)",
+    "detail": "min 3.500 mm over 217 samples (ring r 1.3..6.2)",
     "measured": 3.5,
     "method": "head_checks ray wall over the pad ring",
     "name": "bezel boss L pad wall >= boss_pad",
@@ -583,7 +583,7 @@
    },
    {
     "check": "P08_shell: bezel boss R pad wall >= boss_pad",
-    "detail": "min 3.500 mm over 335 samples (ring r 1.3..6.2)",
+    "detail": "min 3.500 mm over 184 samples (ring r 1.3..6.2)",
     "measured": 3.5,
     "method": "head_checks ray wall over the pad ring",
     "name": "bezel boss R pad wall >= boss_pad",
@@ -646,7 +646,7 @@
    },
    {
     "check": "P08_shell: arm boss L underside overhang <= 45 deg",
-    "detail": "0.00 mm2 of 962 mm2 round the boss face down steeper than 45 deg",
+    "detail": "0.00 mm2 of 947 mm2 round the boss face down steeper than 45 deg",
     "measured": 0.0,
     "method": "head_checks face normals (print frame rim down)",
     "name": "arm boss L underside overhang <= 45 deg",
@@ -655,7 +655,7 @@
    },
    {
     "check": "P08_shell: arm boss R underside overhang <= 45 deg",
-    "detail": "0.00 mm2 of 960 mm2 round the boss face down steeper than 45 deg",
+    "detail": "0.00 mm2 of 951 mm2 round the boss face down steeper than 45 deg",
     "measured": 0.0,
     "method": "head_checks face normals (print frame rim down)",
     "name": "arm boss R underside overhang <= 45 deg",
@@ -664,8 +664,8 @@
    },
    {
     "check": "P08_shell: ear boss L underside overhang <= 45 deg",
-    "detail": "0.23 mm2 of 1992 mm2 round the boss face down steeper than 45 deg",
-    "measured": 0.23,
+    "detail": "0.20 mm2 of 1982 mm2 round the boss face down steeper than 45 deg",
+    "measured": 0.2,
     "method": "head_checks face normals (print frame rim down)",
     "name": "ear boss L underside overhang <= 45 deg",
     "required": "<= 1.0 mm2",
@@ -673,8 +673,8 @@
    },
    {
     "check": "P08_shell: ear boss R underside overhang <= 45 deg",
-    "detail": "0.15 mm2 of 1994 mm2 round the boss face down steeper than 45 deg",
-    "measured": 0.15,
+    "detail": "0.13 mm2 of 1982 mm2 round the boss face down steeper than 45 deg",
+    "measured": 0.13,
     "method": "head_checks face normals (print frame rim down)",
     "name": "ear boss R underside overhang <= 45 deg",
     "required": "<= 1.0 mm2",
@@ -682,7 +682,7 @@
    },
    {
     "check": "P08_shell: bezel boss L underside overhang <= 45 deg",
-    "detail": "0.00 mm2 of 440 mm2 round the boss face down steeper than 45 deg",
+    "detail": "0.00 mm2 of 445 mm2 round the boss face down steeper than 45 deg",
     "measured": 0.0,
     "method": "head_checks face normals (print frame rim down)",
     "name": "bezel boss L underside overhang <= 45 deg",
@@ -691,7 +691,7 @@
    },
    {
     "check": "P08_shell: bezel boss R underside overhang <= 45 deg",
-    "detail": "0.00 mm2 of 436 mm2 round the boss face down steeper than 45 deg",
+    "detail": "0.00 mm2 of 441 mm2 round the boss face down steeper than 45 deg",
     "measured": 0.0,
     "method": "head_checks face normals (print frame rim down)",
     "name": "bezel boss R underside overhang <= 45 deg",
@@ -701,12 +701,12 @@
   ],
   "closed": true,
   "feature_errors": [],
-  "mass_model_g": 148.0,
+  "mass_model_g": 148.9,
   "mass_model_profile": "PETG 4w15",
   "ok": true,
   "part": "P08_shell",
-  "slicer_g": 147.9,
-  "volume_mm3": 127589.4,
+  "slicer_g": 148.8,
+  "volume_mm3": 128343.5,
   "warnings": [
    "TabFR: the joined piece doesn't touch `Adds`, so `Adds` is now in 2 separate pieces (New Body makes it a body of its own)",
    "TabBL: the joined piece doesn't touch `Adds`, so `Adds` is now in 3 separate pieces (New Body makes it a body of its own)",
@@ -715,20 +715,20 @@
   ]
  },
  "P09_bezel": {
-  "area_mm2": 4802.9,
+  "area_mm2": 4571.7,
   "bbox": [
-   108.0,
-   61.6,
+   104.0,
+   59.6,
    8.8
   ],
   "bbox_max": [
-   54.0,
-   30.8,
+   52.0,
+   29.8,
    0.0
   ],
   "bbox_min": [
-   -54.0,
-   -30.8,
+   -52.0,
+   -29.8,
    -8.8
   ],
   "bodies": 1,
@@ -752,6 +752,16 @@
     "status": "PASS"
    },
    {
+    "check": "P09_bezel: bezel rim below the lens seat >= 2 x line_width",
+    "detail": "oh/2 + shell_camera_offset_z - bezel_lens_seat_0/2 = 0.80 mm (min 2*print_line_width = 0.90)  pinned 0.8 +-0.05  known: O63 (visor 60 high vs camera_offset_z -22: camera position UNVERIFIED)",
+    "known": "O63 (visor 60 high vs camera_offset_z -22: camera position UNVERIFIED)",
+    "measured": 0.8,
+    "method": "recipe expression (sc_params.Evaluator)",
+    "name": "bezel rim below the lens seat >= 2 x line_width",
+    "required": ">= 0.9 mm",
+    "status": "KNOWN"
+   },
+   {
     "check": "P09_bezel: screw hole r = print.m2_clear/2 (check 6)",
     "detail": "coaxial cylinder radii [1.2] vs print_m2_clear/2 = 1.2000 mm",
     "measured": 1.2,
@@ -772,29 +782,29 @@
   ],
   "closed": true,
   "feature_errors": [],
-  "mass_model_g": 6.2,
+  "mass_model_g": 5.9,
   "mass_model_profile": "PETG 3w15",
   "ok": true,
   "part": "P09_bezel",
-  "slicer_g": 4.1,
-  "volume_mm3": 3497.9,
+  "slicer_g": 3.9,
+  "volume_mm3": 3319.9,
   "warnings": []
  },
  "P10_ear": {
-  "area_mm2": 5331.2,
+  "area_mm2": 4853.8,
   "bbox": [
-   32.8,
-   28.1,
-   77.5
+   36.5,
+   37.4,
+   55.5
   ],
   "bbox_max": [
-   19.09,
-   8.0,
-   77.54
+   21.73,
+   8.99,
+   55.48
   ],
   "bbox_min": [
-   -13.66,
-   -20.11,
+   -14.74,
+   -28.45,
    0.0
   ],
   "bodies": 1,
@@ -810,8 +820,8 @@
    },
    {
     "check": "P10_ear: neck wall beside the D-hole >= 4 x line_width",
-    "detail": "4.8490 mm - ears_spigot_0/2 = 1.85 mm (min 4*print_line_width = 1.80)",
-    "measured": 1.85,
+    "detail": "5.6840 mm - ears_spigot_0/2 = 2.68 mm (min 4*print_line_width = 1.80)",
+    "measured": 2.68,
     "method": "recipe expression (sc_params.Evaluator)",
     "name": "neck wall beside the D-hole >= 4 x line_width",
     "required": ">= 1.8 mm",
@@ -838,12 +848,12 @@
   ],
   "closed": true,
   "feature_errors": [],
-  "mass_model_g": 6.5,
+  "mass_model_g": 6.2,
   "mass_model_profile": "PETG 2w5",
   "ok": true,
   "part": "P10_ear",
-  "slicer_g": 6.5,
-  "volume_mm3": 16086.9,
+  "slicer_g": 6.2,
+  "volume_mm3": 18285.4,
   "warnings": []
  },
  "P10a_ear_hub": {
@@ -1066,10 +1076,10 @@
   "warnings": []
  },
  "P12_arm": {
-  "area_mm2": 3926.2,
+  "area_mm2": 5112.8,
   "bbox": [
    44.0,
-   44.0,
+   56.0,
    10.0
   ],
   "bbox_max": [
@@ -1079,7 +1089,7 @@
   ],
   "bbox_min": [
    -22.0,
-   -32.0,
+   -44.0,
    0.0
   ],
   "bodies": 1,
@@ -1131,8 +1141,8 @@
    },
    {
     "check": "P12_arm: probe: edge round acts at paddle 40 x 9",
-    "detail": "EdgeRound changes the volume by 309.70 mm3 (min 1.0)",
-    "measured": 309.7,
+    "detail": "EdgeRound changes the volume by 391.75 mm3 (min 1.0)",
+    "measured": 391.75,
     "method": "parameter probe (solidcraft-cli eval)",
     "name": "probe: edge round acts at paddle 40 x 9",
     "required": "> 1.0 mm3",
@@ -1141,12 +1151,12 @@
   ],
   "closed": true,
   "feature_errors": [],
-  "mass_model_g": 7.5,
+  "mass_model_g": 9.5,
   "mass_model_profile": "PETG 4w15",
   "ok": true,
   "part": "P12_arm",
-  "slicer_g": 6.8,
-  "volume_mm3": 11463.0,
+  "slicer_g": 8.9,
+  "volume_mm3": 15962.4,
   "warnings": []
  },
  "P12a_arm_hub": {
@@ -1207,7 +1217,7 @@
   ],
   "closed": true,
   "feature_errors": [],
-  "mass_model_g": 0.2,
+  "mass_model_g": 0.3,
   "mass_model_profile": "PETG 4w15",
   "ok": true,
   "part": "P12a_arm_hub",
@@ -1264,7 +1274,7 @@
   ],
   "closed": true,
   "feature_errors": [],
-  "mass_model_g": 13.1,
+  "mass_model_g": 12.8,
   "mass_model_profile": "PETG 4w15",
   "ok": true,
   "part": "P13_fit_coupon",

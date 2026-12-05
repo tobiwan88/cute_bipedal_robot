@@ -4,7 +4,7 @@
    "command": "parameters.add",
    "params": {
     "name": "shell_visor_0",
-    "expression": "88 mm",
+    "expression": "84 mm",
     "comment": "config shell.visor[0]",
     "unit": "mm"
    }
@@ -13,7 +13,7 @@
    "command": "parameters.add",
    "params": {
     "name": "shell_visor_1",
-    "expression": "62 mm",
+    "expression": "60 mm",
     "comment": "config shell.visor[1]",
     "unit": "mm"
    }
@@ -181,7 +181,7 @@
    "command": "parameters.add",
    "params": {
     "name": "bz_yb",
-    "expression": "50.2500 mm",
+    "expression": "48.2500 mm",
     "comment": "boss offset (head_features.bezel_geom)"
    }
   },
@@ -293,11 +293,58 @@
      "shell_camera_offset_z",
      "-bezel_t"
     ],
-    "operation": "join",
-    "targets": [
-     "Part"
-    ],
+    "operation": "new",
+    "body_name": "LensR",
     "name": "LensRing"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "-bezel_t - 1 mm",
+    "name": "LensClipSk"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     "-ow/2",
+     "-oh/2"
+    ],
+    "p1": [
+     "ow/2",
+     "oh/2"
+    ],
+    "radius": "orr"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "LensClipSk",
+    "distance": "bezel_t + 2 mm",
+    "operation": "intersect",
+    "targets": [
+     "LensR"
+    ],
+    "name": "LensClip"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "LensR"
+    ],
+    "operation": "join",
+    "name": "LensJoin"
    }
   },
   {

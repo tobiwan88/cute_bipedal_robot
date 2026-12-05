@@ -12,6 +12,15 @@
   {
    "command": "parameters.add",
    "params": {
+    "name": "arms_paddle_len",
+    "expression": "56 mm",
+    "comment": "config arms.paddle_len",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
     "name": "arms_paddle_t",
     "expression": "10 mm",
     "comment": "config arms.paddle_t",
@@ -130,8 +139,32 @@
    "command": "parameters.add",
    "params": {
     "name": "c_off",
-    "expression": "arms_paddle_d/2 - arms_pivot_from_top",
-    "comment": "disc centre below the pivot"
+    "expression": "arms_paddle_len/2 - arms_pivot_from_top",
+    "comment": "paddle centre below the pivot"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "s_half",
+    "expression": "(arms_paddle_len - arms_paddle_d)/2",
+    "comment": "half the straight part of the oval"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "y_a",
+    "expression": "s_half - c_off",
+    "comment": "arc centre near the pivot (y)"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "y_b",
+    "expression": "-s_half - c_off",
+    "comment": "arc centre at the hand (y)"
    }
   },
   {
@@ -146,7 +179,7 @@
    "command": "parameters.add",
    "params": {
     "name": "t_piv",
-    "expression": "arms_paddle_t - (arms_dome_r - sqrt(arms_dome_r*arms_dome_r - c_off*c_off))",
+    "expression": "arms_paddle_t - (arms_dome_r - sqrt(arms_dome_r*arms_dome_r - max(c_off - s_half, 0 mm)*max(c_off - s_half, 0 mm)))",
     "comment": "dome height over the pivot"
    }
   },
@@ -165,7 +198,7 @@
     "height": "arms_paddle_t",
     "base": [
      0,
-     "-c_off",
+     "y_a",
      0
     ],
     "operation": "new",
@@ -174,18 +207,100 @@
    }
   },
   {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "arms_paddle_d",
+    "height": "arms_paddle_t",
+    "base": [
+     0,
+     "y_b",
+     0
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "PaddleHand"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "arms_paddle_d",
+    "width": "2*s_half",
+    "height": "arms_paddle_t",
+    "center": [
+     0,
+     "-c_off",
+     "arms_paddle_t/2"
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "PaddleMid"
+   }
+  },
+  {
    "command": "solid.sphere",
    "params": {
     "radius": "arms_dome_r",
     "center": [
      0,
-     "-c_off",
+     "y_a",
      "arms_paddle_t - arms_dome_r"
     ],
-    "operation": "intersect",
-    "targets": [
-     "Part"
+    "operation": "new",
+    "body_name": "DomeTool",
+    "name": "DomeA"
+   }
+  },
+  {
+   "command": "solid.sphere",
+   "params": {
+    "radius": "arms_dome_r",
+    "center": [
+     0,
+     "y_b",
+     "arms_paddle_t - arms_dome_r"
     ],
+    "operation": "join",
+    "targets": [
+     "DomeTool"
+    ],
+    "name": "DomeB"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "radius": "arms_dome_r",
+    "height": "2*s_half",
+    "base": [
+     0,
+     "y_a",
+     "arms_paddle_t - arms_dome_r"
+    ],
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "join",
+    "targets": [
+     "DomeTool"
+    ],
+    "name": "DomeMid"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "DomeTool"
+    ],
+    "operation": "intersect",
     "name": "Dome"
    }
   },
@@ -195,7 +310,22 @@
     "edges": [
      [
       22.0,
-      -10.0,
+      -16.0,
+      5.821143
+     ],
+     [
+      -22.0,
+      -16.0,
+      5.821143
+     ],
+     [
+      0,
+      12.0,
+      5.821143
+     ],
+     [
+      0,
+      -44.0,
       5.821143
      ]
     ],

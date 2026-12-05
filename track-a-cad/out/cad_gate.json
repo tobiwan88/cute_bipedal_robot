@@ -1,5 +1,5 @@
 {
- "config_sha256_16": "6d62172c6166bf6b",
+ "config_sha256_16": "4aaa93cf5d8eab62",
  "tool": "sc_build",
  "solidcraft": "solidcraft-cli 0.55.0",
  "export": true,
@@ -7,7 +7,7 @@
  "counts": {
   "PASS": 91,
   "FAIL": 0,
-  "KNOWN": 5,
+  "KNOWN": 6,
   "UNVERIFIED": 0
  },
  "verdicts": [
@@ -257,10 +257,10 @@
   {
    "check": "P08_shell: arm screw: thread past the nyloc >= 1 mm (check 7)",
    "status": "PASS",
-   "measured": 4.78,
+   "measured": 5.03,
    "required": ">= 1.0 mm",
    "method": "recipe expression (sc_params.Evaluator)",
-   "detail": "arms_screw_1 - (arm_grip + arm_hF + arms_boss_len - print_m3_nyloc_pocket_1 + arms_nut_h) = 4.78 mm (min 1 mm = 1.00)"
+   "detail": "arms_screw_1 - (arm_grip + arm_hF + arms_boss_len - print_m3_nyloc_pocket_1 + arms_nut_h) = 5.03 mm (min 1 mm = 1.00)"
   },
   {
    "check": "P08_shell: arm boss wall round a later interface bore (arms.interface d + 2 x slide_clearance) >= 4 x line_width (D52)",
@@ -332,39 +332,39 @@
    "measured": 1.8,
    "required": ">= 1.80 mm (tol 0.02)",
    "method": "head_checks ray wall (mesh_checks)",
-   "detail": "min 1.800 mm at [62.8, 44.0, 32.0], p5 1.854, median 1.882; 276488 samples judged, 10385 edge samples (opening/rim sides)"
+   "detail": "min 1.800 mm at [61.0, -42.4, 48.8], p5 1.853, median 1.881; 272067 samples judged, 10423 edge samples (opening/rim sides)"
   },
   {
    "check": "P08_shell: arm boss L pad wall >= boss_pad",
    "status": "PASS",
-   "measured": 4.106,
+   "measured": 4.682,
    "required": ">= 3.50 mm",
    "method": "head_checks ray wall over the pad ring",
-   "detail": "min 4.106 mm over 855 samples (ring r 3.9..8.5)"
+   "detail": "min 4.682 mm over 732 samples (ring r 3.9..8.5)"
   },
   {
    "check": "P08_shell: arm boss R pad wall >= boss_pad",
    "status": "PASS",
-   "measured": 4.091,
+   "measured": 4.577,
    "required": ">= 3.50 mm",
    "method": "head_checks ray wall over the pad ring",
-   "detail": "min 4.091 mm over 600 samples (ring r 3.9..8.5)"
+   "detail": "min 4.577 mm over 690 samples (ring r 3.9..8.5)"
   },
   {
    "check": "P08_shell: ear boss L pad wall >= boss_pad",
    "status": "PASS",
-   "measured": 4.544,
+   "measured": 4.582,
    "required": ">= 3.50 mm",
    "method": "head_checks ray wall over the pad ring",
-   "detail": "min 4.544 mm over 2123 samples (ring r 6.4..13.7)"
+   "detail": "min 4.582 mm over 1292 samples (ring r 6.4..13.7)"
   },
   {
    "check": "P08_shell: ear boss R pad wall >= boss_pad",
    "status": "PASS",
-   "measured": 4.549,
+   "measured": 4.519,
    "required": ">= 3.50 mm",
    "method": "head_checks ray wall over the pad ring",
-   "detail": "min 4.549 mm over 2105 samples (ring r 6.4..13.7)"
+   "detail": "min 4.519 mm over 1274 samples (ring r 6.4..13.7)"
   },
   {
    "check": "P08_shell: bezel boss L pad wall >= boss_pad",
@@ -372,7 +372,7 @@
    "measured": 3.5,
    "required": ">= 3.50 mm",
    "method": "head_checks ray wall over the pad ring",
-   "detail": "min 3.500 mm over 270 samples (ring r 1.3..6.2)"
+   "detail": "min 3.500 mm over 217 samples (ring r 1.3..6.2)"
   },
   {
    "check": "P08_shell: bezel boss R pad wall >= boss_pad",
@@ -380,7 +380,7 @@
    "measured": 3.5,
    "required": ">= 3.50 mm",
    "method": "head_checks ray wall over the pad ring",
-   "detail": "min 3.500 mm over 335 samples (ring r 1.3..6.2)"
+   "detail": "min 3.500 mm over 184 samples (ring r 1.3..6.2)"
   },
   {
    "check": "P08_shell: no opening within 3 mm of arm boss L",
@@ -436,7 +436,7 @@
    "measured": 0.0,
    "required": "<= 1.0 mm2",
    "method": "head_checks face normals (print frame rim down)",
-   "detail": "0.00 mm2 of 962 mm2 round the boss face down steeper than 45 deg"
+   "detail": "0.00 mm2 of 947 mm2 round the boss face down steeper than 45 deg"
   },
   {
    "check": "P08_shell: arm boss R underside overhang <= 45 deg",
@@ -444,23 +444,23 @@
    "measured": 0.0,
    "required": "<= 1.0 mm2",
    "method": "head_checks face normals (print frame rim down)",
-   "detail": "0.00 mm2 of 960 mm2 round the boss face down steeper than 45 deg"
+   "detail": "0.00 mm2 of 951 mm2 round the boss face down steeper than 45 deg"
   },
   {
    "check": "P08_shell: ear boss L underside overhang <= 45 deg",
    "status": "PASS",
-   "measured": 0.23,
+   "measured": 0.2,
    "required": "<= 1.0 mm2",
    "method": "head_checks face normals (print frame rim down)",
-   "detail": "0.23 mm2 of 1992 mm2 round the boss face down steeper than 45 deg"
+   "detail": "0.20 mm2 of 1982 mm2 round the boss face down steeper than 45 deg"
   },
   {
    "check": "P08_shell: ear boss R underside overhang <= 45 deg",
    "status": "PASS",
-   "measured": 0.15,
+   "measured": 0.13,
    "required": "<= 1.0 mm2",
    "method": "head_checks face normals (print frame rim down)",
-   "detail": "0.15 mm2 of 1994 mm2 round the boss face down steeper than 45 deg"
+   "detail": "0.13 mm2 of 1982 mm2 round the boss face down steeper than 45 deg"
   },
   {
    "check": "P08_shell: bezel boss L underside overhang <= 45 deg",
@@ -468,7 +468,7 @@
    "measured": 0.0,
    "required": "<= 1.0 mm2",
    "method": "head_checks face normals (print frame rim down)",
-   "detail": "0.00 mm2 of 440 mm2 round the boss face down steeper than 45 deg"
+   "detail": "0.00 mm2 of 445 mm2 round the boss face down steeper than 45 deg"
   },
   {
    "check": "P08_shell: bezel boss R underside overhang <= 45 deg",
@@ -476,7 +476,7 @@
    "measured": 0.0,
    "required": "<= 1.0 mm2",
    "method": "head_checks face normals (print frame rim down)",
-   "detail": "0.00 mm2 of 436 mm2 round the boss face down steeper than 45 deg"
+   "detail": "0.00 mm2 of 441 mm2 round the boss face down steeper than 45 deg"
   },
   {
    "check": "P09_bezel: screw holes cut the tabs",
@@ -493,6 +493,15 @@
    "required": ">= 0.2 mm",
    "method": "recipe expression (sc_params.Evaluator)",
    "detail": "(shell_visor_0 - ow)/2 = 0.20 mm (min bezel_gap = 0.20)"
+  },
+  {
+   "check": "P09_bezel: bezel rim below the lens seat >= 2 x line_width",
+   "status": "KNOWN",
+   "measured": 0.8,
+   "required": ">= 0.9 mm",
+   "method": "recipe expression (sc_params.Evaluator)",
+   "detail": "oh/2 + shell_camera_offset_z - bezel_lens_seat_0/2 = 0.80 mm (min 2*print_line_width = 0.90)  pinned 0.8 +-0.05  known: O63 (visor 60 high vs camera_offset_z -22: camera position UNVERIFIED)",
+   "known": "O63 (visor 60 high vs camera_offset_z -22: camera position UNVERIFIED)"
   },
   {
    "check": "P09_bezel: screw hole r = print.m2_clear/2 (check 6)",
@@ -521,10 +530,10 @@
   {
    "check": "P10_ear: neck wall beside the D-hole >= 4 x line_width",
    "status": "PASS",
-   "measured": 1.85,
+   "measured": 2.68,
    "required": ">= 1.8 mm",
    "method": "recipe expression (sc_params.Evaluator)",
-   "detail": "4.8490 mm - ears_spigot_0/2 = 1.85 mm (min 4*print_line_width = 1.80)"
+   "detail": "5.6840 mm - ears_spigot_0/2 = 2.68 mm (min 4*print_line_width = 1.80)"
   },
   {
    "check": "P10_ear: D-hole r = ears.spigot[0]/2 - print.friction_plug (check 6)",
@@ -673,10 +682,10 @@
   {
    "check": "P12_arm: probe: edge round acts at paddle 40 x 9",
    "status": "PASS",
-   "measured": 309.7,
+   "measured": 391.75,
    "required": "> 1.0 mm3",
    "method": "parameter probe (solidcraft-cli eval)",
-   "detail": "EdgeRound changes the volume by 309.70 mm3 (min 1.0)"
+   "detail": "EdgeRound changes the volume by 391.75 mm3 (min 1.0)"
   },
   {
    "check": "P12a_arm_hub: axle bore cuts the plug",
@@ -737,35 +746,35 @@
   {
    "check": "P08_shell: ear L sweep clears the P08 skin",
    "status": "PASS",
-   "measured": 2.531,
+   "measured": 2.602,
    "required": ">= 1.0 mm",
    "method": "head_checks sampled sweep (mesh_checks.min_distance)",
-   "detail": "min 2.531 mm at +25 deg over -45..+30 deg (step 5); faces within r 8.1 of the axis excluded (contact by design)"
+   "detail": "min 2.602 mm at +25 deg over -45..+30 deg (step 5); faces within r 8.1 of the axis excluded (contact by design)"
   },
   {
    "check": "P08_shell: ear R sweep clears the P08 skin",
    "status": "PASS",
-   "measured": 2.531,
+   "measured": 2.602,
    "required": ">= 1.0 mm",
    "method": "head_checks sampled sweep (mesh_checks.min_distance)",
-   "detail": "min 2.531 mm at +25 deg over -45..+30 deg (step 5); faces within r 8.1 of the axis excluded (contact by design)"
+   "detail": "min 2.602 mm at +25 deg over -45..+30 deg (step 5); faces within r 8.1 of the axis excluded (contact by design)"
   },
   {
    "check": "P08_shell: arm L over -100..+100 deg (v1 range + drive reserve) sweep clears the P08 skin",
    "status": "KNOWN",
-   "measured": 0.498,
+   "measured": 0.493,
    "required": ">= 1.0 mm",
    "method": "head_checks sampled sweep (mesh_checks.min_distance)",
-   "detail": "min 0.498 mm at -100 deg over -100..+100 deg (step 5); faces within r 7.1 of the axis excluded (contact by design)  known: O55 (arm skin gap: arms.skin_gap below arms.sweep_clear)",
+   "detail": "min 0.493 mm at -90 deg over -100..+100 deg (step 5); faces within r 7.1 of the axis excluded (contact by design)  known: O55 (arm skin gap: arms.skin_gap below arms.sweep_clear)",
    "known": "O55 (arm skin gap: arms.skin_gap below arms.sweep_clear)"
   },
   {
    "check": "P08_shell: arm R over -100..+100 deg (v1 range + drive reserve) sweep clears the P08 skin",
    "status": "KNOWN",
-   "measured": 0.498,
+   "measured": 0.493,
    "required": ">= 1.0 mm",
    "method": "head_checks sampled sweep (mesh_checks.min_distance)",
-   "detail": "min 0.498 mm at -100 deg over -100..+100 deg (step 5); faces within r 7.1 of the axis excluded (contact by design)  known: O55 (arm skin gap: arms.skin_gap below arms.sweep_clear)",
+   "detail": "min 0.493 mm at -75 deg over -100..+100 deg (step 5); faces within r 7.1 of the axis excluded (contact by design)  known: O55 (arm skin gap: arms.skin_gap below arms.sweep_clear)",
    "known": "O55 (arm skin gap: arms.skin_gap below arms.sweep_clear)"
   },
   {
