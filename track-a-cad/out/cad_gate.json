@@ -1,13 +1,13 @@
 {
- "config_sha256_16": "f917b57ea3987ddf",
+ "config_sha256_16": "b165b7874eac6ba8",
  "tool": "sc_build",
  "solidcraft": "solidcraft-cli 0.50.0",
  "export": true,
  "failed": false,
  "counts": {
-  "PASS": 27,
+  "PASS": 32,
   "FAIL": 0,
-  "KNOWN": 1,
+  "KNOWN": 3,
   "UNVERIFIED": 0
  },
  "verdicts": [
@@ -44,7 +44,7 @@
    "detail": "overlap 0.0 mm3 (max 0.5)"
   },
   {
-   "check": "P04_thigh: below-axis keep-out r > sweep+1 (foot, child)",
+   "check": "P04_thigh: below-axis keep-out r > sweep + foot.sweep_clear (foot, child)",
    "status": "PASS",
    "measured": 0.0,
    "required": "<= 0.5 mm3",
@@ -76,6 +76,31 @@
    "detail": "overlap 0.0 mm3 (max 0.5)"
   },
   {
+   "check": "P04_thigh: wire channel beyond the servo far end (print.wire_channel, spec section 3)",
+   "status": "KNOWN",
+   "measured": 3.2,
+   "required": ">= 10.0 mm",
+   "method": "recipe expression (sc_params.Evaluator)",
+   "detail": "zs0 - (servo_body_0 - servo_axis_from_shaft_end) = 3.20 mm (min print_wire_channel = 10.00)  pinned 3.2 +-0.05  known: L1 (leg drawing sheet, not yet in DECISIONS): the 5264 lead leaves through the -Y cheek connector window; decide after servo #1 shows where the sockets exit",
+   "known": "L1 (leg drawing sheet, not yet in DECISIONS): the 5264 lead leaves through the -Y cheek connector window; decide after servo #1 shows where the sockets exit"
+  },
+  {
+   "check": "P04_thigh: probe: builds at link length 85, clevis root fillet acts",
+   "status": "PASS",
+   "measured": 94.59,
+   "required": "> 1.0 mm3",
+   "method": "parameter probe (solidcraft-cli eval)",
+   "detail": "ClevisRootFillets changes the volume by 94.59 mm3 (min 1.0)"
+  },
+  {
+   "check": "P04_thigh: probe: clevis root fillet acts at bridge gap 3",
+   "status": "PASS",
+   "measured": 94.59,
+   "required": "> 1.0 mm3",
+   "method": "parameter probe (solidcraft-cli eval)",
+   "detail": "ClevisRootFillets changes the volume by 94.59 mm3 (min 1.0)"
+  },
+  {
    "check": "P05_shin: servo slides in from below (main body)",
    "status": "PASS",
    "measured": 0.0,
@@ -92,7 +117,7 @@
    "detail": "overlap 0.0 mm3 (max 0.5)"
   },
   {
-   "check": "P05_shin: below-axis keep-out r > sweep+1 (foot, child)",
+   "check": "P05_shin: below-axis keep-out r > sweep + foot.sweep_clear (foot, child)",
    "status": "PASS",
    "measured": 0.0,
    "required": "<= 0.5 mm3",
@@ -124,6 +149,31 @@
    "detail": "overlap 0.0 mm3 (max 0.5)"
   },
   {
+   "check": "P05_shin: wire channel beyond the servo far end (print.wire_channel, spec section 3)",
+   "status": "KNOWN",
+   "measured": 3.2,
+   "required": ">= 10.0 mm",
+   "method": "recipe expression (sc_params.Evaluator)",
+   "detail": "zs0 - (servo_body_0 - servo_axis_from_shaft_end) = 3.20 mm (min print_wire_channel = 10.00)  pinned 3.2 +-0.05  known: L1 (leg drawing sheet, not yet in DECISIONS): the 5264 lead leaves through the -Y cheek connector window; decide after servo #1 shows where the sockets exit",
+   "known": "L1 (leg drawing sheet, not yet in DECISIONS): the 5264 lead leaves through the -Y cheek connector window; decide after servo #1 shows where the sockets exit"
+  },
+  {
+   "check": "P05_shin: probe: builds at link length 85, clevis root fillet acts",
+   "status": "PASS",
+   "measured": 94.59,
+   "required": "> 1.0 mm3",
+   "method": "parameter probe (solidcraft-cli eval)",
+   "detail": "ClevisRootFillets changes the volume by 94.59 mm3 (min 1.0)"
+  },
+  {
+   "check": "P05_shin: probe: clevis root fillet acts at bridge gap 3",
+   "status": "PASS",
+   "measured": 94.59,
+   "required": "> 1.0 mm3",
+   "method": "parameter probe (solidcraft-cli eval)",
+   "detail": "ClevisRootFillets changes the volume by 94.59 mm3 (min 1.0)"
+  },
+  {
    "check": "P06_foot: horn disc clear of the foot",
    "status": "PASS",
    "measured": 0.0,
@@ -132,7 +182,7 @@
    "detail": "overlap 0.0 mm3 (max 0.5)"
   },
   {
-   "check": "P06_foot: ankle servo +-45 deg sweep clear",
+   "check": "P06_foot: ankle servo end sweep clear over the full 360 deg turn (covers any ankle limit)",
    "status": "PASS",
    "measured": 0.0,
    "required": "<= 0.5 mm3",
@@ -146,6 +196,14 @@
    "required": "<= 0.5 mm3",
    "method": "keep-out clear (solidcraft-cli eval)",
    "detail": "overlap 0.0 mm3 (max 0.5)"
+  },
+  {
+   "check": "P06_foot: probe: corner fillets act at foot 140 x 85 x 20",
+   "status": "PASS",
+   "measured": 203.23,
+   "required": "> 1.0 mm3",
+   "method": "parameter probe (solidcraft-cli eval)",
+   "detail": "PlateCorners changes the volume by 203.23 mm3 (min 1.0)"
   },
   {
    "check": "P08_shell: pelvis plate inside the rim",
