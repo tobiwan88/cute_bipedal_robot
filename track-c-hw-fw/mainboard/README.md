@@ -15,7 +15,7 @@ The Nucleo shield files in `../pcb-shield/` stay as the fall-back and are not up
 ## Numbers (script runs, 2026-12-04)
 - `tools/calc/power_harness.py`: stall 27.7 A; shunt 1.53 W at stall, INA226 full scale 41.0 A; F2 1.04 A of 2.0 A at 9.9 V;
   Vgs 12.0 V with the zener (24.4 V without); copper 6.5 mm for 15 A (pour >= 8 mm). power_harness: OK (WARN rows as in D26).
-- `tools/calc/board_cost.py`: EUR 106.35 for 2 assembled boards, 16 Extended types (no J_DISP, one SS54).
+- `tools/calc/board_cost.py`: EUR 96.04 for 2 assembled boards, 13 Extended types (no J_DISP, one SS54).
 
 ## UNVERIFIED
 - DevKitC-3 headers U6/U8 come from the engineer's schematic transcription (no Espressif page found); LM66200 back-feed
