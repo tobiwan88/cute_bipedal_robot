@@ -397,13 +397,13 @@
   ],
   [
    "sa6",
-   "1.7578",
+   "1.8200",
    "slope factor (gen_shell.py)",
    ""
   ],
   [
    "sb6",
-   "2.0728",
+   "2.1831",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -419,13 +419,13 @@
   ],
   [
    "sa7",
-   "2.1064",
+   "2.2731",
    "slope factor (gen_shell.py)",
    ""
   ],
   [
    "sb7",
-   "2.5250",
+   "2.8147",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -436,12 +436,12 @@
   ],
   [
    "ai7",
-   "a7 + (a6 - a7)*shell_wall/(shell_height - z6) - shell_wall*2.1064",
+   "a7 + (a6 - a7)*shell_wall/(shell_height - z6) - shell_wall*2.2731",
    "inner cap half depth"
   ],
   [
    "bi7",
-   "b7 + (b6 - b7)*shell_wall/(shell_height - z6) - shell_wall*2.5250",
+   "b7 + (b6 - b7)*shell_wall/(shell_height - z6) - shell_wall*2.8147",
    "inner cap half width"
   ],
   [
