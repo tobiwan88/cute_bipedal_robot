@@ -1,0 +1,1252 @@
+{
+ "part": "P13_fit_coupon",
+ "doc": "Fit coupon (D48): print first, in the shell profile. Arm boss (arms.boss_d x boss_len) with the nyloc pocket (print.m3_nyloc_pocket) and locating bore (print.screw_locate_d); ear bores hub_d + 2 x (print.slide_clearance - 0.05 / 0 / + 0.05) at 40 deg; four hubs ears.hub_d with D-spigots at -0.05 / 0 / +0.05 / +0.1 mm per side; ear D-hole (print.friction_plug); 20 mm arm stub with the axle bore and head counterbore. Pieces on sprues: one body. Frame: bed z = 0.",
+ "params": [
+  "shell.wall",
+  "arms.boss_d",
+  "arms.boss_len",
+  "arms.screw_head[0]",
+  "print.screw_locate_d",
+  "print.screw_slide_clear",
+  "print.m3_nyloc_pocket[1]",
+  "print.slide_clearance",
+  "print.friction_plug",
+  "print.clearance",
+  "print.line_width",
+  "ears.hub_d",
+  "ears.boss_len",
+  "ears.hub_protrude",
+  "ears.hub_flange[0]",
+  "ears.hub_flange[1]",
+  "ears.spigot[0]",
+  "ears.spigot[1]",
+  "ears.spigot[2]"
+ ],
+ "derived": [
+  [
+   "plate_x0",
+   "-(arms_boss_d + 4*print_line_width)",
+   "plate start x"
+  ],
+  [
+   "arm_x",
+   "plate_x0 + arms_boss_d/2 + 2*print_line_width",
+   "arm boss axis x"
+  ],
+  [
+   "arm_z",
+   "arms_boss_d/2 + 4*print_line_width",
+   "arm boss axis height"
+  ],
+  [
+   "ear_bore_rmax",
+   "ears_hub_d/2 + print_slide_clearance + 0.05 mm",
+   "largest ear bore radius"
+  ],
+  [
+   "ear_wall",
+   "4*print_line_width",
+   "ear block wall"
+  ],
+  [
+   "ear_pitch",
+   "2*ear_bore_rmax*sqrt(2) + ear_wall",
+   "ear bore pitch (teardrop width + wall)"
+  ],
+  [
+   "ear_x0",
+   "arm_x + arms_boss_d/2 + ear_wall",
+   "ear block start x"
+  ],
+  [
+   "ear_blk_l",
+   "3*ear_pitch + ear_wall",
+   "ear block length"
+  ],
+  [
+   "ear_blk_w",
+   "ears_boss_len + 2 mm",
+   "ear block depth"
+  ],
+  [
+   "ear_z",
+   "ear_bore_rmax + ear_wall",
+   "ear bore axis height at the plate"
+  ],
+  [
+   "ear_blk_h",
+   "ear_z + ear_bore_rmax*sqrt(2) + ear_wall + ear_blk_w",
+   "ear block height (bore rises along y)"
+  ],
+  [
+   "plate_l",
+   "ear_x0 + ear_blk_l - plate_x0",
+   "plate length"
+  ],
+  [
+   "plate_h",
+   "max(ear_blk_h, 2*arm_z)",
+   "plate height"
+  ],
+  [
+   "row1_y",
+   "-9.500 mm",
+   "hub row y"
+  ],
+  [
+   "row2_y",
+   "row1_y - 15.000 mm",
+   "arm stub row y"
+  ],
+  [
+   "sprue",
+   "1.2 mm",
+   "sprue section"
+  ],
+  [
+   "arm_t_piv",
+   "9.1608 mm",
+   "paddle thickness at the pivot (head_features.arm_part_derived)"
+  ],
+  [
+   "arm_grip",
+   "5.9608 mm",
+   "counterbore floor"
+  ]
+ ],
+ "steps": [
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "plate_l",
+    "width": "shell_wall",
+    "height": "plate_h",
+    "center": [
+     "plate_x0 + plate_l/2",
+     "shell_wall/2",
+     "plate_h/2"
+    ],
+    "operation": "new",
+    "body_name": "Part",
+    "name": "Plate"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "arms_boss_d",
+    "width": "arms_boss_len",
+    "height": "arm_z",
+    "center": [
+     "arm_x",
+     "arms_boss_len/2",
+     "arm_z/2"
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "ArmFoot"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "arms_boss_d",
+    "height": "arms_boss_len",
+    "base": [
+     "arm_x",
+     0,
+     "arm_z"
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "ArmBoss"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "-1 mm",
+    "name": "CArmBoreSk"
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     1.1314,
+     1.1314
+    ],
+    "through": [
+     0,
+     -1.6
+    ],
+    "end": [
+     -1.1314,
+     1.1314
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -1.1314,
+      1.1314
+     ],
+     [
+      0,
+      2.2627
+     ],
+     [
+      1.1314,
+      1.1314
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "CArmBoreSk",
+    "distance": "arms_boss_len + 2 mm",
+    "operation": "new",
+    "body_name": "CArmBore",
+    "name": "CArmBore"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "CArmBore"
+    ],
+    "matrix": [
+     [
+      1,
+      0,
+      0,
+      -7.9
+     ],
+     [
+      0,
+      0,
+      1,
+      0
+     ],
+     [
+      0,
+      -1,
+      0,
+      8.8
+     ]
+    ],
+    "name": "CArmBorePlace"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "CArmBore"
+    ],
+    "operation": "cut",
+    "name": "CArmBoreCut"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XZ",
+    "offset": "-(arms_boss_len - print_m3_nyloc_pocket_1)",
+    "name": "CNutSk"
+   }
+  },
+  {
+   "command": "sketch.polygon.inscribed",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "radius": 3.4064,
+    "sides": 6,
+    "angle": 90
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "CNutSk",
+    "distance": "print_m3_nyloc_pocket_1 + 1 mm",
+    "operation": "new",
+    "body_name": "CNut",
+    "name": "CNut"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "CNut"
+    ],
+    "matrix": [
+     [
+      1,
+      0,
+      0,
+      -7.9
+     ],
+     [
+      0,
+      1,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      1,
+      8.8
+     ]
+    ],
+    "name": "CNutPlace"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "CNut"
+    ],
+    "operation": "cut",
+    "name": "CNutCut"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "ear_blk_l",
+    "width": "ear_blk_w",
+    "height": "ear_blk_h",
+    "center": [
+     "ear_x0 + ear_blk_l/2",
+     "ear_blk_w/2",
+     "ear_blk_h/2"
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "EarBlock"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "-6 mm",
+    "name": "CEarBore0Sk"
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     2.8991,
+     2.8991
+    ],
+    "through": [
+     0,
+     -4.1
+    ],
+    "end": [
+     -2.8991,
+     2.8991
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -2.8991,
+      2.8991
+     ],
+     [
+      0,
+      5.7983
+     ],
+     [
+      2.8991,
+      2.8991
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "CEarBore0Sk",
+    "distance": "40 mm",
+    "operation": "new",
+    "body_name": "CEarBore0",
+    "name": "CEarBore0"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "CEarBore0"
+    ],
+    "matrix": [
+     [
+      -1,
+      0,
+      0,
+      6.9
+     ],
+     [
+      0,
+      -0.6427876096865393,
+      0.766044443118978,
+      0
+     ],
+     [
+      0,
+      0.766044443118978,
+      0.6427876096865393,
+      6.0
+     ]
+    ],
+    "name": "CEarBore0Place"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "CEarBore0"
+    ],
+    "operation": "cut",
+    "name": "CEarBore0Cut"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "-6 mm",
+    "name": "CEarBore1Sk"
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     2.9345,
+     2.9345
+    ],
+    "through": [
+     0,
+     -4.15
+    ],
+    "end": [
+     -2.9345,
+     2.9345
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -2.9345,
+      2.9345
+     ],
+     [
+      0,
+      5.869
+     ],
+     [
+      2.9345,
+      2.9345
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "CEarBore1Sk",
+    "distance": "40 mm",
+    "operation": "new",
+    "body_name": "CEarBore1",
+    "name": "CEarBore1"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "CEarBore1"
+    ],
+    "matrix": [
+     [
+      -1,
+      0,
+      0,
+      20.5794
+     ],
+     [
+      0,
+      -0.6427876096865393,
+      0.766044443118978,
+      0
+     ],
+     [
+      0,
+      0.766044443118978,
+      0.6427876096865393,
+      6.0
+     ]
+    ],
+    "name": "CEarBore1Place"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "CEarBore1"
+    ],
+    "operation": "cut",
+    "name": "CEarBore1Cut"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "-6 mm",
+    "name": "CEarBore2Sk"
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     2.9698,
+     2.9698
+    ],
+    "through": [
+     0,
+     -4.2
+    ],
+    "end": [
+     -2.9698,
+     2.9698
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -2.9698,
+      2.9698
+     ],
+     [
+      0,
+      5.9397
+     ],
+     [
+      2.9698,
+      2.9698
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "CEarBore2Sk",
+    "distance": "40 mm",
+    "operation": "new",
+    "body_name": "CEarBore2",
+    "name": "CEarBore2"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "CEarBore2"
+    ],
+    "matrix": [
+     [
+      -1,
+      0,
+      0,
+      34.2588
+     ],
+     [
+      0,
+      -0.6427876096865393,
+      0.766044443118978,
+      0
+     ],
+     [
+      0,
+      0.766044443118978,
+      0.6427876096865393,
+      6.0
+     ]
+    ],
+    "name": "CEarBore2Place"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "CEarBore2"
+    ],
+    "operation": "cut",
+    "name": "CEarBore2Cut"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "ears_hub_d",
+    "height": "ears_boss_len + ears_hub_protrude",
+    "base": [
+     "plate_x0 + 7.500 mm",
+     "row1_y",
+     0
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "CHubPin0"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "ears_hub_flange_0",
+    "height": "ears_hub_flange_1",
+    "base": [
+     "plate_x0 + 7.500 mm",
+     "row1_y",
+     "ears_boss_len + ears_hub_protrude"
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "CHubFlange0"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "radius": "ears_spigot_0/2 + -0.05 mm",
+    "height": "ears_spigot_2",
+    "base": [
+     "plate_x0 + 7.500 mm",
+     "row1_y",
+     "ears_boss_len + ears_hub_protrude + ears_hub_flange_1"
+    ],
+    "operation": "new",
+    "body_name": "CSp0",
+    "name": "CSpigot0"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "ears_spigot_0",
+    "width": "ears_spigot_0 + 2 mm",
+    "height": "ears_spigot_2 + 2 mm",
+    "center": [
+     "plate_x0 + 7.500 mm + ears_spigot_0 - ears_spigot_1 + -0.05 mm",
+     "row1_y",
+     "ears_boss_len + ears_hub_protrude + ears_hub_flange_1 + ears_spigot_2/2"
+    ],
+    "operation": "cut",
+    "targets": [
+     "CSp0"
+    ],
+    "name": "CSpigotFlat0"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "CSp0"
+    ],
+    "operation": "join",
+    "name": "CSpJoin0"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "sprue",
+    "width": "-row1_y",
+    "height": "sprue",
+    "center": [
+     "plate_x0 + 7.500 mm",
+     "row1_y/2",
+     "sprue/2"
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "CSprue0"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "ears_hub_d",
+    "height": "ears_boss_len + ears_hub_protrude",
+    "base": [
+     "plate_x0 + 22.500 mm",
+     "row1_y",
+     0
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "CHubPin1"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "ears_hub_flange_0",
+    "height": "ears_hub_flange_1",
+    "base": [
+     "plate_x0 + 22.500 mm",
+     "row1_y",
+     "ears_boss_len + ears_hub_protrude"
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "CHubFlange1"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "radius": "ears_spigot_0/2 + 0.0 mm",
+    "height": "ears_spigot_2",
+    "base": [
+     "plate_x0 + 22.500 mm",
+     "row1_y",
+     "ears_boss_len + ears_hub_protrude + ears_hub_flange_1"
+    ],
+    "operation": "new",
+    "body_name": "CSp1",
+    "name": "CSpigot1"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "ears_spigot_0",
+    "width": "ears_spigot_0 + 2 mm",
+    "height": "ears_spigot_2 + 2 mm",
+    "center": [
+     "plate_x0 + 22.500 mm + ears_spigot_0 - ears_spigot_1 + 0.0 mm",
+     "row1_y",
+     "ears_boss_len + ears_hub_protrude + ears_hub_flange_1 + ears_spigot_2/2"
+    ],
+    "operation": "cut",
+    "targets": [
+     "CSp1"
+    ],
+    "name": "CSpigotFlat1"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "CSp1"
+    ],
+    "operation": "join",
+    "name": "CSpJoin1"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "sprue",
+    "width": "-row1_y",
+    "height": "sprue",
+    "center": [
+     "plate_x0 + 22.500 mm",
+     "row1_y/2",
+     "sprue/2"
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "CSprue1"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "ears_hub_d",
+    "height": "ears_boss_len + ears_hub_protrude",
+    "base": [
+     "plate_x0 + 37.500 mm",
+     "row1_y",
+     0
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "CHubPin2"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "ears_hub_flange_0",
+    "height": "ears_hub_flange_1",
+    "base": [
+     "plate_x0 + 37.500 mm",
+     "row1_y",
+     "ears_boss_len + ears_hub_protrude"
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "CHubFlange2"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "radius": "ears_spigot_0/2 + 0.05 mm",
+    "height": "ears_spigot_2",
+    "base": [
+     "plate_x0 + 37.500 mm",
+     "row1_y",
+     "ears_boss_len + ears_hub_protrude + ears_hub_flange_1"
+    ],
+    "operation": "new",
+    "body_name": "CSp2",
+    "name": "CSpigot2"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "ears_spigot_0",
+    "width": "ears_spigot_0 + 2 mm",
+    "height": "ears_spigot_2 + 2 mm",
+    "center": [
+     "plate_x0 + 37.500 mm + ears_spigot_0 - ears_spigot_1 + 0.05 mm",
+     "row1_y",
+     "ears_boss_len + ears_hub_protrude + ears_hub_flange_1 + ears_spigot_2/2"
+    ],
+    "operation": "cut",
+    "targets": [
+     "CSp2"
+    ],
+    "name": "CSpigotFlat2"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "CSp2"
+    ],
+    "operation": "join",
+    "name": "CSpJoin2"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "sprue",
+    "width": "-row1_y",
+    "height": "sprue",
+    "center": [
+     "plate_x0 + 37.500 mm",
+     "row1_y/2",
+     "sprue/2"
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "CSprue2"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "ears_hub_d",
+    "height": "ears_boss_len + ears_hub_protrude",
+    "base": [
+     "plate_x0 + 52.500 mm",
+     "row1_y",
+     0
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "CHubPin3"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "ears_hub_flange_0",
+    "height": "ears_hub_flange_1",
+    "base": [
+     "plate_x0 + 52.500 mm",
+     "row1_y",
+     "ears_boss_len + ears_hub_protrude"
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "CHubFlange3"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "radius": "ears_spigot_0/2 + 0.1 mm",
+    "height": "ears_spigot_2",
+    "base": [
+     "plate_x0 + 52.500 mm",
+     "row1_y",
+     "ears_boss_len + ears_hub_protrude + ears_hub_flange_1"
+    ],
+    "operation": "new",
+    "body_name": "CSp3",
+    "name": "CSpigot3"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "ears_spigot_0",
+    "width": "ears_spigot_0 + 2 mm",
+    "height": "ears_spigot_2 + 2 mm",
+    "center": [
+     "plate_x0 + 52.500 mm + ears_spigot_0 - ears_spigot_1 + 0.1 mm",
+     "row1_y",
+     "ears_boss_len + ears_hub_protrude + ears_hub_flange_1 + ears_spigot_2/2"
+    ],
+    "operation": "cut",
+    "targets": [
+     "CSp3"
+    ],
+    "name": "CSpigotFlat3"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "CSp3"
+    ],
+    "operation": "join",
+    "name": "CSpJoin3"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "sprue",
+    "width": "-row1_y",
+    "height": "sprue",
+    "center": [
+     "plate_x0 + 52.500 mm",
+     "row1_y/2",
+     "sprue/2"
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "CSprue3"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "ears_hub_flange_0 + 2*print_clearance + 8*print_line_width",
+    "height": "ears_spigot_2 + 1 mm",
+    "base": [
+     "plate_x0 + 67.500 mm",
+     "row1_y",
+     0
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "CDBlock"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "radius": "ears_spigot_0/2 - print_friction_plug",
+    "height": "ears_spigot_2",
+    "base": [
+     "plate_x0 + 67.500 mm",
+     "row1_y",
+     "1 mm"
+    ],
+    "operation": "new",
+    "body_name": "CDH",
+    "name": "CDHole"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "ears_spigot_0",
+    "width": "ears_spigot_0 + 2 mm",
+    "height": "ears_spigot_2 + 2 mm",
+    "center": [
+     "plate_x0 + 67.500 mm + ears_spigot_0 - ears_spigot_1 - print_friction_plug",
+     "row1_y",
+     "1 mm + ears_spigot_2/2"
+    ],
+    "operation": "cut",
+    "targets": [
+     "CDH"
+    ],
+    "name": "CDHoleFlat"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "CDH"
+    ],
+    "operation": "cut",
+    "name": "CDHoleCut"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "sprue",
+    "width": "-row1_y",
+    "height": "sprue",
+    "center": [
+     "plate_x0 + 67.500 mm",
+     "row1_y/2",
+     "sprue/2"
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "CSprueD"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "20 mm",
+    "width": "arms_boss_d",
+    "height": "arm_t_piv",
+    "center": [
+     "plate_x0 + 10 mm",
+     "row2_y",
+     "arm_t_piv/2"
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "CArmStub"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_screw_slide_clear",
+    "height": "arm_t_piv + 2 mm",
+    "base": [
+     "plate_x0 + 10 mm",
+     "row2_y",
+     "-1 mm"
+    ],
+    "operation": "cut",
+    "targets": [
+     "Part"
+    ],
+    "name": "CStubBore"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "arms_screw_head_0 + 2*print_clearance",
+    "height": "arm_t_piv",
+    "base": [
+     "plate_x0 + 10 mm",
+     "row2_y",
+     "arm_grip"
+    ],
+    "operation": "cut",
+    "targets": [
+     "Part"
+    ],
+    "name": "CStubCounterbore"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "sprue",
+    "width": "row1_y - row2_y",
+    "height": "sprue",
+    "center": [
+     "plate_x0 + 7.500 mm",
+     "(row1_y + row2_y)/2",
+     "sprue/2"
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "CSprueStub"
+   }
+  }
+ ],
+ "checks": [
+  {
+   "name": "nyloc pocket cuts the boss",
+   "kind": "hits",
+   "min_mm3": 1.0,
+   "steps": [
+    {
+     "command": "solid.cylinder",
+     "params": {
+      "diameter": "4 mm",
+      "height": "print_m3_nyloc_pocket_1 - 0.2 mm",
+      "base": [
+       "arm_x",
+       "arms_boss_len - print_m3_nyloc_pocket_1 + 0.1 mm",
+       "arm_z"
+      ],
+      "axis": [
+       0,
+       1,
+       0
+      ],
+      "operation": "cut",
+      "targets": [
+       "Part"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "radii": [
+  {
+   "name": "ear bore r nominal = ears.hub_d/2 + print.slide_clearance (check 6)",
+   "point": [
+    "ear_x0 + ear_wall + ear_pitch + ear_bore_rmax",
+    0,
+    "ear_z"
+   ],
+   "axis": [
+    0,
+    0.766044443118978,
+    0.6427876096865393
+   ],
+   "r": "ears_hub_d/2 + print_slide_clearance"
+  },
+  {
+   "name": "arm locating bore r = print.screw_locate_d/2 (check 6)",
+   "point": [
+    "arm_x",
+    0,
+    "arm_z"
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "r": "print_screw_locate_d/2"
+  }
+ ]
+}

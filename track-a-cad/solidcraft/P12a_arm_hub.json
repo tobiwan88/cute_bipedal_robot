@@ -1,0 +1,142 @@
+{
+ "part": "P12a_arm_hub",
+ "doc": "Passive arm hub (D52): keyed D-plug arms.interface in the P12 socket (press fit, print.friction_plug per side), M3 axle bore print.screw_slide_clear; its outer face is part of the friction face. A later driven adapter takes its place. Frame: origin = pivot on the friction face, +Z into the paddle. Prints friction face down.",
+ "params": [
+  "arms.interface[0]",
+  "arms.interface[1]",
+  "arms.interface[2]",
+  "print.screw_slide_clear",
+  "arms.bore_chamfer"
+ ],
+ "steps": [
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "arms_interface_0",
+    "height": "arms_interface_2",
+    "base": [
+     0,
+     0,
+     0
+    ],
+    "operation": "new",
+    "body_name": "Part",
+    "name": "Plug"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "arms_interface_0",
+    "width": "arms_interface_0 + 2 mm",
+    "height": "arms_interface_2 + 2 mm",
+    "center": [
+     "arms_interface_0 - arms_interface_1",
+     0,
+     "arms_interface_2/2"
+    ],
+    "operation": "cut",
+    "targets": [
+     "Part"
+    ],
+    "name": "PlugFlat"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_screw_slide_clear",
+    "height": "arms_interface_2 + 2 mm",
+    "base": [
+     0,
+     0,
+     "-1 mm"
+    ],
+    "operation": "cut",
+    "targets": [
+     "Part"
+    ],
+    "name": "AxleBore"
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "edges": [
+     [
+      "print_screw_slide_clear/2",
+      0,
+      0
+     ]
+    ],
+    "distance": "arms_bore_chamfer",
+    "name": "BoreBedChamfer"
+   }
+  }
+ ],
+ "probes": [
+  {
+   "name": "probe: bore chamfer acts at bore 3.6",
+   "set": {
+    "print_screw_slide_clear": "3.6 mm"
+   },
+   "acts": "BoreBedChamfer",
+   "min_mm3": 0.05
+  }
+ ],
+ "checks": [
+  {
+   "name": "axle bore cuts the plug",
+   "kind": "hits",
+   "min_mm3": 1.0,
+   "steps": [
+    {
+     "command": "solid.cylinder",
+     "params": {
+      "diameter": "print_screw_slide_clear + 1 mm",
+      "height": "arms_interface_2",
+      "base": [
+       0,
+       0,
+       0
+      ],
+      "operation": "cut",
+      "targets": [
+       "Part"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "radii": [
+  {
+   "name": "plug r = arms.interface[0]/2 (check 6)",
+   "point": [
+    0,
+    0,
+    0
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "r": "arms_interface_0/2"
+  },
+  {
+   "name": "axle bore r = print.screw_slide_clear/2 (check 6)",
+   "point": [
+    0,
+    0,
+    0
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "r": "print_screw_slide_clear/2"
+  }
+ ]
+}

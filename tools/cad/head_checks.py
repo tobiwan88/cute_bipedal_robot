@@ -32,6 +32,7 @@ import verdict as V  # noqa: E402
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 TESS_TOL = 0.02
 OVERHANG_AREA_MAX = 1.0      # mm2 of down-facing boss faces steeper than the limit (a few facets at a seam)
+CAP = 6.0                    # mm, distance cap of the sweep search (readings above it are reported as CAP)
 OPENING_ZONE = 3.0           # mm round a boss footprint that must stay closed (DFM review 2026-12-05)
 
 
@@ -96,7 +97,11 @@ def check_overhang(part, mesh, bosses, max_deg):
     out = []
     for b in bosses:
         r, along = radial(c, b["point"], b["axis"])
-        sel = (r <= b["pad_r"] + 1.0) & (r > b["hole_r"] + 0.05) & (along < 1.0) & (along > -b["len"] - 1.0)
+        if "draft" in b:          # drafted pad (cone, wider inward): the boss region ends at the cone; the plain skin
+            r_lim = b["pad_r"] + np.maximum(-along, 0.0) * b["draft"] + 0.1      # around it (head ceiling) is the shell's
+        else:                     # own overhang (tree supports inside), not the boss
+            r_lim = b["pad_r"] + 1.0
+        sel = (r <= r_lim) & (r > b["hole_r"] + 0.05) & (along < 1.0) & (along > -b["len"] - 1.0)
         down = sel & (mesh.n[:, 2] < lim - 1e-3)
         area = float(mesh.area[down].sum())
         out.append(V.judge(f"{part}: {b['name']} underside overhang <= {max_deg:g} deg", area <= OVERHANG_AREA_MAX, round(area, 2),
@@ -114,8 +119,11 @@ def rot(axis, ang):
 def check_sweep(part, moving, place, skin, sw, step_deg=5.0):
     """moving: mesh in its part frame; place: (R0, p0) part frame -> world at rest angle 0 of the sweep;
     sw: {name, pivot, axis, range_deg, clear, exclude_r} (exclude_r: radius round the axis where contact is the design)."""
-    pts, _, _ = moving.samples(1.0)
-    pts = np.concatenate([pts, moving.t.reshape(-1, 3)])          # vertices too: corners are the nearest points
+    pts, _, _ = moving.samples(0.5)
+    vt = np.unique(moving.t.reshape(-1, 3).round(4), axis=0)     # vertices too: corners are the nearest points
+    if len(vt) > 8000:
+        vt = vt[np.random.default_rng(2).choice(len(vt), 8000, replace=False)]
+    pts = np.concatenate([pts, vt])
     R0, p0 = np.asarray(place[0]), np.asarray(place[1])
     world0 = pts @ R0.T + p0
     rr, _ = radial(world0, sw["pivot"], sw["axis"])
@@ -126,7 +134,7 @@ def check_sweep(part, moving, place, skin, sw, step_deg=5.0):
     for deg in np.arange(lo, hi + 1e-9, step_deg):
         P = (world0 - sw["pivot"]) @ rot(sw["axis"], math.radians(deg)).T + sw["pivot"]
         near = np.all((P > skin.lo - 25) & (P < skin.hi + 25), 1)
-        d = M.min_distance(P[near], skin, cap=20.0) if near.any() else np.array([20.0])
+        d = M.min_distance(P[near], skin, cap=CAP) if near.any() else np.array([CAP])
         if d.min() < worst[0]:
             worst = (float(d.min()), float(deg))
     v = V.judge(f"{part}: {sw['name']} sweep clears the P08 skin", worst[0] >= sw["clear"] - TESS_TOL, round(worst[0], 3),
@@ -137,6 +145,30 @@ def check_sweep(part, moving, place, skin, sw, step_deg=5.0):
     if v.get("known") and v["status"] == V.KNOWN:
         v["detail"] += f"  known: {v['known']}"
     return v
+
+
+def run_sweeps(spec, out_dir, skin_mesh=None):
+    """Check 4 (skin part): every sweep of the P08 head spec on the exported STLs (P12 arm, P10 ear)."""
+    out_dir = Path(out_dir)
+    skin = skin_mesh or M.Mesh(M.read_stl(out_dir / "P08_shell.stl"))
+    res = []
+    for sw in spec.get("sweeps", []):
+        stl = out_dir / f"{sw['part']}.stl"
+        if not stl.exists():
+            res.append(V.verdict(f"P08_shell: {sw['name']} sweep clears the P08 skin", V.UNVERIFIED, method="head_checks sampled sweep",
+                                 detail=f"no {stl.name}"))
+            continue
+        sk = skin
+        ex = sw.get("skin_exclude")
+        if ex:                                   # the contact face on the skin (friction pad / flange seat) is the design
+            c = skin.t.mean(1)
+            r, along = radial(c, ex["point"], ex["axis"])
+            keep = ~((r < ex["r"]) & (along > ex["along_min"]))
+            sk = M.Mesh(skin.t[keep])
+        mv = M.Mesh(M.read_stl(stl))
+        sw2 = dict(sw, pivot=np.asarray(sw["pivot"], float))
+        res.append(check_sweep("P08_shell", mv, sw["place"], sk, sw2))
+    return res
 
 
 def run_shell(part, stl, spec):
@@ -186,15 +218,15 @@ def selftest():
     ok &= v["status"] == V.FAIL
     print(f"{'OK' if v['status'] == V.FAIL else 'FAIL'}   overhang fixture (horizontal boss without chin) -> {v['status']} {v['detail']}")
     # 4 sweep: a 10 mm cube turned about z at 1 mm from a wall -> min 1.0 at every angle where its corner is nearest
-    wall = M.Mesh(M.box_tris([-50, 20, -50], [50, 30, 50]))
+    wall = M.Mesh(M.box_tris([-50, 10, -50], [50, 20, 50]))
     cube = M.Mesh(M.box_tris([-5, -5, -5], [5, 5, 5]))
     sw = {"name": "cube", "pivot": np.array([0, 0, 0.0]), "axis": [0, 0, 1], "range_deg": [0, 90], "clear": 1.0, "exclude_r": 0.0}
-    v = check_sweep("fixture", cube, (np.eye(3), [0, 0, 0]), wall, sw)   # corner at r 7.07 -> 20 - 7.07 = 12.9 at 45 deg
-    good = v["status"] == V.PASS and abs(v["measured"] - (20 - 50 ** 0.5)) < 0.05
-    v2 = check_sweep("fixture", cube, (np.eye(3), [0, 14.5, 0]), wall, dict(sw, range_deg=[0, 0]))
+    v = check_sweep("fixture", cube, (np.eye(3), [0, 0, 0]), wall, sw)   # corner at r 7.07 -> 10 - 7.07 = 2.93 at 45 deg
+    good = v["status"] == V.PASS and abs(v["measured"] - (10 - 50 ** 0.5)) < 0.05
+    v2 = check_sweep("fixture", cube, (np.eye(3), [0, 4.5, 0]), wall, dict(sw, range_deg=[0, 0]))
     good &= v2["status"] == V.FAIL
     ok &= good
-    print(f"{'OK' if good else 'FAIL'}   sweep known answer {v['measured']} (want {20 - 50 ** 0.5:.3f}); touching cube -> {v2['status']}")
+    print(f"{'OK' if good else 'FAIL'}   sweep known answer {v['measured']} (want {10 - 50 ** 0.5:.3f}); touching cube -> {v2['status']}")
     print(f"head_checks selftest: {'OK' if ok else 'FAILED'}")
     return 0 if ok else 1
 

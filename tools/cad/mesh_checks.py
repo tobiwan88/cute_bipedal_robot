@@ -220,17 +220,23 @@ def min_distance(points, mesh, cap=20.0):
     reach, cell, lo, dims, uk, st, en, ti = mesh.grid(cap)
     points = np.asarray(points, float)
     c = np.floor((points - lo) / cell).astype(np.int64)
-    inside = np.all((c >= 0) & (c < dims), 1)
+    ok = np.all((c >= 0) & (c < dims), 1)
     key = (c[:, 0] * dims[1] + c[:, 1]) * dims[2] + c[:, 2]
     out = np.full(len(points), cap)
     pos = np.clip(np.searchsorted(uk, key), 0, len(uk) - 1)
-    has = inside & (uk[pos] == key)
-    for kk in np.unique(key[has]):
-        rr = np.nonzero(has & (key == kk))[0]
+    has = ok & (uk[pos] == key)
+    rid = np.nonzero(has)[0]
+    rid = rid[np.argsort(key[rid], kind="stable")]
+    rk = key[rid]
+    ukr, rs = np.unique(rk, return_index=True)
+    re_ = np.append(rs[1:], len(rk))
+    for kk, a, b in zip(ukr, rs, re_):
         g = np.searchsorted(uk, kk)
         tris = mesh.t[ti[st[g]:en[g]]]
-        for s in range(0, len(rr), max(1, 200000 // max(len(tris), 1))):
-            r = rr[s:s + max(1, 200000 // max(len(tris), 1))]
+        rr = rid[a:b]
+        step = max(1, 300000 // max(len(tris), 1))
+        for s0 in range(0, len(rr), step):
+            r = rr[s0:s0 + step]
             out[r] = np.minimum(out[r], point_tri_dist(points[r], tris).min(1))
     return out
 

@@ -184,7 +184,7 @@ checks = [
         {"command": "solid.combine", "params": {"target": "Part", "tools": ["OutsideSkin"], "operation": "cut"}}]},
 ] + head_features.shell_checks(C)
 rec = {"part": "P08_shell", "doc": __doc__.strip().splitlines()[0] + " Frame: z = 0 at the rim (bottom_below_pelvis_floor below the pelvis plate top), +X forward (face), yaw axes at y = +-legs_hip_spacing/2. Prints rim down, tree supports inside only. P07 deck checks (deck plate, plate + 15 mm parts): Nucleo fall-back, superseded by D24/D29, board mounting open (PD-4).",
-       "params": params, "derived": derived, "steps": steps, "checks": checks, "gaps": head_features.shell_gaps(C),
+       "params": params, "derived": derived, "steps": steps, "checks": checks, "gaps": head_features.shell_gaps(C), "radii": head_features.shell_radii(C),
        "head": head_features.shell_head(C)}
 json.dump(rec, open(os.path.join(HERE, "..", "P08_shell.json"), "w"), indent=1)
 print("outer sections z", [round(z, 1) for z in ZO])

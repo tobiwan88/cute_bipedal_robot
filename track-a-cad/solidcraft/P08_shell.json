@@ -57,7 +57,27 @@
   "pelvis.cap_boss_wall_overlap",
   "print.line_width",
   "shell.boss_pad",
-  "shell.boss_pad_fillet"
+  "shell.boss_pad_fillet",
+  "print.overhang_max_deg:deg",
+  "print.screw_locate_d",
+  "print.m3_nyloc_pocket[0]",
+  "print.m3_nyloc_pocket[1]",
+  "arms.boss_d",
+  "arms.boss_len",
+  "arms.friction_od",
+  "arms.screw[1]",
+  "arms.nut_h",
+  "ears.boss_od",
+  "ears.boss_len",
+  "ears.hub_d",
+  "print.slide_clearance",
+  "ears.cradle_pin[0]",
+  "bezel.boss_od",
+  "bezel.boss_len",
+  "bezel.pilot_d",
+  "bezel.screw[1]",
+  "bezel.tab[1]",
+  "arms.interface[0]"
  ],
  "derived": [
   [
@@ -1268,6 +1288,76 @@
    "zcap",
    "zp + servo_main_body_height + print_clearance + pelvis_cap_thickness + pelvis_cap_rib_1",
    "yaw cap top"
+  ],
+  [
+   "arm_hF",
+   "2.4627 mm",
+   "arm friction face above the skin point along the axis: highest skin under the swept paddle + arms.skin_gap (head_features.arm_geom)"
+  ],
+  [
+   "arm_bulge",
+   "1.9627 mm",
+   "highest skin point under the swept paddle, along the axis (head_features)"
+  ],
+  [
+   "arm_Dpad",
+   "4.9370 mm",
+   "arm pad depth along the axis: shell.boss_pad along the skin normal over the pad (head_features)"
+  ],
+  [
+   "arm_pad_r",
+   "arms_boss_d/2 + shell_boss_pad",
+   "arm pad radius"
+  ],
+  [
+   "arm_grip",
+   "5.9608 mm",
+   "screw grip in the P12 arm: dome height at the pivot - counterbore (head_features.arm_part_derived)"
+  ],
+  [
+   "arm_nut_af",
+   "print_m3_nyloc_pocket_0",
+   "nyloc pocket across flats"
+  ],
+  [
+   "arm_nut_r",
+   "print_m3_nyloc_pocket_0/sqrt(3)",
+   "nyloc pocket corner radius"
+  ],
+  [
+   "ear_Dpad",
+   "6.0560 mm",
+   "ear pad depth along the hub axis: shell.boss_pad along the skin normal over the pad (head_features.ear_geom)"
+  ],
+  [
+   "ear_pad_r",
+   "15.7343 mm",
+   "ear pad radius at the skin: covers the cradle pins + shell.boss_pad_fillet (head_features.ear_geom)"
+  ],
+  [
+   "ear_pin_y",
+   "11.7343 mm",
+   "cradle pin offset from the hub axis (clears the boss end + ears.cradle_pin[1])"
+  ],
+  [
+   "ear_pin_end",
+   "-14.1000 mm",
+   "cradle pin end along the axis = cradle lug underside (servo top - 2 x ears.cradle_wall)"
+  ],
+  [
+   "ear_bore_r",
+   "ears_hub_d/2 + print_slide_clearance",
+   "ear hub bore radius"
+  ],
+  [
+   "bz_yb",
+   "50.2500 mm",
+   "bezel boss offset from the face centre (visor/2 + 3 mm + boss_od/2 + 0.5, head_features.bezel_geom)"
+  ],
+  [
+   "bz_pad_r",
+   "bezel_boss_od/2 + shell_boss_pad",
+   "bezel boss pad radius (teardrop)"
   ]
  ],
  "steps": [
@@ -2813,6 +2903,1021 @@
    }
   },
   {
+   "command": "solid.cylinder",
+   "params": {
+    "radius": "arm_pad_r",
+    "height": "arm_Dpad + 2 mm",
+    "base": [
+     0,
+     0,
+     "-arm_Dpad"
+    ],
+    "operation": "new",
+    "body_name": "ArmPadL",
+    "name": "ArmPadL"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "ArmPadL"
+    ],
+    "matrix": [
+     [
+      -1.0,
+      0.0,
+      0.0,
+      24.0
+     ],
+     [
+      0.0,
+      -0.104528463,
+      0.994521895,
+      85.493839
+     ],
+     [
+      0.0,
+      0.994521895,
+      0.104528463,
+      36.0
+     ]
+    ],
+    "name": "ArmPadLPlace"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "arms_boss_d",
+    "height": "arms_boss_len + 2 mm",
+    "base": [
+     0,
+     0,
+     "-arms_boss_len"
+    ],
+    "operation": "new",
+    "body_name": "ArmBossL",
+    "name": "ArmBossL"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "ArmBossL"
+    ],
+    "matrix": [
+     [
+      -1.0,
+      0.0,
+      0.0,
+      24.0
+     ],
+     [
+      0.0,
+      -0.104528463,
+      0.994521895,
+      85.493839
+     ],
+     [
+      0.0,
+      0.994521895,
+      0.104528463,
+      36.0
+     ]
+    ],
+    "name": "ArmBossLPlace"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "offset": "-10.5000 mm",
+    "name": "ArmChinLSk"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      0.2091,
+      1.989
+     ],
+     [
+      -0.7317,
+      -6.9617
+     ],
+     [
+      -7.6934,
+      -6.23
+     ],
+     [
+      -8.541,
+      -6.23
+     ],
+     [
+      -16.7709,
+      2.0
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "ArmChinLSk",
+    "distance": "21.0000 mm",
+    "operation": "new",
+    "body_name": "ArmChinL",
+    "name": "ArmChinL"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "ArmChinL"
+    ],
+    "matrix": [
+     [
+      -1.0,
+      0.0,
+      0.0,
+      24.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0,
+      85.493839
+     ],
+     [
+      0.0,
+      1.0,
+      0.0,
+      36.0
+     ]
+    ],
+    "name": "ArmChinLPlace"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "radius": "arm_pad_r",
+    "height": "arm_Dpad + 2 mm",
+    "base": [
+     0,
+     0,
+     "-arm_Dpad"
+    ],
+    "operation": "new",
+    "body_name": "ArmPadR",
+    "name": "ArmPadR"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "ArmPadR"
+    ],
+    "matrix": [
+     [
+      1.0,
+      0.0,
+      0.0,
+      24.0
+     ],
+     [
+      0.0,
+      0.104528463,
+      -0.994521895,
+      -85.493839
+     ],
+     [
+      -0.0,
+      0.994521895,
+      0.104528463,
+      36.0
+     ]
+    ],
+    "name": "ArmPadRPlace"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "arms_boss_d",
+    "height": "arms_boss_len + 2 mm",
+    "base": [
+     0,
+     0,
+     "-arms_boss_len"
+    ],
+    "operation": "new",
+    "body_name": "ArmBossR",
+    "name": "ArmBossR"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "ArmBossR"
+    ],
+    "matrix": [
+     [
+      1.0,
+      0.0,
+      0.0,
+      24.0
+     ],
+     [
+      0.0,
+      0.104528463,
+      -0.994521895,
+      -85.493839
+     ],
+     [
+      -0.0,
+      0.994521895,
+      0.104528463,
+      36.0
+     ]
+    ],
+    "name": "ArmBossRPlace"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "offset": "-10.5000 mm",
+    "name": "ArmChinRSk"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      0.2091,
+      1.989
+     ],
+     [
+      -0.7317,
+      -6.9617
+     ],
+     [
+      -7.6934,
+      -6.23
+     ],
+     [
+      -8.541,
+      -6.23
+     ],
+     [
+      -16.7709,
+      2.0
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "ArmChinRSk",
+    "distance": "21.0000 mm",
+    "operation": "new",
+    "body_name": "ArmChinR",
+    "name": "ArmChinR"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "ArmChinR"
+    ],
+    "matrix": [
+     [
+      1.0,
+      0.0,
+      0.0,
+      24.0
+     ],
+     [
+      0.0,
+      0.0,
+      -1.0,
+      -85.493839
+     ],
+     [
+      -0.0,
+      1.0,
+      0.0,
+      36.0
+     ]
+    ],
+    "name": "ArmChinRPlace"
+   }
+  },
+  {
+   "command": "solid.cone",
+   "params": {
+    "radius": "16.8021 mm",
+    "top_radius": "15.3816 mm",
+    "height": "ear_Dpad + 2 mm",
+    "base": [
+     0,
+     0,
+     "-ear_Dpad"
+    ],
+    "operation": "new",
+    "body_name": "EarPadL",
+    "name": "EarPadL"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "EarPadL"
+    ],
+    "matrix": [
+     [
+      0.997751885,
+      0.0,
+      -0.067016233,
+      -6.0
+     ],
+     [
+      0.050698402,
+      0.653982966,
+      0.754808553,
+      69.388885
+     ],
+     [
+      0.043827475,
+      -0.756509273,
+      0.652512737,
+      96.0
+     ]
+    ],
+    "name": "EarPadLPlace"
+   }
+  },
+  {
+   "command": "solid.cone",
+   "params": {
+    "radius": "9.2343 mm",
+    "top_radius": "7.6473 mm",
+    "height": "ears_boss_len + 2 mm",
+    "base": [
+     0,
+     0,
+     "-ears_boss_len"
+    ],
+    "operation": "new",
+    "body_name": "EarBossL",
+    "name": "EarBossL"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "EarBossL"
+    ],
+    "matrix": [
+     [
+      0.997751885,
+      0.0,
+      -0.067016233,
+      -6.0
+     ],
+     [
+      0.050698402,
+      0.653982966,
+      0.754808553,
+      69.388885
+     ],
+     [
+      0.043827475,
+      -0.756509273,
+      0.652512737,
+      96.0
+     ]
+    ],
+    "name": "EarBossLPlace"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "ear_pin_end",
+    "name": "EarPinALSk"
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     1.4142,
+     1.4142
+    ],
+    "through": [
+     0,
+     -2.0
+    ],
+    "end": [
+     -1.4142,
+     1.4142
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -1.4142,
+      1.4142
+     ],
+     [
+      0,
+      2.8284
+     ],
+     [
+      1.4142,
+      1.4142
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "EarPinALSk",
+    "distance": "8.5440 mm",
+    "operation": "new",
+    "body_name": "EarPinAL",
+    "name": "EarPinAL"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "EarPinAL"
+    ],
+    "matrix": [
+     [
+      0.996081697,
+      -0.057706822,
+      -0.067016233,
+      -6.0
+     ],
+     [
+      0.088437847,
+      0.649955995,
+      0.754808553,
+      77.06291
+     ],
+     [
+      0.0,
+      -0.757777756,
+      0.652512737,
+      87.122902
+     ]
+    ],
+    "name": "EarPinALPlace"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "ear_pin_end",
+    "name": "EarPinBLSk"
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     1.4142,
+     1.4142
+    ],
+    "through": [
+     0,
+     -2.0
+    ],
+    "end": [
+     -1.4142,
+     1.4142
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -1.4142,
+      1.4142
+     ],
+     [
+      0,
+      2.8284
+     ],
+     [
+      1.4142,
+      1.4142
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "EarPinBLSk",
+    "distance": "8.5440 mm",
+    "operation": "new",
+    "body_name": "EarPinBL",
+    "name": "EarPinBL"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "EarPinBL"
+    ],
+    "matrix": [
+     [
+      0.996081697,
+      -0.057706822,
+      -0.067016233,
+      -6.0
+     ],
+     [
+      0.088437847,
+      0.649955995,
+      0.754808553,
+      61.71486
+     ],
+     [
+      0.0,
+      -0.757777756,
+      0.652512737,
+      104.877098
+     ]
+    ],
+    "name": "EarPinBLPlace"
+   }
+  },
+  {
+   "command": "solid.mirror",
+   "params": {
+    "bodies": [
+     "EarPadL",
+     "EarBossL",
+     "EarPinAL",
+     "EarPinBL"
+    ],
+    "plane": "XZ",
+    "name": "EarPadLMirror"
+   }
+  },
+  {
+   "command": "body.rename",
+   "params": {
+    "body": "EarPadL (2)",
+    "name": "EarPadR"
+   }
+  },
+  {
+   "command": "body.rename",
+   "params": {
+    "body": "EarBossL (2)",
+    "name": "EarBossR"
+   }
+  },
+  {
+   "command": "body.rename",
+   "params": {
+    "body": "EarPinAL (2)",
+    "name": "EarPinAR"
+   }
+  },
+  {
+   "command": "body.rename",
+   "params": {
+    "body": "EarPinBL (2)",
+    "name": "EarPinBR"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "-shell_boss_pad",
+    "name": "BzPadLSk"
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     4.4194,
+     4.4194
+    ],
+    "through": [
+     0,
+     -6.25
+    ],
+    "end": [
+     -4.4194,
+     4.4194
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -4.4194,
+      4.4194
+     ],
+     [
+      0,
+      8.8388
+     ],
+     [
+      4.4194,
+      4.4194
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "BzPadLSk",
+    "distance": "shell_boss_pad + 1 mm",
+    "operation": "new",
+    "body_name": "BzPadL",
+    "name": "BzPadL"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "BzPadL"
+    ],
+    "matrix": [
+     [
+      0.0,
+      0.0,
+      1.0,
+      62.781709
+     ],
+     [
+      -1.0,
+      0.0,
+      0.0,
+      50.25
+     ],
+     [
+      0.0,
+      -1.0,
+      0.0,
+      51.6
+     ]
+    ],
+    "name": "BzPadLPlace"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "-shell_wall - bezel_boss_len",
+    "name": "BzPostLSk"
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     1.9445,
+     1.9445
+    ],
+    "through": [
+     0,
+     -2.75
+    ],
+    "end": [
+     -1.9445,
+     1.9445
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -1.9445,
+      1.9445
+     ],
+     [
+      0,
+      3.8891
+     ],
+     [
+      1.9445,
+      1.9445
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "BzPostLSk",
+    "distance": "bezel_boss_len + 1 mm",
+    "operation": "new",
+    "body_name": "BzPostL",
+    "name": "BzPostL"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "BzPostL"
+    ],
+    "matrix": [
+     [
+      0.0,
+      0.0,
+      1.0,
+      62.781709
+     ],
+     [
+      -1.0,
+      0.0,
+      0.0,
+      50.25
+     ],
+     [
+      0.0,
+      -1.0,
+      0.0,
+      51.6
+     ]
+    ],
+    "name": "BzPostLPlace"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "-shell_boss_pad",
+    "name": "BzPadRSk"
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     4.4194,
+     4.4194
+    ],
+    "through": [
+     0,
+     -6.25
+    ],
+    "end": [
+     -4.4194,
+     4.4194
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -4.4194,
+      4.4194
+     ],
+     [
+      0,
+      8.8388
+     ],
+     [
+      4.4194,
+      4.4194
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "BzPadRSk",
+    "distance": "shell_boss_pad + 1 mm",
+    "operation": "new",
+    "body_name": "BzPadR",
+    "name": "BzPadR"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "BzPadR"
+    ],
+    "matrix": [
+     [
+      0.0,
+      0.0,
+      1.0,
+      62.781709
+     ],
+     [
+      -1.0,
+      0.0,
+      0.0,
+      -50.25
+     ],
+     [
+      0.0,
+      -1.0,
+      0.0,
+      51.6
+     ]
+    ],
+    "name": "BzPadRPlace"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "-shell_wall - bezel_boss_len",
+    "name": "BzPostRSk"
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     1.9445,
+     1.9445
+    ],
+    "through": [
+     0,
+     -2.75
+    ],
+    "end": [
+     -1.9445,
+     1.9445
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -1.9445,
+      1.9445
+     ],
+     [
+      0,
+      3.8891
+     ],
+     [
+      1.9445,
+      1.9445
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "BzPostRSk",
+    "distance": "bezel_boss_len + 1 mm",
+    "operation": "new",
+    "body_name": "BzPostR",
+    "name": "BzPostR"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "BzPostR"
+    ],
+    "matrix": [
+     [
+      0.0,
+      0.0,
+      1.0,
+      62.781709
+     ],
+     [
+      -1.0,
+      0.0,
+      0.0,
+      -50.25
+     ],
+     [
+      0.0,
+      -1.0,
+      0.0,
+      51.6
+     ]
+    ],
+    "name": "BzPostRPlace"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Adds",
+    "tools": [
+     "ArmPadL",
+     "ArmBossL",
+     "ArmChinL",
+     "EarPadL",
+     "EarBossL",
+     "EarPinAL",
+     "EarPinBL",
+     "ArmPadR",
+     "ArmBossR",
+     "ArmChinR",
+     "EarPadR",
+     "EarBossR",
+     "EarPinAR",
+     "EarPinBR",
+     "BzPadL",
+     "BzPostL",
+     "BzPadR",
+     "BzPostR"
+    ],
+    "operation": "join",
+    "name": "HeadAddsJoin"
+   }
+  },
+  {
    "command": "solid.loft",
    "params": {
     "sections": [
@@ -2938,6 +4043,202 @@
    }
   },
   {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "-1 mm",
+    "name": "ArmFrictionLSk"
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     3.5355,
+     3.5355
+    ],
+    "through": [
+     0,
+     -5.0
+    ],
+    "end": [
+     -3.5355,
+     3.5355
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -3.5355,
+      3.5355
+     ],
+     [
+      0,
+      7.0711
+     ],
+     [
+      3.5355,
+      3.5355
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "ArmFrictionLSk",
+    "distance": "arm_hF + 1 mm",
+    "operation": "new",
+    "body_name": "ArmFrictionL",
+    "name": "ArmFrictionL"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "ArmFrictionL"
+    ],
+    "matrix": [
+     [
+      1.0,
+      -0.0,
+      0.0,
+      24.0
+     ],
+     [
+      -0.0,
+      0.104528463,
+      0.994521895,
+      85.493839
+     ],
+     [
+      -0.0,
+      -0.994521895,
+      0.104528463,
+      36.0
+     ]
+    ],
+    "name": "ArmFrictionLPlace"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "ArmFrictionL"
+    ],
+    "operation": "join",
+    "name": "ArmFrictionLJoin"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "-1 mm",
+    "name": "ArmFrictionRSk"
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     3.5355,
+     3.5355
+    ],
+    "through": [
+     0,
+     -5.0
+    ],
+    "end": [
+     -3.5355,
+     3.5355
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -3.5355,
+      3.5355
+     ],
+     [
+      0,
+      7.0711
+     ],
+     [
+      3.5355,
+      3.5355
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "ArmFrictionRSk",
+    "distance": "arm_hF + 1 mm",
+    "operation": "new",
+    "body_name": "ArmFrictionR",
+    "name": "ArmFrictionR"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "ArmFrictionR"
+    ],
+    "matrix": [
+     [
+      -1.0,
+      -0.0,
+      0.0,
+      24.0
+     ],
+     [
+      -0.0,
+      -0.104528463,
+      -0.994521895,
+      -85.493839
+     ],
+     [
+      0.0,
+      -0.994521895,
+      0.104528463,
+      36.0
+     ]
+    ],
+    "name": "ArmFrictionRPlace"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "ArmFrictionR"
+    ],
+    "operation": "join",
+    "name": "ArmFrictionRJoin"
+   }
+  },
+  {
    "command": "solid.cylinder",
    "params": {
     "diameter": "shell_tab_insert_hole",
@@ -2991,6 +4292,510 @@
     ],
     "operation": "cut",
     "name": "TabInsertBR"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "-arms_boss_len - 3 mm",
+    "name": "ArmBoreLSk"
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     1.1314,
+     1.1314
+    ],
+    "through": [
+     0,
+     -1.6
+    ],
+    "end": [
+     -1.1314,
+     1.1314
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -1.1314,
+      1.1314
+     ],
+     [
+      0,
+      2.2627
+     ],
+     [
+      1.1314,
+      1.1314
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "ArmBoreLSk",
+    "distance": "arms_boss_len + arm_hF + 6 mm",
+    "operation": "new",
+    "body_name": "ArmBoreL",
+    "name": "ArmBoreL"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "ArmBoreL"
+    ],
+    "matrix": [
+     [
+      -1.0,
+      0.0,
+      0.0,
+      24.0
+     ],
+     [
+      0.0,
+      -0.104528463,
+      0.994521895,
+      85.493839
+     ],
+     [
+      0.0,
+      0.994521895,
+      0.104528463,
+      36.0
+     ]
+    ],
+    "name": "ArmBoreLPlace"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "ArmBoreL"
+    ],
+    "operation": "cut",
+    "name": "ArmBoreLCut"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "-arms_boss_len - 1 mm",
+    "name": "ArmNutLSk"
+   }
+  },
+  {
+   "command": "sketch.polygon.inscribed",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "radius": 3.4064,
+    "sides": 6,
+    "angle": 90
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "ArmNutLSk",
+    "distance": "print_m3_nyloc_pocket_1 + 1 mm",
+    "operation": "new",
+    "body_name": "ArmNutL",
+    "name": "ArmNutL"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "ArmNutL"
+    ],
+    "matrix": [
+     [
+      -1.0,
+      0.0,
+      0.0,
+      24.0
+     ],
+     [
+      0.0,
+      -0.104528463,
+      0.994521895,
+      85.493839
+     ],
+     [
+      0.0,
+      0.994521895,
+      0.104528463,
+      36.0
+     ]
+    ],
+    "name": "ArmNutLPlace"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "ArmNutL"
+    ],
+    "operation": "cut",
+    "name": "ArmNutLCut"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "-arms_boss_len - 3 mm",
+    "name": "ArmBoreRSk"
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     1.1314,
+     1.1314
+    ],
+    "through": [
+     0,
+     -1.6
+    ],
+    "end": [
+     -1.1314,
+     1.1314
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -1.1314,
+      1.1314
+     ],
+     [
+      0,
+      2.2627
+     ],
+     [
+      1.1314,
+      1.1314
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "ArmBoreRSk",
+    "distance": "arms_boss_len + arm_hF + 6 mm",
+    "operation": "new",
+    "body_name": "ArmBoreR",
+    "name": "ArmBoreR"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "ArmBoreR"
+    ],
+    "matrix": [
+     [
+      1.0,
+      0.0,
+      0.0,
+      24.0
+     ],
+     [
+      0.0,
+      0.104528463,
+      -0.994521895,
+      -85.493839
+     ],
+     [
+      -0.0,
+      0.994521895,
+      0.104528463,
+      36.0
+     ]
+    ],
+    "name": "ArmBoreRPlace"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "ArmBoreR"
+    ],
+    "operation": "cut",
+    "name": "ArmBoreRCut"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "-arms_boss_len - 1 mm",
+    "name": "ArmNutRSk"
+   }
+  },
+  {
+   "command": "sketch.polygon.inscribed",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "radius": 3.4064,
+    "sides": 6,
+    "angle": 90
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "ArmNutRSk",
+    "distance": "print_m3_nyloc_pocket_1 + 1 mm",
+    "operation": "new",
+    "body_name": "ArmNutR",
+    "name": "ArmNutR"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "ArmNutR"
+    ],
+    "matrix": [
+     [
+      1.0,
+      0.0,
+      0.0,
+      24.0
+     ],
+     [
+      0.0,
+      0.104528463,
+      -0.994521895,
+      -85.493839
+     ],
+     [
+      -0.0,
+      0.994521895,
+      0.104528463,
+      36.0
+     ]
+    ],
+    "name": "ArmNutRPlace"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "ArmNutR"
+    ],
+    "operation": "cut",
+    "name": "ArmNutRCut"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "-ears_boss_len - 1 mm",
+    "name": "EarBoreLSk"
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     2.9345,
+     2.9345
+    ],
+    "through": [
+     0,
+     -4.15
+    ],
+    "end": [
+     -2.9345,
+     2.9345
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -2.9345,
+      2.9345
+     ],
+     [
+      0,
+      5.869
+     ],
+     [
+      2.9345,
+      2.9345
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "EarBoreLSk",
+    "distance": "ears_boss_len + 3 mm",
+    "operation": "new",
+    "body_name": "EarBoreL",
+    "name": "EarBoreL"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "EarBoreL"
+    ],
+    "matrix": [
+     [
+      -0.996081697,
+      0.057706822,
+      -0.067016233,
+      -6.0
+     ],
+     [
+      -0.088437847,
+      -0.649955995,
+      0.754808553,
+      69.388885
+     ],
+     [
+      0.0,
+      0.757777756,
+      0.652512737,
+      96.0
+     ]
+    ],
+    "name": "EarBoreLPlace"
+   }
+  },
+  {
+   "command": "solid.mirror",
+   "params": {
+    "bodies": [
+     "EarBoreL"
+    ],
+    "plane": "XZ",
+    "name": "EarBoreLMirror"
+   }
+  },
+  {
+   "command": "body.rename",
+   "params": {
+    "body": "EarBoreL (2)",
+    "name": "EarBoreR"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "EarBoreL",
+     "EarBoreR"
+    ],
+    "operation": "cut",
+    "name": "EarBoreCut"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "bezel_pilot_d",
+    "height": "bezel_screw_1 - bezel_tab_1 + 1 mm",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "base": [
+     "xf - shell_wall - bezel_boss_len - 1 mm",
+     "bz_yb",
+     "zf"
+    ],
+    "operation": "cut",
+    "targets": [
+     "Part"
+    ],
+    "name": "BzPilotL"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "bezel_pilot_d",
+    "height": "bezel_screw_1 - bezel_tab_1 + 1 mm",
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "base": [
+     "xf - shell_wall - bezel_boss_len - 1 mm",
+     "-bz_yb",
+     "zf"
+    ],
+    "operation": "cut",
+    "targets": [
+     "Part"
+    ],
+    "name": "BzPilotR"
    }
   },
   {
@@ -3462,6 +5267,198 @@
      }
     },
     {
+     "command": "sketch.create",
+     "params": {
+      "plane": "XY",
+      "offset": "-1 mm",
+      "name": "AllowFrictionLSk"
+     }
+    },
+    {
+     "command": "sketch.arc.three_point",
+     "params": {
+      "start": [
+       3.5709,
+       3.5709
+      ],
+      "through": [
+       0,
+       -5.05
+      ],
+      "end": [
+       -3.5709,
+       3.5709
+      ]
+     }
+    },
+    {
+     "command": "sketch.line",
+     "params": {
+      "points": [
+       [
+        -3.5709,
+        3.5709
+       ],
+       [
+        0,
+        7.1418
+       ],
+       [
+        3.5709,
+        3.5709
+       ]
+      ]
+     }
+    },
+    {
+     "command": "sketch.finish",
+     "params": {}
+    },
+    {
+     "command": "solid.extrude",
+     "params": {
+      "sketch": "AllowFrictionLSk",
+      "distance": "arm_hF + 1.05 mm",
+      "operation": "new",
+      "body_name": "AllowFrictionL",
+      "name": "AllowFrictionL"
+     }
+    },
+    {
+     "command": "solid.move",
+     "params": {
+      "bodies": [
+       "AllowFrictionL"
+      ],
+      "matrix": [
+       [
+        1.0,
+        -0.0,
+        0.0,
+        24.0
+       ],
+       [
+        -0.0,
+        0.104528463,
+        0.994521895,
+        85.493839
+       ],
+       [
+        -0.0,
+        -0.994521895,
+        0.104528463,
+        36.0
+       ]
+      ]
+     }
+    },
+    {
+     "command": "solid.combine",
+     "params": {
+      "target": "SkinCopy",
+      "tools": [
+       "AllowFrictionL"
+      ],
+      "operation": "join"
+     }
+    },
+    {
+     "command": "sketch.create",
+     "params": {
+      "plane": "XY",
+      "offset": "-1 mm",
+      "name": "AllowFrictionRSk"
+     }
+    },
+    {
+     "command": "sketch.arc.three_point",
+     "params": {
+      "start": [
+       3.5709,
+       3.5709
+      ],
+      "through": [
+       0,
+       -5.05
+      ],
+      "end": [
+       -3.5709,
+       3.5709
+      ]
+     }
+    },
+    {
+     "command": "sketch.line",
+     "params": {
+      "points": [
+       [
+        -3.5709,
+        3.5709
+       ],
+       [
+        0,
+        7.1418
+       ],
+       [
+        3.5709,
+        3.5709
+       ]
+      ]
+     }
+    },
+    {
+     "command": "sketch.finish",
+     "params": {}
+    },
+    {
+     "command": "solid.extrude",
+     "params": {
+      "sketch": "AllowFrictionRSk",
+      "distance": "arm_hF + 1.05 mm",
+      "operation": "new",
+      "body_name": "AllowFrictionR",
+      "name": "AllowFrictionR"
+     }
+    },
+    {
+     "command": "solid.move",
+     "params": {
+      "bodies": [
+       "AllowFrictionR"
+      ],
+      "matrix": [
+       [
+        -1.0,
+        -0.0,
+        0.0,
+        24.0
+       ],
+       [
+        -0.0,
+        -0.104528463,
+        -0.994521895,
+        -85.493839
+       ],
+       [
+        0.0,
+        -0.994521895,
+        0.104528463,
+        36.0
+       ]
+      ]
+     }
+    },
+    {
+     "command": "solid.combine",
+     "params": {
+      "target": "SkinCopy",
+      "tools": [
+       "AllowFrictionR"
+      ],
+      "operation": "join"
+     }
+    },
+    {
      "command": "solid.box",
      "params": {
       "length": "2*am + 40 mm",
@@ -3499,12 +5496,467 @@
    ]
   }
  ],
- "gaps": [],
+ "gaps": [
+  {
+   "name": "arm screw: thread past the nyloc >= 1 mm (check 7)",
+   "value": "arms_screw_1 - (arm_grip + arm_hF + arms_boss_len - print_m3_nyloc_pocket_1 + arms_nut_h)",
+   "min": "1 mm"
+  },
+  {
+   "name": "arm boss wall round a later interface bore (arms.interface d + 2 x slide_clearance) >= 4 x line_width (D52)",
+   "value": "(arms_boss_d - arms_interface_0 - 2*print_slide_clearance)/2",
+   "min": "4*print_line_width"
+  },
+  {
+   "name": "bezel screw pilot stops >= shell.wall short of the face",
+   "value": "shell_wall + bezel_boss_len - (bezel_screw_1 - bezel_tab_1)",
+   "min": "shell_wall"
+  }
+ ],
+ "radii": [
+  {
+   "name": "arm boss L bore r = print.screw_locate_d/2 (check 6)",
+   "point": [
+    24.0,
+    85.4938,
+    36.0
+   ],
+   "axis": [
+    0.0,
+    0.994522,
+    0.104528
+   ],
+   "r": "print_screw_locate_d/2"
+  },
+  {
+   "name": "arm boss R bore r = print.screw_locate_d/2 (check 6)",
+   "point": [
+    24.0,
+    -85.4938,
+    36.0
+   ],
+   "axis": [
+    0.0,
+    -0.994522,
+    0.104528
+   ],
+   "r": "print_screw_locate_d/2"
+  },
+  {
+   "name": "ear boss L bore r = ears.hub_d/2 + print.slide_clearance (check 6)",
+   "point": [
+    -6.0,
+    69.3889,
+    96.0
+   ],
+   "axis": [
+    -0.067016,
+    0.754809,
+    0.652513
+   ],
+   "r": "ears_hub_d/2 + print_slide_clearance"
+  },
+  {
+   "name": "ear boss R bore r = ears.hub_d/2 + print.slide_clearance (check 6)",
+   "point": [
+    -6.0,
+    -69.3889,
+    96.0
+   ],
+   "axis": [
+    -0.067016,
+    -0.754809,
+    0.652513
+   ],
+   "r": "ears_hub_d/2 + print_slide_clearance"
+  },
+  {
+   "name": "bezel boss L pilot r = bezel.pilot_d/2 (check 6)",
+   "point": [
+    62.7817,
+    50.25,
+    51.6
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "r": "bezel_pilot_d/2"
+  },
+  {
+   "name": "bezel boss R pilot r = bezel.pilot_d/2 (check 6)",
+   "point": [
+    62.7817,
+    -50.25,
+    51.6
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "r": "bezel_pilot_d/2"
+  }
+ ],
  "head": {
   "kind": "shell",
   "wall_min": "print.line_width*4",
   "pad_min": "shell.boss_pad",
   "overhang_max_deg": "print.overhang_max_deg",
-  "bosses": []
+  "bosses": [
+   {
+    "name": "arm boss L",
+    "point": [
+     24.0,
+     85.4938,
+     36.0
+    ],
+    "axis": [
+     0.0,
+     0.994522,
+     0.104528
+    ],
+    "od": 14.0,
+    "pad_r": 10.5,
+    "pad_fillet": 2.0,
+    "hole_r": 3.4063665882187926,
+    "len": 7.0
+   },
+   {
+    "name": "arm boss R",
+    "point": [
+     24.0,
+     -85.4938,
+     36.0
+    ],
+    "axis": [
+     0.0,
+     -0.994522,
+     0.104528
+    ],
+    "od": 14.0,
+    "pad_r": 10.5,
+    "pad_fillet": 2.0,
+    "hole_r": 3.4063665882187926,
+    "len": 7.0
+   },
+   {
+    "name": "ear boss L",
+    "point": [
+     -6.0,
+     69.3889,
+     96.0
+    ],
+    "axis": [
+     -0.067016,
+     0.754809,
+     0.652513
+    ],
+    "od": 16.0,
+    "pad_r": 15.734288864959254,
+    "pad_fillet": 2.0,
+    "hole_r": 5.868986283848345,
+    "len": 14.1,
+    "draft": 0.176327
+   },
+   {
+    "name": "ear boss R",
+    "point": [
+     -6.0,
+     -69.3889,
+     96.0
+    ],
+    "axis": [
+     -0.067016,
+     -0.754809,
+     0.652513
+    ],
+    "od": 16.0,
+    "pad_r": 15.734288864959254,
+    "pad_fillet": 2.0,
+    "hole_r": 5.868986283848345,
+    "len": 14.1,
+    "draft": 0.176327
+   },
+   {
+    "name": "bezel boss L",
+    "point": [
+     62.7817,
+     50.25,
+     51.6
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "od": 5.5,
+    "pad_r": 6.25,
+    "pad_fillet": 0.0,
+    "hole_r": 0.8,
+    "len": 6.8
+   },
+   {
+    "name": "bezel boss R",
+    "point": [
+     62.7817,
+     -50.25,
+     51.6
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "od": 5.5,
+    "pad_r": 6.25,
+    "pad_fillet": 0.0,
+    "hole_r": 0.8,
+    "len": 6.8
+   }
+  ],
+  "sweeps": [
+   {
+    "name": "ear L",
+    "part": "P10_ear",
+    "place": [
+     [
+      [
+       0.997751885,
+       0.0,
+       -0.067016233
+      ],
+      [
+       0.050698402,
+       0.653982966,
+       0.754808553
+      ],
+      [
+       0.043827475,
+       -0.756509273,
+       0.652512737
+      ]
+     ],
+     [
+      -6.010052,
+      69.502107,
+      96.097877
+     ]
+    ],
+    "pivot": [
+     -6.0,
+     69.388885,
+     96.0
+    ],
+    "axis": [
+     -0.067016233,
+     0.754808553,
+     0.652512737
+    ],
+    "range_deg": [
+     -45.0,
+     30.0
+    ],
+    "clear": 1.0,
+    "exclude_r": 8.1,
+    "skin_exclude": {
+     "point": [
+      -6.0,
+      69.388885,
+      96.0
+     ],
+     "axis": [
+      -0.067016233,
+      0.754808553,
+      0.652512737
+     ],
+     "r": 8.05,
+     "along_min": -0.5
+    }
+   },
+   {
+    "name": "ear R",
+    "part": "P10_ear",
+    "place": [
+     [
+      [
+       0.997751885,
+       0.0,
+       -0.067016233
+      ],
+      [
+       -0.050698402,
+       -0.653982966,
+       -0.754808553
+      ],
+      [
+       0.043827475,
+       -0.756509273,
+       0.652512737
+      ]
+     ],
+     [
+      -6.010052,
+      -69.502107,
+      96.097877
+     ]
+    ],
+    "pivot": [
+     -6.0,
+     -69.388885,
+     96.0
+    ],
+    "axis": [
+     0.067016233,
+     0.754808553,
+     -0.652512737
+    ],
+    "range_deg": [
+     -45.0,
+     30.0
+    ],
+    "clear": 1.0,
+    "exclude_r": 8.1,
+    "skin_exclude": {
+     "point": [
+      -6.0,
+      -69.388885,
+      96.0
+     ],
+     "axis": [
+      -0.067016233,
+      -0.754808553,
+      0.652512737
+     ],
+     "r": 8.05,
+     "along_min": -0.5
+    }
+   },
+   {
+    "name": "arm L over -100..+100 deg (v1 range + drive reserve)",
+    "part": "P12_arm",
+    "mirror_y": false,
+    "place": [
+     [
+      [
+       -1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       -0.104528463,
+       0.994521895
+      ],
+      [
+       0.0,
+       0.994521895,
+       0.104528463
+      ]
+     ],
+     [
+      24.0,
+      87.943048,
+      36.257422
+     ]
+    ],
+    "pivot": [
+     24.0,
+     87.943048,
+     36.257422
+    ],
+    "axis": [
+     -0.0,
+     -0.994521895,
+     -0.104528463
+    ],
+    "range_deg": [
+     -100.0,
+     100.0
+    ],
+    "clear": 1.0,
+    "known": "O55 (arm skin gap: arms.skin_gap below arms.sweep_clear)",
+    "pin": 0.5,
+    "tol": 0.05,
+    "exclude_r": 7.0710678118654755,
+    "skin_exclude": {
+     "point": [
+      24.0,
+      85.493839,
+      36.0
+     ],
+     "axis": [
+      0.0,
+      0.994521895,
+      0.104528463
+     ],
+     "r": 7.14177848998413,
+     "along_min": -0.5
+    }
+   },
+   {
+    "name": "arm R over -100..+100 deg (v1 range + drive reserve)",
+    "part": "P12_arm",
+    "mirror_y": false,
+    "place": [
+     [
+      [
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.104528463,
+       -0.994521895
+      ],
+      [
+       0.0,
+       0.994521895,
+       0.104528463
+      ]
+     ],
+     [
+      24.0,
+      -87.943048,
+      36.257422
+     ]
+    ],
+    "pivot": [
+     24.0,
+     -87.943048,
+     36.257422
+    ],
+    "axis": [
+     0.0,
+     -0.994521895,
+     0.104528463
+    ],
+    "range_deg": [
+     -100.0,
+     100.0
+    ],
+    "clear": 1.0,
+    "known": "O55 (arm skin gap: arms.skin_gap below arms.sweep_clear)",
+    "pin": 0.5,
+    "tol": 0.05,
+    "exclude_r": 7.0710678118654755,
+    "skin_exclude": {
+     "point": [
+      24.0,
+      -85.493839,
+      36.0
+     ],
+     "axis": [
+      0.0,
+      -0.994521895,
+      0.104528463
+     ],
+     "r": 7.14177848998413,
+     "along_min": -0.5
+    }
+   }
+  ]
  }
 }

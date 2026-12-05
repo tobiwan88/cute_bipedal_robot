@@ -1,0 +1,253 @@
+{
+ "part": "P12_arm",
+ "doc": "P12 arm (D49): paddle disc arms.paddle_d x paddle_t, flat inner face on z = 0 (prints face down, no support), domed Frame: origin = pivot on the friction face (z = 0, bed face), +Z = axle outward, paddle along -Y.",
+ "params": [
+  "arms.paddle_d",
+  "arms.paddle_t",
+  "arms.dome_r",
+  "arms.edge_r",
+  "arms.pivot_from_top",
+  "arms.screw_head[0]",
+  "arms.screw_head[1]",
+  "print.screw_slide_clear",
+  "print.clearance",
+  "arms.interface[0]",
+  "arms.interface[1]",
+  "arms.interface[2]",
+  "print.friction_plug",
+  "print.line_width"
+ ],
+ "derived": [
+  [
+   "c_off",
+   "arms_paddle_d/2 - arms_pivot_from_top",
+   "disc centre below the pivot"
+  ],
+  [
+   "z_edge",
+   "arms_paddle_t - (arms_dome_r - sqrt(arms_dome_r*arms_dome_r - arms_paddle_d*arms_paddle_d/4))",
+   "dome edge height"
+  ],
+  [
+   "t_piv",
+   "arms_paddle_t - (arms_dome_r - sqrt(arms_dome_r*arms_dome_r - c_off*c_off))",
+   "dome height over the pivot"
+  ],
+  [
+   "arm_grip",
+   "t_piv - arms_screw_head_1 - print_clearance",
+   "counterbore floor = screw grip in the arm"
+  ]
+ ],
+ "steps": [
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "arms_paddle_d",
+    "height": "arms_paddle_t",
+    "base": [
+     0,
+     "-c_off",
+     0
+    ],
+    "operation": "new",
+    "body_name": "Part",
+    "name": "Paddle"
+   }
+  },
+  {
+   "command": "solid.sphere",
+   "params": {
+    "radius": "arms_dome_r",
+    "center": [
+     0,
+     "-c_off",
+     "arms_paddle_t - arms_dome_r"
+    ],
+    "operation": "intersect",
+    "targets": [
+     "Part"
+    ],
+    "name": "Dome"
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "edges": [
+     [
+      "arms_paddle_d/2",
+      "-c_off",
+      "z_edge"
+     ]
+    ],
+    "radius": "arms_edge_r",
+    "name": "EdgeRound"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "print_screw_slide_clear",
+    "height": "arms_paddle_t + 2 mm",
+    "base": [
+     0,
+     0,
+     "-1 mm"
+    ],
+    "operation": "cut",
+    "targets": [
+     "Part"
+    ],
+    "name": "AxleBore"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "arms_screw_head_0 + 2*print_clearance",
+    "height": "arms_paddle_t",
+    "base": [
+     0,
+     0,
+     "arm_grip"
+    ],
+    "operation": "cut",
+    "targets": [
+     "Part"
+    ],
+    "name": "HeadCounterbore"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "radius": "arms_interface_0/2 - print_friction_plug",
+    "height": "arms_interface_2 + 1 mm",
+    "base": [
+     0,
+     0,
+     "-1 mm"
+    ],
+    "operation": "new",
+    "body_name": "Socket",
+    "name": "SocketCyl"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "arms_interface_0",
+    "width": "arms_interface_0 + 2 mm",
+    "height": "arms_interface_2 + 3 mm",
+    "center": [
+     "arms_interface_0 - arms_interface_1 - print_friction_plug",
+     0,
+     "arms_interface_2/2"
+    ],
+    "operation": "cut",
+    "targets": [
+     "Socket"
+    ],
+    "name": "SocketFlat"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "Socket"
+    ],
+    "operation": "cut",
+    "name": "SocketCut"
+   }
+  }
+ ],
+ "checks": [
+  {
+   "name": "bore chamfer and counterbore cut material",
+   "kind": "hits",
+   "min_mm3": 1.0,
+   "steps": [
+    {
+     "command": "solid.cylinder",
+     "params": {
+      "diameter": "arms_screw_head_0 + 2*print_clearance + 0.5 mm",
+      "height": "arms_paddle_t",
+      "base": [
+       0,
+       0,
+       "arm_grip"
+      ],
+      "operation": "cut",
+      "targets": [
+       "Part"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "gaps": [
+  {
+   "name": "paddle between the hub socket and the head counterbore >= 4 x line_width",
+   "value": "arm_grip - arms_interface_2",
+   "min": "4*print_line_width"
+  }
+ ],
+ "radii": [
+  {
+   "name": "hub socket r = arms.interface[0]/2 - print.friction_plug (check 6)",
+   "point": [
+    0,
+    0,
+    0
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "r": "arms_interface_0/2 - print_friction_plug"
+  },
+  {
+   "name": "axle bore r = print.screw_slide_clear/2 (check 6)",
+   "point": [
+    0,
+    0,
+    0
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "r": "print_screw_slide_clear/2"
+  },
+  {
+   "name": "head counterbore r = arms.screw_head[0]/2 + print.clearance (check 6)",
+   "point": [
+    0,
+    0,
+    0
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "r": "arms_screw_head_0/2 + print_clearance"
+  }
+ ],
+ "probes": [
+  {
+   "name": "probe: edge round acts at paddle 40 x 9",
+   "set": {
+    "arms_paddle_d": "40 mm",
+    "arms_paddle_t": "9 mm"
+   },
+   "acts": "EdgeRound"
+  }
+ ]
+}

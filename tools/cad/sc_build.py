@@ -56,6 +56,11 @@ SCRIPTS = OUT / "sc_scripts"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 # STL tessellation (SolidCraft 0.55: standard gives 44k faces for the shell and a volume 0.29 % off the kernel; fine ~ the 0.50 face count)
 EXPORT_QUALITY = "fine"
+# MuJoCo 3.x/4.x STL decoder refuses more than 200000 faces: a part above it also gets a coarser visual copy in out/view/
+# (assembly_view loads that one; every gate keeps reading out/<part>.stl at EXPORT_QUALITY)
+MJ_STL_MAX_FACES = 200000
+VIEW_QUALITY = "standard"
+VIEW = OUT / "view"
 CLI = shutil.which("solidcraft-cli") or "/Applications/SolidCraft.app/Contents/MacOS/solidcraft-cli"
 DENSITY = {"ASA": 1.05, "PETG": 1.27, "PLA": 1.24}   # g/cm3, Bambu filament profiles (filament_density)
 
@@ -183,6 +188,25 @@ def mass_model(vol, area, prof, cfg):
     return DENSITY[prof["material"]] * (area * t + max(vol - area * t, 0.0) * f) / 1000.0, key
 
 
+def stl_faces(path):
+    with open(path, "rb") as f:
+        head = f.read(84)
+    return int.from_bytes(head[80:84], "little") if len(head) == 84 else 0
+
+
+def view_copy(part):
+    """Coarser visual STL for MuJoCo when the gate export is above its face limit; a stale copy is removed."""
+    v = VIEW / f"{part}.stl"
+    if stl_faces(OUT / f"{part}.stl") <= MJ_STL_MAX_FACES:
+        v.unlink(missing_ok=True)
+        return
+    VIEW.mkdir(exist_ok=True)
+    rc, so, se = run(["run", "--in", f"sc/{part}.sc", "--out", str(v.relative_to(CAD)), "--quality", VIEW_QUALITY, "--quiet"])
+    if rc != 0 or stl_faces(v) > MJ_STL_MAX_FACES:
+        v.unlink(missing_ok=True)
+        print(f"WARN  {part}: view copy failed or still above {MJ_STL_MAX_FACES} faces", file=sys.stderr)
+
+
 def build(rec, cfg, export=True):
     part = rec["part"]
     script, ev = script_for(rec, cfg)
@@ -202,6 +226,7 @@ def build(rec, cfg, export=True):
         return res
     if export:
         clean_step(OUT / f"{part}.step")
+        view_copy(part)
     m, err = evaluate(SC / f"{part}.sc")
     if m is None:
         res.update(ok=False, error=err)
@@ -227,6 +252,8 @@ def build(rec, cfg, export=True):
         res["checks"].append(run_check(part, chk, b0["volume_mm3"], ev))
     for chk in rec.get("gaps", []):
         res["checks"].append(judge_gap(part, chk, ev))
+    if rec.get("radii"):
+        res["checks"] += run_radii(part, rec, ev)
     for pr in rec.get("probes", []):
         res["checks"].append(run_probe(rec, cfg, pr))
     if rec.get("head"):
@@ -312,6 +339,48 @@ def judge_gap(part, chk, ev):
     if v.get("known") and v["status"] == V.KNOWN:
         detail += f"  known: {v['known']}"
     return dict(v, name=name, detail=detail)
+
+
+def judge_radii(part, spec, faces, ev):
+    """Check 6: each entry {name, point: [expr x3], axis: [x3], r: expr, tol} needs a cylinder face of the body whose
+    axis is parallel (1 deg) and passes within 0.05 mm of point, with |radius - r| <= tol (default 0.005 mm).
+    faces: model.faces result of the saved design (body_topology), so the radius is the kernel's, not the recipe's."""
+    out = []
+    cyl = [f["cylinder"] for f in faces if f.get("surface_type") == "cylinder" and f.get("cylinder")]
+    for e in spec:
+        p = [ev.eval(v) if isinstance(v, str) else float(v) for v in e["point"]]
+        a = [float(v) for v in e["axis"]]
+        na = math.sqrt(sum(v * v for v in a))
+        a = [v / na for v in a]
+        want, tol = ev.eval(e["r"]), e.get("tol", 0.005)
+        found = []
+        for c in cyl:
+            ca = c["axis"]
+            if abs(sum(x * y for x, y in zip(ca, a))) < math.cos(math.radians(1.0)):
+                continue
+            d = [pi - oi for pi, oi in zip(p, c["origin"])]
+            t = sum(x * y for x, y in zip(d, a))
+            off = math.sqrt(max(sum(x * x for x in d) - t * t, 0.0))
+            if off <= 0.05:
+                found.append(round(c["radius"], 4))
+        ok = any(abs(r - want) <= tol for r in found)
+        v = V.judge(f"{part}: {e['name']}", ok, min(found, key=lambda r: abs(r - want)) if found else None, f"r {want:.3f} +- {tol}",
+                    "model.faces cylinder radius (solidcraft-cli run --results)")
+        v["detail"] = f"coaxial cylinder radii {sorted(set(found))} vs {e['r']} = {want:.4f} mm"
+        out.append(dict(v, name=e["name"]))
+    return out
+
+
+def run_radii(part, rec, ev):
+    with tempfile.TemporaryDirectory() as td:
+        sp, js = Path(td) / "faces.json", Path(td) / "faces_out.json"
+        sp.write_text(json.dumps({"commands": [{"command": "model.faces", "params": {"body": "Part"}}]}))
+        rc, so, se = run(["run", str(sp), "--in", str(SC / f"{part}.sc"), "--results", "--json-out", str(js), "--quiet"])
+        res = json.loads(js.read_text()) if js.exists() else None
+    if rc != 0 or not isinstance(res, list):
+        return [dict(V.verdict(f"{part}: {e['name']}", V.UNVERIFIED, method="model.faces", detail=f"faces not read: {(se or so)[-300:]}"),
+                     name=e["name"]) for e in rec["radii"]]
+    return judge_radii(part, rec["radii"], res[0]["faces"], ev)
 
 
 def eval_script(script):
@@ -460,6 +529,12 @@ def selftest():
         raise AssertionError("override of an unknown parameter must raise")
     except ValueError:
         pass
+    # check 6 on recorded faces of the P12 arm (2026-12-05): bore r 1.7 = print.screw_slide_clear/2; a bore made
+    # with the locating size (1.6) or no cylinder at the point must FAIL
+    faces = json.loads((FIXTURES / "p12_faces_2026-12-05.json").read_text())
+    ev.set("r_ok", 1.7, "mm"), ev.set("r_bad", 1.6, "mm")
+    rs = lambda r, pt=(0, 0, 0): judge_radii("P", [{"name": "bore", "point": list(pt), "axis": [0, 0, 1], "r": r}], faces, ev)[0]["status"]
+    assert rs("r_ok") == V.PASS and rs("r_bad") == V.FAIL and rs("r_ok", (3, 0, 0)) == V.FAIL
     try:                                            # head mesh checks: known answers + old-geometry fixtures (numpy)
         import head_checks
         assert head_checks.selftest() == 0, "head_checks selftest failed"
@@ -576,6 +651,16 @@ def main(argv):
             print(f"        warning {w}")
         for c in res["checks"]:
             print(f"        check {c['name']:34s} {c['status']:4s} {c['detail']}")
+    head = [sc_params.resolve(json.loads(r.read_text())) for r in recs if r.stem == "P08_shell"]
+    if head and not failed and head[0].get("head", {}).get("sweeps") and (not sel or any(p.startswith(s) for s in sel for p in ("P08", "P10", "P12"))):
+        try:                                       # check 4: arm / ear sweeps against the P08 skin (exported STLs)
+            import head_checks
+            hv = head_checks.run_sweeps(head_spec(head[0], cfg), OUT)
+        except ImportError as e:
+            hv = [V.verdict("P08_shell: head sweeps", V.UNVERIFIED, method="head_checks", detail=f"not run: {e}")]
+        for v in hv:
+            print(f"        sweep {v['check']:52s} {v['status']:4s} {v['detail']}")
+        GATE.extend(hv)
     if not sel and not failed and export:
         for ap in sorted((sc_params.RECIPES / "assemblies").glob("*.json")):
             failed |= not build_assembly(ap, cfg)
