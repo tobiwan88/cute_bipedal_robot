@@ -33,9 +33,9 @@ Superseded and research text is deleted (git history keeps it). Servo, board and
 | D6 | CAD in SolidCraft (direct `.json` recipes + `.agents/skills/solidcraft-cad/scripts/sc_build.py`); CadQuery removed |
 | D8 | Ankle height 26 mm |
 | D12 | IMU LSM6DSV16X on the main board |
-| D13 | Face: ESP32-S31-DevKitC-3 + SWIFT-LCD-20 2.0 in IPS |
+| D13 | Face: ESP32-S31-DevKitC-3 (`35.52 x 78.74 mm`, `33.02 mm` row pitch, verified) + Waveshare 2.0 in `ST7789V` LCD (`58 x 35 mm`, 8-pin PH2.0: `VCC,GND,DIN,CLK,CS,DC,RST,BL`) |
 | D14 | Servos: 11 Waveshare ST3215 12 V (10 + 1 spare); order 2 first; nothing moves a servo without the engineer's go |
-| D16 | Battery 3S 2200 mAh >= 25C, XT60, <= 106 x 35 x 28 mm, rear slide-in through hatch |
+| D16 | Battery 3S 2200 mAh 35C OVONIC (Deans T-plug; Deans-to-XT60/XT30 adapter for harness), `<= 108 x 36 x 28 mm`, rear slide-in through hatch |
 | D17 | Ear servos DM-S0020, PWM, 4.0 V until the rating is verified |
 | D18, D42 | XT60 loop key at the rear hatch; logic tap before the servo fuse F1 |
 | D19 | Bench supply and 5264 crimp tool borrowed; charger SkyRC B6neo |
@@ -61,3 +61,4 @@ Superseded and research text is deleted (git history keeps it). Servo, board and
 | D60 | 4-layer JLCPCB mainboard (`60 x 90 mm`, `50 x 80 mm` 4x M3 grid, USB-C facing rear hatch) mounted on 1-piece PETG `P07_stack_carrier` bolting to `P01` inserts[4..7] from above (replaces loose deck + standoffs) |
 | D61 | Shell, head, stack carrier, arms, tail and leg covers are direct SolidCraft `.json` recipes in `track-a-cad/solidcraft/`; legacy `gen_shell.py`, `gen_head.py`, `head_features.py`, `shell_model.py` removed |
 | D62 | Completed Prototype 1 CAD: direct SolidCraft recipes for `P02_hip_yaw_bracket` (13.8 g PETG), `P03_hip_roll_bracket` (14.6 g PETG), `P07b_ear_bridge` (PETG, clears mainboard at `y = +-48.5`), and `P08c_rear_hatch` (6.7 g PLA, carries `P14_tail`); all 19 STLs watertight 1-body, 0 CAD overlaps |
+| D63 | 4-layer mainboard schematic settled (`track-c-hw-fw/mainboard/kicad/bunny_mainboard.kicad_sch`, `jlcpcb_bom.csv`): `2x SN74LV4T125PWR` (`C90755`) TX/RX voltage level-shifter ICs with `Ioff` (replaces `74HCT126` + RX dividers), dedicated `AP2112K-3.3` (`C51118`) 3.3 V LDO from `V5_SYS`, `IPD50P04P4L-11` (`C5370996`) P-FET + `C_SS` + `JP_OC` jumper, 1x `LSM6DSV16X` (`C5267406`), 8-pin PH2.0 Waveshare LCD header (`C495548`), Qwiic JST-SH (`C160404`), and 2x8 sensor extension header `J_EXT` |

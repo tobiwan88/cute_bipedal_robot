@@ -1,23 +1,30 @@
-# Main board (draft)
+# Main board (4-layer JLCPCB PCBA, D60 / D63)
 
-One 2-layer JLC PCBA board (D29) with sockets for the ESP32-S31-DevKitC-3 (D24) and all SMD parts: servo-rail load switch with gate network,
-2 mOhm shunt + INA226, TVS, PTC + SS54, two TPS62933 bucks, LSM6DSV16X on SPI, 74HCT126 bus buffer for two servo chains, buzzer,
-2 status LEDs, ear and bus connectors. Leg power leaves as solder pads; fuse F1 and the loop key are harness parts. Nothing is decided here.
+`60 x 90 mm` 4-layer JLCPCB PCBA (`50 x 80 mm` 4x M3 grid on `P07_stack_carrier`, USB-C facing rear hatch) with sockets for
+`ESP32-S31-DevKitC-3` (`35.52 x 78.74 mm`, `33.02 mm` row pitch, verified from `references/esp32-s31-devkitc-3-schematic.pdf`).
 
+## Architecture
+- **4-layer stackup:** `L1` components/signals, `L2` solid `GND` plane (star-joined at `PAD_SRV_IN-`), `L3` heavy `VSERVO` pour + `5V`/`3V3` islands, `L4` secondary routing + 4x leg-power solder pads.
+- **Servo power & safety:** `SMBJ15A` TVS, `2 mOhm` 2512 Kelvin shunt + `INA226AIDGSR` (`0x40`), `IPD50P04P4L-11` (`-40 V`, `-50 A`, `13 mOhm`, TO-252) P-FET load switch with `12 V` gate zener, `100 nF` soft-start `C_SS`, `100 k` pull-down on `SERVO_EN` (reset leaves robot limp), optional `0 R` hardware OC cut (`JP_OC`), `470 uF 25 V` bulk cap.
+- **Regulators:** `2 A` PTC + `SS54` reverse diode -> `TPS62933DRLR` `5 V` logic buck -> `SS54` OR-ing into `V5_SYS` -> dedicated `AP2112K-3.3TRG1` (`600 mA`, `250 mV` dropout) `3V3_BRD` LDO (clean IMU/LCD rail, alive on both battery and USB-only bench power; `ESP_3V3` left NC). Second `TPS62933DRLR` for `4.0 V` ears (optional `JP_EAR5V` `0 R` jumper to drop if `DM-S0020` accepts `5 V`, `O43`).
+- **Dual servo bus (`1 Mbps`):** `2x SN74LV4T125PWR` (`C90755`, quad translating 3-state buffers with `Ioff` partial power-down protection): `U_TX_BUF` @ `5 V` (`3.3 -> 5 V` push-pull, active-low `OE#` pulled up to `3V3_BRD`) + `U_RX_BUF` @ `3.3 V` (`5 V` or `3.3 V` -> `3.3 V` CMOS, zero resistor dividers, zero back-feed).
+- **Sensors & Expansion:** `1x LSM6DSV16XTR` (`C5267406`) on SPI3 (`1 kHz INT1`), Waveshare 2.0 in `ST7789V` LCD (`8-pin PH2.0` `C495548`, exact pin order `VCC,GND,DIN,CLK,CS,DC,RST,BL`), Qwiic/STEMMA QT I2C port (`J_QWIIC` JST-SH `C160404`), and `2x8` stackable Extension Header (`J_EXT`: `500 mA` PTC `V5_EXT`, `3V3_BRD`, `GND`, I2C, SPI3+`EXT_CS`, `4x` ADC/GPIO).
+
+## Files
 | File | Content |
 |---|---|
-| `netlist.csv` | pin-level intent (net, from, to, notes) |
-| `pinmap_s31.md` | S31 GPIO proposal with DevKit header pins and sources |
-| `../bom.csv` | parts and shops |
+| `kicad/bunny_mainboard.kicad_pro` | Native KiCad 10 project |
+| `kicad/bunny_mainboard.kicad_sch` | Native KiCad 10 schematic (source of truth) |
+| `kicad/bunny_mainboard.kicad_sym` | Project-local verified symbol library |
+| `kicad/bunny_mainboard.expected.json` | Pin-level intent file for `kicad-review --expect` |
+| `jlcpcb_bom.csv` | JLCPCB PCBA BOM with LCSC C-numbers and Basic/Extended class |
+| `netlist.csv` | Human-readable netlist summary |
+| `pinmap_s31.md` | ESP32-S31-DevKitC-3 GPIO assignment |
 
-## UNVERIFIED
-- DevKitC-3 headers U6/U8 come from a schematic transcription: check against the silkscreen on arrival.
-- Datasheet values not re-read: TPS62933 pins, INA226 address table, LSM6DSV16X pin names, SMBJ15A clamp, PTC, 74HCT126 VIH, P-FET (O38).
-- Display cable pin order, DM-S0020 voltage (D17), XT60 / 5264 ratings.
-
-## Next
-1. Engineer accepts or changes pins and open items (O38, O42-O44, O47).
-2. Native KiCad schematic in `kicad/`: `review.py --doctor`, `--qualify`, then the review with ERC and an intent file built from `netlist.csv` (`--expect`).
-3. Layout and DRC after the schematic review. No Gerbers or order from this draft.
-
-Electrical checks: `python3 -I tools/calc/power_harness.py` (config `config/power.json`).
+## Verification
+```bash
+python3 .agents/skills/kicad-review/scripts/review.py \
+  track-c-hw-fw/mainboard/kicad/bunny_mainboard.kicad_sch \
+  --expect track-c-hw-fw/mainboard/kicad/bunny_mainboard.expected.json
+python3 -I tools/calc/power_harness.py
+```
