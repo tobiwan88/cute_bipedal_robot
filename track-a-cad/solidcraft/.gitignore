@@ -1,0 +1,13 @@
+# written by gen/gen_*.py (sc_build.py runs the generators); hand-written: P04, P05, P06, _link, assemblies
+P01_pelvis_base.json
+P01c_yaw_servo_cap.json
+P08_shell.json
+P09_bezel.json
+P10_ear.json
+P10a_ear_hub.json
+P10b_ear_cradle.json
+P11a_bench_clamp.json
+P11b_bench_leg_mount.json
+P12_arm.json
+P12a_arm_hub.json
+P13_fit_coupon.json

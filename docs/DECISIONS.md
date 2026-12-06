@@ -79,3 +79,4 @@ Superseded and research text is deleted (git history keeps it). Servo, board and
 | D55 | Repo simplified (2026-12-06): build outputs and binaries untracked, vendor files and references local, research and review reports deleted, KNOWN pins replaced by WARN, Nucleo removed |
 | D56 | Project renamed Pebble-Walker -> B.U.N.N.Y. (Bipedal Unit with Native Neural Yield); config `bunny.json`, MJCF `bunny*.xml`, `bunny_env.py`, firmware prefix `bny_` / `BNY_`; the GitHub repo name is unchanged |
 | D57 | Skills are generic and carry their scripts (`solidcraft-cad`, `esp32-firmware`, `mujoco-rl`, `kicad-review`); project facts live in AGENTS.md and `track-*/README.md`; existing tools first (SolidCraft MCP/CLI, kicad-cli, KiCad Monkey, `idf.py`); `sc_drawings` and `print_analysis` removed |
+| D58 | Generated recipes are not in git: `project.json` lists the generators, `sc_build.py` runs them before the build (12 recipes, ~10k lines untracked) |

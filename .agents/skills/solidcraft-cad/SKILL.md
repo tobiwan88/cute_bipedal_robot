@@ -26,7 +26,8 @@ Project layout and values live in the project: `track-a-cad/project.json` names 
 ## Rules
 - Every size comes from the config; a literal in a generator is a bug (cosmetic fillet with a comment excepted).
 - A recipe lists its config keys under `params`; a key becomes a parameter named after it (`foot.length` -> `foot_length`).
-- Edit the generator or the recipe, never `.sc` or `out/*`; both are generated and not in git.
+- Generators named in `project.json` write the long recipes; `sc_build.py` runs them first. Edit the generator or a hand-written recipe,
+  never generated recipes, `.sc` or `out/*` (all not in git).
 - A check fails or warns. A known deviation is a WARN with a decision id; no pins. A collision or fit bug becomes one recipe check
   that fails on the old geometry. Keep checks few.
 - Builds run with `--param-check strict`, STL `--quality fine`; STEP headers carry no author (`sc_build.clean_step`).

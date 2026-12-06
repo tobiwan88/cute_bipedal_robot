@@ -5,7 +5,8 @@ named after its config key (`foot.length` -> `foot_length`, see `.agents/skills/
 
 ## Build
 - One part = one recipe `solidcraft/<part>.json`: `params` (config keys), `derived`, `steps` (SolidCraft commands), `checks`.
-  Long recipes come from `solidcraft/gen/gen_*.py`; `_link.json` is the P04/P05 template.
+  Long recipes come from `solidcraft/gen/gen_*.py` (listed in `project.json`; `sc_build.py` runs them first, `--no-gen` skips) and are
+  not in git (`solidcraft/.gitignore`). Hand-written: P04, P05, P06, `_link.json` (the P04/P05 template), `assemblies/`.
 - `python3 -I .agents/skills/solidcraft-cad/scripts/sc_build.py [part]` runs a recipe with `solidcraft-cli` (no app window needed), saves `sc/<part>.sc`,
   exports `out/<part>.step|.stl`, measures and checks. Parametric rebuild:
   `solidcraft-cli run --in sc/P06_foot.sc --param "legs_ankle_height=26 mm" --out foot.stl`.
