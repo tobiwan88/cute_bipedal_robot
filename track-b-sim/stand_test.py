@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Standing / squat sanity test for pebble_walker.xml.
+"""Standing / squat sanity test for bunny.xml.
 
   python stand_test.py            headless: prints a report, exits non-zero on failure
   python stand_test.py --view     opens the MuJoCo viewer (mjpython on macOS)
@@ -16,7 +16,7 @@ import mujoco
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-XML = HERE / "pebble_walker.xml"
+XML = HERE / "bunny.xml"
 JOINTS = ["hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle"]
 
 

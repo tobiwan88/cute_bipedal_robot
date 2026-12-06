@@ -1,4 +1,4 @@
-"""Blender scene for the Pebble-Walker preview animation. Run headless:
+"""Blender scene for the B.U.N.N.Y. preview animation. Run headless:
 
     blender -b -P tools/anim/blender_scene.py -- <motion.npz> <out_dir> [--still N] [--res 1280x720] [--samples 24]
                                                  [--save scene.blend]

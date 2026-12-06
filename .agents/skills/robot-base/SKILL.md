@@ -1,15 +1,15 @@
 ---
 name: robot-base
-description: Ground rules for all Pebble-Walker work - single source of truth, numbers from scripts, decisions, gate, public-repo limits. Read first for any task (CAD, PCB, firmware, RL, decisions). Area skills - cad-parts, kicad-review, fw-common, sim-mujoco.
+description: Ground rules for all B.U.N.N.Y. work - single source of truth, numbers from scripts, decisions, gate, public-repo limits. Read first for any task (CAD, PCB, firmware, RL, decisions). Area skills - cad-parts, kicad-review, fw-common, sim-mujoco.
 ---
 
 # Robot base
 
 ## Source of truth
-- Geometry, masses, limits, rates: `config/pebble_walker.json`; spec targets as data: `config/requirements.json`.
+- Geometry, masses, limits, rates: `config/bunny.json`; spec targets as data: `config/requirements.json`.
 - CAD (`tools/cad/sc_build.py`) and MJCF (`track-b-sim/gen_mjcf.py`) are generated from the config. Change a number there, regenerate both.
 - Generated files are never hand-edited and never committed: `track-a-cad/out`, `sc`, MJCF, ONNX, renders.
-- KiCad files are the electrical design source. The C structs in `fw-common/include/pw_link.h` are the wire format.
+- KiCad files are the electrical design source. The C structs in `fw-common/include/bny_link.h` are the wire format.
 
 ## Numbers
 - A number in a reply (size, mass, torque, timing, cost) comes from a script run in this turn: `tools/calc/*.py`, `stand_test.py`, `make test`.

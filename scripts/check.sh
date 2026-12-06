@@ -22,15 +22,15 @@ run python3 -I tools/cad/sc_build.py --selftest
 
 step "fw-common make test"
 fw() { make -s -C track-c-hw-fw/fw-common test; }
-if ! fw 2>/tmp/pw_fw_err.$$; then
+if ! fw 2>/tmp/bny_fw_err.$$; then
   # macOS: some Command Line Tools SDKs fail to link; retry with an older SDK
-  if [ "$(uname)" = Darwin ] && grep -q "tapi error" /tmp/pw_fw_err.$$; then
+  if [ "$(uname)" = Darwin ] && grep -q "tapi error" /tmp/bny_fw_err.$$; then
     sdk=$(ls -d /Library/Developer/CommandLineTools/SDKs/MacOSX2[0-6]*.sdk 2>/dev/null | sort -V | tail -1)
     make -s -C track-c-hw-fw/fw-common clean
     SDKROOT="$sdk" fw || { echo "FAIL: make test"; fail=1; }
-  else cat /tmp/pw_fw_err.$$; echo "FAIL: make test"; fail=1; fi
+  else cat /tmp/bny_fw_err.$$; echo "FAIL: make test"; fail=1; fi
 fi
-rm -f /tmp/pw_fw_err.$$
+rm -f /tmp/bny_fw_err.$$
 
 step "sts_bench selftest"; run $PY -I track-c-hw-fw/bench/sts_bench.py --selftest
 

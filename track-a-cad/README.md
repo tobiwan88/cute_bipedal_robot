@@ -1,6 +1,6 @@
 # Track A: CAD (SolidCraft)
 
-Parts are generated from `config/pebble_walker.json`. No robot number lives in a recipe: every size is a SolidCraft parameter
+Parts are generated from `config/bunny.json`. No robot number lives in a recipe: every size is a SolidCraft parameter
 named after its config key (`foot.length` -> `foot_length`, see `tools/cad/sc_params.py`) or a named expression of them.
 
 ## Build

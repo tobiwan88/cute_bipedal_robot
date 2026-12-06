@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Full assembly view: sim kinematic tree (track-b-sim/gen_mjcf.py) + SolidCraft STLs + placeholder boxes.
-Writes track-b-sim/pebble_walker_assembly.xml (generated), PNGs, out/assembly.glb and out/assembly_gate.json (PASS | WARN | FAIL).
+Writes track-b-sim/bunny_assembly.xml (generated), PNGs, out/assembly.glb and out/assembly_gate.json (PASS | WARN | FAIL).
 Usage: .venv/bin/python tools/cad/assembly_view.py [--view | --selftest | --no-glb | --no-png | --pose ...]"""
 import argparse
 import json
@@ -19,10 +19,10 @@ import verdict as V  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 SIM = ROOT / "track-b-sim"
 OUT = ROOT / "track-a-cad" / "out"
-XML_OUT = SIM / "pebble_walker_assembly.xml"
+XML_OUT = SIM / "bunny_assembly.xml"
 GLB_OUT = OUT / "assembly.glb"
 PNG_DIR = ROOT / "docs" / "research" / "renders"
-CFG_PATH = ROOT / "config" / "pebble_walker.json"
+CFG_PATH = ROOT / "config" / "bunny.json"
 GLB_MAX_MB = 15.0
 
 # Placeholder sizes not in config yet (mm, UNVERIFIED)

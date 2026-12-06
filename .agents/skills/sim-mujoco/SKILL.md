@@ -1,6 +1,6 @@
 ---
 name: sim-mujoco
-description: Simulation and RL for Pebble-Walker on a Mac - MJCF generation (gen_mjcf.py), stand and squat test, the 50 Hz velocity-tracking env (pebble_env.py), reward and observation changes, domain randomization, PPO training, ONNX export; actuator fitting from bench logs. Use for any sim or policy change. Read robot-base first.
+description: Simulation and RL for B.U.N.N.Y. on a Mac - MJCF generation (gen_mjcf.py), stand and squat test, the 50 Hz velocity-tracking env (bunny_env.py), reward and observation changes, domain randomization, PPO training, ONNX export; actuator fitting from bench logs. Use for any sim or policy change. Read robot-base first.
 ---
 
 # Simulation and RL
@@ -8,9 +8,9 @@ description: Simulation and RL for Pebble-Walker on a Mac - MJCF generation (gen
 Files in `track-b-sim/`. Venv `.venv` at the repo root (Python 3.12; MuJoCo, onnx, onnxruntime). On macOS the viewer needs `mjpython stand_test.py --view`.
 
 ## Pipeline
-1. `python gen_mjcf.py` -> `pebble_walker.xml` (generated from config).
+1. `python gen_mjcf.py` -> `bunny.xml` (generated from config).
 2. `python stand_test.py` -> `RESULT: PASS`, model mass, tilt, peak torque per joint vs stall.
-3. `python pebble_env.py` -> survives 10 s with zero action.
+3. `python bunny_env.py` -> survives 10 s with zero action.
 4. Train on the Mac (CPU): MuJoCo + vec env + RSL-RL PPO (open decision O13; trainer not in the repo yet). Logs in `runs/` (ignored).
 5. `python export_onnx.py` -> ONNX IR 8 / opset 13. The deployment runtime on the ESP32-S31 is open (O37).
 

@@ -54,7 +54,7 @@ dkms.conf
 # debug information files
 *.dwo
 
-# --- Pebble-Walker ---
+# --- B.U.N.N.Y. ---
 # Python
 .venv
 __pycache__/
@@ -64,8 +64,8 @@ track-c-hw-fw/fw-common/build/
 track-a-cad/out/
 track-a-cad/sc/
 track-a-cad/legacy_out/
-track-b-sim/pebble_walker.xml
-track-b-sim/pebble_walker_assembly.xml
+track-b-sim/bunny.xml
+track-b-sim/bunny_assembly.xml
 track-b-sim/*.onnx
 docs/drawings/
 docs/animation/

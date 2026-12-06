@@ -1,5 +1,5 @@
 {
-  "_doc": "Single source of truth for Pebble-Walker v1.3 geometry. Units: mm, deg, g. Frame: +X forward, +Y left, +Z up. Used by track-a-cad and track-b-sim.",
+  "_doc": "Single source of truth for B.U.N.N.Y. v1.3 geometry. Units: mm, deg, g. Frame: +X forward, +Y left, +Z up. Used by track-a-cad and track-b-sim.",
   "revision": "v1.3",
   "legs": {
     "hip_spacing": 120.0,

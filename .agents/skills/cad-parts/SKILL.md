@@ -1,6 +1,6 @@
 ---
 name: cad-parts
-description: Builds and checks Pebble-Walker printed parts - SolidCraft recipes in track-a-cad/solidcraft built from config by tools/cad/sc_build.py; new parts, servo measurement updates, slicer masses, STEP/STL export, assembly view. Use for any mechanical part or CAD change. Read robot-base first.
+description: Builds and checks B.U.N.N.Y. printed parts - SolidCraft recipes in track-a-cad/solidcraft built from config by tools/cad/sc_build.py; new parts, servo measurement updates, slicer masses, STEP/STL export, assembly view. Use for any mechanical part or CAD change. Read robot-base first.
 ---
 
 # CAD parts

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SolidCraft user parameters of a track A part, taken from config/pebble_walker.json.
+"""SolidCraft user parameters of a track A part, taken from config/bunny.json.
 
 Each recipe track-a-cad/solidcraft/<part>.json lists the config keys it uses under "params" (dotted paths, list
 items as path[i], optional ":unit" suffix). A key becomes a SolidCraft parameter named after it:
@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CFG = ROOT / "config/pebble_walker.json"
+CFG = ROOT / "config/bunny.json"
 RECIPES = ROOT / "track-a-cad/solidcraft"
 ALIAS = {"servo_sts3215": "servo"}
 

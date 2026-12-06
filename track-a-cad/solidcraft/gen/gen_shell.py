@@ -23,7 +23,7 @@ from shell_model import ShellModel  # noqa: E402
 import head_features  # noqa: E402  (arm / ear / bezel bosses: one definition for P08 and the head parts)
 
 ROOT = os.path.join(HERE, "..", "..", "..")
-C = json.load(open(os.path.join(ROOT, "config", "pebble_walker.json")))
+C = json.load(open(os.path.join(ROOT, "config", "bunny.json")))
 S, PV = C["shell"], C["pelvis"]
 SM = ShellModel(C)
 H = S["height"]

@@ -36,7 +36,7 @@ Superseded and research text is deleted (git history keeps it). Servo, board and
 | Id | Decision |
 |---|---|
 | D1 | Spec v1.3: ~370 mm, 10 leg DoF + 2 ear servos, intersecting hip axes, 49 mm double-shear clevises |
-| D2 | `config/pebble_walker.json` is the single source of geometry; targets in `config/requirements.json` |
+| D2 | `config/bunny.json` is the single source of geometry; targets in `config/requirements.json` |
 | D4 | Mass budget = itemised list `mass_items_g`; total target 1610 g, tolerance 50 g |
 | D6 | CAD in SolidCraft (recipes + `tools/cad/sc_build.py`); CadQuery removed |
 | D12 | IMU LSM6DSV16X on the main board |
@@ -77,3 +77,4 @@ Superseded and research text is deleted (git history keeps it). Servo, board and
 | D52 | Arm interface reserve: keyed hub socket `arms.interface`, free volume for a later servo |
 | D54 | Plush ears 34 x 16 x 60, tilt 22 deg; arms z_frac 0.40, forward 30 deg; head rated 68/100 by the cuteness advisor |
 | D55 | Repo simplified (2026-12-06): build outputs and binaries untracked, vendor files and references local, research and review reports deleted, KNOWN pins replaced by WARN, Nucleo removed |
+| D56 | Project renamed Pebble-Walker -> B.U.N.N.Y. (Bipedal Unit with Native Neural Yield); config `bunny.json`, MJCF `bunny*.xml`, `bunny_env.py`, firmware prefix `bny_` / `BNY_`; the GitHub repo name is unchanged |

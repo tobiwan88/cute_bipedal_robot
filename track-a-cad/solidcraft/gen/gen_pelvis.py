@@ -8,7 +8,7 @@ import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 R = os.path.join(HERE, "..") + "/"
-CONFIG = os.path.join(HERE, "..", "..", "..", "config", "pebble_walker.json")
+CONFIG = os.path.join(HERE, "..", "..", "..", "config", "bunny.json")
 
 
 def pocket_params(cap_boss=True):

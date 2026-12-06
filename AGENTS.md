@@ -1,4 +1,4 @@
-# Pebble-Walker: agent instructions
+# B.U.N.N.Y.: agent instructions
 
 Small bipedal robot: ~370 mm, ~1.6 kg, 10 leg DoF on Feetech STS3215 (12 V) + 2 ear servos, ESP32-S31 controller, 3S LiPo,
 parts printed on a Bambu P1S. Goals: CAD in SolidCraft, PCB(A) in KiCad (+ KiCad Monkey), firmware on ESP32, RL that runs on a Mac.
@@ -6,7 +6,7 @@ Spec: `docs/Prototype_1_Design_Spec.md`. Decisions: `docs/DECISIONS.md`.
 
 ## Start
 - Read `.agents/skills/robot-base/SKILL.md`, then the skill of the area: `cad-parts`, `kicad-review`, `fw-common`, `sim-mujoco`.
-- Single source of truth: `config/pebble_walker.json` (targets: `config/requirements.json`). Generated files are never hand-edited.
+- Single source of truth: `config/bunny.json` (targets: `config/requirements.json`). Generated files are never hand-edited.
 - Generated output (`track-a-cad/out`, `sc`, MJCF, ONNX, renders) is not in git. Vendor files and datasheets (`references/`, `docs/ST3125/`) stay local.
 
 ## Commands

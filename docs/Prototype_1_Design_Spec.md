@@ -1,4 +1,4 @@
-# Prototype 1 Design Blueprint — Pebble-Walker (Concept B) · v1.3 (locked 2026-12-03)
+# Prototype 1 Design Blueprint — B.U.N.N.Y. (Concept B) · v1.3 (locked 2026-12-03)
 
 > **Update 2026-12-06 (D24, D13, D29):** the controller is the ESP32-S31-DevKitC-3 on one 2-layer main board. Sections on the Nucleo, the adapter shield, the dual-MCU split and the ESP32-S3-LCD-2 face are history. Current state: `docs/DECISIONS.md`.
 

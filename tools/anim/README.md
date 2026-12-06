@@ -13,7 +13,7 @@ so the lateral weight shift of a real step is not shown. Nucleo and shield place
 blender -b -P tools/anim/blender_scene.py -- /tmp/motion.npz /tmp/frames --still 100 --res 960x540
 blender -b -P tools/anim/blender_scene.py -- /tmp/motion.npz /tmp/frames --res 1280x720 --samples 16
 # 4. encode
-ffmpeg -framerate 30 -i /tmp/frames/f_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 20 pebble_walker_preview.mp4
+ffmpeg -framerate 30 -i /tmp/frames/f_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 20 bunny_preview.mp4
 ```
 
 Rerun after every geometry change (steps 1-4); the clip is generated, never edited. Colours are a first guess.

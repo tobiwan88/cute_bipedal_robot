@@ -1,6 +1,6 @@
-# Pebble-Walker
+# B.U.N.N.Y.
 
-Small bipedal robot (~370 mm, 10 leg DoF, STS3215 servos, ESP32-S31). Every size comes from `config/pebble_walker.json`;
+Bipedal Unit with Native Neural Yield: small bipedal robot (~370 mm, 10 leg DoF, STS3215 servos, ESP32-S31). Every size comes from `config/bunny.json`;
 CAD and MuJoCo model are generated from it.
 
 | Path | Content |
