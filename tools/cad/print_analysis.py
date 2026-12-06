@@ -59,7 +59,7 @@ LOADS = {
                  ("toe/heel plate bending (sigma_x)", [1, 0, 0], "DFM section 3 beam")],
     "P01_pelvis_base": [("plate roll bending at the pocket edge (sigma_y)", [0, 1, 0], "DFM B11"),
                         ("yaw pocket wall / boss column, leg load (sigma_z)", [0, 0, 1], "DFM B9")],
-    "P01c_yaw_servo_cap": [("cap plate bending under the leg load (sigma_x, along the ribs)", [1, 0, 0], "DFM B9, part_checks cap bending")],
+    "P01c_yaw_servo_cap": [("cap plate bending under the leg load (sigma_x, along the ribs)", [1, 0, 0], "DFM B9 cap bending")],
     "P08_shell": [("shell wall, handling / drop on the crown (sigma_z; load UNVERIFIED)", [0, 0, 1], "no DFM load case")],
     "P11a_bench_clamp": [("C-frame clamp bending (sigma_x)", [1, 0, 0], "DFM C4"),
                          ("C-frame clamp bending (sigma_z)", [0, 0, 1], "DFM C4")],

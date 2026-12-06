@@ -27,7 +27,7 @@ only in the copy) and drawn:
     ceilings of print_analysis.ceilings, leaders on the sheet), masses with and without supports
     (track-a-cad/out/slice_results.json), hardware (config drawing.hardware, quantities from the holes, grips from
     config), tolerances (config drawing.general_tolerance / functional_tolerance), CAD gate rows of the part
-    (track-a-cad/out/cad_gate.json: KNOWN rows, joint ranges), UNVERIFIED servo keys the recipe reads;
+    (track-a-cad/out/cad_gate.json: WARN rows, joint ranges), UNVERIFIED servo keys the recipe reads;
     title block (document type and general tolerance from config, revision = config revision);
   - drawing.check per sheet -> docs/drawings/drawing_check.json; drawing.export -> docs/drawings/<part>.pdf + .svg.
 Needs solidcraft-cli; trimesh + numpy (venv) for the section scan. Last line `sc_drawings: OK|FAILED`.

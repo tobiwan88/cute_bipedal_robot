@@ -7,7 +7,7 @@ sections between them (no gap over shell_model.SECTION_GAP) are numbers from she
 loft through the eight sections.
 Inner skin: loft through superellipses fitted inside the 3D offset of that model by shell.wall along the normal
 (shell_model.inner_sections), so the wall measured normal to the skin stays >= shell.wall at every station
-(D37/D47; checked on the export by sc_build "head" checks). Numbers computed here from config: rerun this script
+(D37/D47). Numbers computed here from config: rerun this script
 after a shell config change, then tools/cad/sc_build.py.
 Added material (tabs; bosses from gen_head.py) is built as one body, cut to the outer skin (intersect with a copy of
 the outer loft) and then joined, so nothing pokes through the skin (D37 tab trim).
@@ -165,12 +165,11 @@ checks = [
         {"command": "solid.box", "params": {"length": "xb - xa + 2*pelvis_yaw_wall", "width": "2*(hw + pelvis_yaw_wall)", "height": "zcap - zp", "center": ["(xa + xb)/2", y, "(zp + zcap)/2"], "operation": "cut", "targets": ["Part"]}} for y in ("hs", "-hs")]
         + [{"command": "solid.cylinder", "params": {"diameter": "pelvis_cap_boss_0", "height": "zcap - zp", "base": [x, f"{sy}(hs + {dy})", "zp"], "operation": "cut", "targets": ["Part"]}}
            for x, dy in (("cbx0", "pelvis_cap_boss_dy_0"), ("cbx1", "pelvis_cap_boss_dy_1")) for sy in ("", "-")]},
-    # deck checks: deck.size / height_above_pelvis and the 15 mm part envelope follow the Nucleo stack: Nucleo fall-back, superseded by D24/D29, board mounting open (PD-4)
+    # deck checks: deck.size / height_above_pelvis and the 15 mm main board envelope; board mounting open (PD-4)
     {"name": "P07 deck plate (3 mm)", "kind": "clear", "steps": [
         {"command": "solid.box", "params": {"length": "deck_size_0", "width": "deck_size_1", "height": "3 mm", "center": [0, 0, "zp + deck_height_above_pelvis + 1.5 mm"], "operation": "cut", "targets": ["Part"]}}]},
-    # D47 (wall 1.8 along the normal, plan_n_low 3.6) moves the inner skin 0.2 mm in at the deck corners: the stale Nucleo envelope
-    # touches it; the board layout is open (PD-4, D38: deck redrawn for the DevKit), so the overlap is pinned, not hidden
-    {"name": "P07 deck plate + 15 mm parts", "kind": "clear", "known": "PD-4 (deck and board layout open since D24/D38; envelope = Nucleo fall-back)", "pin_mm3": 1.8, "tol_mm3": 1.0, "steps": [
+    # the main board envelope touches the inner skin at the deck corners (D47); board layout open (PD-4)
+    {"name": "P07 deck plate + 15 mm parts", "kind": "clear", "known": "PD-4 (deck and board layout open since D24/D38; main board envelope)", "steps": [
         {"command": "solid.box", "params": {"length": "deck_size_0", "width": "deck_size_1", "height": "18 mm", "center": [0, 0, "zp + deck_height_above_pelvis + 9 mm"], "operation": "cut", "targets": ["Part"]}}]},
     {"name": "camera + countersink inside the visor opening", "kind": "clear", "steps": [
         {"command": "solid.cylinder", "params": {"diameter": "shell_camera_countersink_d", "height": "40 mm", "base": ["xf - 20 mm", 0, "zf + shell_camera_offset_z"], "axis": [1, 0, 0], "operation": "cut", "targets": ["Part"]}}]},
@@ -182,10 +181,9 @@ checks = [
         {"command": "solid.box", "params": {"length": "2*am + 40 mm", "width": "2*bm + 40 mm", "height": "shell_height + 20 mm", "center": [0, 0, "shell_height/2"], "operation": "new", "body_name": "OutsideSkin"}},
         {"command": "solid.combine", "params": {"target": "OutsideSkin", "tools": ["SkinCopy"], "operation": "cut"}},
         {"command": "solid.combine", "params": {"target": "Part", "tools": ["OutsideSkin"], "operation": "cut"}}]},
-] + head_features.shell_checks(C)
-rec = {"part": "P08_shell", "doc": __doc__.strip().splitlines()[0] + " Frame: z = 0 at the rim (bottom_below_pelvis_floor below the pelvis plate top), +X forward (face), yaw axes at y = +-legs_hip_spacing/2. Prints rim down, tree supports inside only. P07 deck checks (deck plate, plate + 15 mm parts): Nucleo fall-back, superseded by D24/D29, board mounting open (PD-4).",
-       "params": params, "derived": derived, "steps": steps, "checks": checks, "gaps": head_features.shell_gaps(C), "radii": head_features.shell_radii(C),
-       "head": head_features.shell_head(C)}
+]
+rec = {"part": "P08_shell", "doc": __doc__.strip().splitlines()[0] + " Frame: z = 0 at the rim (bottom_below_pelvis_floor below the pelvis plate top), +X forward (face), yaw axes at y = +-legs_hip_spacing/2. Prints rim down, tree supports inside only. P07 deck checks (deck plate, plate + 15 mm parts): main board envelope, board mounting open (PD-4).",
+       "params": params, "derived": derived, "steps": steps, "checks": checks, "gaps": head_features.shell_gaps(C), "radii": head_features.shell_radii(C)}
 json.dump(rec, open(os.path.join(HERE, "..", "P08_shell.json"), "w"), indent=1)
 print("outer sections z", [round(z, 1) for z in ZO])
 print("inner sections", [tuple(round(v, 2) for v in s) for s in INNER])

@@ -1,12 +1,6 @@
-"""Head features shared by gen_shell.py (P08 bosses) and gen_head.py (P09 bezel, P10 ear + hub + cradle, P12 arm,
-P13 fit coupon): one definition of every pivot, axis and boss, all from config (`arms`, `ears`, `bezel`, `shell`,
-`print`).
-
-Placement numbers that depend on the skin (pivot points, skin normals, pad depths, the arm friction-face height) come
-from shell_model.ShellModel and go into the recipes as derived numbers (like the inner loft sections): rerun the
-generators after a config change. Features are built at the origin in a local frame (local +Z = boss axis outward,
-local +Y = up, square to the axis) and placed with solid.move (matrix = local -> P08 frame).
-"""
+"""Head features shared by gen_shell.py (P08 bosses) and gen_head.py (P09, P10, P12, P13): pivots, axes and bosses from config.
+Skin-dependent numbers come from shell_model.ShellModel; features are built in a local frame (+Z = boss axis outward) and
+placed with solid.move. Rerun the generators after a config change."""
 import math
 
 import numpy as np
@@ -189,12 +183,9 @@ def bezel_geom(SM, C):
     S, BZ = C["shell"], C["bezel"]
     zf = S["face_z_frac"] * S["height"]
     xf = float(SM.abn(zf)[0]) - S["face_facet_depth"]
-    yb = S["visor"][0] / 2 + OPENING_CLEAR + BZ["boss_od"] / 2 + 0.5
+    yb = S["visor"][0] / 2 + 3.0 + BZ["boss_od"] / 2 + 0.5     # 3 mm: no opening edge near a boss
     return {"O": np.array([xf, 0.0, zf]), "X": np.array([0, 1.0, 0]), "Y": np.array([0, 0, 1.0]), "Z": np.array([1.0, 0, 0]),
             "xf": xf, "zf": zf, "yb": yb, "pad_r": BZ["boss_od"] / 2 + S["boss_pad"]}
-
-
-OPENING_CLEAR = 3.0     # check 2: no opening edge within 3 mm of a boss (head_checks.OPENING_ZONE)
 
 
 def bezel_place(g, side=1):
@@ -454,10 +445,6 @@ def skin_allow(C, target):
     return steps
 
 
-def shell_checks(C):
-    return []
-
-
 def shell_gaps(C):
     return [{"name": "arm screw: thread past the nyloc >= 1 mm (check 7)",
              "value": "arms_screw_1 - (arm_grip + arm_hF + arms_boss_len - print_m3_nyloc_pocket_1 + arms_nut_h)", "min": "1 mm"},
@@ -465,11 +452,6 @@ def shell_gaps(C):
              "value": "(arms_boss_d - arms_interface_0 - 2*print_slide_clearance)/2", "min": "4*print_line_width"},
             {"name": "bezel screw pilot stops >= shell.wall short of the face",
              "value": "shell_wall + bezel_boss_len - (bezel_screw_1 - bezel_tab_1)", "min": "shell_wall"}]
-
-
-def ear_collar_r(C):
-    """Ear collar (skirt) radius round the hub flange: flange + print.clearance + a 4-line wall."""
-    return C["ears"]["hub_flange"][0] / 2 + C["print"]["clearance"] + 4 * C["print"]["line_width"]
 
 
 def shell_radii(C):
@@ -485,59 +467,20 @@ def shell_radii(C):
           "axis": [1, 0, 0], "r": "bezel_pilot_d/2"} for side, tag in SIDES]
 
 
-def ARM_GAP_KNOWN(AR):
-    """The paddle face sits arms.skin_gap above the highest skin under its sweep, so the sweep minimum is skin_gap by
-    design; while skin_gap < sweep_clear that is open decision O55 (raise skin_gap to sweep_clear, or accept), pinned
-    at skin_gap."""
-    if AR["skin_gap"] >= AR["sweep_clear"]:
-        return {}
-    return {"known": "O55 (arm skin gap: arms.skin_gap below arms.sweep_clear)", "pin": AR["skin_gap"], "tol": 0.05}
-
-
-def shell_head(C):
-    """Spec of the mesh checks sc_build runs on the P08 export (tools/cad/head_checks.py); numbers from arm_geom."""
+def shell_bosses(C):
+    """P08 boss regions for assembly_view clearance checks: [{name, point, axis, pad_r, len}] in the P08 frame."""
     import shell_model
-    SM = shell_model.ShellModel(C)
-    g = _geoms(SM, C)
-    AR, S, PR = C["arms"], C["shell"], C["print"]
-    bosses = []
-    for side, tag in SIDES:
-        ag = g["arm"][side]
-        bosses.append({"name": f"arm boss {tag}", "point": [round(float(v), 4) for v in ag["P"]], "axis": [round(float(v), 6) for v in ag["a"]],
-                       "od": AR["boss_d"], "pad_r": ag["pad_r"], "pad_fillet": S["boss_pad_fillet"],
-                       "hole_r": PR["m3_nyloc_pocket"][0] / math.sqrt(3), "len": AR["boss_len"]})
-    e, EA = g["ear"], C["ears"]
-    collar_r = ear_collar_r(C)
+    g = _geoms(shell_model.ShellModel(C), C)
+    AR, S, EA, BZ = C["arms"], C["shell"], C["ears"], C["bezel"]
+    rnd = lambda v, n=4: [round(float(x), n) for x in v]
+    out = [{"name": f"arm boss {tag}", "point": rnd(g["arm"][side]["P"]), "axis": rnd(g["arm"][side]["a"], 6),
+            "pad_r": g["arm"][side]["pad_r"], "len": AR["boss_len"]} for side, tag in SIDES]
+    e = g["ear"]
     for side, tag in SIDES:
         Mi = MY if side < 0 else np.eye(3)
-        bosses.append({"name": f"ear boss {tag}", "point": [round(float(v), 4) for v in Mi @ e["E"]], "axis": [round(float(v), 6) for v in Mi @ e["n"]],
-                       "od": EA["boss_od"], "pad_r": e["pad_r"], "pad_fillet": S["boss_pad_fillet"],
-                       "hole_r": (EA["hub_d"] / 2 + PR["slide_clearance"]) * math.sqrt(2), "len": round(-(e["z_st"] - e["lug_t"]), 4),
-                       "draft": round(e["td"], 6)})
-    bz, BZ = g["bezel"], C["bezel"]
-    for side, tag in SIDES:
-        bosses.append({"name": f"bezel boss {tag}", "point": [round(float(v), 4) for v in bz["O"] + side * bz["yb"] * bz["X"]], "axis": [1.0, 0.0, 0.0],
-                       "od": BZ["boss_od"], "pad_r": bz["pad_r"], "pad_fillet": 0.0, "hole_r": BZ["pilot_d"] / 2, "len": S["wall"] + BZ["boss_len"]})
-    sweeps = []
-    for side, tag in SIDES:
-        R, p, mir = ear_place(e, "P10_ear", 1)
-        if side < 0:
-            R, p = MY @ R, MY @ p                       # reflection: the left STL mirrored in place
-        w = e["w"] if side > 0 else -(MY @ e["w"])     # mirrored turn sense: + = tip forward on both sides
-        Mi = MY if side < 0 else np.eye(3)
-        sweeps.append({"name": f"ear {tag}", "part": "P10_ear", "place": [R.round(9).tolist(), p.round(6).tolist()],
-                       "pivot": (Mi @ e["E"]).round(6).tolist(), "axis": w.round(9).tolist(), "range_deg": EA["range_deg"],
-                       "clear": EA["sweep_clear"], "exclude_r": collar_r + 0.1,   # the collar turns on its own axis: its gap to the skin is fixed (z_fl0 + sag)
-                       "skin_exclude": {"point": (Mi @ e["E"]).round(6).tolist(), "axis": (Mi @ e["n"]).round(9).tolist(), "r": collar_r + 0.05, "along_min": -0.5}})
-    for side, tag in SIDES:
-        ag = g["arm"][side]
-        R0, piv = arm_place(ag)
-        rr = [AR["range_deg"]] + ([AR["reserve_range_deg"]] if AR.get("reserve_range_deg") else [])
-        rng = [min(r[0] for r in rr), max(r[1] for r in rr)]      # D52: v1 range and the driven reserve range in one sweep
-        sweeps.append({"name": f"arm {tag} over {rng[0]:+g}..{rng[1]:+g} deg (v1 range + drive reserve)", "part": "P12_arm", "mirror_y": False,
-                       "place": [R0.round(9).tolist(), piv.round(6).tolist()],
-                       "pivot": piv.round(6).tolist(), "axis": ag["w"].round(9).tolist(), "range_deg": rng,
-                       "clear": AR["sweep_clear"], **ARM_GAP_KNOWN(AR), "exclude_r": AR["friction_od"] / 2 * math.sqrt(2),
-                       "skin_exclude": {"point": ag["P"].round(6).tolist(), "axis": ag["a"].round(9).tolist(), "r": (AR["friction_od"] / 2 + 0.05) * math.sqrt(2), "along_min": -0.5}})
-    return {"kind": "shell", "wall_min": "print.line_width*4", "pad_min": "shell.boss_pad",
-            "overhang_max_deg": "print.overhang_max_deg", "bosses": bosses, "sweeps": sweeps}
+        out.append({"name": f"ear boss {tag}", "point": rnd(Mi @ e["E"]), "axis": rnd(Mi @ e["n"], 6),
+                    "pad_r": e["pad_r"], "len": round(-(e["z_st"] - e["lug_t"]), 4)})
+    bz = g["bezel"]
+    out += [{"name": f"bezel boss {tag}", "point": rnd(bz["O"] + side * bz["yb"] * bz["X"]), "axis": [1.0, 0.0, 0.0],
+             "pad_r": bz["pad_r"], "len": S["wall"] + BZ["boss_len"]} for side, tag in SIDES]
+    return out

@@ -76,7 +76,7 @@ def main():
         for i in (0,1):
             # + 1 mm: the rib runs 1 mm into the rail (hidden in the union, construction overlap)
             st.append(box(f"Rib{i}{n}","pelvis_rib_0","yin - yrail + 1 mm","pelvis_rib_1",[f"pelvis_rib_x_{i}",f"{sg}(yrail + yin)/2","T + pelvis_rib_1/2"]))
-    # inserts[0..3]: P08 shell tabs; inserts[4..7]: P07 deck standoffs, Nucleo fall-back, superseded by D24/D29, board mounting open (PD-4)
+    # inserts[0..3]: P08 shell tabs; inserts[4..7]: P07 deck standoffs (main board envelope), board mounting open (PD-4)
     for i in range(8):
         st.append(cyl(f"InsertBoss{i}","pelvis_insert_boss_0","pelvis_insert_boss_1",[f"pelvis_inserts_{i}_0",f"pelvis_inserts_{i}_1","T"],"join"))
     # cuts (+ 1 mm / + 2 mm / - 1 mm on through cuts: overshoot past the faces, construction only)
@@ -100,7 +100,7 @@ def main():
      {"name":"spline boss passes the horn holes","kind":"clear","steps":[
        {"command":"solid.cylinder","params":{"diameter":"servo_spline_boss_d","height":"T + 2 mm","base":[0,y,"-1 mm"],"operation":"cut","targets":["Part"]}} for y in ("hs","-hs")]},
     ]
-    rec={"part":"P01_pelvis_base","doc":"P01 pelvis base (DFM 2026-12-03 B9-B11). Frame: plate underside z = 0, +X forward, yaw axes vertical at (0, +-legs_hip_spacing/2). Yaw servos stand shaft-down in pockets whose walls rise to main_body_height + clearance and carry the P01c cap (2 M3 inserts per pocket). Ribs along Y from the battery rails to the pocket walls. Horn hole only clears the spline boss: fit the horn after the servo is in. Deck standoff bosses inserts[4..7]: Nucleo fall-back, superseded by D24/D29, board mounting open (PD-4).","params":params,"derived":derived,"steps":st,"checks":checks}
+    rec={"part":"P01_pelvis_base","doc":"P01 pelvis base (DFM 2026-12-03 B9-B11). Frame: plate underside z = 0, +X forward, yaw axes vertical at (0, +-legs_hip_spacing/2). Yaw servos stand shaft-down in pockets whose walls rise to main_body_height + clearance and carry the P01c cap (2 M3 inserts per pocket). Ribs along Y from the battery rails to the pocket walls. Horn hole only clears the spline boss: fit the horn after the servo is in. Deck standoff bosses inserts[4..7]: main board envelope, board mounting open (PD-4).","params":params,"derived":derived,"steps":st,"checks":checks}
     json.dump(rec,open(R+"P01_pelvis_base.json","w"),indent=1)
     # cap
     cparams=["servo_sts3215.body[0]","servo_sts3215.body[1]","servo_sts3215.axis_from_shaft_end","print.clearance","print.m3_clear",

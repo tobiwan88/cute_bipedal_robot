@@ -1,11 +1,7 @@
 #!/usr/bin/env python3
-"""STL gate for the SolidCraft parts: every track-a-cad/out/<part>.stl of a recipe must be watertight, a single body,
-and its mesh volume within 1 % of the SolidCraft volume (out/parts_summary.json).
-
-Rows OK | KNOWN | FAIL, last line `stl_check: OK|FAILED`; KNOWN = a defect owned by an open decision inside its band (see KNOWN).
-Needs trimesh (repo .venv); prints SKIP without it.
-Usage: .venv/bin/python tools/cad/stl_check.py
-"""
+"""STL check: each track-a-cad/out/<part>.stl is watertight, one body, mesh volume within 1 % of SolidCraft (parts_summary.json).
+Rows OK | WARN | FAIL; WARN = a known mesh defect within its threshold (WARN_MESH). Needs trimesh (.venv).
+Usage: .venv/bin/python tools/cad/stl_check.py"""
 import json
 import sys
 from pathlib import Path
@@ -13,9 +9,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "track-a-cad/out"
 
-# An open decision may own a mesh defect as a BAND, not an exact value: the defect may stay as small as it is (or shrink) and
-# the gate stays green with a KNOWN row; it fails only when the part gets clearly worse. A fixed part prints a note, never a FAIL.
-KNOWN = {
+# known tessellation defects: WARN while within the thresholds, FAIL above
+WARN_MESH = {
     "P08_shell": {"decision": "O62", "max_bodies": 10, "max_dv_pct": 0.1,
                   "why": "SolidCraft tessellation leaves a few non-manifold edges / zero-area triangles at the crown cap and the arm "
                          "pads (B-rep closed); check in the slicer before the print"},
@@ -44,13 +39,11 @@ def main():
         v_sc = summ.get(part, {}).get("volume_mm3")
         dv = abs(m.volume / v_sc - 1) * 100 if v_sc else float("nan")
         ok = m.is_watertight and bodies == 1 and dv <= 1.0
-        known = KNOWN.get(part)
+        known = WARN_MESH.get(part)
         tag, note = ("OK" if ok else "FAIL"), ""
-        if known and ok:
-            note = f"  (note: {known['decision']} no longer needed here, remove the KNOWN entry)"
-        elif known and bodies <= known["max_bodies"] and dv <= known["max_dv_pct"]:
-            tag, ok = "KNOWN", True
-            note = f"  {known['decision']}: within band (bodies <= {known['max_bodies']}, volume <= {known['max_dv_pct']} %); {known['why']}"
+        if not ok and known and bodies <= known["max_bodies"] and dv <= known["max_dv_pct"]:
+            tag, ok = "WARN", True
+            note = f"  {known['decision']}: bodies <= {known['max_bodies']}, volume <= {known['max_dv_pct']} %; {known['why']}"
         failed |= not ok
         print(f"{tag:7s} {part:22s} watertight {m.is_watertight}, bodies {bodies}, "
               f"mesh {m.volume / 1000:.2f} cm3 vs SolidCraft {v_sc / 1000 if v_sc else float('nan'):.2f} cm3 ({dv:.2f} %){note}")

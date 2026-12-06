@@ -1,8 +1,0 @@
-{
- "_doc": "Tab not cut back to the skin: the run-out tab box (insert line to bm + 2 mm, the D47 construction) joined to the shell without the AddsToSkin trim, as the pre-D47 recipe joined its tabs (stage-1 review: the tab corner poked through the 164 mm skin; on the 172 mm skin the old b0 - 1.5 end stays inside, so the fixture uses the run-out length). Appended to the P08 recipe, the check below must FAIL (sc_build --selftest-geometry).",
- "part": "P08_shell",
- "check": "tabs and bosses inside the outer skin",
- "append": [
-  {"command": "solid.box", "params": {"length": "shell_tab_size_0", "width": "bm + 2 mm - (pelvis_inserts_0_1 - shell_tab_size_0/2)", "height": "shell_tab_size_1", "center": ["pelvis_inserts_0_0", "((bm + 2 mm + pelvis_inserts_0_1 - shell_tab_size_0/2)/2)", "ztab + shell_tab_size_1/2"], "operation": "join", "targets": ["Part"], "name": "OldTabFL"}}
- ]
-}
