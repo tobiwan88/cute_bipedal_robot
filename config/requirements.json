@@ -12,7 +12,7 @@
     "shell_bottom": 253.5,
     "shell_crown": 370.0,
     "shell_crown_tolerance": 2.0,
-    "shell_crown_known": "D8 raised the crown by 4 mm (373.5); target 374 or shell height 116 is open (O25)",
+    "shell_crown_known": "D8 raised the crown by 4 mm (373.5); D36 set crown target to 374 mm",
     "hip_over_ankle_x_max": 0.5
   },
   "mass_g": {

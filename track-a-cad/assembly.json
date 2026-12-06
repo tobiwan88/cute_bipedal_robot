@@ -1,0 +1,46 @@
+{
+  "_doc": "Declarative CAD assembly manifest for tools/cad/assembly_view.py. Edit groups, parts, or placeholders here when redesigning the robot.",
+  "groups": {
+    "torso": ["P01_pelvis_base", "P01c_yaw_servo_cap", "P08_shell"],
+    "legs": ["P04_thigh", "P05_shin", "P06_foot"],
+    "head": ["P09_bezel", "P10_ear", "P10a_ear_hub", "P10b_ear_cradle", "P12_arm", "P12a_arm_hub"],
+    "placeholders": ["servos", "battery", "deck", "face_board", "lens", "hip_brackets", "ear_servos"]
+  },
+  "default_enabled": ["torso", "legs", "head", "placeholders"],
+  "placeholders_mm": {
+    "battery": [105.0, 34.0, 25.0],
+    "deck_thickness": 3.0,
+    "face_board_thickness": 8.0
+  },
+  "colors": {
+    "P01": [0.93, 0.62, 0.25, 1.0],
+    "P01c": [0.98, 0.80, 0.35, 1.0],
+    "P02": [0.90, 0.35, 0.35, 1.0],
+    "P03": [0.85, 0.50, 0.20, 1.0],
+    "P04": [0.35, 0.62, 0.90, 1.0],
+    "P05": [0.30, 0.75, 0.65, 1.0],
+    "P06": [0.55, 0.45, 0.80, 1.0],
+    "P07": [0.60, 0.80, 0.40, 1.0],
+    "P08": [0.92, 0.94, 0.97, 0.35],
+    "P09": [0.05, 0.05, 0.05, 1.0],
+    "P10": [0.95, 0.60, 0.75, 1.0],
+    "P10a": [0.96, 0.95, 0.92, 1.0],
+    "P10b": [0.22, 0.22, 0.24, 1.0],
+    "P12": [1.0, 0.55, 0.45, 1.0],
+    "P12a": [0.96, 0.95, 0.92, 1.0],
+    "servo": [0.12, 0.12, 0.14, 1.0],
+    "ear_servo": [0.25, 0.25, 0.30, 1.0],
+    "face": [0.10, 0.10, 0.10, 1.0],
+    "battery": [0.85, 0.80, 0.15, 1.0],
+    "standoff": [0.70, 0.70, 0.70, 1.0],
+    "lens": [0.05, 0.05, 0.05, 1.0]
+  },
+  "cmf_map": {
+    "head": ["P08", "P10a", "P12a"],
+    "accent": ["P10", "P12", "P06"],
+    "legs": ["P01", "P01c", "P02", "P03", "P04", "P05", "P10b", "standoff"],
+    "servo": ["servo", "ear_servo"],
+    "black": ["P09", "lens", "face"],
+    "feet": ["P06"]
+  }
+}

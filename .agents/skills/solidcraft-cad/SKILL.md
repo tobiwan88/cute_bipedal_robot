@@ -18,7 +18,8 @@ Project layout and values live in the project: `track-a-cad/project.json` names 
 | Script | Job |
 |---|---|
 | `sc_params.py <part> [--table]` | config keys of a recipe -> SolidCraft parameters (`--params-file` format) |
-| `sc_build.py [part ...] [--no-export]` | build recipes, export STEP/STL, probes and checks, write `cad_gate.json`; `--selftest` |
+| `sc_build.py [part ...] [--no-export] [--no-checks]` | build recipes, export STEP/STL, write `cad_gate.json`; `--selftest` |
+| `sc_checks.py` | recipe keep-out, gap, radius, probe and assembly limit checks (called by `sc_build.py`) |
 | `stl_check.py` | each STL watertight, one body, volume within 1 % of SolidCraft (needs trimesh) |
 | `slice_mass.py [--fit --write]` | Bambu Studio CLI slicer mass per part, refit of the config mass model |
 | `verdict.py` | PASS / WARN / FAIL rows; `--selftest` |

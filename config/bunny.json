@@ -46,7 +46,7 @@
               "4w35": {"t_shell": 0.946, "f_core": 0.35, "n": 1, "parts": ["P01_pelvis_base"], "residual_pct": [0.0]}
             },
             "parts": {
-              "_doc": "Per-part print profile (DFM 2026-12-03 print plan). Used by slice_mass.py (Bambu Studio CLI, P1S 0.4, 0.20 mm) and the mass model in tools/cad/sc_build.py. orient: STL rotation before slicing.",
+              "_doc": "Per-part print profile (DFM 2026-12-03 print plan). Used by slice_mass.py (Bambu Studio CLI, P1S 0.4, 0.20 mm) and the mass model in .agents/skills/solidcraft-cad/scripts/sc_build.py. orient: STL rotation before slicing.",
               "P01_pelvis_base":      {"material": "ASA",  "walls": 4, "infill_pct": 35, "orient": "z_up",   "supports": "none"},
               "P01c_yaw_servo_cap":   {"material": "ASA",  "walls": 3, "infill_pct": 15, "orient": "z_up",   "supports": "none"},
               "P04_thigh":            {"material": "ASA",  "walls": 3, "infill_pct": 15, "orient": "x_down", "supports": "none"},

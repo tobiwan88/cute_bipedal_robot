@@ -38,7 +38,7 @@ Superseded and research text is deleted (git history keeps it). Servo, board and
 | D1 | Spec v1.3: ~370 mm, 10 leg DoF + 2 ear servos, intersecting hip axes, 49 mm double-shear clevises |
 | D2 | `config/bunny.json` is the single source of geometry; targets in `config/requirements.json` |
 | D4 | Mass budget = itemised list `mass_items_g`; total target 1610 g, tolerance 50 g |
-| D6 | CAD in SolidCraft (recipes + `tools/cad/sc_build.py`); CadQuery removed |
+| D6 | CAD in SolidCraft (recipes + `.agents/skills/solidcraft-cad/scripts/sc_build.py`); CadQuery removed |
 | D12 | IMU LSM6DSV16X on the main board |
 | D13 | Face: ESP32-S31-DevKitC-3 + SWIFT-LCD-20 2.0 in IPS |
 | D14 | Servos: 11 Waveshare ST3215 12 V (10 + 1 spare); order 2 first; nothing moves a servo without the engineer's go |
