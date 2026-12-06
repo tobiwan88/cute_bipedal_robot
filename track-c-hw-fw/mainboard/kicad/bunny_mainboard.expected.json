@@ -1,0 +1,567 @@
+{
+  "_note": "Approved pin-level intent for bunny_mainboard.kicad_sch (Rev 2, post-EE review).",
+  "nets": {
+    "3V3_BRD": [
+      "C_DISP.1",
+      "C_IMU_1U.1",
+      "C_IMU_IO.1",
+      "C_IMU_VDD.1",
+      "C_INA.1",
+      "C_LDO_OUT.1",
+      "C_RXBUF.1",
+      "J_DBG.3",
+      "J_DISP.1",
+      "J_EXT.3",
+      "J_EXT.4",
+      "J_QWIIC.2",
+      "R_BUZ_SER.1",
+      "R_IMU_CS.1",
+      "R_INA_PU.2",
+      "R_SCL.2",
+      "R_SDA.2",
+      "R_SW_PU.1",
+      "R_TXEN_L.1",
+      "R_TXEN_R.1",
+      "R_TX_L_PU.1",
+      "R_TX_R_PU.1",
+      "U_IMU.10",
+      "U_IMU.11",
+      "U_IMU.5",
+      "U_IMU.8",
+      "U_INA226.6",
+      "U_LDO3V3.5",
+      "U_RX_BUF.10",
+      "U_RX_BUF.13",
+      "U_RX_BUF.14"
+    ],
+    "BST4": [
+      "C_BST4.2",
+      "U_BUCK4.6"
+    ],
+    "BST5": [
+      "C_BST5.2",
+      "U_BUCK5.6"
+    ],
+    "BUS_L_DATA": [
+      "J_BUS_L.1",
+      "R_BUS_L.2",
+      "R_PU_L.2",
+      "U_RX_BUF.2"
+    ],
+    "BUS_L_DRV": [
+      "R_BUS_L.1",
+      "U_TX_BUF.3"
+    ],
+    "BUS_L_RX": [
+      "J_DEVKIT_B.23",
+      "R_RX_L.2"
+    ],
+    "BUS_L_RX_RAW": [
+      "R_RX_L.1",
+      "U_RX_BUF.3"
+    ],
+    "BUS_L_TX": [
+      "J_DEVKIT_B.24",
+      "R_TX_L_PU.2",
+      "U_TX_BUF.2"
+    ],
+    "BUS_L_TX_EN_N": [
+      "J_DEVKIT_B.22",
+      "R_TXEN_L.2",
+      "U_TX_BUF.1"
+    ],
+    "BUS_R_DATA": [
+      "J_BUS_R.1",
+      "R_BUS_R.2",
+      "R_PU_R.2",
+      "U_RX_BUF.5"
+    ],
+    "BUS_R_DRV": [
+      "R_BUS_R.1",
+      "U_TX_BUF.6"
+    ],
+    "BUS_R_RX": [
+      "J_DEVKIT_B.20",
+      "R_RX_R.2"
+    ],
+    "BUS_R_RX_RAW": [
+      "R_RX_R.1",
+      "U_RX_BUF.6"
+    ],
+    "BUS_R_TX": [
+      "J_DEVKIT_B.21",
+      "R_TX_R_PU.2",
+      "U_TX_BUF.5"
+    ],
+    "BUS_R_TX_EN_N": [
+      "J_DEVKIT_B.27",
+      "R_TXEN_R.2",
+      "U_TX_BUF.4"
+    ],
+    "BUZ_DRV": [
+      "BZ1.2",
+      "D_BUZ.2",
+      "Q_BUZ.3"
+    ],
+    "BUZ_POS": [
+      "BZ1.1",
+      "D_BUZ.1",
+      "R_BUZ_SER.2"
+    ],
+    "BUZ_PWM": [
+      "J_DEVKIT_A.7",
+      "Q_BUZ.1",
+      "R_BUZ_PD.1"
+    ],
+    "DBG_IO": [
+      "J_DBG.1",
+      "J_DEVKIT_A.6"
+    ],
+    "DISP_BL": [
+      "J_DEVKIT_A.18",
+      "J_DISP.8"
+    ],
+    "DISP_CS": [
+      "J_DEVKIT_A.13",
+      "J_DISP.5"
+    ],
+    "DISP_DC": [
+      "J_DEVKIT_A.12",
+      "J_DISP.6"
+    ],
+    "DISP_MOSI": [
+      "J_DEVKIT_A.14",
+      "J_DISP.3"
+    ],
+    "DISP_RST": [
+      "J_DEVKIT_A.17",
+      "J_DISP.7"
+    ],
+    "DISP_SCK": [
+      "J_DEVKIT_A.15",
+      "J_DISP.4"
+    ],
+    "EAR_L_PWM": [
+      "J_DEVKIT_B.19",
+      "R_EAR_L.1"
+    ],
+    "EAR_L_SIG": [
+      "J_EAR_L.1",
+      "R_EAR_L.2"
+    ],
+    "EAR_R_PWM": [
+      "J_DEVKIT_B.18",
+      "R_EAR_R.1"
+    ],
+    "EAR_R_SIG": [
+      "J_EAR_R.1",
+      "R_EAR_R.2"
+    ],
+    "ESP_3V3": [
+      "J_DEVKIT_A.1",
+      "R_LDO_EN.1"
+    ],
+    "EXT_CS": [
+      "J_DEVKIT_B.17",
+      "J_EXT.12"
+    ],
+    "EXT_IO0": [
+      "J_DEVKIT_B.16",
+      "J_EXT.13"
+    ],
+    "EXT_IO1": [
+      "J_DEVKIT_B.15",
+      "J_EXT.14"
+    ],
+    "EXT_IO2": [
+      "J_DEVKIT_B.14",
+      "J_EXT.15"
+    ],
+    "EXT_IO3": [
+      "J_DEVKIT_B.13",
+      "J_EXT.16"
+    ],
+    "FB4": [
+      "R_FB4_BOT.1",
+      "R_FB4_TOP.2",
+      "U_BUCK4.8"
+    ],
+    "FB5": [
+      "R_FB5_BOT.1",
+      "R_FB5_TOP.2",
+      "U_BUCK5.8"
+    ],
+    "FET_GATE": [
+      "C_SS.2",
+      "D_GZ.2",
+      "Q_LOAD.1",
+      "R_G_PU.2",
+      "R_G_SER.1"
+    ],
+    "GATE_DRV": [
+      "Q_EN.3",
+      "R_G_SER.2"
+    ],
+    "GND": [
+      "C_BULK.2",
+      "C_DISP.2",
+      "C_IMU_1U.2",
+      "C_IMU_IO.2",
+      "C_IMU_VDD.2",
+      "C_IN4A.2",
+      "C_IN4B.2",
+      "C_IN4_HF.2",
+      "C_IN5A.2",
+      "C_IN5B.2",
+      "C_IN5_HF.2",
+      "C_INA.2",
+      "C_LDO_IN.2",
+      "C_LDO_OUT.2",
+      "C_OUT4A.2",
+      "C_OUT4B.2",
+      "C_OUT5A.2",
+      "C_OUT5B.2",
+      "C_RXBUF.2",
+      "C_SS4.2",
+      "C_SS5.2",
+      "C_TXBUF.2",
+      "D_FREEWHEEL.2",
+      "D_LED1.1",
+      "D_LED2.1",
+      "D_TVS.2",
+      "J_BUS_L.2",
+      "J_BUS_R.2",
+      "J_DBG.2",
+      "J_DEVKIT_A.29",
+      "J_DEVKIT_B.1",
+      "J_DISP.2",
+      "J_EAR_L.3",
+      "J_EAR_R.3",
+      "J_EXT.5",
+      "J_EXT.6",
+      "J_QWIIC.1",
+      "PAD_L_HIP.2",
+      "PAD_L_KNEE.2",
+      "PAD_R_HIP.2",
+      "PAD_R_KNEE.2",
+      "PAD_SRV_IN.2",
+      "Q_BUZ.2",
+      "Q_EN.2",
+      "R_BUZ_PD.2",
+      "R_EN_PD.2",
+      "R_FB4_BOT.2",
+      "R_FB5_BOT.2",
+      "R_LDO_PD.2",
+      "SW_USR.2",
+      "U_BUCK4.4",
+      "U_BUCK5.4",
+      "U_IMU.2",
+      "U_IMU.3",
+      "U_IMU.6",
+      "U_IMU.7",
+      "U_INA226.1",
+      "U_INA226.2",
+      "U_INA226.7",
+      "U_LDO3V3.2",
+      "U_RX_BUF.1",
+      "U_RX_BUF.12",
+      "U_RX_BUF.4",
+      "U_RX_BUF.7",
+      "U_RX_BUF.9",
+      "U_TX_BUF.12",
+      "U_TX_BUF.7",
+      "U_TX_BUF.9"
+    ],
+    "I2C_SCL": [
+      "J_DEVKIT_A.10",
+      "J_EXT.8",
+      "J_QWIIC.4",
+      "R_SCL.1",
+      "U_INA226.5"
+    ],
+    "I2C_SDA": [
+      "J_DEVKIT_A.9",
+      "J_EXT.7",
+      "J_QWIIC.3",
+      "R_SDA.1",
+      "U_INA226.4"
+    ],
+    "IMU_CS": [
+      "J_DEVKIT_A.22",
+      "R_IMU_CS.2",
+      "U_IMU.12"
+    ],
+    "IMU_INT1": [
+      "J_DEVKIT_A.11",
+      "U_IMU.4"
+    ],
+    "IMU_MISO": [
+      "J_DEVKIT_A.21",
+      "J_EXT.11",
+      "U_IMU.1"
+    ],
+    "IMU_MOSI": [
+      "J_DEVKIT_A.20",
+      "J_EXT.10",
+      "U_IMU.14"
+    ],
+    "IMU_SCK": [
+      "J_DEVKIT_A.19",
+      "J_EXT.9",
+      "U_IMU.13"
+    ],
+    "INA_ALERT": [
+      "JP_OC.2",
+      "J_DEVKIT_A.4",
+      "R_INA_PU.1",
+      "U_INA226.3"
+    ],
+    "LDO_EN": [
+      "R_LDO_EN.2",
+      "R_LDO_PD.1",
+      "U_LDO3V3.3"
+    ],
+    "LED1_A": [
+      "D_LED1.2",
+      "R_LED1.2"
+    ],
+    "LED1_DRV": [
+      "J_DEVKIT_A.8",
+      "R_LED1.1"
+    ],
+    "LED2_A": [
+      "D_LED2.2",
+      "R_LED2.2"
+    ],
+    "LED2_DRV": [
+      "J_DEVKIT_A.16",
+      "R_LED2.1"
+    ],
+    "NC_J_BUS_L_3": [
+      "J_BUS_L.3"
+    ],
+    "NC_J_BUS_R_3": [
+      "J_BUS_R.3"
+    ],
+    "NC_J_DEVKIT_A_2": [
+      "J_DEVKIT_A.2"
+    ],
+    "NC_J_DEVKIT_A_23": [
+      "J_DEVKIT_A.23"
+    ],
+    "NC_J_DEVKIT_A_24": [
+      "J_DEVKIT_A.24"
+    ],
+    "NC_J_DEVKIT_A_25": [
+      "J_DEVKIT_A.25"
+    ],
+    "NC_J_DEVKIT_A_26": [
+      "J_DEVKIT_A.26"
+    ],
+    "NC_J_DEVKIT_A_27": [
+      "J_DEVKIT_A.27"
+    ],
+    "NC_J_DEVKIT_A_28": [
+      "J_DEVKIT_A.28"
+    ],
+    "NC_J_DEVKIT_A_31": [
+      "J_DEVKIT_A.31"
+    ],
+    "NC_J_DEVKIT_B_10": [
+      "J_DEVKIT_B.10"
+    ],
+    "NC_J_DEVKIT_B_11": [
+      "J_DEVKIT_B.11"
+    ],
+    "NC_J_DEVKIT_B_12": [
+      "J_DEVKIT_B.12"
+    ],
+    "NC_J_DEVKIT_B_2": [
+      "J_DEVKIT_B.2"
+    ],
+    "NC_J_DEVKIT_B_25": [
+      "J_DEVKIT_B.25"
+    ],
+    "NC_J_DEVKIT_B_26": [
+      "J_DEVKIT_B.26"
+    ],
+    "NC_J_DEVKIT_B_28": [
+      "J_DEVKIT_B.28"
+    ],
+    "NC_J_DEVKIT_B_29": [
+      "J_DEVKIT_B.29"
+    ],
+    "NC_J_DEVKIT_B_3": [
+      "J_DEVKIT_B.3"
+    ],
+    "NC_J_DEVKIT_B_30": [
+      "J_DEVKIT_B.30"
+    ],
+    "NC_J_DEVKIT_B_31": [
+      "J_DEVKIT_B.31"
+    ],
+    "NC_J_DEVKIT_B_4": [
+      "J_DEVKIT_B.4"
+    ],
+    "NC_J_DEVKIT_B_5": [
+      "J_DEVKIT_B.5"
+    ],
+    "NC_J_DEVKIT_B_6": [
+      "J_DEVKIT_B.6"
+    ],
+    "NC_J_DEVKIT_B_7": [
+      "J_DEVKIT_B.7"
+    ],
+    "NC_J_DEVKIT_B_8": [
+      "J_DEVKIT_B.8"
+    ],
+    "NC_J_DEVKIT_B_9": [
+      "J_DEVKIT_B.9"
+    ],
+    "NC_U_BUCK4_1": [
+      "U_BUCK4.1"
+    ],
+    "NC_U_BUCK4_2": [
+      "U_BUCK4.2"
+    ],
+    "NC_U_BUCK5_1": [
+      "U_BUCK5.1"
+    ],
+    "NC_U_BUCK5_2": [
+      "U_BUCK5.2"
+    ],
+    "NC_U_IMU_9": [
+      "U_IMU.9"
+    ],
+    "NC_U_LDO3V3_4": [
+      "U_LDO3V3.4"
+    ],
+    "NC_U_RX_BUF_11": [
+      "U_RX_BUF.11"
+    ],
+    "NC_U_RX_BUF_8": [
+      "U_RX_BUF.8"
+    ],
+    "NC_U_TX_BUF_11": [
+      "U_TX_BUF.11"
+    ],
+    "NC_U_TX_BUF_8": [
+      "U_TX_BUF.8"
+    ],
+    "OC_DIODE_K": [
+      "D_OC.1",
+      "JP_OC.1"
+    ],
+    "SERVO_EN": [
+      "J_DEVKIT_A.3",
+      "R_EN_SER.1"
+    ],
+    "SERVO_EN_G": [
+      "D_OC.2",
+      "Q_EN.1",
+      "R_EN_PD.1",
+      "R_EN_SER.2"
+    ],
+    "SS4": [
+      "C_SS4.1",
+      "U_BUCK4.7"
+    ],
+    "SS5": [
+      "C_SS5.1",
+      "U_BUCK5.7"
+    ],
+    "SW4": [
+      "C_BST4.1",
+      "L_4V.1",
+      "U_BUCK4.5"
+    ],
+    "SW5": [
+      "C_BST5.1",
+      "L_5V.1",
+      "U_BUCK5.5"
+    ],
+    "USR_BTN": [
+      "J_DEVKIT_A.5",
+      "R_SW_PU.2",
+      "SW_USR.1"
+    ],
+    "V5_BUCK": [
+      "C_OUT5A.1",
+      "C_OUT5B.1",
+      "D_5V.2",
+      "F_EXT.1",
+      "JP_EAR5V.2",
+      "L_5V.2",
+      "R_FB5_TOP.1"
+    ],
+    "V5_EXT": [
+      "F_EXT.2",
+      "J_EXT.1",
+      "J_EXT.2"
+    ],
+    "V5_SYS": [
+      "C_LDO_IN.1",
+      "C_TXBUF.1",
+      "D_5V.1",
+      "J_DEVKIT_A.30",
+      "R_PU_L.1",
+      "R_PU_R.1",
+      "U_LDO3V3.1",
+      "U_TX_BUF.10",
+      "U_TX_BUF.13",
+      "U_TX_BUF.14"
+    ],
+    "VBAT_LOGIC": [
+      "C_IN4A.1",
+      "C_IN4B.1",
+      "C_IN4_HF.1",
+      "C_IN5A.1",
+      "C_IN5B.1",
+      "C_IN5_HF.1",
+      "D_REV.1",
+      "U_BUCK4.3",
+      "U_BUCK5.3"
+    ],
+    "VBAT_PTC": [
+      "D_REV.2",
+      "F2.2"
+    ],
+    "VBAT_SHUNT_LO": [
+      "C_SS.1",
+      "D_GZ.1",
+      "Q_LOAD.3",
+      "R_G_PU.1",
+      "R_SHUNT.2",
+      "U_INA226.8",
+      "U_INA226.9"
+    ],
+    "VBAT_SRV_IN": [
+      "D_TVS.1",
+      "PAD_SRV_IN.1",
+      "R_SHUNT.1",
+      "U_INA226.10"
+    ],
+    "VBAT_TAP": [
+      "F2.1",
+      "PAD_TAP.1"
+    ],
+    "VSERVO": [
+      "C_BULK.1",
+      "D_FREEWHEEL.1",
+      "PAD_L_HIP.1",
+      "PAD_L_KNEE.1",
+      "PAD_R_HIP.1",
+      "PAD_R_KNEE.1",
+      "Q_LOAD.2"
+    ],
+    "V_EAR": [
+      "C_OUT4A.1",
+      "C_OUT4B.1",
+      "JP_EAR5V.1",
+      "J_EAR_L.2",
+      "J_EAR_R.2",
+      "L_4V.2",
+      "R_FB4_TOP.1"
+    ]
+  }
+}

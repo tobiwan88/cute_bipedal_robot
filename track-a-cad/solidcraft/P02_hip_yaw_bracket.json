@@ -1,0 +1,41 @@
+{
+ "part": "P02_hip_yaw_bracket",
+ "doc": "P02 hip yaw-to-roll structural bracket (PETG 4w15). Frame: l_hip_yaw (yaw axis at origin, P01 plate underside z = -4, yaw horn bottom z = -8.5, roll axis along X at y = 0, z = -24). Mirror in Y for right leg. Closed 3-sided U-box around the roll servo body with 4 x M3 yaw horn bolts and 4 x M2 roll servo mount holes. Prints rear-plate down with zero supports.",
+ "params": ["legs.yaw_horn_above_roll", "pelvis.thickness", "servo_sts3215.body[0]", "servo_sts3215.body[1]",
+            "servo_sts3215.main_body_height", "servo_sts3215.axis_from_shaft_end",
+            "servo_sts3215.horn_thickness", "servo_sts3215.horn_bolt_circle", "servo_sts3215.horn_relief_diameter",
+            "servo_sts3215.mount_grid_top[0]", "servo_sts3215.mount_grid_top[1]", "servo_sts3215.mount_grid_axis_offset",
+            "print.clearance", "print.wall", "print.m3_clear", "print.m2_clear"],
+ "derived": [
+  ["z_roll", "-legs_yaw_horn_above_roll", "roll axis z"],
+  ["z_srv_top", "z_roll + servo_body_1/2", "roll servo top face z"],
+  ["z_srv_bot", "z_roll - servo_body_1/2", "roll servo bottom face z"],
+  ["z_top", "-(pelvis_thickness + servo_horn_thickness)", "bracket top face under yaw horn"],
+  ["t_top", "z_top - z_srv_top", "top plate thickness above roll servo"],
+  ["hx", "servo_main_body_height/2 + print_clearance", "inner cheek half-span x"],
+  ["ox", "hx + print_wall", "outer cheek half-span x"],
+  ["y_far", "-(servo_body_0 - servo_axis_from_shaft_end) - print_clearance", "roll servo far -Y end"],
+  ["y_near", "servo_axis_from_shaft_end + print_clearance", "roll servo near +Y end"],
+  ["y_chk_near", "-11.0 mm", "cheek front Y edge (clears roll horn)"],
+  ["hbc", "servo_horn_bolt_circle/2 * cos(45 deg)", "yaw horn bolt x/y offset"]
+ ],
+ "steps": [
+  {"command": "solid.box", "params": {"length": "2*ox", "width": "y_near - (y_far - print_wall)", "height": "t_top",
+    "center": [0, "(y_near + y_far - print_wall)/2", "(z_top + z_srv_top)/2"], "operation": "new", "body_name": "Part", "name": "TopPlate"}},
+  {"command": "solid.box", "params": {"length": "print_wall", "width": "y_chk_near - (y_far - print_wall)", "height": "z_top - z_srv_bot",
+    "center": ["hx + print_wall/2", "(y_chk_near + y_far - print_wall)/2", "(z_top + z_srv_bot)/2"], "operation": "join", "targets": ["Part"], "name": "CheekFront"}},
+  {"command": "solid.box", "params": {"length": "print_wall", "width": "y_chk_near - (y_far - print_wall)", "height": "z_top - z_srv_bot",
+    "center": ["-(hx + print_wall/2)", "(y_chk_near + y_far - print_wall)/2", "(z_top + z_srv_bot)/2"], "operation": "join", "targets": ["Part"], "name": "CheekBack"}},
+  {"command": "solid.box", "params": {"length": "2*ox", "width": "print_wall", "height": "z_top - z_srv_bot",
+    "center": [0, "y_far - print_wall/2", "(z_top + z_srv_bot)/2"], "operation": "join", "targets": ["Part"], "name": "RearWall"}},
+  {"command": "solid.cylinder", "params": {"diameter": "servo_horn_relief_diameter", "height": "t_top + 2 mm",
+    "base": [0, 0, "z_srv_top - 1 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "YawHornRelief"}},
+  {"command": "solid.cylinder", "params": {"diameter": "print_m3_clear", "height": "t_top + 2 mm",
+    "base": ["hbc", "hbc", "z_srv_top - 1 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "YawBolt"}},
+  {"command": "solid.pattern.circular", "params": {"features": ["YawBolt"], "axis": {"origin": [0, 0, 0], "dir": [0, 0, 1]}, "count": 4, "name": "YawBolts"}},
+  {"command": "solid.cylinder", "params": {"diameter": "print_m2_clear", "height": "print_wall + 2 mm",
+    "base": ["hx - 1 mm", "-servo_mount_grid_axis_offset - servo_mount_grid_top_0", "z_roll + servo_mount_grid_top_1/2"], "axis": [1, 0, 0], "operation": "cut", "targets": ["Part"], "name": "RollM2A"}},
+  {"command": "solid.cylinder", "params": {"diameter": "print_m2_clear", "height": "print_wall + 2 mm",
+    "base": ["hx - 1 mm", "-servo_mount_grid_axis_offset - servo_mount_grid_top_0", "z_roll - servo_mount_grid_top_1/2"], "axis": [1, 0, 0], "operation": "cut", "targets": ["Part"], "name": "RollM2B"}}
+ ]
+}

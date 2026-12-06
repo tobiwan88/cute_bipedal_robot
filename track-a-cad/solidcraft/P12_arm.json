@@ -1,0 +1,15 @@
+{
+ "part": "P12_arm",
+ "doc": "KISS 1-piece passive bunny paw arm (Matte PLA, 24 x 46 x 13 mm). Single recessed M3 axle bore (3.4 mm clear, 6.2 mm head counterbore). Prints flat on the P1S bed with zero supports.",
+ "params": ["print.m3_clear"],
+ "steps": [
+  {"command": "sketch.create", "params": {"plane": "XY", "offset": "0 mm", "name": "ArmSk"}},
+  {"command": "sketch.rectangle.rounded", "params": {"p0": ["-12 mm", "-34 mm"], "p1": ["12 mm", "12 mm"], "radius": "11.5 mm"}},
+  {"command": "sketch.finish", "params": {}},
+  {"command": "solid.extrude", "params": {"sketch": "ArmSk", "distance": "13 mm", "operation": "new", "body_name": "Part", "name": "ArmBody"}},
+  {"command": "solid.fillet", "params": {"body": "Part", "edges": [[0, 12, 13]], "radius": "6.5 mm", "name": "ArmDome"}},
+  {"command": "solid.fillet", "params": {"body": "Part", "edges": [[0, 12, 0]], "radius": "2.0 mm", "name": "ArmInnerSoft"}},
+  {"command": "solid.cylinder", "params": {"diameter": "print_m3_clear", "height": "16 mm", "base": [0, 0, "-1 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "AxleHoleM3"}},
+  {"command": "solid.cylinder", "params": {"diameter": "6.2 mm", "height": "6 mm", "base": [0, 0, "8.5 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "HeadRecessM3"}}
+ ]
+}

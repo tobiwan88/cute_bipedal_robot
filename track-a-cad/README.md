@@ -22,7 +22,7 @@ named after its config key (`foot.length` -> `foot_length`, see `.agents/skills/
 - Print flat so bending runs along layers; PETG, 0.2 mm layers, 4 walls, 35 % gyroid, M3 heat-set inserts.
 - Clearances come from `print` keys (`clearance`, `slide_clearance`, `m3_clear`, `insert_hole_m3`, `m2_clear`, `friction_plug`).
 - Kinematics stay in step with the sim: an axis or link length change is a config change; regenerate the MJCF and run `stand_test.py`.
-- Assembly check: `.venv/bin/python tools/cad/assembly_view.py` (CAD parts on the MuJoCo tree; PNGs, GLB, overlap checks).
+- Assembly view: `.venv/bin/python tools/cad/assembly_view.py` (reads `assembly.json`; supports `--only`, `--exclude`, `--no-checks`, `--view`; checks in `tools/cad/assembly_checks.py`).
 - Every link has a `horn_relief_diameter` (horn screw head would stand proud). URDF masses use density 1.29: take masses from config.
 
 ## Parts

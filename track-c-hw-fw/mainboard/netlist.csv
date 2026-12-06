@@ -1,109 +1,72 @@
-net,from_ref,from_pin,to_ref,to_pin,notes
-VBAT_RAW,J_XT30_BAT,+,K_LOOP,1,"Off-board harness, 18 AWG; XT60-XT30 adapter at the pack; XT30 rating UNVERIFIED (power_harness WARN at stall)"
-VBAT_KEY,K_LOOP,2,F1,1,"Loop key = XT30 arming plug at the rear hatch (D18, O30 L0); harness 18 AWG"
-VBAT_KEY,K_LOOP,2,PAD_TAP,1,Logic tap BEFORE F1 (D18): thin wire to the board; a blown F1 keeps the controller alive
-VBAT_SRV_IN,F1,2,PAD_SRV_IN,+,"F1 15 A blade fuse inline on the harness (D29), not on the board; 18 AWG to the board input pad"
-GND,J_XT30_BAT,-,PAD_SRV_IN,-,"Pack negative, 18 AWG; star ground point on the board at this pad"
-VBAT_SRV_IN,PAD_SRV_IN,+,R_SHUNT,1,Power pour >= 8 mm (power_harness: board copper)
-VBAT_SRV_IN,PAD_SRV_IN,+,D_TVS,K,"SMBJ15A across the servo input; clamp value in config/power.json (UNVERIFIED datasheet, LCSC page not read)"
-GND,D_TVS,A,PAD_SRV_IN,-,TVS return straight to the star pad
-VBAT_SENSE_P,R_SHUNT,1,U_INA226,IN+,"Kelvin line from the shunt pad inner edge, thin trace, routed as a pair"
-VBAT_SENSE_N,R_SHUNT,2,U_INA226,IN-,"Kelvin line, paired with VBAT_SENSE_P; optional 10 R + 100 nF input filter per INA226 datasheet (not fitted, open)"
-VBAT_SHUNT_LO,R_SHUNT,2,Q_LOAD,S,"2 mOhm 2512 3 W shunt (D26); P-FET source; FET part open (O38), SQJQ141EL placeholder"
-VSERVO,Q_LOAD,D,C_BULK,+,470 uF 25 V bulk AFTER the FET (D26 / A4); inrush into the servos limited by the gate RC: FET SOA UNVERIFIED (O38)
-GND,C_BULK,-,PAD_SRV_IN,-,Bulk return on the power pour
-VSERVO,Q_LOAD,D,PAD_L_HIP,+,"Leg power solder pad, left hip feed (3 servos), 18 AWG to 5264 (power_harness: 5264 hip feed WARN)"
-VSERVO,Q_LOAD,D,PAD_L_KNEE,+,Left knee feed (2 servos)
-VSERVO,Q_LOAD,D,PAD_R_HIP,+,Right hip feed (3 servos)
-VSERVO,Q_LOAD,D,PAD_R_KNEE,+,Right knee feed (2 servos)
-GND,PAD_L_HIP,-,PAD_SRV_IN,-,"Leg returns on the power pour to the star pad, not through the logic ground"
-GND,PAD_L_KNEE,-,PAD_SRV_IN,-,
-GND,PAD_R_HIP,-,PAD_SRV_IN,-,
-GND,PAD_R_KNEE,-,PAD_SRV_IN,-,
-VBAT_SHUNT_LO,Q_LOAD,S,R_G_PU,1,10 k gate pull-up to source: FET off when nothing drives the gate (D26 P1)
-FET_GATE,R_G_PU,2,Q_LOAD,G,
-VBAT_SHUNT_LO,Q_LOAD,S,D_GZ,K,BZT52C12 12 V zener gate-source clamp (D26 P1; power_harness: FET Vgs with network); Vgs max of the final FET UNVERIFIED (O38)
-FET_GATE,D_GZ,A,Q_LOAD,G,
-FET_GATE,Q_LOAD,G,R_G_SER,1,"10 k series resistor; with R_G_PU it sets on-state Vgs as a 1:1 divider of the pack: check Rds(on) at that Vgs on the final FET (UNVERIFIED, O38)"
-GATE_DRV,R_G_SER,2,Q_EN,D,2N7002 drain
-GND,Q_EN,S,GND,,Logic ground
-SERVO_EN,J_DEVKIT_A,3 (GPIO2),Q_EN,G,High = servo rail on; S31 pin proposal in pinmap_s31.md; GPIO2 has no pull at reset (S31 datasheet Table 2-1); on the DevKit it only goes to the header
-SERVO_EN,Q_EN,G,R_EN_PD,1,"100 k pull-down: rail off through reset and boot (D26 P1, O30 L3)"
-GND,R_EN_PD,2,GND,,
-VBAT_TAP,PAD_TAP,1,F2,1,"Logic branch; 2 A PTC SMD1812P200TF16 (hold/trip values UNVERIFIED, power_harness F2 row uses 2 A)"
-VBAT_TAP,PAD_TAP,1,U_INA226,VBUS,INA226 bus voltage = pack voltage at the tap (pack seen even with F1 blown); VBUS abs max in config/power.json
-VBAT_PTC,F2,2,D_REV,A,SS54 reverse protection on the logic branch (D26)
-VBAT_LOGIC,D_REV,K,U_BUCK5,VIN,TPS62933 5 V logic buck; 2 x 22 uF input caps per buck
-VBAT_LOGIC,D_REV,K,U_BUCK4,VIN,TPS62933 4.0 V ear buck (D17)
-VBAT_LOGIC,U_BUCK5,EN,U_BUCK5,VIN,EN tied to VIN through 100 k (or a UVLO divider): EN threshold and internal pull-up UNVERIFIED
-VBAT_LOGIC,U_BUCK4,EN,U_BUCK4,VIN,as U_BUCK5; option: drive EN from a GPIO to switch the ears off (open)
-SW5,U_BUCK5,SW,L_5V,1,6.8 uH 5 A inductor; BST cap 100 nF SW-BST per datasheet (value UNVERIFIED)
-V5_BUCK,L_5V,2,U_BUCK5,FB,"FB divider: top 52.3 k, bottom 10 k; Vref UNVERIFIED (datasheet read in the power review, not re-read here); 2 x 22 uF output"
-SW4,U_BUCK4,SW,L_4V,1,6.8 uH; BST 100 nF (UNVERIFIED)
-V_EAR,L_4V,2,U_BUCK4,FB,"FB divider: top 40.2 k, bottom 10 k; Vref UNVERIFIED"
-GND,U_BUCK5,GND,GND,,"RT/SS pins per datasheet (frequency, soft start): values UNVERIFIED"
-GND,U_BUCK4,GND,GND,,
-V5_BUCK,L_5V,2,D_5V,A,"Schottky to the DevKit 5 V pin (D26): USB on the DevKit cannot back-feed the buck; part = SS54 (2nd piece, board_cost lists 1) or a smaller Schottky (open)"
-V5_SYS,D_5V,K,J_DEVKIT_A,30 (+5V),"DevKit +5V rail (U6-30), after the on-board LM66200 ideal-diode OR of both USB-C VBUS: external 5 V cannot back-feed USB (LM66200 datasheet not read, UNVERIFIED); SS54 per D26 B5 blocks USB into the buck"
-3V3,J_DEVKIT_A,1 (3V3),U_IMU,VDD,3V3 from the DevKit SY8089 buck; spare current UNVERIFIED (datasheet not read); 100 nF + 1 uF at VDD
-3V3,J_DEVKIT_A,1 (3V3),U_IMU,VDDIO,100 nF at VDDIO
-3V3,J_DEVKIT_A,1 (3V3),U_INA226,VS,100 nF at VS
-GND,J_DEVKIT_A,29 (GND),GND,,"Logic ground joins the power ground once, at the star pad; also U8-1 (next row)"
-GND,J_DEVKIT_B,1 (GND),GND,,Second DevKit ground pin
-GND,U_INA226,A0,GND,,"A0 = A1 = GND: I2C address 0x40 per address table (UNVERIFIED, re-read SBOS547)"
-GND,U_INA226,A1,GND,,
-GND,U_INA226,GND,GND,,
-I2C_SCL,J_DEVKIT_A,10 (GPIO7),U_INA226,SCL,4.7 k pull-up to 3V3 (R_SCL)
-I2C_SDA,J_DEVKIT_A,9 (GPIO6),U_INA226,SDA,4.7 k pull-up to 3V3 (R_SDA)
-INA_ALERT,U_INA226,ALERT,J_DEVKIT_A,4 (GPIO3),"Open drain, 10 k pull-up to 3V3; over-current only (D26), UV polled with averaging"
-IMU_SCK,J_DEVKIT_A,19 (GPIO16),U_IMU,SCL/SPC,"SPI3 via GPIO matrix, 10 MHz class (D12); LSM6DSV16X pin names UNVERIFIED until the datasheet is re-read"
-IMU_MOSI,J_DEVKIT_A,20 (GPIO17),U_IMU,SDA/SDI,
-IMU_MISO,U_IMU,SDO/SA0,J_DEVKIT_A,21 (GPIO18),
-IMU_CS,J_DEVKIT_A,22 (GPIO19),U_IMU,CS,CS low selects SPI; 10 k pull-up to 3V3 keeps I2C off during boot
-IMU_INT1,U_IMU,INT1,J_DEVKIT_A,11 (GPIO8),"Data-ready, 1 kHz"
-GND,U_IMU,GND,GND,,INT2 and aux pins: connect per datasheet (UNVERIFIED)
-V5_SYS,D_5V,K,U_BUF,VCC,"74HCT126 at 5 V, 100 nF; V5_SYS is live on USB power alone (LM66200 OR), servo rail stays off; HCT inputs accept 3V3 logic (VIH of EM74HCT126PW UNVERIFIED)"
-GND,U_BUF,GND,GND,,
-BUS_L_TX,J_DEVKIT_B,24 (GPIO38),U_BUF,1A,"UART1 TX via GPIO matrix, 1 Mbps"
-BUS_L_DIR,J_DEVKIT_B,22 (GPIO40),U_BUF,1OE,High = transmit; 10 k pull-down: bus idles in RX through reset
-BUS_L_DIR,U_BUF,1OE,R_DIR_L,1,10 k to GND
-BUS_L_DATA,U_BUF,1Y,J_BUS_L,DATA,"3-pin SMD XH: DATA, GND, NC (no servo power on this connector, power on the pads); 10 k pull-up to V5_SYS (R_PU_L)"
-BUS_L_DATA,J_BUS_L,DATA,R_DIV_L_TOP,1,RX divider 10 k top
-BUS_L_RX,R_DIV_L_TOP,2,J_DEVKIT_B,23 (GPIO39),20 k to GND (R_DIV_L_BOT); S31 IO is not 5 V tolerant per datasheet absolute ratings (UNVERIFIED wording)
-GND,J_BUS_L,GND,GND,,
-BUS_R_TX,J_DEVKIT_B,21 (GPIO42),U_BUF,2A,"UART2 TX via GPIO matrix; GPIO42-45 are ADC1 pins (ADC not used), not JTAG; moved off the SDIO header pins"
-BUS_R_DIR,J_DEVKIT_B,27 (GPIO35),U_BUF,2OE,10 k pull-down (R_DIR_R)
-BUS_R_DATA,U_BUF,2Y,J_BUS_R,DATA,10 k pull-up to V5_SYS (R_PU_R)
-BUS_R_DATA,J_BUS_R,DATA,R_DIV_R_TOP,1,RX divider 10 k top
-BUS_R_RX,R_DIV_R_TOP,2,J_DEVKIT_B,20 (GPIO43),20 k to GND (R_DIV_R_BOT)
-GND,J_BUS_R,GND,GND,,
-LED1_DRV,J_DEVKIT_A,8 (GPIO5),R_LED1,1,"Status LED 1 (KT-0603R, Basic): 1 k series from the 3V3 GPIO to D_LED1 anode, cathode to GND; GPIO high = on"
-LED2_DRV,J_DEVKIT_A,16 (GPIO13),R_LED2,1,"Status LED 2 (KT-0603R, Basic): 1 k series to D_LED2, cathode to GND; replaces the WS2812 chain (no level shift, 1 Basic type instead of 1 Extended)"
-GND,U_BUF,3A,U_BUF,3OE,Gate 3 unused: input and OE to GND
-GND,U_BUF,4A,U_BUF,4OE,Gate 4 unused: input and OE to GND
-BUZ_PWM,J_DEVKIT_A,7 (GPIO4),Q_BUZ,G,"LEDC PWM; 2N7002 low-side driver, 100 k pull-down"
-BUZ_DRV,Q_BUZ,D,BZ1,-,MLT-5020 magnetic transducer; flyback diode across BZ1; rated voltage and current UNVERIFIED
-V5_SYS,BZ1,+,V5_SYS,,Series resistor value set from the BZ1 datasheet (UNVERIFIED)
-EAR_L_PWM,J_DEVKIT_B,19 (GPIO44),J_EAR_L,SIG,"LEDC 50 Hz; 220 R series; 3-pin SMD XH: SIG, V_EAR, GND"
-V_EAR,L_4V,2,J_EAR_L,V+,4.0 V until the DM-S0020 rating is verified (D17)
-GND,J_EAR_L,GND,GND,,
-EAR_R_PWM,J_DEVKIT_B,18 (GPIO45),J_EAR_R,SIG,220 R series
-V_EAR,L_4V,2,J_EAR_R,V+,
-GND,J_EAR_R,GND,GND,,
-DISP_SCK,J_DEVKIT_A,15 (GPIO12),J_DISP,SCK,"SPI2 IO MUX pins (SPI2_CK); ST7789 pin order of the SWIFT-LCD-20 cable UNVERIFIED"
-DISP_MOSI,J_DEVKIT_A,14 (GPIO11),J_DISP,SDA,SPI2_D
-DISP_CS,J_DEVKIT_A,13 (GPIO10),J_DISP,CS,SPI2_CS
-DISP_DC,J_DEVKIT_A,12 (GPIO9),J_DISP,DC,
-DISP_RST,J_DEVKIT_A,17 (GPIO14),J_DISP,RST,
-DISP_BL,J_DEVKIT_A,18 (GPIO15),J_DISP,BL,LEDC PWM; backlight current of the module UNVERIFIED
-3V3,J_DEVKIT_A,1 (3V3),J_DISP,VCC,
-GND,J_DISP,GND,GND,,
-BUS_L_DATA,U_BUF,1Y,TP_L_DATA,1,Test pads TX / RX / DIR / DATA per bus + 3-pin sniffer header
-BUS_L_TX,J_DEVKIT_B,24 (GPIO38),TP_L_TX,1,
-BUS_L_RX,J_DEVKIT_B,23 (GPIO39),TP_L_RX,1,
-BUS_L_DIR,J_DEVKIT_B,22 (GPIO40),TP_L_DIR,1,
-BUS_R_DATA,U_BUF,2Y,TP_R_DATA,1,
-BUS_R_TX,J_DEVKIT_B,21 (GPIO42),TP_R_TX,1,
-BUS_R_RX,J_DEVKIT_B,20 (GPIO43),TP_R_RX,1,
-BUS_R_DIR,J_DEVKIT_B,27 (GPIO35),TP_R_DIR,1,
-VSERVO,Q_LOAD,D,TP_VSERVO,1,"Power test pads: also V5_BUCK, V_EAR, 3V3, SERVO_EN, GND (TP_V5, TP_VEAR, TP_3V3, TP_EN, TP_GND)"
+net,terminals,pin_count
+3V3_BRD,"C_DISP.1, C_IMU_1U.1, C_IMU_IO.1, C_IMU_VDD.1, C_INA.1, C_LDO_OUT.1, C_RXBUF.1, J_DBG.3, J_DISP.1, J_EXT.3, J_EXT.4, J_QWIIC.2, R_BUZ_SER.1, R_IMU_CS.1, R_INA_PU.2, R_SCL.2, R_SDA.2, R_SW_PU.1, R_TXEN_L.1, R_TXEN_R.1, R_TX_L_PU.1, R_TX_R_PU.1, U_IMU.10, U_IMU.11, U_IMU.5, U_IMU.8, U_INA226.6, U_LDO3V3.5, U_RX_BUF.10, U_RX_BUF.13, U_RX_BUF.14",31
+BST4,"C_BST4.2, U_BUCK4.6",2
+BST5,"C_BST5.2, U_BUCK5.6",2
+BUS_L_DATA,"J_BUS_L.1, R_BUS_L.2, R_PU_L.2, U_RX_BUF.2",4
+BUS_L_DRV,"R_BUS_L.1, U_TX_BUF.3",2
+BUS_L_RX,"J_DEVKIT_B.23, R_RX_L.2",2
+BUS_L_RX_RAW,"R_RX_L.1, U_RX_BUF.3",2
+BUS_L_TX,"J_DEVKIT_B.24, R_TX_L_PU.2, U_TX_BUF.2",3
+BUS_L_TX_EN_N,"J_DEVKIT_B.22, R_TXEN_L.2, U_TX_BUF.1",3
+BUS_R_DATA,"J_BUS_R.1, R_BUS_R.2, R_PU_R.2, U_RX_BUF.5",4
+BUS_R_DRV,"R_BUS_R.1, U_TX_BUF.6",2
+BUS_R_RX,"J_DEVKIT_B.20, R_RX_R.2",2
+BUS_R_RX_RAW,"R_RX_R.1, U_RX_BUF.6",2
+BUS_R_TX,"J_DEVKIT_B.21, R_TX_R_PU.2, U_TX_BUF.5",3
+BUS_R_TX_EN_N,"J_DEVKIT_B.27, R_TXEN_R.2, U_TX_BUF.4",3
+BUZ_DRV,"BZ1.2, D_BUZ.2, Q_BUZ.3",3
+BUZ_POS,"BZ1.1, D_BUZ.1, R_BUZ_SER.2",3
+BUZ_PWM,"J_DEVKIT_A.7, Q_BUZ.1, R_BUZ_PD.1",3
+DBG_IO,"J_DBG.1, J_DEVKIT_A.6",2
+DISP_BL,"J_DEVKIT_A.18, J_DISP.8",2
+DISP_CS,"J_DEVKIT_A.13, J_DISP.5",2
+DISP_DC,"J_DEVKIT_A.12, J_DISP.6",2
+DISP_MOSI,"J_DEVKIT_A.14, J_DISP.3",2
+DISP_RST,"J_DEVKIT_A.17, J_DISP.7",2
+DISP_SCK,"J_DEVKIT_A.15, J_DISP.4",2
+EAR_L_PWM,"J_DEVKIT_B.19, R_EAR_L.1",2
+EAR_L_SIG,"J_EAR_L.1, R_EAR_L.2",2
+EAR_R_PWM,"J_DEVKIT_B.18, R_EAR_R.1",2
+EAR_R_SIG,"J_EAR_R.1, R_EAR_R.2",2
+ESP_3V3,"J_DEVKIT_A.1, R_LDO_EN.1",2
+EXT_CS,"J_DEVKIT_B.17, J_EXT.12",2
+EXT_IO0,"J_DEVKIT_B.16, J_EXT.13",2
+EXT_IO1,"J_DEVKIT_B.15, J_EXT.14",2
+EXT_IO2,"J_DEVKIT_B.14, J_EXT.15",2
+EXT_IO3,"J_DEVKIT_B.13, J_EXT.16",2
+FB4,"R_FB4_BOT.1, R_FB4_TOP.2, U_BUCK4.8",3
+FB5,"R_FB5_BOT.1, R_FB5_TOP.2, U_BUCK5.8",3
+FET_GATE,"C_SS.2, D_GZ.2, Q_LOAD.1, R_G_PU.2, R_G_SER.1",5
+GATE_DRV,"Q_EN.3, R_G_SER.2",2
+GND,"C_BULK.2, C_DISP.2, C_IMU_1U.2, C_IMU_IO.2, C_IMU_VDD.2, C_IN4A.2, C_IN4B.2, C_IN4_HF.2, C_IN5A.2, C_IN5B.2, C_IN5_HF.2, C_INA.2, C_LDO_IN.2, C_LDO_OUT.2, C_OUT4A.2, C_OUT4B.2, C_OUT5A.2, C_OUT5B.2, C_RXBUF.2, C_SS4.2, C_SS5.2, C_TXBUF.2, D_FREEWHEEL.2, D_LED1.1, D_LED2.1, D_TVS.2, J_BUS_L.2, J_BUS_R.2, J_DBG.2, J_DEVKIT_A.29, J_DEVKIT_B.1, J_DISP.2, J_EAR_L.3, J_EAR_R.3, J_EXT.5, J_EXT.6, J_QWIIC.1, PAD_L_HIP.2, PAD_L_KNEE.2, PAD_R_HIP.2, PAD_R_KNEE.2, PAD_SRV_IN.2, Q_BUZ.2, Q_EN.2, R_BUZ_PD.2, R_EN_PD.2, R_FB4_BOT.2, R_FB5_BOT.2, R_LDO_PD.2, SW_USR.2, U_BUCK4.4, U_BUCK5.4, U_IMU.2, U_IMU.3, U_IMU.6, U_IMU.7, U_INA226.1, U_INA226.2, U_INA226.7, U_LDO3V3.2, U_RX_BUF.1, U_RX_BUF.12, U_RX_BUF.4, U_RX_BUF.7, U_RX_BUF.9, U_TX_BUF.12, U_TX_BUF.7, U_TX_BUF.9",68
+I2C_SCL,"J_DEVKIT_A.10, J_EXT.8, J_QWIIC.4, R_SCL.1, U_INA226.5",5
+I2C_SDA,"J_DEVKIT_A.9, J_EXT.7, J_QWIIC.3, R_SDA.1, U_INA226.4",5
+IMU_CS,"J_DEVKIT_A.22, R_IMU_CS.2, U_IMU.12",3
+IMU_INT1,"J_DEVKIT_A.11, U_IMU.4",2
+IMU_MISO,"J_DEVKIT_A.21, J_EXT.11, U_IMU.1",3
+IMU_MOSI,"J_DEVKIT_A.20, J_EXT.10, U_IMU.14",3
+IMU_SCK,"J_DEVKIT_A.19, J_EXT.9, U_IMU.13",3
+INA_ALERT,"JP_OC.2, J_DEVKIT_A.4, R_INA_PU.1, U_INA226.3",4
+LDO_EN,"R_LDO_EN.2, R_LDO_PD.1, U_LDO3V3.3",3
+LED1_A,"D_LED1.2, R_LED1.2",2
+LED1_DRV,"J_DEVKIT_A.8, R_LED1.1",2
+LED2_A,"D_LED2.2, R_LED2.2",2
+LED2_DRV,"J_DEVKIT_A.16, R_LED2.1",2
+OC_DIODE_K,"D_OC.1, JP_OC.1",2
+SERVO_EN,"J_DEVKIT_A.3, R_EN_SER.1",2
+SERVO_EN_G,"D_OC.2, Q_EN.1, R_EN_PD.1, R_EN_SER.2",4
+SS4,"C_SS4.1, U_BUCK4.7",2
+SS5,"C_SS5.1, U_BUCK5.7",2
+SW4,"C_BST4.1, L_4V.1, U_BUCK4.5",3
+SW5,"C_BST5.1, L_5V.1, U_BUCK5.5",3
+USR_BTN,"J_DEVKIT_A.5, R_SW_PU.2, SW_USR.1",3
+V5_BUCK,"C_OUT5A.1, C_OUT5B.1, D_5V.2, F_EXT.1, JP_EAR5V.2, L_5V.2, R_FB5_TOP.1",7
+V5_EXT,"F_EXT.2, J_EXT.1, J_EXT.2",3
+V5_SYS,"C_LDO_IN.1, C_TXBUF.1, D_5V.1, J_DEVKIT_A.30, R_PU_L.1, R_PU_R.1, U_LDO3V3.1, U_TX_BUF.10, U_TX_BUF.13, U_TX_BUF.14",10
+VBAT_LOGIC,"C_IN4A.1, C_IN4B.1, C_IN4_HF.1, C_IN5A.1, C_IN5B.1, C_IN5_HF.1, D_REV.1, U_BUCK4.3, U_BUCK5.3",9
+VBAT_PTC,"D_REV.2, F2.2",2
+VBAT_SHUNT_LO,"C_SS.1, D_GZ.1, Q_LOAD.3, R_G_PU.1, R_SHUNT.2, U_INA226.8, U_INA226.9",7
+VBAT_SRV_IN,"D_TVS.1, PAD_SRV_IN.1, R_SHUNT.1, U_INA226.10",4
+VBAT_TAP,"F2.1, PAD_TAP.1",2
+VSERVO,"C_BULK.1, D_FREEWHEEL.1, PAD_L_HIP.1, PAD_L_KNEE.1, PAD_R_HIP.1, PAD_R_KNEE.1, Q_LOAD.2",7
+V_EAR,"C_OUT4A.1, C_OUT4B.1, JP_EAR5V.1, J_EAR_L.2, J_EAR_R.2, L_4V.2, R_FB4_TOP.1",7

@@ -1,5 +1,3 @@
-# CadQuery output (legacy, ignored)
-legacy_out/
 # SolidCraft save backups and temporary saves
 sc/*.bak
 out/.sc_prev/

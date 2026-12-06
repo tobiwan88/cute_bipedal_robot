@@ -8,7 +8,7 @@ J_DEVKIT_A = DevKit header U6, J_DEVKIT_B = header U8 (31 pins each, X6511WV-31H
 | :--- | :--- |
 | ESP32-S31 Series Datasheet, pre-release v0.6 (espressif.com) | read: Table 2-1, sections 2.3.4, 2.3.5, Tables 3-1 to 3-3 |
 | ESP32-S31-WROOM-3 / WROOM-3U Datasheet, pre-release v0.7 (espressif.com) | read: Table 3-1 module pins |
-| ESP32-S31-DevKitC-3 schematic | engineer's transcription from a listing screenshot (2026-12-04); the image is not in the repo; no Espressif page found |
+| ESP32-S31-DevKitC-3 manual & schematic | `references/esp32-s31-devkitc-3-schematic.pdf` (Rev 1.0, p2 mechanical `35.52 x 78.74 mm`, `33.02 mm` row pitch; p8 full schematic) |
 
 ## DevKit headers (from the schematic transcription)
 - U6: 1 3V3, 2 EN, 3 GPIO2, 4 GPIO3, 5 GPIO0, 6 GPIO1, 7-22 GPIO4-GPIO19, 23-28 SD_D0-D3, SD_CLK, SD_CMD, 29 GND, 30 +5V, 31 NC.
@@ -49,22 +49,24 @@ GPIO0/GPIO1 (U6-5/6) are free: 32.768 kHz crystal Y1 not fitted, 0 R R3/R4 fitte
 | Buzzer | BUZ_PWM | 4 | U6-7 | LEDC PWM | |
 | Status LED 1 | LED1_DRV | 5 | U6-8 | GPIO out | 1 k to a plain LED (Basic) |
 | Status LED 2 | LED2_DRV | 13 | U6-16 | GPIO out | 1 k to a plain LED (Basic) |
-| Left bus TX | BUS_L_TX | 38 | U8-24 | UART1 via matrix | |
-| Left bus RX | BUS_L_RX | 39 | U8-23 | UART1 via matrix | 10 k / 20 k divider |
-| Left bus DIR | BUS_L_DIR | 40 | U8-22 | GPIO out | 10 k pull-down |
-| Right bus TX | BUS_R_TX | 42 | U8-21 | UART2 via matrix | ADC1 pin, ADC unused |
-| Right bus RX | BUS_R_RX | 43 | U8-20 | UART2 via matrix | 10 k / 20 k divider; ADC1 pin |
-| Right bus DIR | BUS_R_DIR | 35 | U8-27 | GPIO out | 10 k pull-down |
-| Ear PWM L | EAR_L_PWM | 44 | U8-19 | LEDC 50 Hz | ADC1 pin |
-| Ear PWM R | EAR_R_PWM | 45 | U8-18 | LEDC 50 Hz | ADC1 pin |
+| Left bus TX | BUS_L_TX | 38 | U8-24 | UART1 via matrix | to `U_TX_BUF` (`SN74LV4T125` @ 5 V) |
+| Left bus RX | BUS_L_RX | 39 | U8-23 | UART1 via matrix | from `U_RX_BUF` (`SN74LV4T125` @ 3.3 V, 5 V-tolerant w/ `Ioff`) |
+| Left bus TX_EN# | BUS_L_TX_EN_N | 40 | U8-22 | GPIO out | active-low `1OE#`; `10 k` pull-up to `3V3` (Hi-Z at reset) |
+| Right bus TX | BUS_R_TX | 42 | U8-21 | UART2 via matrix | to `U_TX_BUF` (`SN74LV4T125` @ 5 V) |
+| Right bus RX | BUS_R_RX | 43 | U8-20 | UART2 via matrix | from `U_RX_BUF` (`SN74LV4T125` @ 3.3 V) |
+| Right bus TX_EN# | BUS_R_TX_EN_N | 35 | U8-27 | GPIO out | active-low `2OE#`; `10 k` pull-up to `3V3` (Hi-Z at reset) |
+| Ear PWM L | EAR_L_PWM | 44 | U8-19 | LEDC 50 Hz | `220 R` series |
+| Ear PWM R | EAR_R_PWM | 45 | U8-18 | LEDC 50 Hz | `220 R` series |
+| User button | USR_BTN | 0 | U6-5 | GPIO in | active-low tactile `SW_USR`, `10 k` pull-up to `3V3` |
+| Debug pin | DBG_IO | 1 | U6-6 | GPIO / UART | 3-pin `J_DBG` (`DBG_IO, GND, 3V3`) |
+| Extension CS | EXT_CS | 46 | U8-17 | GPIO out | SPI3 CS on `J_EXT` (2x8 header) |
+| Extension IO 0..3 | EXT_IO0..3 | 47..50 | U8-16..13 | GPIO / ADC1 | `J_EXT` spare ADC/GPIO/UART/I2S |
 
-GPIO42-45 are ADC1_CH0/CH1 pins (WROOM-3 Table 3-1), not JTAG (54-57); no ADC is used on this board.
-Spare: GPIO0 (U6-5), GPIO1 (U6-6), GPIO46-53 (U8-17..10, ADC pins).
+GPIO42-53 are ADC pins; no on-board ADC is used. Spare left completely free: GPIO51-53 (U8-12..10).
 
 ## Power pins
-- +5V (U6-30): two USB-C VBUS are OR-ed by an LM66200 ideal diode into +5V; the board feeds V5_BUCK through the SS54 (D26) into this pin.
-  The LM66200 blocks back-feed into USB (datasheet not read: UNVERIFIED).
-- 3V3 (U6-1): SY8089 buck from +5V; spare current for IMU, INA226, display is the SY8089 rating minus the DevKit load (UNVERIFIED).
+- +5V (U6-30): two USB-C VBUS are OR-ed by an `LM66200DRLR` ideal diode into `+5V`; the board feeds `V5_BUCK` through `D_5V` (`SS54`, D26) into `V5_SYS` (`U6-30`).
+- `3V3_BRD`: dedicated `AP2112K-3.3TRG1` (`600 mA`, `250 mV` dropout) powered from `V5_SYS`, with `EN` sequenced from `ESP_3V3` (`U6-1` via `10 k` + `100 k` pull-down) so `3V3_BRD` never rises before `ESP_3V3` (zero ESD-diode back-feed) and stays alive on both battery and USB-only bench power.
 - GND: U6-29 and U8-1.
 - USB power alone: V5_SYS (74HCT126, buzzer, bus pull-ups) is live through the LM66200; the servo rail stays off
   (no battery, FET held off). Accepted for bench bring-up; firmware keeps the DIR pins low.

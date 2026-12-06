@@ -1,0 +1,10 @@
+{
+ "part": "P15_leg_cover",
+ "doc": "Matte PLA snap-on rounded cream leg cover (44 x 60 x 52 mm, 1.2 mm wall solid.shell) for P04 thigh and P05 shin. Clears link corners and clevises; prints upright with zero supports.",
+ "params": [],
+ "steps": [
+  {"command": "solid.box", "params": {"length": "44 mm", "width": "60 mm", "height": "52 mm", "center": [0, 0, "47 mm"], "operation": "new", "body_name": "Part", "name": "CoverOuter"}},
+  {"command": "solid.fillet", "params": {"body": "Part", "edges": [[22, 30, 47], [22, -30, 47], [-22, 30, 47], [-22, -30, 47]], "radius": "14 mm", "name": "CoverRound"}},
+  {"command": "solid.shell", "params": {"body": "Part", "faces": [[0, 0, 73], [0, 0, 21]], "thickness": "1.2 mm", "name": "CoverShell"}}
+ ]
+}

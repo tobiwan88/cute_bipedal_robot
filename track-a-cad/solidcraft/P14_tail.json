@@ -1,0 +1,10 @@
+{
+ "part": "P14_tail",
+ "doc": "KISS mini bunny cotton-tail puff (Matte PLA white, R = 18 mm sphere, flat print base, M3 heat-set insert bore). Doubles as the rear battery/USB hatch pull-knob. Prints flat with zero supports.",
+ "params": ["print.insert_hole_m3"],
+ "steps": [
+  {"command": "solid.sphere", "params": {"radius": "18 mm", "center": [0, 0, "12 mm"], "operation": "new", "body_name": "Part", "name": "TailPuff"}},
+  {"command": "solid.box", "params": {"length": "50 mm", "width": "50 mm", "height": "20 mm", "center": [0, 0, "-10 mm"], "operation": "cut", "targets": ["Part"], "name": "FlatPrintBase"}},
+  {"command": "solid.cylinder", "params": {"diameter": "print_insert_hole_m3", "height": "8 mm", "base": [0, 0, "-0.5 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "TailInsertM3"}}
+ ]
+}

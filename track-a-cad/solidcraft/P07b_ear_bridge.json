@@ -1,0 +1,12 @@
+{
+ "part": "P07b_ear_bridge",
+ "doc": "Flat-printed PETG ear-servo bridge (torso frame). Bolts onto P07_stack_carrier outer deck edges at z = 48 (y = +-48.5, x = -4, completely outside the 60 x 90 mm mainboard) and rises over the ESP32-S31 to hold both DM-S0020 ear servos at y = +-28, z = 82. Prints flat on its -X face with zero supports.",
+ "params": ["print.m3_clear"],
+ "steps": [
+  {"command": "solid.box", "params": {"length": "18 mm", "width": "103 mm", "height": "4 mm", "center": ["-4 mm", 0, "80 mm"], "operation": "new", "body_name": "Part", "name": "TopBar"}},
+  {"command": "solid.box", "params": {"length": "18 mm", "width": "6 mm", "height": "34 mm", "center": ["-4 mm", "48.5 mm", "65 mm"], "operation": "join", "targets": ["Part"], "name": "LegL"}},
+  {"command": "solid.box", "params": {"length": "18 mm", "width": "6 mm", "height": "34 mm", "center": ["-4 mm", "-48.5 mm", "65 mm"], "operation": "join", "targets": ["Part"], "name": "LegR"}},
+  {"command": "solid.cylinder", "params": {"diameter": "print_m3_clear", "height": "8 mm", "base": ["-4 mm", "48.5 mm", "47 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "MountHoleL"}},
+  {"command": "solid.cylinder", "params": {"diameter": "print_m3_clear", "height": "8 mm", "base": ["-4 mm", "-48.5 mm", "47 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "MountHoleR"}}
+ ]
+}

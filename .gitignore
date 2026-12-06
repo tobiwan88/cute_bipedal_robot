@@ -63,13 +63,11 @@ __pycache__/
 track-c-hw-fw/fw-common/build/
 track-a-cad/out/
 track-a-cad/sc/
-track-a-cad/legacy_out/
 track-b-sim/bunny.xml
 track-b-sim/bunny_assembly.xml
 track-b-sim/*.onnx
 docs/animation/
 docs/design/**/*.png
-docs/research/renders/
 *.glb
 *.zip
 # vendor files and datasheets: local only (copyright, public repo)

@@ -1,0 +1,47 @@
+# B.U.N.N.Y. Prototype 1 — Print & Assembly Guide
+
+Target: **1634 g**, **373.5 mm** crown height (**458 mm** ear tips), **17 printed parts** (`PETG` structural + `Matte PLA` outer shell/accents, no ASA), **zero supports on 15 of 17 parts**.
+
+## 1. Bambu Lab P1S Print Plan (4 Plates)
+
+Standard `0.4 mm` nozzle, `0.20 mm` layer height, gyroid infill, textured PEI plate.
+
+| Plate | Material | Parts (Qty) | Settings | Orientation & Supports |
+|---|---|---|---|---|
+| **1 — Pelvis & Hips** | PETG | `P01` (1×), `P01c` (1× L + 1× mirrored R), `P02` (1× L + 1× mirrored R), `P03` (1× L + 1× mirrored R) | 4 walls, 25–35% | `P01`/`P01c` flat, `P02` rear-wall down, `P03` rear-face down — **none** |
+| **2 — Legs & Core** | PETG | `P04` (2×), `P05` (2×), `P06` (2×), `P07` (1×), `P07b` (1×) | 4 walls, 15% | `P04`/`P05` X-down, `P07b` flat on back (**none**); `P06` sole down & `P07` upright (**build-plate tree only**) |
+| **3 — Bunny Body** | Matte PLA (Cream) | `P08a` (1×), `P08b` (1×), `P08c` (1×), `P10` (2×), `P12` (2×), `P15` (4×) | `P08a/b` 4w 15%; `P10` 2w 5%; `P12/P08c/P15` 3w 15% | `P08a/b` **flat on `x = 0` split face**, `P08c`/`P10`/`P12` flat, `P15` upright — **none** |
+| **4 — Accents** | Matte PLA (Pink / White) | `P10i` (2× Pink), `P14` (1× White) | 2 walls, 5% | Flat on bed — **none** |
+
+## 2. Hardware & Pre-Assembly Bench Prep
+
+- **Fasteners & Bearings:** `M3 × 8/12/16` SHCS, `13× M3` heat-set inserts (`Ø4.2 mm` bores), `M2 × 8` servo screws, `8× MF105ZZ` flanged bearings (`5 × 10 × 4 mm`).
+- **Servos:** Pre-assign IDs `1–10` on the `10× STS3215` (12 V) servos and center all horns to `2048` on the bench before mechanical assembly.
+
+## 3. Step-by-Step Assembly
+
+### Step 1 — Heat-Set Inserts (Open Bench)
+1. Press `8× M3` inserts into `P01_pelvis_base`: 4× on the central carrier bosses `(±28, ±30)` and 4× on the yaw cap boss columns.
+2. Press `4× M3` inserts into the top mainboard bosses of `P07_stack_carrier` (`50 × 80 mm` grid).
+3. Press `1× M3` insert into the flat base of `P14_tail`.
+
+### Step 2 — Legs (Left & Mirrored Right)
+1. **Feet (`P06`):** Press `1× MF105ZZ` into the `-Y` idler tab (`Ø10.1 mm` seat) and bond the `3 mm` EPDM pad into the `2 mm` sole pocket.
+2. **Shins (`P05`) & Thighs (`P04`):** Slide each `STS3215` in from below, route the 5264 bus lead through the `-Y` cheek window, and secure with `4× M2`. Press `1× MF105ZZ` into each upper clevis idler tab.
+3. **Link Joints:** Bolt `P06` onto the ankle horn (`4× M3`), `P05` onto the knee horn (`4× M3`), and slide `P15_leg_cover` sleeves over the `P04` and `P05` spines.
+4. **Hip Brackets (`P02` + `P03`):**
+   - Fit the hip-pitch servo into `P03_hip_roll_bracket`, press `1× MF105ZZ` into `P03` rear roll tab, and bolt `P04` upper clevis onto the pitch horn (`4× M3`).
+   - Fit the hip-roll servo into `P02_hip_yaw_bracket` (`4× M2`), then bolt `P03` front roll tab onto the roll horn (`4× M3`).
+
+### Step 3 — Pelvis & Open-Access Electronics Core
+1. **Pelvis (`P01` + `P01c`):** Drop both hip-yaw servos shaft-down into `P01`, secure from below (`4× M2` each), and bolt `P01c_yaw_servo_cap` on top (`2× M3` each) so landing loads transfer in compression. Bolt each leg's `P02` top plate onto the yaw horn (`4× M3`).
+2. **Stack Carrier (`P07`):** Drop `P07_stack_carrier` onto `P01`'s 4 central bosses from above and fasten with `4× M3 × 12`.
+3. **Mainboard & Display:** Bolt the 4-layer `60 × 90 mm` mainboard onto `P07` (`4× M3`, **USB-C facing `-X` rear hatch**). Plug in `ESP32-S31-DevKitC-3` and seat `SWIFT-LCD-20` in the front `P07` LCD frame.
+4. **Ear Bridge (`P07b`):** Bolt `P07b_ear_bridge` onto `P07`'s outer deck edges (`y = ±48.5 mm`, clear of the mainboard) with `2× M3`, and mount both `DM-S0020` ear servos at `y = ±28 mm`.
+5. **Open-Core Test:** Wire leg servo chains, ear servos, display, and XT60 loop-key harness in the open. Verify IMU, bus telemetry, display, and neutral pose before closing the shell.
+
+### Step 4 — Bunny Clamshell & Accessories
+1. **Ears (`P10` + `P10i`):** Press `P10i_ear_inner` into `P10_ear`.
+2. **Clamshell (`P08a` + `P08b`):** Close front and rear halves around the tested core, align top ear holes over the `DM-S0020` shafts, and attach the ears.
+3. **Arms (`P12`):** Bolt each `P12_arm` onto the shell sides (`z = 22 mm`) with `1× M3` + nylon washer/locknut.
+4. **Battery & Cotton-Tail Hatch (`P08c` + `P14`):** Fasten `P14_tail` onto `P08c_rear_hatch` from the inside (`1× M3 × 10`). Slide the 3S 2200 mAh LiPo into the `P01` bay under `P07`, plug in the XT60 loop key, and close the rear hatch.
