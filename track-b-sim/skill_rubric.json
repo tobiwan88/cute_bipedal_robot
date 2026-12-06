@@ -1,0 +1,37 @@
+{
+  "scale_1_to_5": "1 = robotic/broken/unnatural, 3 = functional but stiff/robotic, 5 = lifelike, smooth, organic bunny behavior",
+  "scale_1_to_10": "1-2 = broken/falls/freezes, 3-4 = stiff/drifting/noisy, 5-6 = functional but robotic, 7-8 = smooth, natural, low-energy, heading-locked, 9-10 = lifelike Physical AI showcase",
+  "notes": "Ear micro-servos (DM-S0020) are reactive Core-1 kinematics driven on hardware; MuJoCo visual review rates the 10 leg DoFs, torso posture, balance, cadence, and momentum.",
+  "skills": {
+    "stand": {
+      "description": "The robot locks its ankle and hip balance controllers into a quiet idle stance, feet planted slightly apart with a subtle spring in the knees. Its long ears rest upright in a neutral V or gently droop and sway with micro-adjustments as the torso balances.",
+      "primary_challenge": "Static/micro-balance & idle life",
+      "what_to_rate": "Zero walking or drifting (<0.15 m), quiet low-power planted stance (<4 W), stability without jitter"
+    },
+    "squat": {
+      "description": "The knees and hips fold smoothly downward, lowering the center of mass while the torso pitches slightly forward for counter-balance. As the body drops, the ears sweep backward and tilt outward like a coiled spring loading up energy.",
+      "primary_challenge": "Center-of-mass control & knee torque",
+      "what_to_rate": "Deep smooth drop (~45-52 mm), fast responsive transition, zero horizontal drift (<0.15 m), quiet hold (<4 W)"
+    },
+    "walk": {
+      "description": "The robot alternates steps with a light, rhythmic heel-to-toe or forefoot cadence, keeping its upper body steady and alert. Each step triggers a gentle opposing ear bob—lifting slightly on mid-stance and trailing softly behind on foot strike.",
+      "primary_challenge": "Gait smoothness & zero-moment-point stability",
+      "what_to_rate": "Even alternating stride timing, clear foot lift and flat-foot landing (no shuffling), straight heading (<8 deg), 100% survival"
+    },
+    "turn": {
+      "description": "Pivoting on one planted foot while swinging the opposite leg around, the robot leads with its head and ears toward the new heading. One ear perks higher to signal direction while the other banks with the yaw rotation.",
+      "primary_challenge": "Angular momentum & foot traction",
+      "what_to_rate": "Crisp in-place pivot without slipping or drifting (<0.35 m), tight yaw tracking (<10 deg)"
+    },
+    "bounce": {
+      "description": "Using repeated small knee extensions and ankle push-offs, the robot bobs up and down on the spot or across a short arc without full airborne leaps. The ears lag behind on the upward lift and snap upward slightly on touchdown, giving a lively, buoyant rhythm.",
+      "primary_challenge": "Elastic energy return & timing",
+      "what_to_rate": "Rhythmic elastic vertical knee bob on the spot (<0.25 m drift) with clean height tracking (<12 mm)"
+    },
+    "run": {
+      "description": "Shifting into a faster, higher-impulse gait with brief flight phases and deeper knee drive, the torso leans forward into momentum. The ears stream back with aerodynamic sweep and pump subtly in sync with stride frequency.",
+      "primary_challenge": "High-speed impact absorption & flight control",
+      "what_to_rate": "Fast stride (>4.5 m in 20 s), readable forward lean, deeper knee drive, straight heading (<10 deg), controlled landings"
+    }
+  }
+}

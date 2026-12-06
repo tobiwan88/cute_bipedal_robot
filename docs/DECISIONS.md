@@ -14,7 +14,7 @@ Superseded and research text is deleted (git history keeps it). Servo, board and
 | O38 | Load-switch P-FET (SQJQ141EL is oversized) | measure servo input capacitance, read SOA, then pick |
 | O39 | Actuator qualification: rated torque 0.98 N m (stall 2.94), hip-roll static need 0.93 N m | bench test with servo #1 |
 | O40 | Comparison actuators in the first order | none |
-| O41 | Sim actuator model: torque-speed clip, torque RMS metrics | add to the env now |
+| O41 | Sim actuator model: torque-speed clip, torque RMS metrics | implemented in `track-b-sim/bunny_env.py`; verify on bench |
 | O42 | Main-board electrical fixes before schematic review: servo voltage headroom, gate soft-start RC, bus RX level, back-feed on DATA, hardware over-current | do before the schematic |
 | O43 | Ears on the 5 V rail (drop the 4.0 V buck) | 5 V after the DM-S0020 rating is read |
 | O44 | Connectors: XH is 2.50 mm; ear plugs 2.54 mm | plain headers for ears, XH for bus |

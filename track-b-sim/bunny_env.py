@@ -1,18 +1,12 @@
 #!/usr/bin/env python3
-"""Velocity-tracking environment for B.U.N.N.Y. (framework-agnostic, NumPy + MuJoCo).
-
-Plug it into any PPO trainer (Mujoco-mlx, your own MLX PPO, SB3 for a quick check):
-    env = BunnyEnv(seed=0)
-    obs = env.reset()
-    obs, reward, done, info = env.step(action)        # action in [-1, 1]^10
+"""Unified 6-skill environment for B.U.N.N.Y. (stand, squat, walk, turn, bounce, run).
 
 Control: policy at 50 Hz (10 physics steps of 2 ms), actions are offsets from the standing pose
-scaled by ACTION_SCALE, sent to the position actuators (the real STS3215 does the same thing).
+scaled by ACTION_SCALE, sent to position actuators with torque-speed clipping (O41).
 Observation (45): projected gravity(3), body gyro(3), command(3), q - q0 (10), qd (10), last action(10),
-gait phase sin/cos(2), plus 4 spare zeros kept so the ONNX input size never changes later.
-
-Sim-to-real hooks are marked DR: friction, payload mass, servo kp, action latency, IMU noise.
-Replace the actuator model with the one fitted from the bench rig in week 3-4.
+gait phase sin/cos(2), cmd_dh(1), cmd_bounce(1), 2 spare zeros (43..44 keep ONNX input dim 45 fixed).
+Privileged obs (58): obs(45), v_body(3), foot_contacts(2), com_offset(3), imu_euler_err(3),
+torso_mass_scale(1), floor_friction(1).
 """
 import math
 from pathlib import Path
@@ -21,89 +15,344 @@ import mujoco
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-OBS_DIM, ACT_DIM = 45, 10
-ACTION_SCALE = 0.35          # rad
+OBS_DIM, PRIV_DIM, ACT_DIM = 45, 58, 10
+ACTION_SCALE = np.array([0.22, 0.22, 0.50, 0.85, 0.45] * 2, dtype=np.float64)  # rad per joint
 DECIM = 10                   # 2 ms * 10 = 20 ms = 50 Hz
-GAIT_PERIOD = 0.6            # s
+STALL_TORQUE = 2.94          # N·m (STS3215 12 V)
+MAX_SPEED = 5.0              # rad/s
+NOMINAL_Z = 0.255            # m
+TASKS = ("stand", "squat", "walk", "turn", "bounce", "run", "all")
+DR_AXES = ("friction", "mass_inertia", "com_offset", "imu_mount", "imu_noise", "joint_offset", "actuator_pd", "latency", "pushes")
+
+
+def _wrap_angle(a):
+    return (a + math.pi) % (2.0 * math.pi) - math.pi
+
+
+class ObsStack:
+    def __init__(self, history=1, obs_dim=OBS_DIM):
+        self.h = int(history)
+        self.d = int(obs_dim)
+        self.buf = np.zeros(self.h * self.d, dtype=np.float32)
+
+    def reset(self, obs):
+        self.buf = np.tile(np.asarray(obs, dtype=np.float32), self.h)
+        return self.buf.copy()
+
+    def push(self, obs):
+        if self.h > 1:
+            self.buf[self.d:] = self.buf[:-self.d]
+        self.buf[:self.d] = obs
+        return self.buf.copy()
+
+
+def _euler_xyz_to_mat(rx, ry, rz):
+    cx, sx = math.cos(rx), math.sin(rx)
+    cy, sy = math.cos(ry), math.sin(ry)
+    cz, sz = math.cos(rz), math.sin(rz)
+    Rx = np.array([[1.0, 0.0, 0.0], [0.0, cx, -sx], [0.0, sx, cx]])
+    Ry = np.array([[cy, 0.0, sy], [0.0, 1.0, 0.0], [-sy, 0.0, cy]])
+    Rz = np.array([[cz, -sz, 0.0], [sz, cz, 0.0], [0.0, 0.0, 1.0]])
+    return Rz @ Ry @ Rx
 
 
 class BunnyEnv:
-    def __init__(self, xml=HERE / "bunny.xml", seed=0, max_s=20.0, randomize=True):
+    def __init__(self, xml=HERE / "bunny.xml", seed=0, max_s=20.0, randomize=True, task="all", dr_scale=1.0, dr_mask=None):
+        if task not in TASKS:
+            raise ValueError(f"task must be one of {TASKS}, got {task!r}")
+        self.dr_mask = set(DR_AXES) if dr_mask is None else set(dr_mask)
+        unknown = self.dr_mask - set(DR_AXES)
+        if unknown:
+            raise ValueError(f"unknown dr_mask axes: {sorted(unknown)}")
         self.m = mujoco.MjModel.from_xml_path(str(xml))
         self.d = mujoco.MjData(self.m)
         self.rng = np.random.default_rng(seed)
         self.randomize = randomize
+        self.task = task
+        self.dr_scale = float(np.clip(dr_scale, 0.0, 1.0)) if randomize else 0.0
         self.max_steps = int(max_s * 50)
         mujoco.mj_resetDataKeyframe(self.m, self.d, 0)
         self.q0 = self.d.qpos[7:].copy()
-        self.base = dict(friction=self.m.geom_friction.copy(), mass=self.m.body_mass.copy(),
-                         kp=self.m.actuator_gainprm[:, 0].copy(), bias=self.m.actuator_biasprm.copy())
+        self.base = dict(
+            friction=self.m.geom_friction.copy(),
+            mass=self.m.body_mass.copy(),
+            inertia=self.m.body_inertia.copy(),
+            ipos=self.m.body_ipos.copy(),
+            kp=self.m.actuator_gainprm[:, 0].copy(),
+            bias=self.m.actuator_biasprm.copy(),
+            forcerange=self.m.actuator_forcerange.copy(),
+            frictionloss=self.m.dof_frictionloss.copy(),
+        )
         self.torso = mujoco.mj_name2id(self.m, mujoco.mjtObj.mjOBJ_BODY, "torso")
         self.feet = [mujoco.mj_name2id(self.m, mujoco.mjtObj.mjOBJ_GEOM, n) for n in ("l_sole", "r_sole")]
+        self.foot_sites = [mujoco.mj_name2id(self.m, mujoco.mjtObj.mjOBJ_SITE, n) for n in ("l_foot_site", "r_foot_site")]
         self.floor = mujoco.mj_name2id(self.m, mujoco.mjtObj.mjOBJ_GEOM, "floor")
+        self._jacp = np.zeros((3, self.m.nv))
+        self.cmd = np.zeros(3)
+        self.cmd_dh = 0.0
+        self.cmd_bounce = 0.0
+        self.gait_freq = 0.0
+        self.phase = 0.0
+        self.target_yaw = 0.0
+        self.anchor_xy = (0.0, 0.0)
+        self.air_time = np.zeros(2)
+        self.prev_contacts = [True, True]
+        self.last_act = np.zeros(ACT_DIM)
+        self.prev_last_act = np.zeros(ACT_DIM)
+        self._reset_dr_state()
+
+    def _reset_dr_state(self):
+        self.com_offset = np.zeros(3)
+        self.imu_euler_err = np.zeros(3)
+        self.R_imu_err = np.eye(3)
+        self.gyro_noise_std = 0.0
+        self.grav_noise_std = 0.0
+        self.gyro_bias = np.zeros(3)
+        self.q_offset = np.zeros(ACT_DIM)
+        self.tau_scale = 1.0
+        self.latency = 0
+
+    def _torso_yaw(self):
+        R = self._rot()
+        return math.atan2(float(R[1, 0]), float(R[0, 0]))
+
+    def set_command(self, vx, vy, wz, dh=0.0, bounce=0.0, freq=None, reset_heading=False):
+        self.cmd = np.array([vx, vy, wz], dtype=float)
+        self.cmd_dh = float(dh)
+        self.cmd_bounce = float(bounce)
+        if freq is None:
+            if bounce > 0.005:
+                freq = 2.0
+            elif vx > 0.25:
+                freq = 2.5
+            elif abs(vx) > 0.03 or abs(vy) > 0.03 or abs(wz) > 0.05:
+                freq = 1.67
+            else:
+                freq = 0.0
+        self.gait_freq = float(freq)
+        if self.gait_freq == 0.0:
+            self.phase = 0.0
+        if reset_heading:
+            self.target_yaw = self._torso_yaw()
+            self.anchor_xy = (float(self.d.qpos[0]), float(self.d.qpos[1]))
 
     # ------------------------------------------------------------------ domain randomization
     def _randomize(self):
         m, b, r = self.m, self.base, self.rng
-        m.geom_friction[:] = b["friction"]; m.body_mass[:] = b["mass"]
-        m.actuator_gainprm[:, 0] = b["kp"]; m.actuator_biasprm[:] = b["bias"]
-        if not self.randomize:
-            self.latency = 0
-            return
-        m.geom_friction[:, 0] = b["friction"][:, 0] * r.uniform(0.6, 1.2)                 # DR: floor/rug friction
-        m.body_mass[self.torso] = b["mass"][self.torso] + r.uniform(-0.05, 0.15)           # DR: payload
-        s = r.uniform(0.8, 1.2, self.m.nu)                                                 # DR: servo stiffness
-        m.actuator_gainprm[:, 0] = b["kp"] * s
-        m.actuator_biasprm[:, 1] = b["bias"][:, 1] * s
-        self.latency = int(r.integers(0, 3))                                               # DR: 0-2 control steps (0-40 ms)
+        m.geom_friction[:] = b["friction"]
+        m.body_mass[:] = b["mass"]
+        m.body_inertia[:] = b["inertia"]
+        m.body_ipos[:] = b["ipos"]
+        m.actuator_gainprm[:, 0] = b["kp"]
+        m.actuator_biasprm[:] = b["bias"]
+        m.actuator_forcerange[:] = b["forcerange"]
+        m.dof_frictionloss[:] = b["frictionloss"]
+        self._reset_dr_state()
 
-    def _command(self):
+        s = self.dr_scale if self.randomize else 0.0
+        if s <= 0.0 or not self.dr_mask:
+            return
+
+        if "friction" in self.dr_mask:
+            m.geom_friction[:, 0] = b["friction"][:, 0] * r.uniform(1.0 - 0.4 * s, 1.0 + 0.2 * s)
+        if "mass_inertia" in self.dr_mask:
+            m_scale = r.uniform(1.0 - 0.15 * s, 1.0 + 0.15 * s, size=m.nbody - 1)
+            m.body_mass[1:] = b["mass"][1:] * m_scale
+            m.body_inertia[1:] = b["inertia"][1:] * m_scale[:, None]
+            m.body_mass[self.torso] += r.uniform(-0.08 * s, 0.15 * s)
+        if "com_offset" in self.dr_mask:
+            self.com_offset = np.array([
+                r.uniform(-0.010, 0.010),
+                r.uniform(-0.010, 0.010),
+                r.uniform(-0.010, 0.015),
+            ]) * s
+            m.body_ipos[self.torso] = b["ipos"][self.torso] + self.com_offset
+        if "imu_mount" in self.dr_mask:
+            self.imu_euler_err = np.radians(r.uniform(-3.0 * s, 3.0 * s, size=3))
+            self.R_imu_err = _euler_xyz_to_mat(*self.imu_euler_err)
+        if "imu_noise" in self.dr_mask:
+            self.gyro_noise_std = float(r.uniform(0.01, 0.06) * s)
+            self.gyro_bias = r.uniform(-0.04 * s, 0.04 * s, size=3)
+            self.grav_noise_std = float(r.uniform(0.01, 0.05) * s)
+        if "joint_offset" in self.dr_mask:
+            self.q_offset = r.uniform(-0.025 * s, 0.025 * s, size=ACT_DIM)
+        if "actuator_pd" in self.dr_mask:
+            kp_s = r.uniform(1.0 - 0.25 * s, 1.0 + 0.25 * s, size=m.nu)
+            kv_s = r.uniform(1.0 - 0.30 * s, 1.0 + 0.30 * s, size=m.nu)
+            m.actuator_gainprm[:, 0] = b["kp"] * kp_s
+            m.actuator_biasprm[:, 1] = b["bias"][:, 1] * kp_s
+            m.actuator_biasprm[:, 2] = b["bias"][:, 2] * kv_s
+            m.dof_frictionloss[6:] = b["frictionloss"][6:] * r.uniform(1.0 - 0.5 * s, 1.0 + 1.0 * s, size=ACT_DIM)
+            self.tau_scale = float(r.uniform(1.0 - 0.15 * s, 1.0 + 0.05 * s))
+        if "latency" in self.dr_mask:
+            self.latency = int(r.integers(0, 3))
+
+    def _sample_command(self):
         r = self.rng
-        return np.array([r.uniform(-0.10, 0.25), r.uniform(-0.08, 0.08), r.uniform(-0.6, 0.6)])
+        mode = self.task
+        if mode == "all":
+            mode = r.choice(("stand", "squat", "walk", "turn", "bounce", "run"), p=(0.20, 0.16, 0.21, 0.12, 0.15, 0.16))
+        if mode == "stand":
+            self.set_command(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, reset_heading=True)
+        elif mode == "squat":
+            self.set_command(0.0, 0.0, 0.0, float(r.uniform(-0.052, -0.020)), 0.0, 0.0, reset_heading=True)
+        elif mode == "walk":
+            if r.random() < 0.75:
+                self.set_command(float(r.uniform(0.10, 0.28)), float(r.uniform(-0.07, 0.07)), float(r.uniform(-0.35, 0.35)), 0.0, 0.0, 1.67, reset_heading=True)
+            else:
+                self.set_command(float(r.uniform(-0.12, 0.10)), float(r.uniform(-0.10, 0.10)), float(r.uniform(-0.4, 0.4)), 0.0, 0.0, 1.67, reset_heading=True)
+        elif mode == "turn":
+            wz_sign = 1.0 if r.random() < 0.5 else -1.0
+            self.set_command(float(r.uniform(-0.05, 0.08)), 0.0, float(wz_sign * r.uniform(0.35, 1.0)), 0.0, 0.0, 1.67, reset_heading=True)
+        elif mode == "bounce":
+            self.set_command(0.0, 0.0, 0.0, 0.0, float(r.uniform(0.026, 0.038)), 2.0, reset_heading=True)
+        else:
+            self.set_command(float(r.uniform(0.28, 0.50)), float(r.uniform(-0.06, 0.06)), float(r.uniform(-0.25, 0.25)), 0.0, 0.0, 2.5, reset_heading=True)
 
     # ------------------------------------------------------------------ api
     def reset(self):
         self._randomize()
         mujoco.mj_resetDataKeyframe(self.m, self.d, 0)
-        self.d.qpos[7:] += self.rng.normal(0, 0.02, ACT_DIM)
+        if self.dr_scale > 0.0 and self.dr_mask:
+            self.d.qpos[7:] += self.rng.normal(0.0, 0.02 * self.dr_scale, ACT_DIM)
         mujoco.mj_forward(self.m, self.d)
-        self.cmd = self._command()
+        self.phase = 0.0
+        self.air_time = np.zeros(2)
+        self.prev_contacts = [True, True]
+        self.anchor_xy = (float(self.d.qpos[0]), float(self.d.qpos[1]))
+        self._sample_command()
         self.last_act = np.zeros(ACT_DIM)
+        self.prev_last_act = np.zeros(ACT_DIM)
         self.act_buf = [np.zeros(ACT_DIM)] * 3
         self.t = 0
         return self._obs()
 
-    def step(self, action):
-        a = np.clip(np.asarray(action, float), -1, 1)
-        self.act_buf = [a] + self.act_buf[:-1]
+    def step(self, action, auto_cmd=True):
+        a = np.clip(np.asarray(action, dtype=float), -1.0, 1.0)
+        a_filt = 0.75 * a + 0.25 * self.last_act
+        self.act_buf = [a_filt] + self.act_buf[:-1]
         applied = self.act_buf[self.latency]
         self.d.ctrl[:] = self.q0 + ACTION_SCALE * applied
+
+        if self.dr_scale > 0.0 and "pushes" in self.dr_mask and self.t > 50 and self.t % 200 == 0:
+            self.d.qvel[0:2] += self.rng.uniform(-0.12, 0.12, size=2) * self.dr_scale
+
+        tau_max = STALL_TORQUE * self.tau_scale
+        sq_sum = 0.0
+        power_sum = 0.0
+        peak = 0.0
         for _ in range(DECIM):
+            w = self.d.qvel[6:]
+            self.m.actuator_forcerange[:, 1] = np.clip(tau_max * (1.0 - w / MAX_SPEED), 0.05, tau_max)
+            self.m.actuator_forcerange[:, 0] = -np.clip(tau_max * (1.0 + w / MAX_SPEED), 0.05, tau_max)
             mujoco.mj_step(self.m, self.d)
+            f = self.d.actuator_force
+            sq_sum += float(np.sum(f * f))
+            power_sum += float(np.sum(np.abs(f * self.d.qvel[6:])))
+            p = float(np.max(np.abs(f)))
+            if p > peak:
+                peak = p
+
         self.t += 1
-        if self.t % 250 == 0:
-            self.cmd = self._command()
-        rew, info = self._reward(a)
-        self.last_act = a
-        done = self._fallen() or self.t >= self.max_steps
+        self.target_yaw = _wrap_angle(self.target_yaw + self.cmd[2] * 0.02)
+        if self.gait_freq > 0.0:
+            self.phase = (self.phase + 2.0 * math.pi * self.gait_freq * 0.02) % (2.0 * math.pi)
+        if auto_cmd:
+            cmd_period = 150 if self.task in ("squat", "all") else 250
+            if self.t % cmd_period == 0:
+                self._sample_command()
+
+        contacts = self._foot_contacts()
+        touchdown_air = 0.0
+        air_bonus = 0.0
+        air_thresh = 0.08 if self.gait_freq >= 2.2 else 0.09
+        for k in range(2):
+            if not contacts[k]:
+                self.air_time[k] += 0.02
+            else:
+                if not self.prev_contacts[k]:
+                    touchdown_air += float(self.air_time[k])
+                    air_bonus += float(np.clip(self.air_time[k] - air_thresh, -0.10, 0.35))
+                self.air_time[k] = 0.0
+        self.prev_contacts = contacts
+
+        torque_rms = math.sqrt(sq_sum / (DECIM * ACT_DIM))
+        power_w = power_sum / DECIM
+        fallen = self._fallen()
+        rew, info = self._reward(a_filt, torque_rms, peak, power_w, air_bonus, touchdown_air, contacts, fallen)
+        info["terminated"] = fallen
+        self.prev_last_act = self.last_act
+        self.last_act = a_filt
+        done = fallen or self.t >= self.max_steps
         return self._obs(), rew, done, info
 
     # ------------------------------------------------------------------ internals
     def _quat(self):
         return self.d.qpos[3:7]
 
+    def _rot(self):
+        R = np.zeros(9)
+        mujoco.mju_quat2Mat(R, self._quat())
+        return R.reshape(3, 3)
+
     def _gravity_body(self):
-        R = np.zeros(9); mujoco.mju_quat2Mat(R, self._quat())
-        return R.reshape(3, 3).T @ np.array([0, 0, -1.0])
+        return self._rot().T @ np.array([0.0, 0.0, -1.0])
+
+    def _foot_site_state(self):
+        R = self._rot()
+        zs, ys_body, v_xy2, up_zs = [], [], [], []
+        for sid in self.foot_sites:
+            pos = self.d.site_xpos[sid]
+            zs.append(float(pos[2]))
+            p_body = R.T @ (pos - self.d.qpos[0:3])
+            ys_body.append(float(p_body[1]))
+            up_zs.append(float(self.d.site_xmat[sid, 8]))
+            mujoco.mj_jacSite(self.m, self.d, self._jacp, None, sid)
+            v = self._jacp @ self.d.qvel
+            v_xy2.append(float(v[0] * v[0] + v[1] * v[1]))
+        return zs, ys_body, v_xy2, up_zs
 
     def _obs(self):
         d = self.d
-        noise = self.rng.normal(0, 0.02, 3) if self.randomize else 0                      # DR: IMU noise
-        ph = 2 * math.pi * (self.t * 0.02 / GAIT_PERIOD)
-        o = np.concatenate([self._gravity_body() + noise, d.qvel[3:6], self.cmd,
-                            d.qpos[7:] - self.q0, d.qvel[6:], self.last_act,
-                            [math.sin(ph), math.cos(ph)], np.zeros(4)])
+        s = self.dr_scale if self.randomize else 0.0
+        g_meas = self.R_imu_err @ self._gravity_body()
+        if self.grav_noise_std > 0.0:
+            g_meas = g_meas + self.rng.normal(0.0, self.grav_noise_std, 3)
+        gyro_meas = self.R_imu_err @ d.qvel[3:6] + self.gyro_bias
+        if self.gyro_noise_std > 0.0:
+            gyro_meas = gyro_meas + self.rng.normal(0.0, self.gyro_noise_std, 3)
+        q_meas = (d.qpos[7:] - self.q0) + self.q_offset
+        qd_meas = d.qvel[6:].copy()
+        if s > 0.0 and "joint_offset" in self.dr_mask:
+            q_meas = q_meas + self.rng.normal(0.0, 0.005 * s, ACT_DIM)
+            qd_meas = qd_meas + self.rng.normal(0.0, 0.05 * s, ACT_DIM)
+        o = np.concatenate([
+            g_meas,
+            gyro_meas,
+            self.cmd,
+            q_meas,
+            qd_meas,
+            self.last_act,
+            [math.sin(self.phase), math.cos(self.phase), self.cmd_dh, self.cmd_bounce, 0.0, 0.0],
+        ])
         return o.astype(np.float32)
+
+    def privileged_obs(self, obs=None):
+        if obs is None:
+            obs = self._obs()
+        v_body = self._rot().T @ self.d.qvel[0:3]
+        contacts = np.array(self._foot_contacts(), dtype=np.float32)
+        mass_scale = np.array([self.m.body_mass[self.torso] / self.base["mass"][self.torso]], dtype=np.float32)
+        friction = np.array([self.m.geom_friction[self.floor, 0]], dtype=np.float32)
+        return np.concatenate([
+            obs,
+            v_body.astype(np.float32),
+            contacts,
+            self.com_offset.astype(np.float32),
+            self.imu_euler_err.astype(np.float32),
+            mass_scale,
+            friction,
+        ]).astype(np.float32)
 
     def _foot_contacts(self):
         c = [False, False]
@@ -114,40 +363,211 @@ class BunnyEnv:
                     c[k] = True
         return c
 
-    def _reward(self, a):
+    def _reward(self, a, torque_rms, torque_peak, power_w, air_bonus, touchdown_air, contacts, fallen=False):
         d = self.d
-        R = np.zeros(9); mujoco.mju_quat2Mat(R, self._quat()); R = R.reshape(3, 3)
-        v_body = R.T @ d.qvel[0:3]
-        lin_err = np.sum((v_body[:2] - self.cmd[:2]) ** 2)
-        yaw_err = (d.qvel[5] - self.cmd[2]) ** 2
+        v_body = self._rot().T @ d.qvel[0:3]
+        lin_err = float(np.sum((v_body[:2] - self.cmd[:2]) ** 2))
+        yaw_err = float((d.qvel[5] - self.cmd[2]) ** 2)
+        heading_err = _wrap_angle(self._torso_yaw() - self.target_yaw)
+        cmd_speed = float(math.hypot(self.cmd[0], self.cmd[1]))
+        moving_lin = cmd_speed > 0.05
+        bouncing = self.cmd_bounce > 0.005
+        squatting = self.cmd_dh < -0.015
+        moving_loco = (self.gait_freq > 0.0) and (not bouncing)
+        standing_still = (not moving_loco) and (not squatting) and (not bouncing)
+
+        if bouncing:
+            target_z = NOMINAL_Z - 0.025 + self.cmd_bounce * math.sin(self.phase)
+            height_err = float(d.qpos[2] - target_z)
+            vz_ref = self.cmd_bounce * 2.0 * math.pi * self.gait_freq * math.cos(self.phase)
+            vz_r = 3.0 * math.exp(-((float(d.qvel[2]) - vz_ref) ** 2) / 0.10)
+            osc_r = 4.0 * float(np.clip((d.qpos[2] - (NOMINAL_Z - 0.025)) * math.sin(self.phase) / max(self.cmd_bounce, 0.01), -0.5, 1.2))
+            height_r = 5.5 * math.exp(-(height_err ** 2) / 0.0015) - 130.0 * (height_err ** 2) + vz_r + osc_r
+        elif squatting:
+            target_z = float(np.clip(NOMINAL_Z + self.cmd_dh, 0.195, 0.260))
+            height_err = float(d.qpos[2] - target_z)
+            depth_bonus = 3.5 * float(np.clip((NOMINAL_Z - d.qpos[2]) / max(abs(self.cmd_dh), 0.02), 0.0, 1.1))
+            speed_bonus = (
+                1.5 * float(np.clip(-math.copysign(1.0, height_err) * float(d.qvel[2]) / 0.15, -0.5, 1.0))
+                if abs(height_err) > 0.006 else 0.0
+            )
+            height_r = 7.0 * math.exp(-(height_err ** 2) / 0.0006) - 150.0 * (height_err ** 2) + depth_bonus + speed_bonus
+            if d.qpos[2] > NOMINAL_Z - 0.008:
+                height_r -= 1.5
+        else:
+            target_z = NOMINAL_Z
+            height_err = float(d.qpos[2] - target_z)
+            height_r = -25.0 * (height_err ** 2)
+
+        if moving_lin:
+            ux, uy = self.cmd[0] / cmd_speed, self.cmd[1] / cmd_speed
+            v_proj = float(v_body[0] * ux + v_body[1] * uy)
+            v_perp = float(-v_body[0] * uy + v_body[1] * ux)
+            progress_r = 4.5 * float(np.clip(v_proj, -0.2, cmd_speed)) / max(cmd_speed, 0.15)
+            if v_proj < 0.35 * cmd_speed:
+                progress_r -= 1.5
+            straight_r = -3.5 * (v_perp ** 2)
+            track_lin_r = 2.5 * math.exp(-lin_err / 0.025) - 2.0 * lin_err
+        else:
+            progress_r = 0.0
+            straight_r = 0.0
+            track_lin_r = 1.5 * math.exp(-lin_err / 0.03) - 1.5 * lin_err
+
+        turn_only = moving_loco and (abs(self.cmd[2]) > 0.30) and (cmd_speed < 0.08)
+        if moving_loco:
+            track_yaw_r = (3.5 * math.exp(-yaw_err / 0.10) if turn_only else 2.5 * math.exp(-yaw_err / 0.12)) - 0.8 * yaw_err
+            if abs(self.cmd[2]) > 0.30 and math.copysign(1.0, self.cmd[2]) * float(d.qvel[5]) < 0.3 * abs(self.cmd[2]):
+                track_yaw_r -= 1.0
+        else:
+            track_yaw_r = -0.8 * yaw_err
+
+        if self.cmd[0] > 0.25:
+            heading_r = 2.5 * math.exp(-(heading_err ** 2) / 0.025) - 10.0 * (heading_err ** 2)
+        else:
+            hdg_pen = 3.0 if abs(self.cmd[2]) > 0.30 else 10.0
+            heading_r = 1.5 * math.exp(-(heading_err ** 2) / 0.04) - hdg_pen * (heading_err ** 2)
+
         g = self._gravity_body()
-        cl, cr = self._foot_contacts()
-        ph = (self.t * 0.02 / GAIT_PERIOD) % 1.0
-        want_l = ph < 0.5                                   # simple alternating-stance prior
+        if self.cmd[0] > 0.25:
+            g_target_x = 0.12
+        elif squatting:
+            g_target_x = 0.06 * float(np.clip(abs(self.cmd_dh) / 0.05, 0.0, 1.0))
+        else:
+            g_target_x = 0.0
+        cl, cr = contacts
+        zs, ys_body, v_xy2, up_zs = self._foot_site_state()
+        spacing_r = -2.0 * ((abs(ys_body[0] - ys_body[1]) - 0.12) ** 2)
+        foot_flat_r = -1.5 * ((1.0 - up_zs[0]) + (1.0 - up_zs[1]))
+        torso_angvel_r = (-0.30 if turn_only else -0.15) * float(d.qvel[3] ** 2 + d.qvel[4] ** 2)
+        drift_sq = (float(d.qpos[0]) - self.anchor_xy[0]) ** 2 + (float(d.qpos[1]) - self.anchor_xy[1]) ** 2
+        q = d.qpos[7:]
+
+        if moving_loco:
+            amp = float(np.clip(0.30 + 0.60 * cmd_speed, 0.30, 0.52))
+            vx_dir = 0.0 if turn_only else (math.copysign(1.0, self.cmd[0]) if abs(self.cmd[0]) > 0.03 else 0.0)
+            s_l = max(0.0, math.sin(self.phase))
+            s_r = max(0.0, -math.sin(self.phase))
+            roll_shift = 0.06 * math.sin(self.phase)
+            p_l = (-amp * s_l + 0.3 * amp * s_r) * vx_dir
+            p_r = (-amp * s_r + 0.3 * amp * s_l) * vx_dir
+            a_l = (-0.8 * amp * s_l) * vx_dir
+            a_r = (-0.8 * amp * s_r) * vx_dir
+            q_ref = self.q0 + np.array([
+                0.0, roll_shift, p_l, 1.8 * amp * s_l, a_l,
+                0.0, roll_shift, p_r, 1.8 * amp * s_r, a_r,
+            ])
+            gait_prior_r = 0.8 * math.exp(-float(np.sum((q - q_ref) ** 2)) / 0.5)
+            want_l = (self.phase / (2.0 * math.pi)) < 0.5
+            target_clear = 0.042 if self.cmd[0] > 0.25 else 0.032
+            swing_z = zs[1] if want_l else zs[0]
+            swing_r = 1.2 * math.exp(-((swing_z - target_clear) ** 2) / 0.0004)
+            contact_r = 0.3 * float(cl != cr)
+            air_time_r = 3.0 * air_bonus
+            sym_r = -0.2 * float(q[1] ** 2 + q[6] ** 2) - (0.0 if turn_only else 0.8 * float(q[0] ** 2 + q[5] ** 2))
+            stand_r = (-8.0 * drift_sq - 1.5 * float(np.sum(v_body[:2] ** 2))) if turn_only else 0.0
+            alive_r = 0.8
+        else:
+            if squatting:
+                d_norm = float(np.clip(abs(self.cmd_dh) / 0.05, 0.0, 1.0))
+                q_squat = self.q0 + np.array([0.0, 0.0, -0.45 * d_norm, 0.90 * d_norm, -0.45 * d_norm] * 2)
+                gait_prior_r = 1.0 * math.exp(-float(np.sum((q - q_squat) ** 2)) / 0.6)
+            elif bouncing:
+                flex = 0.24 * float(np.clip(self.cmd_bounce / 0.032, 0.5, 1.2)) * (1.0 - math.sin(self.phase))
+                q_bounce = self.q0 + np.array([0.0, 0.0, -flex, 2.0 * flex, -flex] * 2)
+                gait_prior_r = 1.2 * math.exp(-float(np.sum((q - q_bounce) ** 2)) / 0.6)
+            else:
+                gait_prior_r = 0.0
+            swing_r = 0.0
+            contact_r = (1.0 * float(cl == cr) - 1.5 * float(cl != cr)) if bouncing else 1.0 * float(cl and cr)
+            air_time_r = 0.0
+            sym_r = -0.4 * float(q[1] ** 2 + q[6] ** 2) - 1.2 * float(q[0] ** 2 + q[5] ** 2) - 0.4 * float(np.sum((q[2:5] - q[7:10]) ** 2))
+            if standing_still:
+                stand_r = (
+                    3.0 * float(cl and cr) * math.exp(-float(np.sum(v_body[:2] ** 2)) / 0.005) * math.exp(-float(np.sum(d.qvel[6:] ** 2)) / 3.0)
+                    - 2.0 * float(np.sum(v_body[:2] ** 2))
+                    - 3.0 * drift_sq
+                    - 0.04 * float(np.sum(d.qvel[6:] ** 2))
+                    - 0.5 * float(np.sum((q - self.q0) ** 2))
+                    - 0.8 * (v_xy2[0] + v_xy2[1])
+                    - (0.8 if not (cl and cr) else 0.0)
+                )
+            elif squatting:
+                stand_r = (
+                    -3.0 * float(np.sum(v_body[:2] ** 2))
+                    - 4.0 * drift_sq
+                    - 0.8 * (v_xy2[0] + v_xy2[1])
+                    - (0.8 if not (cl and cr) else 0.0)
+                )
+            else:
+                stand_r = (
+                    -4.0 * float(np.sum(v_body[:2] ** 2))
+                    - 6.0 * drift_sq
+                    - 0.8 * (v_xy2[0] + v_xy2[1])
+                    - 8.0 * float((zs[0] - zs[1]) ** 2)
+                )
+            alive_r = 2.5 if standing_still else (1.0 if squatting else 0.5)
+
+        slip_r = -0.20 * (float(cl) * v_xy2[0] + float(cr) * v_xy2[1])
+        energy_pwr_coef = 0.06 if standing_still else (0.008 if (squatting or bouncing) else 0.025)
+        torque_sq_coef = 0.5e-3 if squatting else (1.0e-3 if bouncing else 3.0e-3)
+        energy_r = -energy_pwr_coef * power_w - torque_sq_coef * float(np.sum(d.actuator_force ** 2))
+        d1 = float(np.sum((a - self.last_act) ** 2))
+        d2 = float(np.sum((a - 2.0 * self.last_act + self.prev_last_act) ** 2))
+        ar_mult = 1.5 if standing_still else (0.4 if bouncing else 1.0)
+        action_rate_r = ar_mult * (-0.10 * d1 - 0.06 * d2)
+        upright_coef = 5.5 if turn_only else 3.5
+
         terms = dict(
-            track_lin=1.5 * math.exp(-lin_err / 0.01),
-            track_yaw=0.6 * math.exp(-yaw_err / 0.1),
-            upright=-2.0 * float(g[0] ** 2 + g[1] ** 2),
-            height=-20.0 * (d.qpos[2] - 0.255) ** 2,
-            torque=-2e-3 * float(np.sum(d.actuator_force ** 2)),
-            action_rate=-0.05 * float(np.sum((a - self.last_act) ** 2)),
-            gait=0.3 * (float(cl == want_l) + float(cr != want_l)) / 2 if np.linalg.norm(self.cmd) > 0.05 else 0.0,
-            alive=0.2,
+            progress=progress_r,
+            straight=straight_r,
+            heading=heading_r,
+            track_lin=track_lin_r,
+            track_yaw=track_yaw_r,
+            upright=-upright_coef * float((g[0] - g_target_x) ** 2 + g[1] ** 2) + torso_angvel_r,
+            height=height_r,
+            gait_prior=gait_prior_r,
+            swing=swing_r,
+            contact=contact_r,
+            air_time=air_time_r,
+            spacing=spacing_r,
+            foot_flat=foot_flat_r,
+            slip=slip_r,
+            sym=sym_r,
+            stand=stand_r,
+            energy=energy_r,
+            action_rate=action_rate_r,
+            joint_vel=-2e-4 * float(np.sum(d.qvel[6:] ** 2)),
+            alive=alive_r,
+            fall=-25.0 if fallen else 0.0,
         )
-        return sum(terms.values()), terms
+        info = dict(
+            terms=terms,
+            torque_rms=torque_rms,
+            torque_peak=torque_peak,
+            power_w=power_w,
+            heading_err_deg=abs(math.degrees(heading_err)),
+            touchdown_air_s=touchdown_air,
+            lin_vel_err=math.sqrt(lin_err),
+            height_err=abs(height_err),
+            pos_xy=(float(d.qpos[0]), float(d.qpos[1])),
+            v_fwd=float(v_body[0]),
+        )
+        return sum(terms.values()), info
 
     def _fallen(self):
         g = self._gravity_body()
-        return self.d.qpos[2] < 0.17 or g[2] > -0.7          # >45 deg tilt
+        return self.d.qpos[2] < 0.16 or g[2] > -0.7
 
 
 if __name__ == "__main__":
-    env = BunnyEnv(seed=1)
+    env = BunnyEnv(seed=1, task="stand")
     o = env.reset()
+    po = env.privileged_obs(o)
     tot, n = 0.0, 0
     for _ in range(500):
-        o, r, done, info = env.step(np.zeros(ACT_DIM))       # zero action = hold standing pose
-        tot += r; n += 1
+        o, r, done, info = env.step(np.zeros(ACT_DIM))
+        tot += r
+        n += 1
         if done:
             break
-    print(f"obs dim {o.shape[0]}, survived {n} steps ({n*0.02:.1f} s) with zero action, mean reward {tot/n:.3f}")
+    print(f"obs dim {o.shape[0]}, priv dim {po.shape[0]}, survived {n} steps ({n*0.02:.1f} s) with zero action, mean reward {tot/n:.3f}")
