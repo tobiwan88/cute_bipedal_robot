@@ -1,0 +1,784 @@
+{
+ "commands": [
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ears_size_0",
+    "expression": "34 mm",
+    "comment": "config ears.size[0]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ears_size_1",
+    "expression": "16 mm",
+    "comment": "config ears.size[1]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ears_size_2",
+    "expression": "60 mm",
+    "comment": "config ears.size[2]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ears_neck_w",
+    "expression": "22 mm",
+    "comment": "config ears.neck_w",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ears_neck_h",
+    "expression": "20 mm",
+    "comment": "config ears.neck_h",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ears_tip_r",
+    "expression": "17 mm",
+    "comment": "config ears.tip_r",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ears_tilt_out_deg",
+    "expression": "22 deg",
+    "comment": "config ears.tilt_out_deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ears_skirt",
+    "expression": "2 mm",
+    "comment": "config ears.skirt",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ears_hub_flange_0",
+    "expression": "12 mm",
+    "comment": "config ears.hub_flange[0]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ears_hub_flange_1",
+    "expression": "1.2 mm",
+    "comment": "config ears.hub_flange[1]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ears_spigot_0",
+    "expression": "6 mm",
+    "comment": "config ears.spigot[0]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ears_spigot_1",
+    "expression": "0.6 mm",
+    "comment": "config ears.spigot[1]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ears_spigot_2",
+    "expression": "5 mm",
+    "comment": "config ears.spigot[2]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "print_clearance",
+    "expression": "0.2 mm",
+    "comment": "config print.clearance",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "print_friction_plug",
+    "expression": "0.05 mm",
+    "comment": "config print.friction_plug",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "print_line_width",
+    "expression": "0.45 mm",
+    "comment": "config print.line_width",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "collar_r",
+    "expression": "ears_hub_flange_0/2 + print_clearance + 4*print_line_width",
+    "comment": "collar radius (4-line wall round the flange pocket)"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "z_pc",
+    "expression": "ears_hub_flange_1 + print_clearance",
+    "comment": "flange pocket ceiling"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "radius": "collar_r",
+    "height": "ears_skirt",
+    "base": [
+     0,
+     0,
+     0
+    ],
+    "operation": "new",
+    "body_name": "Part",
+    "name": "Collar"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "-8.0000 mm",
+    "name": "EarSec0"
+   }
+  },
+  {
+   "command": "sketch.ellipse",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "major": [
+     11.0,
+     0
+    ],
+    "minor_radius": 8.0
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "0.0000 mm",
+    "name": "EarSec1"
+   }
+  },
+  {
+   "command": "sketch.ellipse",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "major": [
+     11.0,
+     0
+    ],
+    "minor_radius": 8.0
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "4.3850 mm",
+    "name": "EarSec2"
+   }
+  },
+  {
+   "command": "sketch.ellipse",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "major": [
+     11.7388,
+     0
+    ],
+    "minor_radius": 7.9786
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "8.7690 mm",
+    "name": "EarSec3"
+   }
+  },
+  {
+   "command": "sketch.ellipse",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "major": [
+     13.4488,
+     0
+    ],
+    "minor_radius": 7.9141
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "13.1540 mm",
+    "name": "EarSec4"
+   }
+  },
+  {
+   "command": "sketch.ellipse",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "major": [
+     15.3722,
+     0
+    ],
+    "minor_radius": 7.8054
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "17.5380 mm",
+    "name": "EarSec5"
+   }
+  },
+  {
+   "command": "sketch.ellipse",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "major": [
+     16.7496,
+     0
+    ],
+    "minor_radius": 7.6506
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "21.9230 mm",
+    "name": "EarSec6"
+   }
+  },
+  {
+   "command": "sketch.ellipse",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "major": [
+     17.0,
+     0
+    ],
+    "minor_radius": 7.4469
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "26.3080 mm",
+    "name": "EarSec7"
+   }
+  },
+  {
+   "command": "sketch.ellipse",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "major": [
+     17.0,
+     0
+    ],
+    "minor_radius": 7.19
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "30.6920 mm",
+    "name": "EarSec8"
+   }
+  },
+  {
+   "command": "sketch.ellipse",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "major": [
+     17.0,
+     0
+    ],
+    "minor_radius": 6.8741
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "35.0770 mm",
+    "name": "EarSec9"
+   }
+  },
+  {
+   "command": "sketch.ellipse",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "major": [
+     17.0,
+     0
+    ],
+    "minor_radius": 6.4905
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "39.4620 mm",
+    "name": "EarSec10"
+   }
+  },
+  {
+   "command": "sketch.ellipse",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "major": [
+     17.0,
+     0
+    ],
+    "minor_radius": 6.0262
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "43.8460 mm",
+    "name": "EarSec11"
+   }
+  },
+  {
+   "command": "sketch.ellipse",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "major": [
+     16.9789,
+     0
+    ],
+    "minor_radius": 5.461
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "48.2310 mm",
+    "name": "EarSec12"
+   }
+  },
+  {
+   "command": "sketch.ellipse",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "major": [
+     16.1752,
+     0
+    ],
+    "minor_radius": 4.7587
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "52.6150 mm",
+    "name": "EarSec13"
+   }
+  },
+  {
+   "command": "sketch.ellipse",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "major": [
+     14.0197,
+     0
+    ],
+    "minor_radius": 3.8451
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "57.0000 mm",
+    "name": "EarSec14"
+   }
+  },
+  {
+   "command": "sketch.ellipse",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "major": [
+     9.6437,
+     0
+    ],
+    "minor_radius": 2.498
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.loft",
+   "params": {
+    "sections": [
+     {
+      "sketch": "EarSec0"
+     },
+     {
+      "sketch": "EarSec1"
+     },
+     {
+      "sketch": "EarSec2"
+     },
+     {
+      "sketch": "EarSec3"
+     },
+     {
+      "sketch": "EarSec4"
+     },
+     {
+      "sketch": "EarSec5"
+     },
+     {
+      "sketch": "EarSec6"
+     },
+     {
+      "sketch": "EarSec7"
+     },
+     {
+      "sketch": "EarSec8"
+     },
+     {
+      "sketch": "EarSec9"
+     },
+     {
+      "sketch": "EarSec10"
+     },
+     {
+      "sketch": "EarSec11"
+     },
+     {
+      "sketch": "EarSec12"
+     },
+     {
+      "sketch": "EarSec13"
+     },
+     {
+      "sketch": "EarSec14"
+     }
+    ],
+    "operation": "new",
+    "body_name": "EarBody",
+    "name": "EarLoft"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "60.0000 mm",
+    "name": "EarApexSk"
+   }
+  },
+  {
+   "command": "sketch.point",
+   "params": {
+    "point": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.loft",
+   "params": {
+    "sections": [
+     {
+      "sketch": "EarSec14"
+     },
+     {
+      "sketch": "EarApexSk",
+      "point": "p1",
+      "tip": "tangent"
+     }
+    ],
+    "operation": "join",
+    "targets": [
+     "EarBody"
+    ],
+    "name": "EarTip"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "EarBody"
+    ],
+    "matrix": [
+     [
+      0.9939024751883118,
+      0.0,
+      0.11026273085021787,
+      0.0
+     ],
+     [
+      0.050204989753816986,
+      0.8903271029393734,
+      -0.4525451455660544,
+      0.0
+     ],
+     [
+      -0.09816989772005835,
+      0.45532147958511937,
+      0.8848983113386819,
+      2.0
+     ]
+    ],
+    "name": "EarLean"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "80 mm",
+    "width": "80 mm",
+    "height": "40 mm",
+    "center": [
+     0,
+     0,
+     "ears_skirt - 20 mm"
+    ],
+    "operation": "cut",
+    "targets": [
+     "EarBody"
+    ],
+    "name": "EarBaseCut"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "EarBody"
+    ],
+    "operation": "join",
+    "name": "EarJoin"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "ears_hub_flange_0 + 2*print_clearance",
+    "height": "z_pc + 1 mm",
+    "base": [
+     0,
+     0,
+     "-1 mm"
+    ],
+    "operation": "cut",
+    "targets": [
+     "Part"
+    ],
+    "name": "FlangePocket"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "radius": "ears_spigot_0/2 - print_friction_plug",
+    "height": "ears_spigot_2",
+    "base": [
+     0,
+     0,
+     "z_pc - 0.01 mm"
+    ],
+    "operation": "new",
+    "body_name": "DHole",
+    "name": "DHoleCyl"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "ears_spigot_0",
+    "width": "ears_spigot_0 + 2 mm",
+    "height": "ears_spigot_2 + 2 mm",
+    "center": [
+     "ears_spigot_0 - ears_spigot_1 - print_friction_plug",
+     0,
+     "z_pc + ears_spigot_2/2"
+    ],
+    "operation": "cut",
+    "targets": [
+     "DHole"
+    ],
+    "name": "DHoleFlat"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "DHole"
+    ],
+    "operation": "cut",
+    "name": "DHoleCut"
+   }
+  }
+ ]
+}

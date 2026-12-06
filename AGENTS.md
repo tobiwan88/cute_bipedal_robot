@@ -9,7 +9,7 @@ servo bench and KiCad adapter shield. Status per gate: `docs/GATES.md`; open dec
 - Read `.agents/skills/robot-base/SKILL.md` first; then the relevant skill: cad-parts, sim-mujoco, servo-sysid, fw-common, pcb-shield, robot-review (project); kicad-review, review-delegation (generic, reusable in other projects).
 - Skills follow the Agent Skills format in `.agents/skills/<name>/` (Codex and OpenCode discover them there); `.claude/skills/<name>` are symlinks for Claude Code (on Windows enable `core.symlinks`). Conventions: robot-base "Writing skills"; `python3 -I tools/skills_check.py` checks them. Optional Claude role presets: `.claude/agents/`.
 - Delegate by role, capability and task scope, not provider. Research reports: `docs/research/`.
-- Single source of truth: `config/pebble_walker_v13.json`; spec targets as data: `config/requirements_v13.json`.
+- Single source of truth: `config/pebble_walker.json`; spec targets as data: `config/requirements.json`.
   Never hand-edit generated files (`pebble_walker.xml`, `track-a-cad/out/*`, `*.onnx`); change config or the generator.
 
 ## Commands
@@ -23,8 +23,7 @@ servo bench and KiCad adapter shield. Status per gate: `docs/GATES.md`; open dec
 ## Working rules
 - The engineer decides geometry, parts, servo, pins, packet and obs/action layouts, cost; agents find, build and report.
 - No version in file names (`_v13`, `_v2`, `_final`, `_new`, `_old`): git holds the history, a file's version is its `revision` field or
-  header. Change the file in place; never keep a copy next to it. Legacy names `config/pebble_walker_v13.json`,
-  `config/requirements_v13.json` and the `Prototype_1_Design_Spec v1.3.md` stay until one dedicated step renames them with every reference.
+  header. Change the file in place; never keep a copy next to it.
 - Hardware safety: nothing moves a servo, writes servo EEPROM or opens a serial port without the engineer's go.
 - Work on a branch, commit per finished step after `scripts/check.sh` OK. Update applicable canonical docs, `docs/GATES.md` and
   `docs/DECISIONS.md` in the same step as a decision.

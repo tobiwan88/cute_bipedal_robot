@@ -18,7 +18,7 @@ On macOS the viewer needs `mjpython stand_test.py --view`; everything else runs 
 5. `python export_onnx.py` -> ONNX IR 8 / opset 13; then `stedgeai generate -m <model>.onnx --target stm32n6 --st-neural-art`.
 
 ## Rules
-- Observation and action layout are an interface with firmware: 45 obs / 10 act from `requirements_v13.json`
+- Observation and action layout are an interface with firmware: 45 obs / 10 act from `requirements.json`
   `policy`. Changing order, scale or size is a decision; keep the 4 spare obs so ONNX input size stays fixed.
 - Rates: physics 2 ms, policy 50 Hz (decimation 10), matching `rates_hz`; firmware runs the same decimation (review).
 - Actions are offsets from the neutral pose times `ACTION_SCALE`, sent to position actuators like the real STS3215.

@@ -65,10 +65,18 @@ def main():
     w_i = trace_width_mm(tr["carry_a"], tr["rise_k"], tr["copper_oz"])
     w_s = trace_width_mm(stall, tr["rise_k"], tr["copper_oz"])
     row("OK", "board copper", f"{tr['copper_oz']:.0f} oz: {w_i:.1f} mm for {tr['carry_a']:.0f} A, {w_s:.1f} mm for {stall:.0f} A stall at +{tr['rise_k']:.0f} K (IPC-2221, external layer): pour the leg-power path 8 mm or wider")
+    b = c["bus"]
+    vih, div = b["mcu_vih_frac"] * b["mcu_vdd"], b["rx_bot_ohm"] / (b["rx_top_ohm"] + b["rx_bot_ohm"])
+    v_idle = b["v_pullup"] * (b["rx_top_ohm"] + b["rx_bot_ohm"]) / (b["pullup_ohm"] + b["rx_top_ohm"] + b["rx_bot_ohm"])
+    cases = [("idle, all Hi-Z", v_idle * div)] + [(f"servo drives {v:.1f} V", v * div) for v in b["servo_high_v"]]
+    thin = [n for n, v in cases if v < vih + b["margin_v"]]
+    row("WARN" if thin else "OK", "bus RX high level", "; ".join(f"{n} {v:.2f} V" for n, v in cases) + f" at the MCU vs VIH {vih:.3f} V +{b['margin_v']:.1f} V margin"
+        + (f": thin or below for {', '.join(thin)} (UNVERIFIED servo level and VIH; review R4)" if thin else ""))
     lg = c["logic"]
     row("OK", "5 V and ear rails", f"logic {lg['v5_typ_a']:.2f} A typ / {lg['v5_peak_a']:.2f} A peak; ears {lg['ear_typ_a']:.2f} / {lg['ear_peak_a']:.2f} A (estimates): one buck module each, 2 A class")
     print("\n".join(rows))
-    print("power_harness: " + ("FAILED" if fails else "OK"))
+    warns = sum(r.startswith("WARN") for r in rows)
+    print("power_harness: " + ("FAILED" if fails else f"OK ({warns} WARN rows are accepted or UNVERIFIED deviations; this is not an electrical release)"))
     return 1 if fails else 0
 
 
@@ -76,6 +84,7 @@ def selftest():
     assert abs(trace_width_mm(15, 30, 1.0) - 6.4) < 0.3          # worked IPC-2221 value
     assert abs(2 * 0.02095 * 0.35 - 0.014665) < 1e-9             # 18 AWG, 0.35 m out and back
     assert abs(27.0 ** 2 * 0.002 - 1.458) < 1e-9                 # 2 mOhm at 27 A
+    assert abs(5.0 * 30 / 40 * 20 / 30 - 2.5) < 1e-9             # bus idle: 10 k pull-up, 10 k + 20 k divider
     print("power_harness selftest: OK")
 
 

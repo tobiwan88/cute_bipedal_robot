@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Battery candidates vs the pelvis bay, mass budget, stall current and runtime.
 
-Reads config/pebble_walker_v13.json (pelvis.battery_bay, deck.height_above_pelvis, mass_items_g),
-config/requirements_v13.json (mass_g.total + model_tolerance) and config/battery_candidates.json (packs + load).
+Reads config/pebble_walker.json (pelvis.battery_bay, deck.height_above_pelvis, mass_items_g),
+config/requirements.json (mass_g.total + model_tolerance) and config/battery_candidates.json (packs + load).
 
 Per pack, one row each:
   fit      footprint l x w inside the bay (pack may lie on its side: w and h swap), height under the deck
@@ -38,8 +38,8 @@ def runtime_min(mah, usable, i_a):
 
 
 def main():
-    cfg = json.loads((ROOT / "config/pebble_walker_v13.json").read_text())
-    req = json.loads((ROOT / "config/requirements_v13.json").read_text())
+    cfg = json.loads((ROOT / "config/pebble_walker.json").read_text())
+    req = json.loads((ROOT / "config/requirements.json").read_text())
     cand = json.loads((ROOT / "config/battery_candidates.json").read_text())
     load, packs = cand["load"], cand["packs"]
     bay = cfg["pelvis"]["battery_bay"]

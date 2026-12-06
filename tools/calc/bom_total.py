@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""BOM subtotals and total from track-c-hw-fw/bom.csv (columns group,item,part,qty,eur_each,eur_total,shop,lcsc,evidence,note).
+"""BOM subtotals and total from track-c-hw-fw/bom.csv (columns group,item,description,manufacturer,mpn_or_article,url,qty,eur_each,eur_total,shop,evidence,note).
 
 Checks qty x eur_each = eur_total per row (a main-board row takes its price from tools/calc/board_cost.py), prints subtotals per
-group, the total, and the total without the charger. Rows in group 'later' (qty 0) are not counted. Last line: bom_total: OK|FAILED.
+group, the total, and the total without the charger. Rows in the groups 'later' and 'open' are not counted. Counted rows without a URL are listed as NOURL. Last line: bom_total: OK|FAILED.
 Usage: python3 -I tools/calc/bom_total.py [--selftest]
 """
 import csv
@@ -12,6 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CSV = ROOT / "track-c-hw-fw/bom.csv"
+SKIP = ("later", "open")
 
 
 def main():
@@ -22,18 +23,25 @@ def main():
         if abs(q * e - t) > 0.006:
             print(f"FAIL  {r['item']}: {q} x {e} != {t}")
             fails += 1
-        if r["group"] != "later":
+        if r["group"] not in SKIP:
             groups[r["group"]] = groups.get(r["group"], 0.0) + t
     for g, v in groups.items():
         print(f"INFO  {g:22s} {v:8.2f}")
     shops = {}
     for r in rows:
-        if r["group"] != "later":
+        if r["group"] not in SKIP:
             k = r["shop"] or "other (estimate, no shop yet)"
             shops[k] = shops.get(k, 0.0) + float(r["eur_total"])
     for k, v in sorted(shops.items(), key=lambda kv: -kv[1]):
         print(f"SHOP  {k:34s} {v:8.2f}")
+    for r in rows:
+        if r["group"] not in SKIP and float(r["qty"]) > 0 and not r["url"]:
+            print(f"NOURL {r['item']}")
+    print(f"INFO  {len([k for k in shops if k])} shops = {len([k for k in shops if k])} shipments")
     total = sum(groups.values())
+    openrows = [r for r in rows if r["group"] == "open"]
+    if openrows:
+        print(f"INFO  not counted, group open: {', '.join(r['item'] for r in openrows)} = {sum(float(r['eur_total']) for r in openrows):.2f} EUR priced so far")
     charger = sum(float(r["eur_total"]) for r in rows if r["item"].startswith("Charger"))
     out = subprocess.run([sys.executable, "-I", str(ROOT / "tools/calc/board_cost.py")], capture_output=True, text=True).stdout
     board = next(float(l.split("EUR")[1].split()[0]) for l in out.splitlines() if "main board" in l and "assembled" in l)

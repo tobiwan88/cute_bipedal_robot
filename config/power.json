@@ -11,5 +11,6 @@
   "logic": {"v5_typ_a": 0.43, "v5_peak_a": 1.25, "ear_typ_a": 0.05, "ear_peak_a": 0.5, "buck_eff": 0.85, "source": "E reviewer estimate; S31 + BLE + display + HCT + 2 LEDs + buzzer"},
   "feeds": {"hip_servos": 3, "knee_servos": 2},
   "walk_avg_a": [2.0, 3.0, 4.0, 6.0],
+  "bus": {"v_pullup": 5.0, "pullup_ohm": 10000, "rx_top_ohm": 10000, "rx_bot_ohm": 20000, "servo_high_v": [3.3, 5.0], "mcu_vdd": 3.3, "mcu_vih_frac": 0.75, "margin_v": 0.3, "source": "netlist.csv BUS_*_DATA rows; servo logic high level and S31 VIH (0.75 VDD is the ESP32-family value) UNVERIFIED; margin_v is an estimate"},
   "trace": {"copper_oz": 1.0, "rise_k": 30.0, "carry_a": 15.0}
 }

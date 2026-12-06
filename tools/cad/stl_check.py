@@ -31,7 +31,7 @@ def main():
             failed = True
             continue
         m = trimesh.load(stl, force="mesh")
-        bodies = len(m.split(only_watertight=False))
+        bodies = len(m.split(only_watertight=False, repair=False))   # no hole filling (needs networkx; a count only)
         v_sc = summ.get(part, {}).get("volume_mm3")
         dv = abs(m.volume / v_sc - 1) * 100 if v_sc else float("nan")
         ok = m.is_watertight and bodies == 1 and dv <= 1.0

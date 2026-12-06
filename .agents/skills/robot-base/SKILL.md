@@ -1,17 +1,17 @@
 ---
 name: robot-base
-description: Holds the Pebble-Walker ground rules - single source of truth, gates per track, numbers from scripts, decision changes, check-script contract and skill conventions. Read first for any Pebble-Walker task (CAD, sim, RL, firmware, servo bench, shield, decisions, reviews), when changing config/pebble_walker_v13.json or config/requirements_v13.json, writing a tools/calc check or writing a skill. Task skills - cad-parts, sim-mujoco, servo-sysid, fw-common, pcb-shield, kicad-review, robot-review.
+description: Holds the Pebble-Walker ground rules - single source of truth, gates per track, numbers from scripts, decision changes, check-script contract and skill conventions. Read first for any Pebble-Walker task (CAD, sim, RL, firmware, servo bench, shield, decisions, reviews), when changing config/pebble_walker.json or config/requirements.json, writing a tools/calc check or writing a skill. Task skills - cad-parts, sim-mujoco, servo-sysid, fw-common, pcb-shield, kicad-review, robot-review.
 ---
 
 # Robot base
 
 Pebble-Walker: 10-DoF + 2 ear bipedal robot, ~370 mm, ~1.6 kg, STS3215 servos, STM32N6 (motion) + ESP32-S3 (face).
-Spec: `docs/Prototype_1_Design_Spec v1.3.md`. Skills are track-neutral rules; facts live in config and docs, never in a skill.
+Spec: `docs/Prototype_1_Design_Spec.md`. Skills are track-neutral rules; facts live in config and docs, never in a skill.
 
 ## Single source of truth
-- Geometry, masses, limits, rates: `config/pebble_walker_v13.json`. CAD (SolidCraft via `tools/cad/sc_build.py`; CadQuery is a legacy cross-check) and MJCF
+- Geometry, masses, limits, rates: `config/pebble_walker.json`. CAD (SolidCraft via `tools/cad/sc_build.py`; CadQuery is a legacy cross-check) and MJCF
   (`track-b-sim/gen_mjcf.py`) are generated from it. Change a number there and regenerate both, never one side (gate).
-- Requirement targets: `config/requirements_v13.json` (spec numbers as data, with `_source`). Checks read thresholds there.
+- Requirement targets: `config/requirements.json` (spec numbers as data, with `_source`). Checks read thresholds there.
 - Generated files are never hand-edited: `pebble_walker.xml`, `track-a-cad/out/*`, `dummy_policy.onnx`. Change the generator and rerun. Native KiCad files are the electrical design source unless a generator is explicitly adopted.
 - The C structs in `fw-common/include/pw_link.h` are the wire format; the spec's packet table follows the header (review).
 
@@ -38,7 +38,7 @@ Gate command: `scripts/check.sh` (stack check, fw tests, bench selftest, sim if 
 - A check script: reads config + requirements, hard-codes nothing about the robot; one row per check
   `OK|WARN|FAIL|MISSING` with the numbers; last line `<name>: OK|FAILED`; exit 1 on FAIL; `--selftest` with a known
   answer when the formula is not trivial; formula source in a comment; standard library + numpy only.
-- A row that encodes a requirement gets a FAIL threshold from `requirements_v13.json`; `known:` text turns an accepted
+- A row that encodes a requirement gets a FAIL threshold from `requirements.json`; `known:` text turns an accepted
   deviation into WARN and names the open decision.
 - Existing: `tools/calc/stack_check.py` (vertical stack, hip-over-ankle, rates, limits, model mass),
   `tools/calc/mass_budget.py` (itemised list `mass_items_g` -> derived masses for the MJCF; `--write`),
@@ -63,8 +63,8 @@ Gate command: `scripts/check.sh` (stack check, fw tests, bench selftest, sim if 
 ## Vocabulary
 | Term | Meaning |
 |---|---|
-| config | `config/pebble_walker_v13.json` |
-| requirements | `config/requirements_v13.json`, spec targets as data |
+| config | `config/pebble_walker.json` |
+| requirements | `config/requirements.json`, spec targets as data |
 | neutral pose | hip -15, knee +30, ankle -15 deg; torso level, hip pitch axis above ankle axis |
 | link template | servo cradle low, box spine, 42/49 mm double-shear clevis high (P04/P05) |
 | fit print | P05 + P06 printed after servo #1 is measured, before batch printing |

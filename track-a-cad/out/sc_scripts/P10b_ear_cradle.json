@@ -1,0 +1,398 @@
+{
+ "commands": [
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ears_servo_0",
+    "expression": "16.2 mm",
+    "comment": "config ears.servo[0]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ears_servo_1",
+    "expression": "8.2 mm",
+    "comment": "config ears.servo[1]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ears_servo_2",
+    "expression": "16.5 mm",
+    "comment": "config ears.servo[2]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ears_servo_shaft_from_end",
+    "expression": "4 mm",
+    "comment": "config ears.servo_shaft_from_end",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ears_cradle_wall",
+    "expression": "1.8 mm",
+    "comment": "config ears.cradle_wall",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ears_cradle_pin_0",
+    "expression": "4 mm",
+    "comment": "config ears.cradle_pin[0]",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "print_clearance",
+    "expression": "0.2 mm",
+    "comment": "config print.clearance",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "print_friction_plug",
+    "expression": "0.05 mm",
+    "comment": "config print.friction_plug",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "x0",
+    "expression": "-(ears_servo_0 - ears_servo_shaft_from_end) - print_clearance",
+    "comment": "pocket rear face"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "x1",
+    "expression": "ears_servo_shaft_from_end + print_clearance",
+    "comment": "pocket front face"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "yi",
+    "expression": "ears_servo_1/2 + print_clearance",
+    "comment": "pocket half width"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "zf",
+    "expression": "-(ears_servo_2 + print_clearance)",
+    "comment": "pocket floor"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "lug_t",
+    "expression": "2*ears_cradle_wall",
+    "comment": "lug thickness"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ear_pin_r",
+    "expression": "ears_cradle_pin_0/2",
+    "comment": "pin radius"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ear_pin_y",
+    "expression": "11.7343 mm",
+    "comment": "pin offset from the hub axis (head_features.ear_geom)"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "x1 - x0 + 2*ears_cradle_wall",
+    "width": "2*(yi + ears_cradle_wall)",
+    "height": "-zf + ears_cradle_wall",
+    "center": [
+     "(x0 + x1)/2",
+     0,
+     "(zf - ears_cradle_wall)/2"
+    ],
+    "operation": "new",
+    "body_name": "Part",
+    "name": "Cup"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "2*(ear_pin_r + ears_cradle_wall)",
+    "width": "2*(ear_pin_y + ear_pin_r + ears_cradle_wall)",
+    "height": "lug_t",
+    "center": [
+     0,
+     0,
+     "-lug_t/2"
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "Lugs"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "x1 - x0",
+    "width": "2*yi",
+    "height": "-zf + 1 mm",
+    "center": [
+     "(x0 + x1)/2",
+     0,
+     "zf/2 + 0.5 mm"
+    ],
+    "operation": "cut",
+    "targets": [
+     "Part"
+    ],
+    "name": "ServoPocket"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "ears_cradle_wall * 2",
+    "width": "yi",
+    "height": "ears_cradle_wall + 2 mm",
+    "center": [
+     "x0 + ears_cradle_wall",
+     0,
+     "zf"
+    ],
+    "operation": "cut",
+    "targets": [
+     "Part"
+    ],
+    "name": "WireSlot"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "-lug_t - 1 mm",
+    "name": "PinHoleASk"
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     1.3789,
+     1.3789
+    ],
+    "through": [
+     0,
+     -1.95
+    ],
+    "end": [
+     -1.3789,
+     1.3789
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -1.3789,
+      1.3789
+     ],
+     [
+      0,
+      2.7577
+     ],
+     [
+      1.3789,
+      1.3789
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "PinHoleASk",
+    "distance": "lug_t + 2 mm",
+    "operation": "new",
+    "body_name": "PinHoleA",
+    "name": "PinHoleA"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "PinHoleA"
+    ],
+    "matrix": [
+     [
+      0.9942356322814105,
+      -0.10721710452154429,
+      0.0,
+      0.0
+     ],
+     [
+      0.10721710452154429,
+      0.9942356322814105,
+      0.0,
+      11.734289
+     ],
+     [
+      -0.0,
+      0.0,
+      1.0,
+      0.0
+     ]
+    ],
+    "name": "PinHoleAPlace"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "PinHoleA"
+    ],
+    "operation": "cut",
+    "name": "PinHoleACut"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "-lug_t - 1 mm",
+    "name": "PinHoleBSk"
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     1.3789,
+     1.3789
+    ],
+    "through": [
+     0,
+     -1.95
+    ],
+    "end": [
+     -1.3789,
+     1.3789
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -1.3789,
+      1.3789
+     ],
+     [
+      0,
+      2.7577
+     ],
+     [
+      1.3789,
+      1.3789
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "PinHoleBSk",
+    "distance": "lug_t + 2 mm",
+    "operation": "new",
+    "body_name": "PinHoleB",
+    "name": "PinHoleB"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "PinHoleB"
+    ],
+    "matrix": [
+     [
+      0.9942356322814105,
+      -0.10721710452154429,
+      0.0,
+      0.0
+     ],
+     [
+      0.10721710452154429,
+      0.9942356322814105,
+      0.0,
+      -11.734289
+     ],
+     [
+      -0.0,
+      0.0,
+      1.0,
+      0.0
+     ]
+    ],
+    "name": "PinHoleBPlace"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "PinHoleB"
+    ],
+    "operation": "cut",
+    "name": "PinHoleBCut"
+   }
+  }
+ ]
+}

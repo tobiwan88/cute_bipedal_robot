@@ -1,27 +1,38 @@
-group,item,part,qty,eur_each,eur_total,shop,lcsc,evidence,note
-servos,Leg servos,"Waveshare ST3215 12 V 30 kg.cm (STS3215-class), WS-22414",11,25.00,275.00,Berrybase.de,,page,"10 legs + 1 spare (D14); order 2 first, rest after the fit print (D14); stall 2.7 A UNVERIFIED"
-servos,Ear servos,"2.1 g micro servo DM-S0020, 4-pack",1,13.19,13.19,AliExpress,,search,"2 ears + 2 spare; PWM, 4.0 V until the voltage rating is verified (D26)"
-controller+face,Controller + face MCU,ESP32-S31-DevKitC-3 N16R16,1,33.39,33.39,AliExpress,,search,"single controller (D24); S31 silicon, pins, ESP-IDF UNVERIFIED"
-controller+face,Face display,"SWIFT-LCD-20 2.0 in IPS ST7789 SPI, GH1.25 cable",1,5.19,5.19,AliExpress,,page,pick the 2.0 in variant at checkout
-controller+face,Face wiring,header + cable to the display,1,2.00,2.00,,,estimate,
-main board,"Main board, 2-layer JLC PCBA","all SMD on the PCBA: IMU, INA226, 74HCT126, P-FET + gate network, 2 mOhm shunt, TVS, zener, 2 buck converters, bulk cap, 2 A PTC, buzzer, 2 status LEDs, SMD connectors, passives",1,106.35,106.35,JLCPCB,see tools/calc/board_cost.py,script,"price from tools/calc/board_cost.py (16 Extended types, 2 boards); shipping, 2-layer price and E96 resistors are estimates: check a live JLC quote; 1 oz copper, 8 mm power pour; leg power leaves the board as solder pads for 18 AWG wires"
-main board,DevKit sockets,"2 female strips for the ESP32-S31-DevKitC-3 (through-hole, hand-soldered)",1,2.00,2.00,Reichelt/LCSC,,estimate,only through-hole part on the board
-power+harness,Battery,"3S 2200 mAh 25C XT60, Ovonic 2-pack",1,23.59,23.59,AliExpress,,search,"105 x 33 x 20 mm, 168 g listed: verify on arrival (D16)"
-power+harness,Charger,"SkyRC B6neo, fed by the borrowed DC supply",1,39.95,39.95,eBay.de/Galaxus,,snippet,D19; ToolkitRC C3 17.95 only after verification
-power+harness,XT30 pairs,"XT30 male+female, 10 cm 18 AWG pigtails",2,3.14,6.28,Funduino,,snippet,
-power+harness,Servo fuse,inline blade holder + 5 x 15 A ATM fuses,1,9.00,9.00,Farnell/automotive,,estimate,"F1: protects against shorts (211 A), stall by firmware rule"
-power+harness,Loop key,XT30 arming plug at the rear hatch,1,4.00,4.00,DigiKey DE,,estimate,
-power+harness,Wire,18 AWG silicone red/black 2 m each,1,6.00,6.00,,,estimate,
-power+harness,XT60 to XT30 adapter,,1,2.50,2.50,,,estimate,
-power+harness,5264 crimps,housings + terminals for leg feed at hip and knee,1,3.00,3.00,LCSC,,estimate,crimp tool borrowed
-power+harness,Servo cables,5264 3-pin cable kit,1,2.75,2.75,Waveshare,,snippet,
-power+harness,LiPo safety,safe bag + 1-8S alarm + balance extension,1,14.00,14.00,,,estimate,
-bench,Bus servo adapter,Waveshare Bus Servo Adapter (A),1,5.75,5.75,TinyTronics NL,,page,bench tool for servo #1 measurement and sysID
-bench,Bench post,2020 extrusion 300 mm + M5/M8 hardware,1,8.00,8.00,,,estimate,
-mechanical,Bearings,MF105ZZ 5x10x4,10,0.80,8.00,Amazon/AliExpress,,estimate,type after O3
-mechanical,Heat-set inserts,"CNC Kitchen M3 x 5.7, 100 pcs",1,10.12,10.12,3DJake,,snippet,
-mechanical,Screws,"M3 x 8/10/12, M2 x 6/8 assortment",1,12.00,12.00,,,estimate,
-mechanical,Feet pads,3 mm EPDM/neoprene sheet,1,8.00,8.00,,,estimate,
-mechanical,Filament,1 kg ASA/PETG + 1 kg matte PLA,2,22.00,44.00,,,estimate,
-mechanical,Hardware,"M2.5 screws, nylon standoffs, heat-shrink, ties, Velcro, thread-lock",1,16.00,16.00,,,estimate,
-later,Foot contact (phase 2),FSR402 x 4 + ADS1115 module,0,9.39,0.00,AliExpress,C37593,search,policy is blind in phase 1
+group,item,description,manufacturer,mpn_or_article,url,qty,eur_each,eur_total,shop,evidence,note
+servos,Leg servo,"Serial bus servo ST3215, 30 kg.cm, 12 V, magnetic encoder",Waveshare,WS-22414 (MPN 'ST3215 Servo'),https://www.berrybase.de/waveshare-serieller-bus-servo-st3215-30kg-cm-360-grad-magnetischer-encoder-12v,11,25.00,275.00,Berrybase,page,"10 legs + 1 spare (D14); order 2 first, rest after the fit print; 100+ in stock; free shipping from 200 EUR; stall 2.7 A UNVERIFIED"
+servos,Ear servo,"Micro servo 2.1 g, PWM, 4-pack",unknown,DM-S0020,https://de.aliexpress.com/w/wholesale-DM-S0020-micro-servo-2.1g.html,1,13.19,13.19,AliExpress,search,"SEARCH link only, exact listing not found: engineer to paste the item link; 2 ears + 2 spare; 4.0 V until the rating is verified (D26)"
+controller+face,Controller + face MCU,ESP32-S31-DevKitC-3 N16R16 (welded headers),unknown (Espressif module ESP32-S31-WROOM-3-N16R16V),AliExpress item 1005013391631527,https://de.aliexpress.com/item/1005013391631527.html,1,33.39,33.39,AliExpress,page,"single controller (D24); not on Espressif's board list; S31 silicon, pins, ESP-IDF UNVERIFIED; 2nd board 31.19 EUR"
+controller+face,Face display,"2.0 in IPS 240x320 ST7789 SPI, GH1.25 cable",SWIFT-LCD-20 (brand as listed),AliExpress item 1005013435257624,https://de.aliexpress.com/item/1005013435257624.html,1,5.19,5.19,AliExpress,page,pick the 2.0 in variant at checkout
+controller+face,Display and DevKit wiring,"Dupont jumper set F-F / M-M / F-M, 10 cm, 40 pcs",BerryBase,DUPK-SET-10,https://www.berrybase.de/40pin-jumper-dupont-kabel-set-je-1x-f-f-m-m-f-m-10cm,1,4.40,4.40,Berrybase,page,
+main board,"Main board, 2-layer JLC PCBA","2 assembled boards; all SMD parts on the PCBA (IMU, INA226, 74HCT126, P-FET + gate network, 2 mOhm Kelvin shunt, TVS, zener, 2 bucks, bulk cap, PTC, buzzer, 2 LEDs, XH headers, passives)",JLCPCB,LCSC parts listed in tools/calc/board_cost.py,https://jlcpcb.com/,1,96.04,96.04,JLCPCB,script,"price from tools/calc/board_cost.py (13 Extended types); shipping, 2-layer price and passives are estimates: check a live JLC quote; FET is a placeholder (O38)"
+main board,DevKit sockets,"Female pin strip 1x40, 2.54 mm (U6 and U8, cut to 31 pins, hand-soldered)",BerryBase,FEMH-1X40P,https://www.berrybase.de/buchsenleiste-1x-40-polig-rm-2-54-gerade,2,0.35,0.70,Berrybase,page,only through-hole part on the board
+power+harness,Battery,"LiPo 3S 2200 mAh 35C, XT60, short pack",OVONIC,ASIN B0C3B24HCZ,https://www.amazon.de/dp/B0C3B24HCZ,1,22.99,22.99,Amazon.de,page,dimensions not on the page; the 2-pack listing B08R6ZMK78 (34.99) shows 75 x 33 x 26 mm: check against the battery bay (D16)
+power+harness,Charger,"SkyRC B6neo, fed by the borrowed DC supply (D19)",SkyRC,SK-100198-01 (ASIN B0C86CZNP6),https://www.amazon.de/dp/B0C86CZNP6,1,40.95,40.95,Amazon.de,page,"seller SMDV ships it, authenticity not shown on the page"
+power+harness,Fuse holder F1,"Inline mini-blade fuse holder, 14 AWG, 30 cm lead, 5 pcs",KOLACEN,KLF010 (ASIN B07C5P2JV8),https://www.amazon.de/dp/B07C5P2JV8,1,8.69,8.69,Amazon.de,page,"ships with 25 A and 30 A fuses, not 15 A; mini blade, under 32 V"
+power+harness,Fuses F1,"ATM mini blade fuse set 2-40 A (15 A included), 36 pcs",Riseuvo,Mini2036 (ASIN B0FKTDJGJB),https://www.amazon.de/dp/B0FKTDJGJB,1,6.59,6.59,Amazon.de,page,15 A protects against shorts only; stall by firmware rule (D26)
+power+harness,Wire,"Silicone wire 18 AWG, 5 m black + 5 m red",Haerkn,ASIN B07TS1SZK5,https://www.amazon.de/dp/B07TS1SZK5,1,9.98,9.98,Amazon.de,page,
+power+harness,Loop key and pigtails,"XT30 male + female pigtails, 10 cm, 5 pairs",YIXISI,ASIN B0CF8B8WWT,https://www.amazon.de/dp/B0CF8B8WWT,1,7.99,7.99,Amazon.de,page,"14 AWG, not 18 AWG; one pair is the loop key (D18); replaces the separate loop-key and crimp lines"
+power+harness,Battery adapter,"Adapter XT30 male to XT60 female, 10 cm, 14 AWG, 2 pcs",YIXISI,YE0003WWA11 (ASIN B0D9T6Q5BS),https://www.amazon.de/dp/B0D9T6Q5BS,1,6.99,6.99,Amazon.de,page,mates with the XT60 male battery lead
+power+harness,LiPo safe bag,"Fire-proof LiPo bag 18 x 23 cm, 2 pcs",Moosono,ASIN B0DKF6YVBX,https://www.amazon.de/dp/B0DKF6YVBX,1,7.99,7.99,Amazon.de,page,no 20 x 30 cm bag found; 18 x 23 cm fits the pack
+power+harness,LiPo alarm,"1-8S low-voltage buzzer, 2 pcs",ARCELI,ASIN B077Z1N9CS,https://www.amazon.de/dp/B077Z1N9CS,1,5.99,5.99,Amazon.de,page,JST-XH plug not stated on the page: UNVERIFIED
+power+harness,Balance extension,"JST-XH 3S 4-pin extension, 30 cm, 2 pcs",VUNIVERSUM,BLK-XH-3S-30CM (ASIN B07JF651PG),https://www.amazon.de/dp/B07JF651PG,1,4.98,4.98,Amazon.de,page,
+power+harness,Servo cables,Cables shipped with the servos (5264 3-pin),Waveshare,included with WS-22414,,0,0.00,0.00,Berrybase,estimate,"UNVERIFIED that the servos ship a cable; the main board needs one cable per bus end with an XH housing and crimps (not in the BOM, see open items)"
+mechanical,Bearings,"Flanged ball bearing MF105ZZ 5x10x4, 10 pcs",BQLZR,M4190101095 (ASIN B07MF31X8Y),https://www.amazon.de/dp/B07MF31X8Y,1,9.99,9.99,Amazon.de,page,type after O3; seller states 10-20 days delivery
+mechanical,Heat-set inserts,"Threaded inserts M3 x 5.7 mm, 100 pcs",CNC Kitchen,threaded-inserts-m3-standard,https://www.3djake.com/cnc-kitchen/threaded-inserts-m3-standard,1,10.12,10.12,3DJake,snippet,"price converted from USD ex VAT, two snippets disagree: check on the page"
+mechanical,Filament ASA,"Bambu Lab ASA Gray, 1 kg spool",Bambu Lab,article no. not shown on the page,https://www.3djake.com/bambu-lab/bambu-lab-asa-filament,1,24.78,24.78,3DJake,page,VAT basis not stated on the page
+mechanical,Filament PLA,"Bambu Lab PLA Matte Charcoal, 1 kg refill (no spool)",Bambu Lab,BL-A01-K1-1.75-1000-SPLFREE,https://www.3djake.com/bambu-lab/pla-matte-charcoal,1,16.85,16.85,3DJake,page,"refill needs an empty spool; the 3DJake order is 51.75 EUR, free shipping starts at 52.90 (else 5.79)"
+mechanical,Screw set,"Socket cap screws M2 / M2.5 / M3 with nuts, 720 pcs",JinZeYou,ASIN B0G6Y9P378,https://www.amazon.de/dp/B0G6Y9P378,1,8.99,8.99,Amazon.de,page,"gaps: no M3x12, no M2x6; material 'stainless/carbon steel', A2 not proven"
+mechanical,M2.5 screws,"M2.5 x 12 cheese head Phillips, steel",BerryBase,M25X12D7985,https://www.berrybase.de/schraube-m2.5x12-zylinderkopf-phillips-ph1-stahl,10,0.03,0.30,Berrybase,page,for the face display
+mechanical,Standoffs,"Nylon standoffs M3, male + female, 40 + 6 mm, 50 pcs",Yokive,ASIN B0BWXKZ918,https://www.amazon.de/dp/B0BWXKZ918,1,9.39,9.39,Amazon.de,page,"7 left, no reviews yet"
+mechanical,Feet pads,"EPDM rubber sheet, self-adhesive, 200 x 300 mm, 3 mm variant",sarian,MP300x200 (ASIN B0CD49195X),https://www.amazon.de/dp/B0CD49195X,1,8.99,8.99,Amazon.de,page,the shown price is the default variant: select 3 mm at the order
+mechanical,Thread-lock,"Loctite 243, 10 ml",Henkel,243 (ASIN B00Y8DOMCC),https://www.amazon.de/dp/B00Y8DOMCC,1,12.10,12.10,Amazon.de,page,
+mechanical,Heat-shrink,"Heat-shrink set, 100 pcs, black",BerryBase,T1535561,https://www.berrybase.de/schrumpfschlauch-set-100-teilig-schwarz,1,2.20,2.20,Berrybase,page,
+mechanical,Cable ties,"Cable ties 100 mm, 14 pcs",BerryBase,E-E510,https://www.berrybase.de/search?sSearch=E-E510,1,0.90,0.90,Berrybase,snippet,"search link, product slug not read"
+mechanical,Velcro straps,"Velcro cable ties 300 x 20 mm, 5 pcs, black",BerryBase,D18704,https://www.berrybase.de/kabelbinder-klettverschluss-l-300-mm-x-b-20-mm-5-stueck-mit-schlaufe-schwarz,1,3.90,3.90,Berrybase,page,delivery 5-10 days
+bench,Bench post,"Aluminium profile 20x20 slot 6, 300 mm",Alu-Verkauf,ASIN B0F83F6NYF,https://www.amazon.de/dp/B0F83F6NYF,1,13.95,13.95,Amazon.de,page,seller ships it itself; the whole bench post is 35.83 EUR vs 8.00 estimated: engineer may cut
+bench,Bench post,"M5 slot nuts, slot 6 type B, 40 pcs",AoLongAo,ASIN B0D2HLDMK5,https://www.amazon.de/dp/B0D2HLDMK5,1,5.99,5.99,Amazon.de,page,
+bench,Bench post,"M5 x 10 A2 socket cap screws, 30 pcs",unknown,ASIN B0FHBBNTFH,https://www.amazon.de/dp/B0FHBBNTFH,1,5.99,5.99,Amazon.de,snippet,"search result only, seller not checked"
+bench,Bench post,"M8 x 40 A2 hex bolts + nuts + washers, 20 each",NOLDAR,ASIN B0C5RYGWZP,https://www.amazon.de/dp/B0C5RYGWZP,1,9.90,9.90,Amazon.de,page,
+open,Bus servo adapter,Waveshare serial bus servo adapter board (A),Waveshare,WS-25514,https://www.berrybase.de/waveshare-serielle-bus-servo-adapterplatine-253-st-sc-serie-steuerung-fuer-roboterarm-hexapod,1,4.90,4.90,Berrybase,page,"SOLD OUT, not counted; bench tool for servo #1 and sysID; alternatives: TinyTronics 5.75, Berrybase WS-27577 HAT 20.00"
+open,JST-XH 3-pin housings + crimps,cable ends from the main board XH headers to the servo bus,JST,XHP-3 + SXH-001T-P0.6,,0,0.00,0.00,,estimate,"not sourced; 4 headers (2 bus, 2 ears); engineer decides cable route"
+later,Foot contact (phase 2),FSR402 x 4 + ADS1115 module,,,,0,9.39,0.00,AliExpress,search,policy is blind in phase 1

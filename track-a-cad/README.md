@@ -1,7 +1,7 @@
 # Track A CAD (SolidCraft)
 
 ## Architecture
-- `config/pebble_walker_v13.json` stays the single source of truth. Nothing in a recipe is a robot number: every
+- `config/pebble_walker.json` stays the single source of truth. Nothing in a recipe is a robot number: every
   size is a SolidCraft user parameter named after its config key (`foot.length` -> `foot_length`,
   `servo_sts3215.body[1]` -> `servo_body_1`, see `tools/cad/sc_params.py`) or a named derived expression of them.
 - One part = one recipe `track-a-cad/solidcraft/<part>.json`: `params` (config keys), `derived` (named expressions),

@@ -40,7 +40,7 @@ def selftest():
 def main(argv):
     if "--selftest" in argv:
         return selftest()
-    c = json.loads((ROOT / "config/pebble_walker_v13.json").read_text())
+    c = json.loads((ROOT / "config/pebble_walker.json").read_text())
     sv, lk, pr = c["servo_sts3215"], c["link"], c["print"]
     g = E_MPA / (2 * (1 + NU))
     t_nmm = sv["stall_torque_nm"] * 1000

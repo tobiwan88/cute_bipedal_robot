@@ -1,0 +1,5 @@
+{
+ "doc": "Step PlateCorners of track-a-cad/solidcraft/P06_foot.json before CAD stage 2 (commit 25aff1a): literal corner edge picks (x1/x0, width/2, thickness/2 at foot 110 x 65 x 14). Review G4: they do not follow foot.length, foot.width or foot.thickness. sc_build.py --selftest swaps this step into the foot recipe and requires the recipe probe to FAIL.",
+ "part": "P06_foot",
+ "step": {"command": "solid.fillet", "params": {"edges": [[65, 32.5, 7], [65, -32.5, 7], [-45, 32.5, 7], [-45, -32.5, 7]], "radius": "foot_corner_r", "name": "PlateCorners"}}
+}

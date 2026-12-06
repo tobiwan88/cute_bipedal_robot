@@ -58,8 +58,17 @@
    "command": "parameters.add",
    "params": {
     "name": "servo_horn_diameter",
-    "expression": "19.95 mm",
+    "expression": "19.2 mm",
     "comment": "config servo_sts3215.horn_diameter",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "servo_horn_clearance",
+    "expression": "0.75 mm",
+    "comment": "config servo_sts3215.horn_clearance",
     "unit": "mm"
    }
   },
@@ -330,6 +339,24 @@
     "name": "link_clevis_skirt",
     "expression": "8 mm",
     "comment": "config link.clevis_skirt",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "foot_sweep_clear",
+    "expression": "1 mm",
+    "comment": "config foot.sweep_clear",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "print_wire_channel",
+    "expression": "10 mm",
+    "comment": "config print.wire_channel",
     "unit": "mm"
    }
   },
@@ -649,13 +676,13 @@
     "edges": [
      [
       0,
-      21,
-      72.9104
+      21.0,
+      73.027983
      ],
      [
       0,
-      -21,
-      72.9104
+      -21.0,
+      73.027983
      ]
     ],
     "radius": "link_clevis_root_fillet",

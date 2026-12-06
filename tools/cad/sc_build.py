@@ -6,15 +6,21 @@
     python3 tools/cad/sc_build.py --no-export     # build, measure and check only
 
 For each recipe track-a-cad/solidcraft/<part>.json:
-  1. script = parameters.add for every config key in "params" (values from config/pebble_walker_v13.json, see
+  1. script = parameters.add for every config key in "params" (values from config/pebble_walker.json, see
      sc_params.py) + parameters.add for every "derived" expression + the recipe "steps" (SolidCraft commands);
-     written to track-a-cad/out/sc_scripts/<part>.json
+     written to track-a-cad/out/sc_scripts/<part>.json. Edge/face picks may hold expressions ([0, "py0", "zb"]):
+     SolidCraft takes numbers only there, so they are evaluated with the part's parameters (eval_picks)
   2. solidcraft-cli run <script> --save track-a-cad/sc/<part>.sc --out track-a-cad/out/<part>.step/.stl
   3. solidcraft-cli eval -> volume, area, bbox, body count, closed; STEP header FILE_NAME reduced to the file name
   4. each recipe "checks" entry runs on the saved design (solidcraft-cli eval <check> --in <part>.sc):
      kind "clear": the steps cut a keep-out body from the part; the removed volume must be <= max_mm3 (default 0.5);
      a check with "known": <open decision> and "pin_mm3" (+- "tol_mm3", default 1) reports KNOWN while the overlap
      stays at the pin (tools/cad/verdict.py); kind "hits": the volume must change
+     recipe "gaps": a config rule no feature reads (value and min are expressions; "known" + "pin_mm" for KNOWN)
+     recipe "probes": rebuild with other parameter values ("set"), must build as one body; "acts": <step> must
+     still change the volume (a pick or size that does not follow config FAILs)
+  4b. recipe "head" (head parts, gen/head_features.py): mesh checks on the export (tools/cad/head_checks.py, numpy):
+     wall along the normal, boss pad wall, openings near bosses, boss underside overhang; numpy missing = UNVERIFIED
   5. mass: the effective-density model (README "Mass") with the print profile of config print.parts.<part>
      and the calibration in config print.mass_model; slicer masses from tools/cad/slice_mass.py when present
   6. assemblies track-a-cad/solidcraft/assemblies/*.json (after a full build): "@vars" replaced by config
@@ -24,9 +30,13 @@ For each recipe track-a-cad/solidcraft/<part>.json:
      UNVERIFIED (= failure) when find_limits does not run or returns no result for a joint
 Verdicts: track-a-cad/out/cad_gate.json (PASS | FAIL | KNOWN | UNVERIFIED, config hash, SolidCraft version);
 summary: track-a-cad/out/parts_summary.json. Last line `sc_build: OK|FAILED`. Standard library only.
-    python3 -I tools/cad/sc_build.py --selftest   # gate logic on the recorded find_limits fixture, no SolidCraft
+    python3 -I tools/cad/sc_build.py --selftest   # gate logic on the recorded find_limits fixture; with
+        solidcraft-cli also the link and foot probes on the recipe (PASS) and on the literal-pick fixtures (FAIL), else SKIP;
+        head mesh checks (head_checks.selftest: fixtures cut from the pre-D47 P08 export must FAIL)
+    python3 -I tools/cad/sc_build.py --selftest-geometry   # recipe keep-out checks on old-geometry fixtures (full builds)
 """
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -44,19 +54,56 @@ OUT = CAD / "out"
 SC = CAD / "sc"
 SCRIPTS = OUT / "sc_scripts"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
+# STL tessellation (SolidCraft 0.55: standard gives 44k faces for the shell and a volume 0.29 % off the kernel; fine ~ the 0.50 face count)
+EXPORT_QUALITY = "fine"
+# MuJoCo 3.x/4.x STL decoder refuses more than 200000 faces: a part above it also gets a coarser visual copy in out/view/
+# (assembly_view loads that one; every gate keeps reading out/<part>.stl at EXPORT_QUALITY)
+MJ_STL_MAX_FACES = 200000
+VIEW_QUALITY = "standard"
+VIEW = OUT / "view"
 CLI = shutil.which("solidcraft-cli") or "/Applications/SolidCraft.app/Contents/MacOS/solidcraft-cli"
 DENSITY = {"ASA": 1.05, "PETG": 1.27, "PLA": 1.24}   # g/cm3, Bambu filament profiles (filament_density)
 
 
-def script_for(rec, cfg):
+PICK_KEYS = ("edges", "faces")   # SolidCraft picks: points [x, y, z] (or {"point": [...]}) that snap to the nearest edge/face
+
+
+def eval_picks(steps, ev):
+    """SolidCraft takes numbers only in a pick, so a recipe pick may hold expressions ("zb", "foot_width/2"): they are
+    evaluated here with the part's parameters, and the pick follows config like every other size (review G1/G4)."""
+    def pt(p):
+        if isinstance(p, dict) and "point" in p:
+            return dict(p, point=pt(p["point"]))
+        if isinstance(p, list):
+            return [round(ev.eval(v), 6) if isinstance(v, str) else v for v in p]
+        return p
+    out = []
+    for s in steps:
+        prm = s.get("params", {})
+        if any(k in prm for k in PICK_KEYS):
+            s = dict(s, params={k: ([pt(p) for p in v] if k in PICK_KEYS else v) for k, v in prm.items()})
+        out.append(s)
+    return out
+
+
+def script_for(rec, cfg, override=None):
+    """override: {SolidCraft parameter name (config or derived): expression} replaces that parameter (parameter probes);
+    an unknown name raises, so a probe can never pass by setting nothing."""
+    override = dict(override or {})
     ev = sc_params.Evaluator()
     cmds = []
     for name, val, unit, path in sc_params.params(rec, cfg):
+        text = sc_params.expr(val, unit)
+        if name in override:
+            text = override.pop(name)
+            val = ev.eval(text)
+            val = math.degrees(val) if unit == "deg" else val
         ev.set(name, val, unit)
         cmds.append({"command": "parameters.add",
-                     "params": {"name": name, "expression": sc_params.expr(val, unit), "comment": f"config {path}", "unit": unit}})
+                     "params": {"name": name, "expression": text, "comment": f"config {path}", "unit": unit}})
     for d in rec.get("derived", []):
         name, text = d[0], d[1]
+        text = override.pop(name, text)
         comment = d[2] if len(d) > 2 else "derived"
         val = ev.eval(text)
         unit = d[3] if len(d) > 3 else None
@@ -65,7 +112,9 @@ def script_for(rec, cfg):
         if unit is not None:
             p["unit"] = unit
         cmds.append({"command": "parameters.add", "params": p})
-    cmds += rec["steps"]
+    if override:
+        raise ValueError(f"{rec['part']}: override of unknown parameter(s) {sorted(override)}")
+    cmds += eval_picks(rec["steps"], ev)
     return {"commands": cmds}, ev
 
 
@@ -139,6 +188,25 @@ def mass_model(vol, area, prof, cfg):
     return DENSITY[prof["material"]] * (area * t + max(vol - area * t, 0.0) * f) / 1000.0, key
 
 
+def stl_faces(path):
+    with open(path, "rb") as f:
+        head = f.read(84)
+    return int.from_bytes(head[80:84], "little") if len(head) == 84 else 0
+
+
+def view_copy(part):
+    """Coarser visual STL for MuJoCo when the gate export is above its face limit; a stale copy is removed."""
+    v = VIEW / f"{part}.stl"
+    if stl_faces(OUT / f"{part}.stl") <= MJ_STL_MAX_FACES:
+        v.unlink(missing_ok=True)
+        return
+    VIEW.mkdir(exist_ok=True)
+    rc, so, se = run(["run", "--in", f"sc/{part}.sc", "--out", str(v.relative_to(CAD)), "--quality", VIEW_QUALITY, "--quiet"])
+    if rc != 0 or stl_faces(v) > MJ_STL_MAX_FACES:
+        v.unlink(missing_ok=True)
+        print(f"WARN  {part}: view copy failed or still above {MJ_STL_MAX_FACES} faces", file=sys.stderr)
+
+
 def build(rec, cfg, export=True):
     part = rec["part"]
     script, ev = script_for(rec, cfg)
@@ -147,9 +215,9 @@ def build(rec, cfg, export=True):
     sp = SCRIPTS / f"{part}.json"
     sp.write_text(json.dumps(script, indent=1) + "\n")
     set_aside(SC / f"{part}.sc")
-    args = ["run", str(sp.relative_to(CAD)), "--save", f"sc/{part}.sc", "--quiet"]
+    args = ["run", str(sp.relative_to(CAD)), "--save", f"sc/{part}.sc", "--quiet", "--param-check", "strict"]   # typos in a command key stop the run
     if export:
-        args += ["--out", f"out/{part}.step", "--out", f"out/{part}.stl"]
+        args += ["--out", f"out/{part}.step", "--out", f"out/{part}.stl", "--quality", EXPORT_QUALITY]
     rc, so, se = run(args)
     keep_if_same(SC / f"{part}.sc")
     res = {"part": part, "ok": rc == 0}
@@ -158,6 +226,7 @@ def build(rec, cfg, export=True):
         return res
     if export:
         clean_step(OUT / f"{part}.step")
+        view_copy(part)
     m, err = evaluate(SC / f"{part}.sc")
     if m is None:
         res.update(ok=False, error=err)
@@ -181,6 +250,14 @@ def build(rec, cfg, export=True):
     res["checks"] = []
     for chk in rec.get("checks", []):
         res["checks"].append(run_check(part, chk, b0["volume_mm3"], ev))
+    for chk in rec.get("gaps", []):
+        res["checks"].append(judge_gap(part, chk, ev))
+    if rec.get("radii"):
+        res["checks"] += run_radii(part, rec, ev)
+    for pr in rec.get("probes", []):
+        res["checks"].append(run_probe(rec, cfg, pr))
+    if rec.get("head"):
+        res["checks"] += [dict(v, name=v["check"].split(": ", 1)[-1]) for v in run_head(rec, cfg, export)]
     if V.failed(res["checks"]):
         res["ok"] = False
     return res
@@ -190,7 +267,7 @@ def run_check(part, chk, v0, ev):
     name, kind = chk["name"], chk.get("kind", "clear")
     with tempfile.TemporaryDirectory() as td:
         cs = Path(td) / "check.json"
-        cs.write_text(json.dumps({"commands": chk["steps"]}))
+        cs.write_text(json.dumps({"commands": eval_picks(chk["steps"], ev)}))
         m, err = evaluate(SC / f"{part}.sc", cs)
     method = f"keep-out {kind} (solidcraft-cli eval)"
     if m is None:
@@ -200,6 +277,34 @@ def run_check(part, chk, v0, ev):
         return dict(V.verdict(f"{part}: {name}", V.UNVERIFIED, method=method, detail="part body gone after the check steps"),
                     name=name)
     return judge_check(part, chk, v0 - body["volume_mm3"])
+
+
+def head_spec(rec, cfg):
+    """Recipe "head" block -> numbers: string values are config expressions (cfg_expr)."""
+    h = dict(rec["head"])
+    for k in ("wall_min", "pad_min", "overhang_max_deg"):
+        if isinstance(h.get(k), str):
+            h[k] = cfg_expr(h[k], cfg)
+    return h
+
+
+def run_head(rec, cfg, export):
+    """Mesh checks of a head part on its STL (the export of this run, else a temporary export of the saved design)."""
+    part = rec["part"]
+    try:
+        import head_checks
+    except ImportError as e:                       # numpy missing: the checks did not run -> failure
+        return [V.verdict(f"{part}: head mesh checks", V.UNVERIFIED, method="head_checks", detail=f"not run: {e}")]
+    spec = head_spec(rec, cfg)
+    with tempfile.TemporaryDirectory() as td:
+        stl = OUT / f"{part}.stl"
+        if not export:
+            stl = Path(td) / f"{part}.stl"
+            rc, so, se = run(["run", "--in", str(SC / f"{part}.sc"), "--out", str(stl), "--quality", EXPORT_QUALITY, "--quiet"])
+            if rc != 0:
+                return [V.verdict(f"{part}: head mesh checks", V.UNVERIFIED, method="head_checks", detail=f"export failed: {(se or so)[-300:]}")]
+        out, _ = head_checks.run_shell(part, stl, spec) if spec.get("kind", "shell") == "shell" else ([], None)
+    return out
 
 
 def judge_check(part, chk, removed):
@@ -221,6 +326,104 @@ def judge_check(part, chk, removed):
         v = V.verdict(f"{part}: {name}", V.FAIL, method=method, detail=f"unknown kind {kind}")
         detail = v["detail"]
     return dict(v, name=name, detail=detail)
+
+
+def judge_gap(part, chk, ev):
+    """A dimension rule of config that no feature reads (e.g. print.wire_channel): "value" and "min" are recipe
+    expressions, evaluated with the part's parameters. Verdict rules as a keep-out check (KNOWN needs "pin_mm")."""
+    name = chk["name"]
+    got, need = round(ev.eval(chk["value"]), 2), round(ev.eval(chk["min"]), 2)
+    v = V.judge(f"{part}: {name}", got >= need, got, f">= {need} mm", "recipe expression (sc_params.Evaluator)",
+                known=chk.get("known"), pin=chk.get("pin_mm"), tol=chk.get("tol_mm", 0.05))
+    detail = f"{chk['value']} = {got:.2f} mm (min {chk['min']} = {need:.2f})" + (f"  {v['detail']}" if v["detail"] else "")
+    if v.get("known") and v["status"] == V.KNOWN:
+        detail += f"  known: {v['known']}"
+    return dict(v, name=name, detail=detail)
+
+
+def judge_radii(part, spec, faces, ev):
+    """Check 6: each entry {name, point: [expr x3], axis: [x3], r: expr, tol} needs a cylinder face of the body whose
+    axis is parallel (1 deg) and passes within 0.05 mm of point, with |radius - r| <= tol (default 0.005 mm).
+    faces: model.faces result of the saved design (body_topology), so the radius is the kernel's, not the recipe's."""
+    out = []
+    cyl = [f["cylinder"] for f in faces if f.get("surface_type") == "cylinder" and f.get("cylinder")]
+    for e in spec:
+        p = [ev.eval(v) if isinstance(v, str) else float(v) for v in e["point"]]
+        a = [float(v) for v in e["axis"]]
+        na = math.sqrt(sum(v * v for v in a))
+        a = [v / na for v in a]
+        want, tol = ev.eval(e["r"]), e.get("tol", 0.005)
+        found = []
+        for c in cyl:
+            ca = c["axis"]
+            if abs(sum(x * y for x, y in zip(ca, a))) < math.cos(math.radians(1.0)):
+                continue
+            d = [pi - oi for pi, oi in zip(p, c["origin"])]
+            t = sum(x * y for x, y in zip(d, a))
+            off = math.sqrt(max(sum(x * x for x in d) - t * t, 0.0))
+            if off <= 0.05:
+                found.append(round(c["radius"], 4))
+        ok = any(abs(r - want) <= tol for r in found)
+        v = V.judge(f"{part}: {e['name']}", ok, min(found, key=lambda r: abs(r - want)) if found else None, f"r {want:.3f} +- {tol}",
+                    "model.faces cylinder radius (solidcraft-cli run --results)")
+        v["detail"] = f"coaxial cylinder radii {sorted(set(found))} vs {e['r']} = {want:.4f} mm"
+        out.append(dict(v, name=e["name"]))
+    return out
+
+
+def run_radii(part, rec, ev):
+    with tempfile.TemporaryDirectory() as td:
+        sp, js = Path(td) / "faces.json", Path(td) / "faces_out.json"
+        sp.write_text(json.dumps({"commands": [{"command": "model.faces", "params": {"body": "Part"}}]}))
+        rc, so, se = run(["run", str(sp), "--in", str(SC / f"{part}.sc"), "--results", "--json-out", str(js), "--quiet"])
+        res = json.loads(js.read_text()) if js.exists() else None
+    if rc != 0 or not isinstance(res, list):
+        return [dict(V.verdict(f"{part}: {e['name']}", V.UNVERIFIED, method="model.faces", detail=f"faces not read: {(se or so)[-300:]}"),
+                     name=e["name"]) for e in rec["radii"]]
+    return judge_radii(part, rec["radii"], res[0]["faces"], ev)
+
+
+def eval_script(script):
+    """Run a command script without a design (solidcraft-cli eval) -> (measurement, error)."""
+    with tempfile.TemporaryDirectory() as td:
+        sp = Path(td) / "probe.json"
+        sp.write_text(json.dumps(script))
+        return evaluate(sp)
+
+
+def run_probe(rec, cfg, pr):
+    """Parameter probe: rebuild the part from its recipe with "set" ({parameter: expression}) and require a clean
+    build (no feature error, one body); with "acts": <step name>, the build without that step must differ in volume
+    by more than "min_mm3" (default 1), i.e. the feature still finds its edges at the probed values.
+    Catches picks or sizes that do not follow config (review G1: a literal fillet pick)."""
+    part, name = rec["part"], pr["name"]
+    check, method = f"{part}: {name}", "parameter probe (solidcraft-cli eval)"
+    try:
+        script, _ = script_for(rec, cfg, pr["set"])
+    except (ValueError, KeyError, NameError, SyntaxError) as e:
+        return dict(V.verdict(check, V.FAIL, method=method, detail=f"probe not applicable: {e}"), name=name)
+    m, err = eval_script(script)
+    if m is None:
+        return dict(V.verdict(check, V.FAIL, required="builds", method=method, detail=f"build failed: {err[-300:]}"), name=name)
+    errs = [t["name"] for t in m.get("timeline", []) if t.get("error")]
+    if errs or len(m["bodies"]) != 1:
+        return dict(V.verdict(check, V.FAIL, required="builds, 1 body", method=method,
+                              detail=f"feature errors {errs}, {len(m['bodies'])} bodies"), name=name)
+    v1 = m["bodies"][0]["volume_mm3"]
+    if "acts" not in pr:
+        return dict(V.verdict(check, V.PASS, measured=round(v1, 2), required="builds, 1 body", method=method,
+                              detail=f"builds, vol {v1:.2f} mm3"), name=name)
+    without = dict(script, commands=[c for c in script["commands"] if c.get("params", {}).get("name") != pr["acts"]])
+    if len(without["commands"]) == len(script["commands"]):
+        return dict(V.verdict(check, V.FAIL, method=method, detail=f"no step named {pr['acts']}"), name=name)
+    m2, err2 = eval_script(without)
+    if m2 is None:
+        return dict(V.verdict(check, V.UNVERIFIED, method=method, detail=f"build without {pr['acts']} failed: {err2[-300:]}"),
+                    name=name)
+    d = round(abs(v1 - m2["bodies"][0]["volume_mm3"]), 2)
+    lim = pr.get("min_mm3", 1.0)
+    v = V.judge(check, d > lim, d, f"> {lim} mm3", method)
+    return dict(v, name=name, detail=f"{pr['acts']} changes the volume by {d:.2f} mm3 (min {lim})")
 
 
 def cfg_expr(text, cfg):
@@ -284,7 +487,8 @@ def judge_limits(assembly, limits, results, cfg):
 
 def selftest():
     """Gate logic on recorded SolidCraft output: the pre-O18 knee (contact +-95.8 deg vs 0..110) must FAIL without the
-    known note, be KNOWN with it, FAIL when the pin is wrong or when the result is missing."""
+    known note, be KNOWN with it, FAIL when the pin is wrong or when the result is missing; keep-out, gap and pick
+    logic; then the link parameter probes (probe_selftest)."""
     cfg = {"joint_limits_deg": {"knee": [0.0, 110.0], "ankle": [-45.0, 45.0]}}
     fx = json.loads((FIXTURES / "leg_find_limits_2026-12-04.json").read_text())["results"]
     st = lambda lim, res=fx: [v["status"] for v in judge_limits("leg", lim, res, cfg)]
@@ -308,10 +512,106 @@ def selftest():
     assert judge_check("P", ck, 12.0)["status"] == V.KNOWN and judge_check("P", ck, 0.0)["status"] == V.FAIL
     assert judge_check("P", dict(c, known="deck"), 12.0)["status"] == V.FAIL                        # no pin
     assert judge_check("P", {"name": "h", "kind": "hits"}, 0.0)["status"] == V.FAIL
-    print("sc_build selftest: OK")
+    # gap rules (expression value vs minimum, KNOWN with a pin)
+    ev = sc_params.Evaluator()
+    ev.set("a", 3.2, "mm"), ev.set("b", 10.0, "mm")
+    g = {"name": "g", "value": "a", "min": "b"}
+    assert judge_gap("P", g, ev)["status"] == V.FAIL
+    assert judge_gap("P", dict(g, known="L1", pin_mm=3.2), ev)["status"] == V.KNOWN
+    assert judge_gap("P", dict(g, known="L1", pin_mm=4.0), ev)["status"] == V.FAIL                 # drift
+    assert judge_gap("P", dict(g, min="a", known="L1", pin_mm=3.2), ev)["status"] == V.FAIL        # stale known
+    # picks from expressions; overrides of unknown names raise
+    assert eval_picks([{"command": "solid.fillet", "params": {"edges": [[0, "a", "b/2"], {"point": ["-a", 1, 2]}]}}], ev) \
+        == [{"command": "solid.fillet", "params": {"edges": [[0, 3.2, 5.0], {"point": [-3.2, 1, 2]}]}}]
+    link = sc_params.load_recipe("P04_thigh")
+    try:
+        script_for(link, real, {"no_such_parameter": "1 mm"})
+        raise AssertionError("override of an unknown parameter must raise")
+    except ValueError:
+        pass
+    # check 6 on recorded faces of the P12 arm (2026-12-05): bore r 1.7 = print.screw_slide_clear/2; a bore made
+    # with the locating size (1.6) or no cylinder at the point must FAIL
+    faces = json.loads((FIXTURES / "p12_faces_2026-12-05.json").read_text())
+    ev.set("r_ok", 1.7, "mm"), ev.set("r_bad", 1.6, "mm")
+    rs = lambda r, pt=(0, 0, 0): judge_radii("P", [{"name": "bore", "point": list(pt), "axis": [0, 0, 1], "r": r}], faces, ev)[0]["status"]
+    assert rs("r_ok") == V.PASS and rs("r_bad") == V.FAIL and rs("r_ok", (3, 0, 0)) == V.FAIL
+    try:                                            # head mesh checks: known answers + old-geometry fixtures (numpy)
+        import head_checks
+        assert head_checks.selftest() == 0, "head_checks selftest failed"
+    except ImportError as e:
+        raise AssertionError(f"head_checks selftest did not run: {e}")
+    print(probe_selftest(real))
+
+
+PICK_FIXTURES = ("link_fillet_literal_pick_2026-12-05.json", "foot_corner_literal_pick_2026-12-05.json")
+GEOM_FIXTURES = ("p08_tab_untrimmed_pre_d47.json",)
+
+
+def geometry_selftest(cfg):
+    """Recipe checks against the old geometry (needs solidcraft-cli, a full part build each, ~2 min for P08): each
+    fixture appends the old features to the current recipe; the named keep-out check must PASS on the recipe as
+    built (out/cad_gate.json) and FAIL on the fixture build. Run by check.sh --full."""
+    if not (shutil.which("solidcraft-cli") or Path(CLI).exists()):
+        print("sc_build geometry selftest: SKIP (no solidcraft-cli)")
+        return 1
+    ok = True
+    for f in GEOM_FIXTURES:
+        fx = json.loads((FIXTURES / f).read_text())
+        rec = sc_params.load_recipe(fx["part"])
+        chk = next(c for c in rec["checks"] if c["name"] == fx["check"])
+        old = dict(rec, steps=rec["steps"] + fx["append"])
+        script, ev = script_for(old, cfg)
+        with tempfile.TemporaryDirectory() as td:
+            sp, design = Path(td) / "s.json", Path(td) / "fixture.sc"
+            sp.write_text(json.dumps(script))
+            rc, so, se = run(["run", str(sp), "--save", str(design), "--quiet", "--param-check", "strict"])
+            if rc != 0:
+                print(f"FAIL {f}: fixture build failed: {(se or so)[-300:]}")
+                ok = False
+                continue
+            m, err = evaluate(design)
+            cs = Path(td) / "check.json"
+            cs.write_text(json.dumps({"commands": eval_picks(chk["steps"], ev)}))
+            m2, err2 = evaluate(design, cs)
+        if m is None or m2 is None:
+            print(f"FAIL {f}: check did not run: {err or err2}")
+            ok = False
+            continue
+        v0 = next(b for b in m["bodies"] if b["name"] == "Part")["volume_mm3"]
+        v1 = next(b for b in m2["bodies"] if b["name"] == "Part")["volume_mm3"]
+        v = judge_check(fx["part"], chk, v0 - v1)
+        good = v["status"] == V.FAIL
+        ok &= good
+        print(f"{'OK' if good else 'FAIL'}   {fx['part']}: {fx['check']} on {f} -> {v['status']} ({v['detail']})")
+    print(f"sc_build geometry selftest: {'OK' if ok else 'FAILED'}")
+    return 0 if ok else 1
+
+
+def probe_selftest(cfg):
+    """Review G1/G4 regression (needs solidcraft-cli): each fixture holds the pre-stage-2 step with literal picks;
+    the part's probes must PASS on the recipe and FAIL with the fixture step swapped in. Without solidcraft-cli the
+    probes are reported as SKIP, never as a pass."""
+    if not (shutil.which("solidcraft-cli") or Path(CLI).exists()):
+        return "sc_build selftest: OK (logic only; SKIP parameter probes: no solidcraft-cli)"
+    lines = []
+    for f in PICK_FIXTURES:
+        fx = json.loads((FIXTURES / f).read_text())
+        rec = sc_params.load_recipe(fx["part"])
+        assert rec.get("probes"), f"{fx['part']} recipe has no probes"
+        now = [run_probe(rec, cfg, p) for p in rec["probes"]]
+        assert all(v["status"] == V.PASS for v in now), [(v["check"], v["status"], v["detail"]) for v in now]
+        name = fx["step"]["params"]["name"]
+        old = dict(rec, steps=[fx["step"] if s.get("params", {}).get("name") == name else s for s in rec["steps"]])
+        assert old["steps"] != rec["steps"], f"no step {name} in the {fx['part']} recipe"
+        was = [run_probe(old, cfg, p) for p in rec["probes"]]
+        assert all(v["status"] == V.FAIL for v in was), [(v["check"], v["status"], v["detail"]) for v in was]
+        lines.append(f"  {fx['part']}: {len(now)} probes PASS on the recipe, FAIL on {f}: " + "; ".join(v["detail"] for v in was))
+    return "\n".join(lines + ["sc_build selftest: OK"])
 
 
 def main(argv):
+    if "--selftest-geometry" in argv:
+        return geometry_selftest(sc_params.load_cfg())
     if "--selftest" in argv:
         return selftest()
     export = "--no-export" not in argv
@@ -351,6 +651,16 @@ def main(argv):
             print(f"        warning {w}")
         for c in res["checks"]:
             print(f"        check {c['name']:34s} {c['status']:4s} {c['detail']}")
+    head = [sc_params.resolve(json.loads(r.read_text())) for r in recs if r.stem == "P08_shell"]
+    if head and not failed and head[0].get("head", {}).get("sweeps") and (not sel or any(p.startswith(s) for s in sel for p in ("P08", "P10", "P12"))):
+        try:                                       # check 4: arm / ear sweeps against the P08 skin (exported STLs)
+            import head_checks
+            hv = head_checks.run_sweeps(head_spec(head[0], cfg), OUT)
+        except ImportError as e:
+            hv = [V.verdict("P08_shell: head sweeps", V.UNVERIFIED, method="head_checks", detail=f"not run: {e}")]
+        for v in hv:
+            print(f"        sweep {v['check']:52s} {v['status']:4s} {v['detail']}")
+        GATE.extend(hv)
     if not sel and not failed and export:
         for ap in sorted((sc_params.RECIPES / "assemblies").glob("*.json")):
             failed |= not build_assembly(ap, cfg)

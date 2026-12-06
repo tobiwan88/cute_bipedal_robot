@@ -6,7 +6,8 @@ build() (same bodies, joints, keyframe; imported, not edited) with
   - the CAD parts from track-a-cad/out/*.stl as visual-only mesh geoms (contype 0, conaffinity 0, group 1) in their
     part frames (track-a-cad/README.md, recipe docs): P01 plate underside z = 0, P01c yaw axis + cap underside,
     P04/P05 lower axis at the origin and link along +Z, P06 sole z = 0 and ankle at legs.ankle_height, P08 rim z = 0;
-  - placeholder boxes for parts not modelled yet (servo bodies, P02/P03, P07 deck, P10 ears, Nucleo, shield, face
+  - the head parts (P10 ears, P10a hubs, P10b cradles, P12 arms) at their rest pose from head_features.placements;
+  - placeholder boxes for parts not modelled yet (servo bodies incl. the ear servos, P02/P03, P07 deck, Nucleo, shield, face
     board, battery), sized from config; sizes that are not in config are listed in NOT_IN_CONFIG (UNVERIFIED);
   - the sim's own visual boxes removed and its collision geoms (shell ellipsoid, soles) moved to group 3 (hidden;
     toggle group 3 in the viewer to compare).
@@ -16,7 +17,8 @@ puts the shell bottom 6 mm below the torso origin).
 Usage (repo root, venv):
   .venv/bin/python tools/cad/assembly_view.py            # MJCF + PNGs (front/side/iso) + out/assembly.glb + checks
   mjpython tools/cad/assembly_view.py --view            # interactive viewer, static pose (macOS needs mjpython)
-  options: --pose neutral|zero|crouch, --mirror-right-leg, --shell-alpha A, --no-glb, --no-png, --pitch MM
+  options: --pose neutral|zero|crouch, --mirror-right-leg, --shell-alpha A, --no-glb, --no-png, --pitch MM,
+           --png-dir DIR --png-prefix NAME (PNGs elsewhere, e.g. docs/design/cute/bunny opaque / clear)
 Checks (FAIL = exit 1): STL parameters vs config (stale out/*), URDF leg lengths vs config, part placement vs MJCF
 joint anchors, interpenetration of CAD-CAD mesh pairs > OVERLAP_MAX_MM3 (column ray-parity integration). A CAD-CAD
 pair owned by an open decision goes in KNOWN_OVERLAPS with its pinned volume (tools/cad/verdict.py). Pairs with a
@@ -43,7 +45,7 @@ OUT = ROOT / "track-a-cad" / "out"
 XML_OUT = SIM / "pebble_walker_assembly.xml"
 GLB_OUT = OUT / "assembly.glb"
 PNG_DIR = ROOT / "docs" / "research" / "renders"
-CFG_PATH = ROOT / "config" / "pebble_walker_v13.json"
+CFG_PATH = ROOT / "config" / "pebble_walker.json"
 GLB_MAX_MB = 15.0
 
 # Sizes that config does not hold yet (mm). Each is UNVERIFIED; proposed config keys in the report.
@@ -53,25 +55,51 @@ NOT_IN_CONFIG = {
     "nucleo": ([70.0, 133.3, 12.0], "NUCLEO-N657X0-Q x, y (spec s3 P07: 133.3 x 70), height incl. parts UNVERIFIED"),
     "shield": ([80.0, 90.0, 1.6, 72.0], "adapter shield x, y, t, z above P01 (spec s4: 80 x 90, ~72 mm), UNVERIFIED"),
     "face_board_t": (8.0, "ESP32-S3-LCD-2 thickness; outline taken as shell.visor (board size UNVERIFIED)"),
-    "ear_servo": ([22.8, 12.2, 28.5], "MG90S body L x W x H (datasheet, not read), UNVERIFIED"),
-    "ear_flap": ([30.0, 6.0, 50.0], "P10 paddle x, y, z envelope (not drawn), UNVERIFIED"),
 }
 
 RGBA = {  # colours only (cosmetic)
     "P01": "0.93 0.62 0.25 1", "P01c": "0.98 0.80 0.35 1", "P04": "0.35 0.62 0.90 1", "P05": "0.30 0.75 0.65 1",
     "P06": "0.55 0.45 0.80 1", "P08": "0.92 0.94 0.97 {a}", "servo": "0.12 0.12 0.14 1", "P02": "0.90 0.35 0.35 1",
-    "P03": "0.85 0.50 0.20 1", "P07": "0.60 0.80 0.40 1", "P10": "0.95 0.60 0.75 1", "ear_servo": "0.25 0.25 0.30 1",
+    "P03": "0.85 0.50 0.20 1", "P07": "0.60 0.80 0.40 1", "P10": "0.95 0.60 0.75 1", "P10a": "0.96 0.95 0.92 1", "P10b": "0.22 0.22 0.24 1", "P12": "1.0 0.55 0.45 1", "P12a": "0.96 0.95 0.92 1", "ear_servo": "0.25 0.25 0.30 1",
     "nucleo": "0.15 0.45 0.25 1", "shield": "0.10 0.30 0.60 1", "face": "0.10 0.10 0.10 1", "battery": "0.85 0.80 0.15 1",
-    "standoff": "0.70 0.70 0.70 1",
+    "standoff": "0.70 0.70 0.70 1", "P09": "0.05 0.05 0.05 1", "lens": "0.05 0.05 0.05 1",
 }
 CAD_PARTS = ["P01_pelvis_base", "P01c_yaw_servo_cap", "P04_thigh", "P05_shin", "P06_foot", "P08_shell"]
+HEAD_PARTS = ["P09_bezel", "P10_ear", "P10a_ear_hub", "P10b_ear_cradle", "P12_arm", "P12a_arm_hub"]   # placed by head_features.placements
 
 
 OVERLAP_MAX_MM3 = 1.0
 KNOWN_OVERLAPS = {}   # ("l_P04_thigh", "l_P05_shin"): {"known": "Oxx ...", "pin": mm3, "tol": mm3}
 
 
+PRESS_FITS = {}   # (a, b) -> upper bound mm3 of a designed push-on fit, filled by press_fits(cfg)
+
+
+def press_fits(cfg):
+    """Designed interference of the head push-on fits (print.friction_plug per side): bound = friction_plug x (bore
+    wall area + bore end area) of the mate; a D or teardrop bore is taken as the circle of its d (the teardrop roof by
+    a factor 4/pi on the perimeter: square-circumscribed), so the bound is an upper one."""
+    PR, EA, AR = cfg["print"], cfg["ears"], cfg["arms"]
+    fp = PR["friction_plug"]
+    d, _, dep = AR["interface"]
+    arm = fp * (math.pi * d * dep + math.pi * d * d / 4)
+    d, _, dep = EA["spigot"]
+    ear = fp * (math.pi * d * dep + math.pi * d * d / 4)
+    lug_t = 2 * EA["cradle_wall"]                      # = head_features.ear_geom lug_t
+    pin = 2 * fp * (4 * EA["cradle_pin"][0] * lug_t)   # two pins
+    out = {}
+    for sd in ("l", "r"):
+        out[(f"{sd}_P12_arm", f"{sd}_P12a_arm_hub")] = arm
+        out[(f"{sd}_P10_ear", f"{sd}_P10a_ear_hub")] = ear
+        out[("P08_shell", f"{sd}_P10b_ear_cradle")] = pin
+    return out
+
+
 def judge_overlap(a, b, v):
+    fit = PRESS_FITS.get((a, b)) or PRESS_FITS.get((b, a))
+    if fit is not None:
+        return V.judge(f"overlap {a} x {b} (press fit)", v <= fit + OVERLAP_MAX_MM3, round(v, 1),
+                       f"<= {fit:.1f} + {OVERLAP_MAX_MM3} mm3 (print.friction_plug x mate area)", "assembly_view column ray parity")
     k = KNOWN_OVERLAPS.get((a, b)) or KNOWN_OVERLAPS.get((b, a)) or {}
     return V.judge(f"overlap {a} x {b}", v <= OVERLAP_MAX_MM3, round(v, 1), f"<= {OVERLAP_MAX_MM3} mm3",
                    "assembly_view column ray parity", known=k.get("known"), pin=k.get("pin"), tol=k.get("tol", 1.0))
@@ -79,6 +107,12 @@ def judge_overlap(a, b, v):
 
 def fmt(*v):
     return " ".join(f"{x:.6g}" for x in v)
+
+
+def mesh_file(part):
+    """Mesh path relative to meshdir: the coarser visual copy out/view/<part>.stl when sc_build wrote one (gate export
+    above the MuJoCo STL face limit), else out/<part>.stl. Checks in this file keep loading out/<part>.stl."""
+    return f"view/{part}.stl" if (OUT / "view" / f"{part}.stl").exists() else f"{part}.stl"
 
 
 def mm(v):
@@ -173,6 +207,27 @@ def inner_wall(mesh, axis, zs, cs):
 
 
 # ---------------------------------------------------------------- MJCF assembly
+CMF_KEYS = {"head": ("P08", "P10a", "P12a"), "accent": ("P10", "P12", "P06"), "legs": ("P01", "P01c", "P02", "P03", "P04", "P05", "P10b", "standoff"),
+            "servo": ("servo", "ear_servo"), "black": ("P09", "lens", "face"), "feet": ("P06",)}   # feet last: overrides accent
+
+
+def apply_cmf(cfg):
+    """Colours from config cmf (D51) over the default RGBA table; the shell keeps its {a} alpha slot."""
+    for key, parts in CMF_KEYS.items():
+        rgb = cfg.get("cmf", {}).get(key)
+        if rgb:
+            for prt in parts:
+                RGBA[prt] = " ".join(f"{v:g}" for v in rgb) + (" {a}" if prt == "P08" else " 1")
+
+
+def head_placements(cfg):
+    """Rest pose of the movable head parts from track-a-cad/solidcraft/gen/head_features.py (same numbers as the P08
+    bosses and the sweep checks): [(geom name, part, R, p in the P08 frame mm, side)]."""
+    sys.path.insert(0, str(ROOT / "track-a-cad" / "solidcraft" / "gen"))
+    import head_features
+    return head_features.placements(cfg)
+
+
 def build_xml(cfg, args):
     sys.path.insert(0, str(SIM))
     import gen_mjcf                                  # reads the same config at import
@@ -184,6 +239,7 @@ def build_xml(cfg, args):
     mbh, a_ax = SV["main_body_height"], SV["axis_from_shaft_end"]
     T, hs, clr, wall = PE["thickness"], L["hip_spacing"] / 2, PR["clearance"], PR["wall"]
 
+    apply_cmf(cfg)
     root.set("model", root.get("model") + "_assembly")
     root.insert(0, ET.Comment(" generated by tools/cad/assembly_view.py from gen_mjcf.build() + track-a-cad/out/*.stl - do not hand-edit "))
     comp = root.find("compiler")
@@ -205,8 +261,8 @@ def build_xml(cfg, args):
     ET.SubElement(asset, "material", name="grid", texture="grid", texrepeat="20 20", texuniform="true")
     s = mm(1)
     for part in CAD_PARTS:
-        ET.SubElement(asset, "mesh", name=part, file=f"{part}.stl", scale=fmt(s, s, s))
-        ET.SubElement(asset, "mesh", name=part + "_m", file=f"{part}.stl", scale=fmt(s, -s, s))   # mirrored in Y
+        ET.SubElement(asset, "mesh", name=part, file=mesh_file(part), scale=fmt(s, s, s))
+        ET.SubElement(asset, "mesh", name=part + "_m", file=mesh_file(part), scale=fmt(s, -s, s))   # mirrored in Y
 
     bodies = {b.get("name"): b for b in root.iter("body")}
     for b in bodies.values():                        # drop the sim's visual boxes; hide its collision geoms
@@ -265,13 +321,28 @@ def build_xml(cfg, args):
     vis_w, vis_h = SH["visor"]
     x_in = inner_wall(shell, 0, (zf - vis_h / 2, zf, zf + vis_h / 2), (-vis_w / 2, 0, vis_w / 2))
     box("torso", "face_board", [x_in - ft / 2, 0, zf - z0], [ft, vis_w, vis_h], "face")
-    z_ear = SH["z_widest"] + 0.5 * (SH["height"] - SH["z_widest"])   # P08 crown station z4 (gen_shell.py)
-    (el, ew, eh), (fx_, fy_, fz_) = NOT_IN_CONFIG["ear_servo"][0], NOT_IN_CONFIG["ear_flap"][0]
-    y_out = line_crossings(shell, z_ear, 1)[-1]
-    y_in = inner_wall(shell, 1, (z_ear - ew / 2, z_ear, z_ear + ew / 2), (-el / 2, 0, el / 2))
-    for side, n in ((1, "l"), (-1, "r")):
-        box("torso", f"{n}_ear_servo", [0, side * (y_in - eh / 2), z_ear - z0], [el, eh, ew], "ear_servo")
-        box("torso", f"{n}_P10_ear", [0, side * (y_out + fy_ / 2), z_ear - z0 + fz_ / 2], [fx_, fy_, fz_], "P10")
+    BZ = cfg.get("bezel")
+    if BZ:                                           # camera lens stand-in (round, black) in the bezel lens seat (D45/D51)
+        xl = x_in + SH["wall"] - BZ["t"]             # bezel back face ~ face flat - t (x_in = inner wall at the face)
+        ET.SubElement(bodies["torso"], "geom", {"class": "cad", "name": "lens", "type": "cylinder", "rgba": RGBA["lens"],
+                      "pos": fmt(mm(xl - 3.0), 0, mm(zf + SH["camera_offset_z"] - z0)), "zaxis": "1 0 0",
+                      "size": fmt(mm(BZ["lens_seat"][0]) / 2, mm(3.0))})
+    for name, part, R, p, side, mir in head_placements(cfg):   # head parts (P12 arms, P10 ears, hubs, cradles), rest pose
+        if part == "P10b_ear_cradle":                # ear servo (placeholder box, config ears.servo UNVERIFIED) in its cradle
+            sv, sfe = cfg["ears"]["servo"], cfg["ears"]["servo_shaft_from_end"]
+            c = R @ np.array([(sfe - (sv[0] - sfe)) / 2, 0.0, -sv[2] / 2]) + p
+            ET.SubElement(bodies["torso"], "geom", {"class": "cad", "name": name.replace("P10b_ear_cradle", "ear_servo"), "type": "box",
+                          "pos": fmt(mm(c[0]), mm(c[1]), mm(c[2] - z0)), "xyaxes": fmt(*R[:, 0], *R[:, 1]),
+                          "size": fmt(*[mm(v) / 2 for v in sv]), "rgba": RGBA["ear_servo"]})
+        if not (OUT / f"{part}.stl").exists():
+            continue
+        mname = part + ("_m" if mir else "")
+        if mname not in [a.get("name") for a in asset.findall("mesh")]:
+            ET.SubElement(asset, "mesh", name=mname, file=mesh_file(part), scale=fmt(s, -s if mir else s, s))
+        ET.SubElement(bodies["torso"], "geom", {"class": "cad", "name": name, "type": "mesh", "mesh": mname,
+                      "pos": fmt(mm(p[0]), mm(p[1]), mm(p[2] - z0)), "xyaxes": fmt(*R[:, 0], *R[:, 1]),
+                      "rgba": RGBA[part.split("_")[0]]})
+        place[name] = ("torso", np.array([p[0], p[1], p[2] - z0]), mir)
 
     # --- legs
     th, sh_, ah = L["thigh"], L["shin"], L["ankle_height"]
@@ -287,7 +358,7 @@ def build_xml(cfg, args):
         if top - bot < wall:
             top = bot + wall
         box(f"{n}_hip_yaw", f"{n}_P02_plate", [0, yc, (top + bot) / 2], [mbh + 2 * (clr + wall), yl, top - bot], "P02")
-        ic, il = span(-side * (SV["horn_diameter"] / 2 + clr), -side * (b0 - a_ax))
+        ic, il = span(-side * ((SV["horn_diameter"] + SV["horn_clearance"]) / 2 + clr), -side * (b0 - a_ax))
         for sx_ in (1, -1):
             box(f"{n}_hip_yaw", f"{n}_P02_cheek{'fb'[sx_ < 0]}", [sx_ * (hc + wall / 2), ic, (top - yr - b1 / 2) / 2],
                 [wall, il, top + yr + b1 / 2], "P02")
@@ -296,7 +367,7 @@ def build_xml(cfg, args):
         # P03: clevis plates on the roll horn / idler down to the pitch servo top, a rear bridge and a rear wall
         # behind the pitch servo (kept out of the thigh clevis sweep; front connection not modelled)
         ci = LK["clevis_inner"] / 2
-        p_top, p_bot = SV["horn_diameter"] / 2, -ra + b1 / 2
+        p_top, p_bot = (SV["horn_diameter"] + SV["horn_clearance"]) / 2, -ra + b1 / 2
         for sx_ in (1, -1):
             box(f"{n}_hip_roll", f"{n}_P03_cheek{'fb'[sx_ < 0]}", [sx_ * (ci + wall / 2), 0, (p_top + p_bot) / 2],
                 [wall, b1, p_top - p_bot], "P03")
@@ -368,6 +439,172 @@ def world_meshes(m, d):
         tm.apply_transform(T4)
         out[name] = (tm, m.geom_rgba[g].copy())
     return out
+
+
+# ---------------------------------------------------------------- head clearances (checks 4 and 5)
+HEAD_CLEAR_MM = 1.0
+SAMPLE_MM = 0.5                                      # surface sample spacing of the meshes in the clearance checks
+
+
+def _samples(tm, spacing=SAMPLE_MM):
+    """Surface points of a trimesh (mm): vertices + an even sample at about `spacing`."""
+    import trimesh
+    n = int(min(max(tm.area / spacing ** 2, 200), 60000))
+    pts, _ = trimesh.sample.sample_surface_even(tm, n, seed=1)
+    return np.concatenate([np.asarray(tm.vertices), pts])
+
+
+RESERVE_KNOWN = {   # target -> {"known": "Oxx ...", "pin": overlap mm3, "tol": mm3}: a reserve-volume overlap owned by an open decision
+    "P07_deck": {"known": "O56 (D54 arm pivot z_frac 0.40: the reserve box reaches 2.7 mm into the deck plate; deck size PD-4, servo UNVERIFIED)",
+                 "pin": 127.9, "tol": 2.0},
+}
+
+
+def _box_dist(pts, centre, R, half):
+    """Distance (mm) of points to a box (centre, rotation, half extents); 0 inside."""
+    q = np.abs((pts - centre) @ R) - half
+    return np.linalg.norm(np.maximum(q, 0.0), axis=1)
+
+
+def _geom_box(m, d, name):
+    import mujoco
+    g = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, name)
+    return d.geom_xpos[g] * 1000, d.geom_xmat[g].reshape(3, 3), m.geom_size[g][:3] * 1000
+
+
+def head_clearances(m, d, cfg, wm, place_torso):
+    """Check 5: P08 boss regions, ear cradles + servos, arm screw tails + nylocs vs P07 deck, face board, battery
+    (>= HEAD_CLEAR_MM). Check 4 (legs): each arm swept over arms.range_deg at hip roll -30/0/+30 and hip pitch
+    -60/0/+60 deg vs that leg's thigh, hip servos and P02/P03 boxes (>= HEAD_CLEAR_MM). Distances from surface samples
+    (SAMPLE_MM) to exact boxes / to sampled meshes (scipy cKDTree)."""
+    import mujoco
+    from scipy.spatial import cKDTree
+    sys.path.insert(0, str(ROOT / "track-a-cad" / "solidcraft" / "gen"))
+    import head_features
+    spec = head_features.shell_head(cfg)
+    AR = cfg["arms"]
+    T0, R0 = place_torso                              # P08 frame (mm) -> world (mm): x_w = R0 @ (x - [0,0,z0]) + T0
+    to_w = lambda x: (np.asarray(x, float) - [0, 0, cfg["shell"]["bottom_below_pelvis_floor"]]) @ R0.T + T0
+    gate, lines = [], []
+    shell = wm["P08_shell"][0].copy().apply_scale(1000.0)
+    sh_pts = _samples(shell)
+    src = {}
+    for b in spec["bosses"]:                          # boss region of the shell (pad, boss, pins), world
+        P, a = to_w(b["point"]), np.asarray(b["axis"]) @ R0.T
+        rel = sh_pts - P
+        al = rel @ a
+        r = np.linalg.norm(rel - al[:, None] * a, axis=1)
+        src[f"P08 {b['name']}"] = sh_pts[(r <= b["pad_r"] + 2) & (al < 0.5) & (al > -b["len"] - 1)]
+    for n in wm:
+        if n.endswith(("P10b_ear_cradle", "ear_servo", "P10a_ear_hub")):
+            src[n] = _samples(wm[n][0].copy().apply_scale(1000.0))
+    import shell_model
+    G = head_features._geoms(shell_model.ShellModel(cfg), cfg)
+    for side, tag in head_features.SIDES:
+        ag = G["arm"][side]
+        tail = AR["screw"][1] - (G["arm_part"]["grip"] + ag["hF"] + AR["boss_len"])     # screw length inside past the boss end
+        P, a = ag["P"], ag["a"]
+        X, Y = ag["X"], ag["Y"]
+        pts = []
+        for zz in np.linspace(0, max(tail, 0.0), 12):
+            for t in np.linspace(0, 2 * math.pi, 24, endpoint=False):
+                pts.append(P - (AR["boss_len"] + zz) * a + AR["screw"][0] / 2 * (math.cos(t) * X + math.sin(t) * Y))
+        nut_r = cfg["print"]["m3_nyloc_pocket"][0] / math.sqrt(3)
+        for zz in np.linspace(0, AR["nut_h"], 6):                                   # nyloc: pocket depth + part standing out
+            for t in np.linspace(0, 2 * math.pi, 24, endpoint=False):
+                pts.append(P - (AR["boss_len"] - cfg["print"]["m3_nyloc_pocket"][1] + zz) * a + nut_r * (math.cos(t) * X + math.sin(t) * Y))
+        src[f"arm screw + nyloc {tag}"] = to_w(np.array(pts))
+    for tname in ("P07_deck", "face_board", "battery"):
+        c, R, h = _geom_box(m, d, tname)
+        for sname, pts in src.items():
+            if not len(pts):
+                continue
+            dd = float(_box_dist(pts, c, R, h).min())
+            v = V.judge(f"head clearance {sname} vs {tname} (check 5)", dd >= HEAD_CLEAR_MM, round(dd, 2), f">= {HEAD_CLEAR_MM} mm",
+                        f"assembly_view surface samples ({SAMPLE_MM} mm) to the placeholder box (sizes UNVERIFIED, NOT_IN_CONFIG)")
+            gate.append(v)
+            lines.append(f"{'OK' if v['status'] == V.PASS else v['status']:7s} {sname:34s} vs {tname:11s} {dd:7.2f} mm")
+    # D52 arm drive reserve volume: box behind each arm boss (ears.servo placeholder, UNVERIFIED) must stay free of the
+    # deck, battery, face board, ear cradles / servos and the shell wall
+    for side, tag in head_features.SIDES:
+        ag = G["arm"][side]
+        c_loc, half = head_features.arm_reserve(cfg, ag)
+        Rb = np.column_stack([ag["X"], ag["Y"], ag["a"]])
+        c_p08 = ag["P"] + Rb @ c_loc
+        cw, Rw = to_w(c_p08[None])[0], R0 @ Rb
+        g1 = np.stack(np.meshgrid(*[np.linspace(-1, 1, 9)] * 3, indexing="ij"), -1).reshape(-1, 3)
+        g1 = g1[np.any(np.abs(g1) == 1, axis=1)] * half                          # box surface grid (local)
+        rpts = g1 @ Rw.T + cw
+        rows, over = [], {}
+        gv = np.stack(np.meshgrid(*[np.arange(-hh + 0.25, hh, 0.5) for hh in half], indexing="ij"), -1).reshape(-1, 3)
+        for tname in ("P07_deck", "face_board", "battery"):
+            c, R, h = _geom_box(m, d, tname)
+            rows.append((tname, float(_box_dist(rpts, c, R, h).min())))
+            if rows[-1][1] == 0.0:                   # boxes intersect: overlap volume (0.5 mm grid in the reserve box)
+                over[tname] = float((_box_dist(gv @ Rw.T + cw, c, R, h) == 0.0).sum()) * 0.125
+        for n in wm:
+            if n.endswith(("P10b_ear_cradle", "ear_servo")) and n[0] == ("l" if side > 0 else "r"):
+                rows.append((n, float(_box_dist(_samples(wm[n][0].copy().apply_scale(1000.0)), cw, Rw, half).min())))
+        sh_d = _box_dist(sh_pts, cw, Rw, half)
+        rows.append(("P08 wall", float(sh_d.min())))
+        for tname, dd in rows:
+            if tname in over:                        # intersecting: judged on the overlap volume (KNOWN only with a matching pin)
+                k = RESERVE_KNOWN.get(tname, {})
+                v = V.judge(f"arm servo reserve volume {tag} vs {tname} (D52)", False, round(over[tname], 1), f"no overlap, >= {HEAD_CLEAR_MM} mm",
+                            "assembly_view box (arms.reserve, ears.servo placeholder UNVERIFIED) overlap volume, 0.5 mm grid",
+                            known=k.get("known"), pin=k.get("pin"), tol=k.get("tol", 0.0))
+                note = f"overlap {over[tname]:7.1f} mm3" + (f"  known: {k['known']}" if v["status"] == V.KNOWN else "")
+            else:
+                v = V.judge(f"arm servo reserve volume {tag} vs {tname} (D52)", dd >= HEAD_CLEAR_MM, round(dd, 2), f">= {HEAD_CLEAR_MM} mm",
+                            "assembly_view box (arms.reserve, ears.servo placeholder UNVERIFIED) vs box / surface samples")
+                note = f"{dd:7.2f} mm"
+            gate.append(v)
+            lines.append(f"{'OK' if v['status'] == V.PASS else v['status']:7s} arm reserve {tag} {2 * half.round(1)} vs {tname:24s} {note}")
+
+    # check 4, legs: arm sweep x hip roll / pitch grid
+    q0 = d.qpos.copy()
+    arm_tm = None
+    import trimesh
+    if (OUT / "P12_arm.stl").exists():
+        arm_tm = trimesh.load(OUT / "P12_arm.stl")
+    for side, tag in head_features.SIDES:
+        if arm_tm is None:
+            break
+        s = "l" if side > 0 else "r"
+        ag = G["arm"][side]
+        Rp, piv = head_features.arm_place(ag)
+        apts = _samples(arm_tm) @ Rp.T + piv                                          # P08 frame, hanging
+        sweep = []
+        lo, hi = AR["range_deg"]
+        for deg in np.arange(lo, hi + 1e-9, 5.0):
+            Rw = head_features.rot(ag["w"], math.radians(deg))
+            sweep.append((apts - piv) @ Rw.T + piv)
+        tree = cKDTree(to_w(np.concatenate(sweep)))
+        worst = (math.inf, None)
+        legs = [n for n in wm if n.startswith(f"{s}_") and any(t in n for t in ("P04_thigh", "roll_servo", "pitch_servo", "P02", "P03"))]
+        for roll in (-30.0, 0.0, 30.0):
+            for pitch in (-60.0, 0.0, 60.0):
+                d.qpos[:] = q0
+                for j, val in (("hip_roll", roll), ("hip_pitch", pitch)):
+                    d.qpos[m.jnt_qposadr[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, f"{s}_{j}")]] += math.radians(val)
+                mujoco.mj_kinematics(m, d)
+                Tt = d.xpos[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "torso")] * 1000
+                Rt = d.xmat[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "torso")].reshape(3, 3)
+                wm2 = world_meshes(m, d)
+                for n in legs:
+                    lp = _samples(wm2[n][0].copy().apply_scale(1000.0), 1.0)
+                    lp = (lp - Tt) @ Rt @ R0.T + T0                                  # into the torso pose of the sweep
+                    dist, _ = tree.query(lp)
+                    if dist.min() < worst[0]:
+                        worst = (float(dist.min()), f"{n} at roll {roll:+.0f} pitch {pitch:+.0f}")
+        d.qpos[:] = q0
+        mujoco.mj_kinematics(m, d)
+        v = V.judge(f"head clearance arm {tag} sweep vs leg {s} (check 4)", worst[0] >= HEAD_CLEAR_MM, round(worst[0], 2), f">= {HEAD_CLEAR_MM} mm",
+                    "assembly_view: arm over arms.range_deg (5 deg) x hip roll -30/0/30 x pitch -60/0/60, surface samples")
+        gate.append(v)
+        lines.append(f"{'OK' if v['status'] == V.PASS else v['status']:7s} arm {tag} sweep vs leg {s:30s} {worst[0]:7.2f} mm  ({worst[1]})")
+    mujoco.mj_forward(m, d)
+    return gate, lines
 
 
 # ---------------------------------------------------------------- interpenetration (column ray parity)
@@ -460,6 +697,12 @@ def selftest():
         ok &= got == want
         print(f"{'OK' if got == want else 'FAIL':4s} overlap verdict {args} -> {got} (want {want})")
     del KNOWN_OVERLAPS[("ta", "tb")]
+    PRESS_FITS[("pa", "pb")] = 5.0                   # designed push-on fit: PASS up to bound + floor, FAIL above
+    for args, want in ((("pb", "pa", 5.9), V.PASS), (("pa", "pb", 6.1), V.FAIL)):
+        got = judge_overlap(*args)["status"]
+        ok &= got == want
+        print(f"{'OK' if got == want else 'FAIL':4s} press-fit verdict {args} -> {got} (want {want})")
+    del PRESS_FITS[("pa", "pb")]
     print(f"assembly_view selftest: {'OK' if ok else 'FAILED'}")
     return 0 if ok else 1
 
@@ -474,6 +717,8 @@ def main():
     ap.add_argument("--shell-alpha", type=float, default=0.35)
     ap.add_argument("--no-glb", action="store_true")
     ap.add_argument("--no-png", action="store_true")
+    ap.add_argument("--png-dir", default=None, help="folder for the PNGs (repo-relative; default docs/research/renders)")
+    ap.add_argument("--png-prefix", default="assembly", help="PNG file name prefix (<prefix>_<view>.png)")
     ap.add_argument("--pitch", type=float, default=0.5, help="grid pitch (mm) of the interpenetration check")
     ap.add_argument("--selftest", action="store_true", help="known-answer test of the interpenetration integrator")
     ap.add_argument("--wait", type=int, default=0, help="retry for N s while out/*.stl is incomplete (rebuild running)")
@@ -486,13 +731,18 @@ def main():
     cfg = json.loads(CFG_PATH.read_text())
     t_end = time.time() + args.wait
     while True:                                      # out/ may be mid-rebuild by sc_build.py
-        bad = [p for p in CAD_PARTS if not (OUT / f"{p}.stl").exists() or not trimesh.load(OUT / f"{p}.stl").is_watertight]
+        bad = [p for p in CAD_PARTS if not (OUT / f"{p}.stl").exists()]
         if not bad or time.time() > t_end:
             break
         print(f"waiting for {bad}")
         time.sleep(10)
+    # an open STL (non-manifold edges) is reported, not fatal: overlap columns that do not pair up are counted as odd
+    # and turn the pair UNVERIFIED (P08: SolidCraft tessellation leaves a 0.01 mm non-manifold patch on the inner cap)
+    for p in CAD_PARTS + HEAD_PARTS:
+        if (OUT / f"{p}.stl").exists() and not trimesh.load(OUT / f"{p}.stl").is_watertight:
+            print(f"WARN  {p}.stl is not watertight (stl_check.py fails it); overlaps with it are a lower bound")
     if bad:
-        print(f"ERROR: missing or open STL {bad}; rerun sc_build.py or --wait 60")
+        print(f"ERROR: missing STL {bad}; rerun sc_build.py or --wait 60")
         return 2
 
     root, place = build_xml(cfg, args)
@@ -573,7 +823,8 @@ def main():
 
     # interpenetration: CAD-CAD pairs whose boxes overlap (FAIL unless known), and placeholder pairs (INFO)
     print(f"\n== interpenetration, pose {args.pose} (column ray parity, pitch {args.pitch} mm; mm3)")
-    cad = [n for n in wm if n.endswith(tuple(CAD_PARTS))]
+    cad = [n for n in wm if n.endswith(tuple(CAD_PARTS + HEAD_PARTS))]
+    PRESS_FITS.update(press_fits(cfg))
     other = [n for n in wm if n not in cad]
     mmesh = {n: wm[n][0].copy().apply_scale(1000.0) for n in wm}
     pairs = []
@@ -602,8 +853,15 @@ def main():
             st = "info" if v > 1.0 else "clear"
         print(f"{st:5s} {a:24s} x {b:24s} {v:9.1f}" + note + (f"  ({odd} odd columns skipped)" if odd and not both_cad else ""))
 
+    print(f"\n== head clearances (checks 4 legs, 5 internal; >= {HEAD_CLEAR_MM} mm)")
+    tb = bid("torso")
+    hg, hl = head_clearances(m, d, cfg, wm, (d.xpos[tb] * 1000, d.xmat[tb].reshape(3, 3)))
+    gate += hg
+    print("\n".join(hl))
+
     if not args.no_png:
-        PNG_DIR.mkdir(parents=True, exist_ok=True)
+        png_dir = ROOT / args.png_dir if args.png_dir else PNG_DIR
+        png_dir.mkdir(parents=True, exist_ok=True)
         try:
             r = mujoco.Renderer(m, 1200, 1200)
             cam = mujoco.MjvCamera()
@@ -615,7 +873,7 @@ def main():
             for view, az, el in (("front", 180, -5), ("side", 270, -5), ("iso", 140, -22)):
                 cam.azimuth, cam.elevation = az, el
                 r.update_scene(d, cam)
-                p = PNG_DIR / f"assembly_{view}.png"
+                p = png_dir / f"{args.png_prefix}_{view}.png"
                 Image.fromarray(r.render()).save(p, optimize=True)
                 print(f"wrote {p.relative_to(ROOT)}")
             r.close()

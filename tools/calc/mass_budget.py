@@ -18,8 +18,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CFG = ROOT / "config/pebble_walker_v13.json"
-REQ = ROOT / "config/requirements_v13.json"
+CFG = ROOT / "config/pebble_walker.json"
+REQ = ROOT / "config/requirements.json"
 BODIES_PER_LEG = 5  # hip yaw, hip roll, thigh, shin, foot bodies in gen_mjcf.py
 
 

@@ -40,6 +40,20 @@ Read `robot-base`. Workflow and mass method: `track-a-cad/README.md`. Use bundle
   into a WARN or skip. When a decision fixes the geometry, remove its known note in the same step (stale = FAIL).
 - Every collision or fit bug found by a person or a review becomes a check with a fixture that fails on the old geometry.
 
+## SolidCraft 0.55 workflow (docs.solidcraft.io, MCP chapter; guides: `solidcraft-cli skill solidcraft-modeling reference.md`)
+- Read `solidcraft-modeling` and `solidcraft-checking` (`solidcraft-cli skill <name> SKILL.md`) before changing a generator.
+- Headless builds run with `--param-check strict` (a mistyped command key stops the run) and STL `--quality fine`
+  (`sc_build.EXPORT_QUALITY`; `standard` exports 44k faces for P08 and a volume 0.3 % off the kernel).
+- A risky edit goes through `batch` with `dry_run: true`, `expect` and `report: true` first: it runs, measures and rolls back.
+- What-if values: `check_parameters {"set": {...}}` or `inspect.parameter_variants` rebuild, measure and restore; for the
+  recipe use `solidcraft-cli run script.json --param NAME=EXPR` or `--params-file f.json` (the file stays untouched).
+  Shape sections (P08 loft) come from `gen_shell.py`, so a shape variant needs its own config copy and its own worktree.
+- A look at one part: `solidcraft-cli snapshot <script> --out shot.png --view iso` (orbit camera, radians); `compare_picture`
+  checks a silhouette against a reference picture in mm.
+- Before an STL for printing, `body.print_faces` + `lay_on_print_faces: true` (not wired into `sc_build` yet).
+- A kernel upgrade moves pinned numbers (P08 loft volume +0.34 % at 0.55): re-pin KNOWN checks in the generator and say why;
+  typed title-block text equal to its computed value is an "overridden" finding (`sc_drawings.py`).
+
 ## Checks
 | Check | Command |
 |---|---|

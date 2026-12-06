@@ -52,7 +52,7 @@ fi
 
 if [ $full = 1 ]; then
   if command -v solidcraft-cli >/dev/null 2>&1 || [ -x /Applications/SolidCraft.app/Contents/MacOS/solidcraft-cli ]; then
-    step "solidcraft parts"; run python3 -I tools/cad/sc_build.py
+    step "solidcraft parts"; run python3 -I tools/cad/sc_build.py; run python3 -I tools/cad/sc_build.py --selftest-geometry
   else skipped "solidcraft parts (no solidcraft-cli)"; fi
   step "stl_check"; run $PY tools/cad/stl_check.py
   if $PY -c "import mujoco, trimesh" 2>/dev/null; then
