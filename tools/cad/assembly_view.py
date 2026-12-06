@@ -251,8 +251,10 @@ class AssemblyBuilder:
 
         self.add_mesh("torso", "P01_pelvis_base", "P01_pelvis_base", [0, 0, -plate_t])
         self.add_mesh("torso", "P07_stack_carrier", "P07_stack_carrier", [0, 0, 0])
+        self.add_mesh("torso", "P07b_ear_bridge", "P07b_ear_bridge", [0, 0, 0])
         self.add_mesh("torso", "P08a_shell_front", "P08a_shell_front", [0, 0, 0])
         self.add_mesh("torso", "P08b_shell_rear", "P08b_shell_rear", [0, 0, 0])
+        self.add_mesh("torso", "P08c_rear_hatch", "P08c_rear_hatch", [0, 0, 0])
 
         for side, prefix in ((1, "l"), (-1, "r")):
             self.add_mesh("torso", f"{prefix}_P01c_yaw_servo_cap", "P01c_yaw_servo_cap",
@@ -323,38 +325,13 @@ class AssemblyBuilder:
         for side, prefix in ((1, "l"), (-1, "r")):
             mir = self.mirror_right_leg and side < 0
             roll_yc, roll_yl = span(side * axis_off, -side * (body_len - axis_off))
+            self.add_mesh(f"{prefix}_hip_yaw", f"{prefix}_P02_hip_yaw_bracket", "P02_hip_yaw_bracket", [0, 0, 0], mirror=side < 0)
             self.add_box(f"{prefix}_hip_yaw", f"{prefix}_roll_servo",
                          [0, roll_yc, -yaw_to_roll], [main_h, roll_yl, body_wid], "servo", "servos")
 
-            p02_top = max(-(plate_t + servo["horn_thickness"]), -yaw_to_roll + body_wid / 2.0 + wall)
-            p02_bot = -yaw_to_roll + body_wid / 2.0
-            self.add_box(f"{prefix}_hip_yaw", f"{prefix}_P02_plate",
-                         [0, roll_yc, (p02_top + p02_bot) / 2.0],
-                         [main_h + 2 * (clr + wall), roll_yl, p02_top - p02_bot], "P02", "hip_brackets")
-            cheek_yc, cheek_yl = span(-side * (horn_r + clr), -side * (body_len - axis_off))
-            for sx in (1, -1):
-                tag = "f" if sx > 0 else "b"
-                self.add_box(f"{prefix}_hip_yaw", f"{prefix}_P02_cheek{tag}",
-                             [sx * (half_cheek + wall / 2.0), cheek_yc, (p02_top - yaw_to_roll - body_wid / 2.0) / 2.0],
-                             [wall, cheek_yl, p02_top + yaw_to_roll + body_wid / 2.0], "P02", "hip_brackets")
-
+            self.add_mesh(f"{prefix}_hip_roll", f"{prefix}_P03_hip_roll_bracket", "P03_hip_roll_bracket", [0, 0, 0], mirror=side < 0)
             self.add_box(f"{prefix}_hip_roll", f"{prefix}_pitch_servo",
                          [servo_xc, 0, -roll_to_pitch], [servo_xl, main_h, body_wid], "servo", "servos")
-            clevis_half = link["clevis_inner"] / 2.0
-            p03_bot = -roll_to_pitch + body_wid / 2.0
-            for sx in (1, -1):
-                tag = "f" if sx > 0 else "b"
-                self.add_box(f"{prefix}_hip_roll", f"{prefix}_P03_cheek{tag}",
-                             [sx * (clevis_half + wall / 2.0), 0, (horn_r + p03_bot) / 2.0],
-                             [wall, body_wid, horn_r - p03_bot], "P03", "hip_brackets")
-            rear_x = -(body_len - axis_off)
-            bridge_xc, bridge_xl = span(rear_x - wall, -clevis_half)
-            self.add_box(f"{prefix}_hip_roll", f"{prefix}_P03_bridge",
-                         [bridge_xc, 0, p03_bot + wall / 2.0],
-                         [bridge_xl, 2 * (half_cheek + wall), wall], "P03", "hip_brackets")
-            self.add_box(f"{prefix}_hip_roll", f"{prefix}_P03_rear",
-                         [rear_x - wall / 2.0, 0, -roll_to_pitch + wall / 2.0],
-                         [wall, 2 * (half_cheek + wall), body_wid + wall], "P03", "hip_brackets")
 
             self.add_mesh(f"{prefix}_thigh", f"{prefix}_P04_thigh", "P04_thigh", [0, 0, -legs["thigh"]], mirror=mir)
             self.add_mesh(f"{prefix}_thigh", f"{prefix}_P15_thigh_cover", "P15_leg_cover", [0, 0, -legs["thigh"]], mirror=mir)

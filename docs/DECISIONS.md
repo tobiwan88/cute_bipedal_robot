@@ -22,7 +22,6 @@ Superseded and research text is deleted (git history keeps it). Servo, board and
 | O52 | Yaw horn spline reach (boss 3.0 mm vs plate 4.0) | measure servo #1, then a counterbore |
 | O58 | Ears count toward the height target? | not counted |
 | O59 | Ear servo DM-S0020: size, shaft, horn, torque UNVERIFIED | measure on arrival |
-| O64 | Rear battery hatch door + ear-servo bridge + P02/P03 hip brackets | detail in SolidCraft next |
 
 ## Taken
 | Id | Decision |
@@ -61,3 +60,4 @@ Superseded and research text is deleted (git history keeps it). Servo, board and
 | D59 | Prototype 1 bunny body v2: 2-piece smooth egg shell `P08a`/`P08b` (`138 x 176 x 120`, `2.0 mm` wall, flat-print on split face), 2-tone upright ears `P10`/`P10i`, KISS 1-piece arms `P12`, KISS cotton-tail hatch pull `P14`, rounded leg covers `P15`. Materials: PETG (4 walls / 25-35 % infill) for structural parts, Matte PLA for outer shell/ears/arms/tail/leg covers (ASA dropped for indoor P1S printing) |
 | D60 | 4-layer JLCPCB mainboard (`60 x 90 mm`, `50 x 80 mm` 4x M3 grid, USB-C facing rear hatch) mounted on 1-piece PETG `P07_stack_carrier` bolting to `P01` inserts[4..7] from above (replaces loose deck + standoffs) |
 | D61 | Shell, head, stack carrier, arms, tail and leg covers are direct SolidCraft `.json` recipes in `track-a-cad/solidcraft/`; legacy `gen_shell.py`, `gen_head.py`, `head_features.py`, `shell_model.py` removed |
+| D62 | Completed Prototype 1 CAD: direct SolidCraft recipes for `P02_hip_yaw_bracket` (13.8 g PETG), `P03_hip_roll_bracket` (14.6 g PETG), `P07b_ear_bridge` (PETG, clears mainboard at `y = +-48.5`), and `P08c_rear_hatch` (6.7 g PLA, carries `P14_tail`); all 19 STLs watertight 1-body, 0 CAD overlaps |
