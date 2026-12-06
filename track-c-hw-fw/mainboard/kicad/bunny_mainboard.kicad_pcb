@@ -8381,7 +8381,7 @@
 				)
 			)
 		)
-		(property "Value" "52.3k"
+		(property "Value" "51k"
 			(at 0 1.43 0)
 			(layer "F.Fab")
 			(uuid "7263cff5-8b64-4088-8b0b-4bb116f7d132")
@@ -11125,7 +11125,7 @@
 		(layer "F.Cu")
 		(uuid "7cbe6314-5b00-5b6d-9161-5ca218da5ed4")
 		(at 137 140.5)
-		(descr "MLT-5020 5.2x5.2x2.0mm SMD magnetic buzzer (LCSC C95299)")
+		(descr "MLT-5020 5.2x5.2x2.0mm SMD magnetic buzzer (LCSC C94598)")
 		(property "Reference" "BZ1"
 			(at 0 -3.6 0)
 			(layer "F.SilkS")
@@ -11170,7 +11170,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C95299"
+		(property "LCSC" "C94598"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -12519,7 +12519,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C25267"
+		(property "LCSC" "C2994640"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -19580,7 +19580,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C70058"
+		(property "LCSC" "C70077"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -19706,7 +19706,7 @@
 				)
 			)
 		)
-		(property "Value" "40.2k"
+		(property "Value" "39k"
 			(at 0 1.43 0)
 			(layer "F.Fab")
 			(uuid "2a5044b4-f7ee-4290-b049-c163f7918a04")
@@ -19739,7 +19739,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C23154"
+		(property "LCSC" "C23153"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -20845,7 +20845,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C397017"
+		(property "LCSC" "C49851"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -23252,7 +23252,7 @@
 				)
 			)
 		)
-		(property "Value" "18R_1206"
+		(property "Value" "20R_1206"
 			(at 0 1.83 0)
 			(layer "F.Fab")
 			(uuid "13d9df32-da4f-4089-9051-76dd1b8b9cb7")
@@ -23285,7 +23285,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17930"
+		(property "LCSC" "C17955"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
