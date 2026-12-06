@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Export an MLP policy (weights as NumPy arrays, e.g. from MLX via np.array(param)) to ONNX for ST Edge AI.
+"""Export an MLP policy (weights as NumPy arrays) to ONNX.
 
-    python export_onnx.py                  # writes dummy_policy.onnx (random weights) for the stedgeai toolchain test
-    stedgeai generate -m dummy_policy.onnx --target stm32n6 --st-neural-art
+    python export_onnx.py                  # writes dummy_policy.onnx (random weights, not tracked)
 
 From your trainer:
     from export_onnx import export_mlp

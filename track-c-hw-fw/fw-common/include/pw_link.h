@@ -1,4 +1,4 @@
-/* pw_link: STM32N6 <-> ESP32-S3 UART link (2 Mbps, COBS framing, CRC-16/CCITT-FALSE, 0x00 delimiter).
+/* pw_link: UART link between two MCUs (motion <-> face) (2 Mbps, COBS framing, CRC-16/CCITT-FALSE, 0x00 delimiter).
  * Frame on the wire:  COBS( type | seq | payload[len] | crc16_lo | crc16_hi ) 0x00
  * Same file builds on both MCUs (C99, no malloc, no HAL dependency). */
 #ifndef PW_LINK_H
@@ -17,7 +17,7 @@ extern "C" {
 enum pw_pkt_type { PW_PKT_CMD = 0x01, PW_PKT_TELEM = 0x02 };
 enum pw_mode { PW_MODE_STAND = 0, PW_MODE_WALK = 1, PW_MODE_SIT = 2, PW_MODE_ESTOP = 3 };
 
-/* ESP32-S3 -> STM32N6, 50 Hz, 16 bytes */
+/* face MCU -> motion MCU, 50 Hz, 16 bytes */
 typedef struct __attribute__((packed)) {
     int16_t vx_mm_s;        /* forward velocity command */
     int16_t vy_mm_s;        /* lateral velocity command */
@@ -28,7 +28,7 @@ typedef struct __attribute__((packed)) {
     uint8_t reserved[6];
 } pw_cmd_t;
 
-/* STM32N6 -> ESP32-S3, 50 Hz, 32 bytes */
+/* motion MCU -> face MCU, 50 Hz, 32 bytes */
 typedef struct __attribute__((packed)) {
     int16_t  pitch_cdeg;
     int16_t  roll_cdeg;

@@ -1,4 +1,4 @@
-# legacy CadQuery cross-check output (pw_parts.py)
+# CadQuery output (legacy, ignored)
 legacy_out/
 # SolidCraft save backups and temporary saves
 sc/*.bak
