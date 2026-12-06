@@ -1,17 +1,29 @@
 # Track A: CAD (SolidCraft)
 
 Parts are generated from `config/bunny.json`. No robot number lives in a recipe: every size is a SolidCraft parameter
-named after its config key (`foot.length` -> `foot_length`, see `tools/cad/sc_params.py`) or a named expression of them.
+named after its config key (`foot.length` -> `foot_length`, see `.agents/skills/solidcraft-cad/scripts/sc_params.py`) or a named expression of them.
 
 ## Build
 - One part = one recipe `solidcraft/<part>.json`: `params` (config keys), `derived`, `steps` (SolidCraft commands), `checks`.
-  Long recipes come from `solidcraft/gen/gen_*.py`; `_link.json` is the P04/P05 template.
-- `python3 -I tools/cad/sc_build.py [part]` runs a recipe with `solidcraft-cli` (no app window needed), saves `sc/<part>.sc`,
+  Long recipes come from `solidcraft/gen/gen_*.py` (listed in `project.json`; `sc_build.py` runs them first, `--no-gen` skips) and are
+  not in git (`solidcraft/.gitignore`). Hand-written: P04, P05, P06, `_link.json` (the P04/P05 template), `assemblies/`.
+- `python3 -I .agents/skills/solidcraft-cad/scripts/sc_build.py [part]` runs a recipe with `solidcraft-cli` (no app window needed), saves `sc/<part>.sc`,
   exports `out/<part>.step|.stl`, measures and checks. Parametric rebuild:
   `solidcraft-cli run --in sc/P06_foot.sc --param "legs_ankle_height=26 mm" --out foot.stl`.
-- `out/` and `sc/` are generated and not in git. Mass: `slice_mass.py` (Bambu Studio CLI); fallback model `print.mass_model`.
+- `out/` and `sc/` are generated and not in git. Mass: `.agents/skills/solidcraft-cad/scripts/slice_mass.py` (Bambu Studio CLI); fallback model `print.mass_model`.
   The SolidCraft `eval` mass and URDF inertials use density 1.29: use the MJCF (`gen_mjcf.py`) for simulation.
 - Gate rows: PASS, WARN (known deviation, decision id in the text), FAIL.
+
+## Project rules
+- `project.json` names the config, work dir and recipes for the skill scripts. Skill: `.agents/skills/solidcraft-cad`.
+- Frames: +X forward, +Y left, +Z up; link frame = lower axis at origin, link along +Z.
+- Servo sizes are UNVERIFIED until servo #1 is measured (body, `axis_from_shaft_end`, M2 grids, rear boss). Then update config,
+  regenerate, print P05 + P06 as the fit print before any batch print.
+- Print flat so bending runs along layers; PETG, 0.2 mm layers, 4 walls, 35 % gyroid, M3 heat-set inserts.
+- Clearances come from `print` keys (`clearance`, `slide_clearance`, `m3_clear`, `insert_hole_m3`, `m2_clear`, `friction_plug`).
+- Kinematics stay in step with the sim: an axis or link length change is a config change; regenerate the MJCF and run `stand_test.py`.
+- Assembly check: `.venv/bin/python tools/cad/assembly_view.py` (CAD parts on the MuJoCo tree; PNGs, GLB, overlap checks).
+- Every link has a `horn_relief_diameter` (horn screw head would stand proud). URDF masses use density 1.29: take masses from config.
 
 ## Parts
 P01 pelvis base, P01c yaw servo cap, P04 thigh, P05 shin, P06 foot (right leg mirrored), P08 shell, P09 visor bezel,

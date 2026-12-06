@@ -5,6 +5,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 full=0; allow_skip=0
 for a in "$@"; do case "$a" in --full) full=1;; --allow-skip) allow_skip=1;; esac; done
+SK=.agents/skills/solidcraft-cad/scripts
 PY=python3; [ -x .venv/bin/python ] && PY="$PWD/.venv/bin/python"
 fail=0; skip=0
 step() { echo "== $1"; }
@@ -17,20 +18,11 @@ run python3 -I tools/calc/mass_budget.py --selftest
 run python3 -I tools/calc/mass_budget.py
 
 step "cad gate logic"
-run python3 -I tools/cad/verdict.py --selftest
-run python3 -I tools/cad/sc_build.py --selftest
+run python3 -I $SK/verdict.py --selftest
+run python3 -I $SK/sc_build.py --selftest
 
 step "fw-common make test"
-fw() { make -s -C track-c-hw-fw/fw-common test; }
-if ! fw 2>/tmp/bny_fw_err.$$; then
-  # macOS: some Command Line Tools SDKs fail to link; retry with an older SDK
-  if [ "$(uname)" = Darwin ] && grep -q "tapi error" /tmp/bny_fw_err.$$; then
-    sdk=$(ls -d /Library/Developer/CommandLineTools/SDKs/MacOSX2[0-6]*.sdk 2>/dev/null | sort -V | tail -1)
-    make -s -C track-c-hw-fw/fw-common clean
-    SDKROOT="$sdk" fw || { echo "FAIL: make test"; fail=1; }
-  else cat /tmp/bny_fw_err.$$; echo "FAIL: make test"; fail=1; fi
-fi
-rm -f /tmp/bny_fw_err.$$
+run .agents/skills/esp32-firmware/scripts/host_test.sh track-c-hw-fw/fw-common
 
 step "sts_bench selftest"; run $PY -I track-c-hw-fw/bench/sts_bench.py --selftest
 
@@ -42,8 +34,8 @@ else skipped "sim (no MuJoCo; create .venv, see README)"; fi
 
 if [ $full = 1 ]; then
   if command -v solidcraft-cli >/dev/null 2>&1 || [ -x /Applications/SolidCraft.app/Contents/MacOS/solidcraft-cli ]; then
-    step "solidcraft parts"; run python3 -I tools/cad/sc_build.py
-    step "stl_check"; run $PY tools/cad/stl_check.py
+    step "solidcraft parts"; run python3 -I $SK/sc_build.py
+    step "stl_check"; run $PY $SK/stl_check.py
     if $PY -c "import mujoco, trimesh" 2>/dev/null; then
       step "assembly_view"; run $PY tools/cad/assembly_view.py --selftest; run $PY tools/cad/assembly_view.py --no-glb
     else skipped "assembly_view (no MuJoCo/trimesh)"; fi

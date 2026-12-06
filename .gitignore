@@ -67,7 +67,6 @@ track-a-cad/legacy_out/
 track-b-sim/bunny.xml
 track-b-sim/bunny_assembly.xml
 track-b-sim/*.onnx
-docs/drawings/
 docs/animation/
 docs/design/**/*.png
 docs/research/renders/

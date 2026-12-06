@@ -6,7 +6,7 @@ CAD and MuJoCo model are generated from it.
 | Path | Content |
 |---|---|
 | `config/` | single source of truth (mm, deg, g) and requirement targets |
-| `track-a-cad/` | SolidCraft recipes and generators; build with `tools/cad/sc_build.py` ([README](track-a-cad/README.md)) |
+| `track-a-cad/` | SolidCraft recipes and generators; build with `.agents/skills/solidcraft-cad/scripts/sc_build.py` ([README](track-a-cad/README.md)) |
 | `track-b-sim/` | MuJoCo model generator, stand test, RL env |
 | `track-c-hw-fw/` | firmware libraries, servo bench tool, main board (KiCad) |
 | `tools/` | CAD build and check tools, calc scripts |
@@ -22,7 +22,7 @@ scripts/check.sh            # quick gate; --full adds the SolidCraft build and t
 ## Run
 | Area | Command |
 |---|---|
-| CAD | `.venv/bin/python tools/cad/sc_build.py` (needs SolidCraft) |
+| CAD | `.venv/bin/python .agents/skills/solidcraft-cad/scripts/sc_build.py` (needs SolidCraft) |
 | CAD assembly | `.venv/bin/python tools/cad/assembly_view.py` (`mjpython ... --view` for the viewer) |
 | Sim | `cd track-b-sim && python gen_mjcf.py && python stand_test.py` |
 | Firmware | `cd track-c-hw-fw/fw-common && make test` |

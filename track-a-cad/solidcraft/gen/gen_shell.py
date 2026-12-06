@@ -8,7 +8,7 @@ loft through the eight sections.
 Inner skin: loft through superellipses fitted inside the 3D offset of that model by shell.wall along the normal
 (shell_model.inner_sections), so the wall measured normal to the skin stays >= shell.wall at every station
 (D37/D47). Numbers computed here from config: rerun this script
-after a shell config change, then tools/cad/sc_build.py.
+after a shell config change, then .agents/skills/solidcraft-cad/scripts/sc_build.py.
 Added material (tabs; bosses from gen_head.py) is built as one body, cut to the outer skin (intersect with a copy of
 the outer loft) and then joined, so nothing pokes through the skin (D37 tab trim).
 """

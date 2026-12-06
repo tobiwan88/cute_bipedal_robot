@@ -1,5 +1,5 @@
 {
- "doc": "One leg below the hip pitch axis, straight (all joints 0). Leg frame: sole on z = 0, ankle axis at legs.ankle_height. Links the part designs in sc/ (component.insert_design). Built by tools/cad/sc_build.py after the parts: @vars from config, saved as sc/leg_assembly.sc, URDF + meshes in out/leg_assembly/, joint.find_limits per joint against config joint_limits_deg (parts only, no servo bodies); a miss FAILs the gate unless the limit names an open decision and pins the contact angles (tools/cad/verdict.py).",
+ "doc": "One leg below the hip pitch axis, straight (all joints 0). Leg frame: sole on z = 0, ankle axis at legs.ankle_height. Links the part designs in sc/ (component.insert_design). Built by .agents/skills/solidcraft-cad/scripts/sc_build.py after the parts: @vars from config, saved as sc/leg_assembly.sc, URDF + meshes in out/leg_assembly/, joint.find_limits per joint against config joint_limits_deg (parts only, no servo bodies); a miss FAILs the gate unless the limit names an open decision and pins the contact angles (tools/cad/verdict.py).",
  "commands": [
   {
    "command": "component.insert_design",
