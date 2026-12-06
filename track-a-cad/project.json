@@ -4,8 +4,6 @@
   "recipes": "track-a-cad/solidcraft",
   "generators": [
     "track-a-cad/solidcraft/gen/gen_pelvis.py",
-    "track-a-cad/solidcraft/gen/gen_shell.py",
-    "track-a-cad/solidcraft/gen/gen_head.py",
     "track-a-cad/solidcraft/gen/gen_bench.py"
   ]
 }

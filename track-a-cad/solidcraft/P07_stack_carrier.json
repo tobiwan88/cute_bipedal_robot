@@ -1,0 +1,31 @@
+{
+ "part": "P07_stack_carrier",
+ "doc": "1-piece PETG internal stack carrier (replaces loose deck + standoffs). Frame: torso frame (z = 0 at P01 pelvis plate top, +X forward, +Y left). Bolts directly onto P01_pelvis_base inserts[4..7] at (+-28, +-30, z = 8) with 4 x M3 from above. Carries the 4-layer 60 x 90 mm mainboard on 4 integrated M3 insert bosses (50 x 80 mm grid, z = 52) and holds the front SWIFT-LCD-20 frame at x = 51..55. Battery slides cleanly underneath through the rear hatch.",
+ "params": ["print.m3_clear", "print.insert_hole_m3"],
+ "steps": [
+  {"command": "solid.box", "params": {"length": "68 mm", "width": "104 mm", "height": "4 mm", "center": ["-2 mm", 0, "46 mm"], "operation": "new", "body_name": "Part", "name": "BoardDeck"}},
+  {"command": "solid.box", "params": {"length": "52 mm", "width": "38 mm", "height": "6 mm", "center": ["-2 mm", 0, "46 mm"], "operation": "cut", "targets": ["Part"], "name": "DeckWireCutout"}},
+  {"command": "solid.box", "params": {"length": "68 mm", "width": "6 mm", "height": "40 mm", "center": ["-2 mm", "35 mm", "28 mm"], "operation": "join", "targets": ["Part"], "name": "WallL"}},
+  {"command": "solid.box", "params": {"length": "68 mm", "width": "6 mm", "height": "40 mm", "center": ["-2 mm", "-35 mm", "28 mm"], "operation": "join", "targets": ["Part"], "name": "WallR"}},
+  {"command": "solid.box", "params": {"length": "14 mm", "width": "14 mm", "height": "6 mm", "center": ["-28 mm", "30 mm", "11 mm"], "operation": "join", "targets": ["Part"], "name": "FootBL"}},
+  {"command": "solid.box", "params": {"length": "14 mm", "width": "14 mm", "height": "6 mm", "center": ["28 mm", "30 mm", "11 mm"], "operation": "join", "targets": ["Part"], "name": "FootFL"}},
+  {"command": "solid.box", "params": {"length": "14 mm", "width": "14 mm", "height": "6 mm", "center": ["-28 mm", "-30 mm", "11 mm"], "operation": "join", "targets": ["Part"], "name": "FootBR"}},
+  {"command": "solid.box", "params": {"length": "14 mm", "width": "14 mm", "height": "6 mm", "center": ["28 mm", "-30 mm", "11 mm"], "operation": "join", "targets": ["Part"], "name": "FootFR"}},
+  {"command": "solid.cylinder", "params": {"diameter": "print_m3_clear", "height": "10 mm", "base": ["-28 mm", "30 mm", "6 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "FootHoleBL"}},
+  {"command": "solid.cylinder", "params": {"diameter": "print_m3_clear", "height": "10 mm", "base": ["28 mm", "30 mm", "6 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "FootHoleFL"}},
+  {"command": "solid.cylinder", "params": {"diameter": "print_m3_clear", "height": "10 mm", "base": ["-28 mm", "-30 mm", "6 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "FootHoleBR"}},
+  {"command": "solid.cylinder", "params": {"diameter": "print_m3_clear", "height": "10 mm", "base": ["28 mm", "-30 mm", "6 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "FootHoleFR"}},
+  {"command": "solid.cylinder", "params": {"diameter": "8 mm", "height": "4 mm", "base": ["-27 mm", "40 mm", "48 mm"], "axis": [0, 0, 1], "operation": "join", "targets": ["Part"], "name": "PcbBossBL"}},
+  {"command": "solid.cylinder", "params": {"diameter": "8 mm", "height": "4 mm", "base": ["23 mm", "40 mm", "48 mm"], "axis": [0, 0, 1], "operation": "join", "targets": ["Part"], "name": "PcbBossFL"}},
+  {"command": "solid.cylinder", "params": {"diameter": "8 mm", "height": "4 mm", "base": ["-27 mm", "-40 mm", "48 mm"], "axis": [0, 0, 1], "operation": "join", "targets": ["Part"], "name": "PcbBossBR"}},
+  {"command": "solid.cylinder", "params": {"diameter": "8 mm", "height": "4 mm", "base": ["23 mm", "-40 mm", "48 mm"], "axis": [0, 0, 1], "operation": "join", "targets": ["Part"], "name": "PcbBossFR"}},
+  {"command": "solid.cylinder", "params": {"diameter": "print_insert_hole_m3", "height": "10 mm", "base": ["-27 mm", "40 mm", "43 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "PcbHoleBL"}},
+  {"command": "solid.cylinder", "params": {"diameter": "print_insert_hole_m3", "height": "10 mm", "base": ["23 mm", "40 mm", "43 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "PcbHoleFL"}},
+  {"command": "solid.cylinder", "params": {"diameter": "print_insert_hole_m3", "height": "10 mm", "base": ["-27 mm", "-40 mm", "43 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "PcbHoleBR"}},
+  {"command": "solid.cylinder", "params": {"diameter": "print_insert_hole_m3", "height": "10 mm", "base": ["23 mm", "-40 mm", "43 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "PcbHoleFR"}},
+  {"command": "solid.box", "params": {"length": "26 mm", "width": "6 mm", "height": "8 mm", "center": ["42 mm", "32 mm", "48 mm"], "operation": "join", "targets": ["Part"], "name": "LcdArmL"}},
+  {"command": "solid.box", "params": {"length": "26 mm", "width": "6 mm", "height": "8 mm", "center": ["42 mm", "-32 mm", "48 mm"], "operation": "join", "targets": ["Part"], "name": "LcdArmR"}},
+  {"command": "solid.box", "params": {"length": "4 mm", "width": "70 mm", "height": "42 mm", "center": ["53 mm", 0, "62 mm"], "operation": "join", "targets": ["Part"], "name": "LcdPlate"}},
+  {"command": "solid.box", "params": {"length": "8 mm", "width": "52 mm", "height": "32 mm", "center": ["53 mm", 0, "62 mm"], "operation": "cut", "targets": ["Part"], "name": "LcdWindow"}}
+ ]
+}

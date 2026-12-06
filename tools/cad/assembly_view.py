@@ -68,8 +68,9 @@ def resolve_colors(manifest: dict, cfg: dict, shell_alpha: float) -> dict[str, s
         for prefix in part_prefixes:
             alpha = rgba.get(prefix, [0, 0, 0, 1.0])[3]
             rgba[prefix] = [rgb[0], rgb[1], rgb[2], alpha]
-    if "P08" in rgba:
-        rgba["P08"][3] = shell_alpha
+    for key in ("P08", "P08a", "P08b"):
+        if key in rgba:
+            rgba[key][3] = shell_alpha
     return {k: fmt_vec(*v) for k, v in rgba.items()}
 
 
@@ -249,7 +250,9 @@ class AssemblyBuilder:
         servo_xc, servo_xl = span(-(body_len - axis_off), axis_off)
 
         self.add_mesh("torso", "P01_pelvis_base", "P01_pelvis_base", [0, 0, -plate_t])
-        self.add_mesh("torso", "P08_shell", "P08_shell", [0, 0, -shell["bottom_below_pelvis_floor"]])
+        self.add_mesh("torso", "P07_stack_carrier", "P07_stack_carrier", [0, 0, 0])
+        self.add_mesh("torso", "P08a_shell_front", "P08a_shell_front", [0, 0, 0])
+        self.add_mesh("torso", "P08b_shell_rear", "P08b_shell_rear", [0, 0, 0])
 
         for side, prefix in ((1, "l"), (-1, "r")):
             self.add_mesh("torso", f"{prefix}_P01c_yaw_servo_cap", "P01c_yaw_servo_cap",
@@ -260,53 +263,47 @@ class AssemblyBuilder:
 
         bat_l, bat_w, bat_h = ph["battery"]
         bay = pelvis["battery_bay"]
-        self.add_box("torso", "battery", [0, 0, bat_h / 2.0],
+        self.add_box("torso", "battery", [-5.0, 0, bat_h / 2.0 + 2.0],
                      [min(bat_l, bay[0]), min(bat_w, bay[1]), bat_h], "battery", "battery")
 
-        deck_z, deck_t = deck["height_above_pelvis"], ph["deck_thickness"]
-        self.add_box("torso", "P07_deck", [0, 0, deck_z + deck_t / 2.0],
-                     [deck["size"][0], deck["size"][1], deck_t], "P07", "deck")
-        for idx, (ix, iy) in enumerate(pelvis["inserts"]):
-            if abs(iy) < half_hip / 2.0:
-                self.add_cylinder("torso", f"standoff{idx}", [ix, iy, deck_z / 2.0],
-                                  pelvis["insert_boss"][0] / 2.0, deck_z / 2.0, "standoff", "deck")
+        mb_z, mb_t = deck["height_above_pelvis"], ph.get("mainboard_thickness", 1.6)
+        self.add_box("torso", "mainboard", [-2.0, 0, mb_z + mb_t / 2.0],
+                     [deck["size"][0], deck["size"][1], mb_t], "mainboard", "mainboard")
 
-        shell_stl = OUT_DIR / "P08_shell.stl"
-        if shell_stl.exists() and ({"face_board", "lens"} & self.active):
-            z0 = shell["bottom_below_pelvis_floor"]
-            z_face = shell["face_z_frac"] * shell["height"]
-            vis_w, vis_h = shell["visor"]
-            x_in = shell_inner_wall_x(shell_stl, (z_face - vis_h / 2, z_face, z_face + vis_h / 2),
-                                      (-vis_w / 2, 0.0, vis_w / 2))
-            face_t = ph["face_board_thickness"]
-            self.add_box("torso", "face_board", [x_in - face_t / 2.0, 0, z_face - z0],
-                         [face_t, vis_w, vis_h], "face", "face_board")
-            bezel = self.cfg.get("bezel")
-            if bezel:
-                x_lens = x_in + shell["wall"] - bezel["t"]
-                self.add_cylinder("torso", "lens", [x_lens - 3.0, 0, z_face + shell["camera_offset_z"] - z0],
-                                  bezel["lens_seat"][0] / 2.0, 3.0, "lens", "lens", zaxis="1 0 0")
+        face_t = ph.get("face_board_thickness", 6.0)
+        self.add_box("torso", "face_board", [55.0 + face_t / 2.0, 0, 62.0],
+                     [face_t, 60.0, 38.0], "face", "face_board")
 
     def add_head(self) -> None:
-        head_group = set(self.manifest["groups"].get("head", []))
-        if not (head_group & self.active) and "ear_servos" not in self.active:
-            return
-        gen_dir = CAD_DIR / "solidcraft" / "gen"
-        if not (gen_dir / "head_features.py").exists():
-            return
-        sys.path.insert(0, str(gen_dir))
-        import head_features
-
-        z0 = self.cfg["shell"]["bottom_below_pelvis_floor"]
-        for name, part, rot, pos, _side, mir in head_features.placements(self.cfg):
-            xyaxes = fmt_vec(*rot[:, 0], *rot[:, 1])
-            if part == "P10b_ear_cradle":
-                sv = self.cfg["ears"]["servo"]
-                sfe = self.cfg["ears"]["servo_shaft_from_end"]
-                centre = rot @ np.array([(sfe - (sv[0] - sfe)) / 2.0, 0.0, -sv[2] / 2.0]) + pos
-                self.add_box("torso", name.replace("P10b_ear_cradle", "ear_servo"),
-                             [centre[0], centre[1], centre[2] - z0], sv, "ear_servo", "ear_servos", xyaxes=xyaxes)
-            self.add_mesh("torso", name, part, [pos[0], pos[1], pos[2] - z0], mirror=mir, xyaxes=xyaxes)
+        ears = self.cfg.get("ears", {})
+        arms = self.cfg.get("arms", {})
+        tail = self.cfg.get("tail", {})
+        if ears.get("enabled"):
+            y_off = ears.get("y_offset", 28.0)
+            z_m = 115.0
+            tilt = math.radians(ears.get("tilt_out_deg", 12.0))
+            sv = ears["servo"]
+            for side, prefix in ((1, "l"), (-1, "r")):
+                # P10_ear is built flat on XY (+Y = ear length, +Z = front); stand upright (+Z up, +X front) and tilt out
+                c, s = math.cos(side * tilt), math.sin(side * tilt)
+                xyaxes = fmt_vec(0.0, -c, s, 0.0, s, c)
+                self.add_mesh("torso", f"{prefix}_P10_ear", "P10_ear", [-11.0, side * y_off, z_m], xyaxes=xyaxes)
+                self.add_mesh("torso", f"{prefix}_P10i_ear_inner", "P10i_ear_inner",
+                              [0.5, side * y_off, z_m], xyaxes=xyaxes)
+                self.add_box("torso", f"{prefix}_ear_servo", [-4.0, side * y_off, 92.0],
+                             sv, "ear_servo", "ear_servos")
+        if arms.get("enabled"):
+            z_a = arms.get("z_mount", 22.0)
+            fwd = math.radians(arms.get("rest_fwd_deg", 28.0))
+            cf, sf = math.cos(fwd), math.sin(fwd)
+            for side, prefix in ((1, "l"), (-1, "r")):
+                # P12_arm is built flat on XY (-Y = paw down, +Z = outer dome); z_local must point outward (+Y left, -Y right)
+                xyaxes = fmt_vec(-cf, 0.0, sf, sf, 0.0, cf) if side > 0 else fmt_vec(cf, 0.0, -sf, sf, 0.0, cf)
+                self.add_mesh("torso", f"{prefix}_P12_arm", "P12_arm", [6.0, side * 89.0, z_a], xyaxes=xyaxes)
+        if tail.get("enabled"):
+            z_t = tail.get("z_mount", 24.0)
+            # P14_tail flat base on z = 0, puff toward +Z -> z_local = (-1, 0, 0) pointing outward (-X)
+            self.add_mesh("torso", "P14_tail", "P14_tail", [-69.5, 0.0, z_t], xyaxes=fmt_vec(0.0, -1.0, 0.0, 0.0, 0.0, 1.0))
 
     def add_legs(self) -> None:
         legs, servo, prt = self.cfg["legs"], self.cfg["servo_sts3215"], self.cfg["print"]
@@ -360,9 +357,11 @@ class AssemblyBuilder:
                          [wall, 2 * (half_cheek + wall), body_wid + wall], "P03", "hip_brackets")
 
             self.add_mesh(f"{prefix}_thigh", f"{prefix}_P04_thigh", "P04_thigh", [0, 0, -legs["thigh"]], mirror=mir)
+            self.add_mesh(f"{prefix}_thigh", f"{prefix}_P15_thigh_cover", "P15_leg_cover", [0, 0, -legs["thigh"]], mirror=mir)
             self.add_box(f"{prefix}_thigh", f"{prefix}_knee_servo",
                          [0, 0, -legs["thigh"] + link_zc], [body_wid, main_h, link_zl], "servo", "servos")
             self.add_mesh(f"{prefix}_shin", f"{prefix}_P05_shin", "P05_shin", [0, 0, -legs["shin"]], mirror=mir)
+            self.add_mesh(f"{prefix}_shin", f"{prefix}_P15_shin_cover", "P15_leg_cover", [0, 0, -legs["shin"]], mirror=mir)
             self.add_box(f"{prefix}_shin", f"{prefix}_ankle_servo",
                          [0, 0, -legs["shin"] + link_zc], [body_wid, main_h, link_zl], "servo", "servos")
             self.add_mesh(f"{prefix}_foot", f"{prefix}_P06_foot", "P06_foot", [0, 0, -legs["ankle_height"]], mirror=mir)

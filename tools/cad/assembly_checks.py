@@ -44,23 +44,8 @@ def cfg_get(cfg: dict, key: str):
 
 
 def press_fits(cfg: dict) -> dict[tuple[str, str], float]:
-    """Upper bound (mm3) for designed push-on interference fits (print.friction_plug x mate area)."""
-    fp = cfg.get("print", {}).get("friction_plug")
-    if fp is None or "ears" not in cfg or "arms" not in cfg:
-        return {}
-    ears, arms = cfg["ears"], cfg["arms"]
-    arm_d, _, arm_dep = arms["interface"]
-    ear_d, _, ear_dep = ears["spigot"]
-    arm_bound = fp * (math.pi * arm_d * arm_dep + math.pi * arm_d * arm_d / 4)
-    ear_bound = fp * (math.pi * ear_d * ear_dep + math.pi * ear_d * ear_d / 4)
-    lug_t = 2 * ears["cradle_wall"]
-    pin_bound = 2 * fp * (4 * ears["cradle_pin"][0] * lug_t)
-    out: dict[tuple[str, str], float] = {}
-    for side in ("l", "r"):
-        out[(f"{side}_P12_arm", f"{side}_P12a_arm_hub")] = arm_bound
-        out[(f"{side}_P10_ear", f"{side}_P10a_ear_hub")] = ear_bound
-        out[("P08_shell", f"{side}_P10b_ear_cradle")] = pin_bound
-    return out
+    """Upper bound (mm3) for designed push-on interference fits (none active in v2)."""
+    return {}
 
 
 def judge_overlap(name_a: str, name_b: str, vol_mm3: float) -> dict:

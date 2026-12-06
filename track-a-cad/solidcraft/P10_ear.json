@@ -1,0 +1,17 @@
+{
+ "part": "P10_ear",
+ "doc": "Bunny outer ear (Matte PLA cream, 30 x 84 x 14 mm). Built flat on XY so it prints flat on the P1S bed with zero supports. Pocket on front face accepts snap-in P10i_ear_inner.",
+ "params": [],
+ "steps": [
+  {"command": "sketch.create", "params": {"plane": "XY", "offset": "0 mm", "name": "EarOuterSk"}},
+  {"command": "sketch.rectangle.rounded", "params": {"p0": ["-15 mm", "0 mm"], "p1": ["15 mm", "84 mm"], "radius": "14.5 mm"}},
+  {"command": "sketch.finish", "params": {}},
+  {"command": "solid.extrude", "params": {"sketch": "EarOuterSk", "distance": "14 mm", "operation": "new", "body_name": "Part", "name": "EarBody"}},
+  {"command": "solid.fillet", "params": {"body": "Part", "edges": [[0, 84, 14]], "radius": "6.0 mm", "name": "EarFrontRound"}},
+  {"command": "solid.fillet", "params": {"body": "Part", "edges": [[0, 84, 0]], "radius": "3.0 mm", "name": "EarBackRound"}},
+  {"command": "sketch.create", "params": {"plane": "XY", "offset": "14 mm", "name": "InnerScoopSk"}},
+  {"command": "sketch.rectangle.rounded", "params": {"p0": ["-8.5 mm", "14 mm"], "p1": ["8.5 mm", "72 mm"], "radius": "8.0 mm"}},
+  {"command": "sketch.finish", "params": {}},
+  {"command": "solid.extrude", "params": {"sketch": "InnerScoopSk", "distance": "-3.5 mm", "operation": "cut", "targets": ["Part"], "name": "InnerEarPocket"}}
+ ]
+}

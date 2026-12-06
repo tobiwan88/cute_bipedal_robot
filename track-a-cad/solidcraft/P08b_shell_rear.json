@@ -1,0 +1,19 @@
+{
+ "part": "P08b_shell_rear",
+ "doc": "Rear half of the 2-piece smooth bunny egg shell (Matte PLA, 2.0 mm uniform solid.shell wall). Frame: torso frame (z = -6..114). Includes rear battery/USB hatch opening (54 x 40 mm). Split on x = 0 so it prints flat on the split face with zero supports.",
+ "params": ["shell.depth_x", "shell.width_y", "shell.height", "shell.wall"],
+ "steps": [
+  {"command": "solid.box", "params": {"length": "shell_depth_x", "width": "shell_width_y", "height": "shell_height", "center": [0, 0, "54 mm"], "operation": "new", "body_name": "Part", "name": "BaseBlock"}},
+  {"command": "solid.fillet", "params": {"body": "Part", "edges": [[69, 88, 54], [69, -88, 54], [-69, 88, 54], [-69, -88, 54]], "radius": "44 mm", "name": "SideCorners"}},
+  {"command": "solid.fillet", "params": {"body": "Part", "edges": [[0, 88, 114]], "radius": "44 mm", "name": "CrownDome"}},
+  {"command": "solid.fillet", "params": {"body": "Part", "edges": [[0, 88, -6]], "radius": "4 mm", "name": "BellyTuck"}},
+  {"command": "solid.shell", "params": {"body": "Part", "faces": [[0, 0, -6]], "thickness": "shell_wall", "name": "HollowShell"}},
+  {"command": "solid.cylinder", "params": {"diameter": "12 mm", "height": "30 mm", "base": ["-4 mm", "28 mm", "96 mm"], "axis": [0, "0.21", "0.98"], "operation": "cut", "targets": ["Part"], "name": "EarHoleL"}},
+  {"command": "solid.cylinder", "params": {"diameter": "12 mm", "height": "30 mm", "base": ["-4 mm", "-28 mm", "96 mm"], "axis": [0, "-0.21", "0.98"], "operation": "cut", "targets": ["Part"], "name": "EarHoleR"}},
+  {"command": "sketch.create", "params": {"plane": "YZ", "offset": "-72 mm", "name": "HatchSk"}},
+  {"command": "sketch.rectangle.rounded", "params": {"p0": ["-27 mm", "4 mm"], "p1": ["27 mm", "44 mm"], "radius": "10 mm"}},
+  {"command": "sketch.finish", "params": {}},
+  {"command": "solid.extrude", "params": {"sketch": "HatchSk", "distance": "25 mm", "operation": "cut", "targets": ["Part"], "name": "RearHatchCut"}},
+  {"command": "solid.box", "params": {"length": "100 mm", "width": "200 mm", "height": "180 mm", "center": ["50 mm", 0, "54 mm"], "operation": "cut", "targets": ["Part"], "name": "SplitKeepRear"}}
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "part": "P10i_ear_inner",
+ "doc": "Pastel pink snap-in inner ear accent (Matte PLA, 16.6 x 57.6 x 2.6 mm). Prints flat on the P1S bed with zero supports and presses into P10_ear pocket.",
+ "params": [],
+ "steps": [
+  {"command": "sketch.create", "params": {"plane": "XY", "offset": "0 mm", "name": "EarInSk"}},
+  {"command": "sketch.rectangle.rounded", "params": {"p0": ["-8.3 mm", "14.2 mm"], "p1": ["8.3 mm", "71.8 mm"], "radius": "7.8 mm"}},
+  {"command": "sketch.finish", "params": {}},
+  {"command": "solid.extrude", "params": {"sketch": "EarInSk", "distance": "2.6 mm", "operation": "new", "body_name": "Part", "name": "InnerInsert"}}
+ ]
+}
