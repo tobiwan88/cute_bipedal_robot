@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Slicer mass of the track A parts with the Bambu Studio CLI (gate evidence for part masses).
 
-    python3 tools/cad/slice_mass.py                # every part in config print.parts that has an STL in track-a-cad/out
-    python3 tools/cad/slice_mass.py P06_foot       # one part
-    python3 tools/cad/slice_mass.py --fit [--write]  # refit config print.mass_model from the stored results
+    python3 slice_mass.py                # every part in config print.parts that has an STL in <cad_dir>/out
+    python3 slice_mass.py P06_foot       # one part
+    python3 slice_mass.py --fit [--write]  # refit config print.mass_model from the stored results
 
 Profiles are flattened from the installed Bambu Studio (machine "Bambu Lab P1S 0.4 nozzle", process
 "0.20mm Standard @BBL X1C", Bambu ASA / PETG HF / PLA Basic) with walls, infill and gyroid from config
 print.parts.<part>. The STL is turned to its print orientation (orient: z_up | x_down | y_down) first.
 part_g = filament of a slice without supports (the part as weighed); with_supports_g / minutes when the profile
-asks for supports. Results: track-a-cad/out/slice_results.json (with SolidCraft volume and area from
+asks for supports. Results: <cad_dir>/out/slice_results.json (with SolidCraft volume and area from
 parts_summary.json, which the fit uses). Standard library only; skips with a note when Bambu Studio is absent.
 """
 import json
@@ -21,9 +21,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-CFG = ROOT / "config/bunny.json"
-OUT = ROOT / "track-a-cad/out"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import sc_params  # noqa: E402
+
+ROOT, CFG, OUT = sc_params.ROOT, sc_params.CFG, sc_params.OUT
 RES = OUT / "slice_results.json"
 APP = Path("/Applications/BambuStudio.app")
 BIN = APP / "Contents/MacOS/BambuStudio"
@@ -123,7 +124,7 @@ def write_model(model):
     s = CFG.read_text()
     body = ",\n".join(f'              "{k}": {json.dumps(v)}' for k, v in sorted(model.items()))
     blk = ('"mass_model": {\n              "_doc": "m = rho * (A * t_shell + (V - A * t_shell) * f_core), V/A from SolidCraft; '
-           'fitted to Bambu Studio slicer masses by tools/cad/slice_mass.py --fit --write",\n' + body + "\n            }")
+           'fitted to Bambu Studio slicer masses by slice_mass.py --fit --write",\n' + body + "\n            }")
     if '"mass_model"' in s:
         s = re.sub(r'"mass_model": \{.*?\n            \}', lambda m: blk, s, count=1, flags=re.S)
     else:

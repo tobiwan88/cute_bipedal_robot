@@ -6,7 +6,7 @@
 Input: motion.npz from tools/anim/record_motion.py (compiled meshes + world pose per frame; Blender needs no CAD file).
 Output: PNG frames <out_dir>/f_0001.png ... (encode with ffmpeg, see tools/anim/README.md), or one PNG with --still N.
 Look: pastel shell, ASA-grey structure, dark servos, soft floor, key + fill light, camera orbiting the robot.
-Colours are a first guess for rating the proportions and the motion; they are not a material decision (cad-parts: ASA).
+Colours are a first guess for rating the proportions and the motion; they are not a material decision (print material: ASA).
 Needs Blender 4.2 or newer (tested 5.3). Standard library + numpy + bpy only.
 """
 import math

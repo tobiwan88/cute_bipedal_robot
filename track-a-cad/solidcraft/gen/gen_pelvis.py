@@ -1,4 +1,4 @@
-"""Writes ../P01_pelvis_base.json and ../P01c_yaw_servo_cap.json (the recipes are the committed source; edit here, rerun, then tools/cad/sc_build.py).
+"""Writes ../P01_pelvis_base.json and ../P01c_yaw_servo_cap.json (the recipes are the committed source; edit here, rerun, then .agents/skills/solidcraft-cad/scripts/sc_build.py).
 
 Also the one definition of the yaw pocket and cap boss positions (`pocket_params`, `pocket_derived`), imported by
 gen_shell.py (P08 keep-outs) and gen_bench.py (P11b), so the formulas exist once.

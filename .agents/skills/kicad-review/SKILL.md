@@ -10,6 +10,8 @@ metadata:
 # KiCad review
 
 Native KiCad files are the design source; the review script gathers evidence, people decide.
+Existing tools first: plain `kicad-cli sch erc` / `pcb drc` and KiCad Monkey `kcr` (`kcr dr` review bundle, `kcr fab`, `kcr bom`) need no
+wrapper. `scripts/review.py` only adds the qualification record, the native-vs-Monkey `parity` and the `intent` check.
 
 ## Run
 Script: `scripts/review.py` (run it, do not read it unless it fails). Paths below are relative to this skill directory.

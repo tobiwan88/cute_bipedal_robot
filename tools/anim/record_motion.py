@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 MODEL = ROOT / "track-b-sim/bunny_assembly.xml"
 HIDE = ("nucleo", "shield")      # D24 removed the Nucleo and the shield: their placeholders are stale (review R11, O46)
 
-# neutral pose (robot-base vocabulary): hip -15, knee +30, ankle -15 deg; feet flat when hip + knee + ankle = 0
+# neutral pose (project vocabulary): hip -15, knee +30, ankle -15 deg; feet flat when hip + knee + ankle = 0
 NEUTRAL = dict(hip=-15.0, knee=30.0)
 
 

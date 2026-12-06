@@ -38,7 +38,7 @@
             "_wire_channel": "spec section 3 rule (>= wire_channel recessed channel under every servo pocket); no feature reads it: the link recipe's gaps row reports the free space (KNOWN under L1 of the leg drawing sheet, pinned)",
             "_bearing_seat_d": "MF105ZZ seat; set from coupon C1 (DFM 2026-12-03); 13.3 nut AF from DFM A4",
             "mass_model": {
-              "_doc": "m = rho * (A * t_shell + (V - A * t_shell) * f_core), V/A from SolidCraft; fitted to Bambu Studio slicer masses by tools/cad/slice_mass.py --fit --write",
+              "_doc": "m = rho * (A * t_shell + (V - A * t_shell) * f_core), V/A from SolidCraft; fitted to Bambu Studio slicer masses by slice_mass.py --fit --write",
               "2w5": {"t_shell": 0.86, "f_core": 0.05, "n": 1, "parts": ["P10_ear"], "residual_pct": [-0.0]},
               "3w15": {"t_shell": 1.014, "f_core": 0.119, "n": 6, "parts": ["P01c_yaw_servo_cap", "P04_thigh", "P05_shin", "P06_foot", "P09_bezel", "P10b_ear_cradle"], "residual_pct": [6.3, -0.8, -0.8, 0.5, 51.0, 24.5]},
               "4w15": {"t_shell": 0.898, "f_core": 0.254, "n": 5, "parts": ["P08_shell", "P10a_ear_hub", "P12_arm", "P12a_arm_hub", "P13_fit_coupon"], "residual_pct": [0.0, -15.8, 6.7, -16.5, -8.8]},
@@ -46,7 +46,7 @@
               "4w35": {"t_shell": 0.946, "f_core": 0.35, "n": 1, "parts": ["P01_pelvis_base"], "residual_pct": [0.0]}
             },
             "parts": {
-              "_doc": "Per-part print profile (DFM 2026-12-03 print plan). Used by tools/cad/slice_mass.py (Bambu Studio CLI, P1S 0.4, 0.20 mm) and the mass model in tools/cad/sc_build.py. orient: STL rotation before slicing.",
+              "_doc": "Per-part print profile (DFM 2026-12-03 print plan). Used by slice_mass.py (Bambu Studio CLI, P1S 0.4, 0.20 mm) and the mass model in tools/cad/sc_build.py. orient: STL rotation before slicing.",
               "P01_pelvis_base":      {"material": "ASA",  "walls": 4, "infill_pct": 35, "orient": "z_up",   "supports": "none"},
               "P01c_yaw_servo_cap":   {"material": "ASA",  "walls": 3, "infill_pct": 15, "orient": "z_up",   "supports": "none"},
               "P04_thigh":            {"material": "ASA",  "walls": 3, "infill_pct": 15, "orient": "x_down", "supports": "none"},
@@ -103,16 +103,16 @@
     "items": [
       {"item": "STS3215 12V servo", "group": "servo", "qty": 10, "each_g": 55.0, "source": "datasheet (verify by weighing servo #1)"},
       {"item": "3S 2200 mAh LiPo + XT30 lead", "group": "torso", "qty": 1, "each_g": 185.0, "source": "estimate (typical 3S 2200 25C pack)"},
-      {"item": "P01 pelvis base", "group": "torso", "qty": 1, "each_g": 72.9, "source": "slicer (SolidCraft STL, Bambu Studio CLI, ASA 4 walls 35 %, tools/cad/slice_mass.py)"},
-      {"item": "P01c yaw servo caps", "group": "torso", "qty": 2, "each_g": 5.6, "source": "slicer (SolidCraft STL, Bambu Studio CLI, ASA 3 walls 15 %, tools/cad/slice_mass.py)"},
+      {"item": "P01 pelvis base", "group": "torso", "qty": 1, "each_g": 72.9, "source": "slicer (SolidCraft STL, Bambu Studio CLI, ASA 4 walls 35 %, slice_mass.py)"},
+      {"item": "P01c yaw servo caps", "group": "torso", "qty": 2, "each_g": 5.6, "source": "slicer (SolidCraft STL, Bambu Studio CLI, ASA 3 walls 15 %, slice_mass.py)"},
       {"item": "P07 electronics deck + 4 standoffs", "group": "torso", "qty": 1, "each_g": 29.0, "source": "estimate (140x84x3 plate at P01 density + standoffs)"},
-      {"item": "P08 pebble shell (one piece, D47 + head bosses)", "group": "torso", "qty": 1, "each_g": 148.8, "source": "slicer (SolidCraft STL, Bambu Studio CLI, tools/cad/slice_mass.py, PETG 4 walls 15 %, no supports)"},
-      {"item": "P10 ears", "group": "torso", "qty": 2, "each_g": 6.2, "source": "slicer (SolidCraft STL, Bambu Studio CLI, tools/cad/slice_mass.py, PETG 2 walls 5 %)"},
-      {"item": "P10a ear hubs", "group": "torso", "qty": 2, "each_g": 0.9, "source": "slicer (SolidCraft STL, Bambu Studio CLI, tools/cad/slice_mass.py, PETG 4 walls 15 %)"},
-      {"item": "P10b ear servo cradles", "group": "torso", "qty": 2, "each_g": 3.1, "source": "slicer (SolidCraft STL, Bambu Studio CLI, tools/cad/slice_mass.py, PETG 3 walls 15 %)"},
-      {"item": "P12 arms", "group": "torso", "qty": 2, "each_g": 8.9, "source": "slicer (SolidCraft STL, Bambu Studio CLI, tools/cad/slice_mass.py, PETG 4 walls 15 %)"},
-      {"item": "P12a arm hub bushings", "group": "torso", "qty": 2, "each_g": 0.3, "source": "slicer (SolidCraft STL, Bambu Studio CLI, tools/cad/slice_mass.py, PETG 4 walls 15 %)"},
-      {"item": "P09 visor bezel", "group": "torso", "qty": 1, "each_g": 3.9, "source": "slicer (SolidCraft STL, Bambu Studio CLI, tools/cad/slice_mass.py, PETG 3 walls 15 %)"},
+      {"item": "P08 pebble shell (one piece, D47 + head bosses)", "group": "torso", "qty": 1, "each_g": 148.8, "source": "slicer (SolidCraft STL, Bambu Studio CLI, slice_mass.py, PETG 4 walls 15 %, no supports)"},
+      {"item": "P10 ears", "group": "torso", "qty": 2, "each_g": 6.2, "source": "slicer (SolidCraft STL, Bambu Studio CLI, slice_mass.py, PETG 2 walls 5 %)"},
+      {"item": "P10a ear hubs", "group": "torso", "qty": 2, "each_g": 0.9, "source": "slicer (SolidCraft STL, Bambu Studio CLI, slice_mass.py, PETG 4 walls 15 %)"},
+      {"item": "P10b ear servo cradles", "group": "torso", "qty": 2, "each_g": 3.1, "source": "slicer (SolidCraft STL, Bambu Studio CLI, slice_mass.py, PETG 3 walls 15 %)"},
+      {"item": "P12 arms", "group": "torso", "qty": 2, "each_g": 8.9, "source": "slicer (SolidCraft STL, Bambu Studio CLI, slice_mass.py, PETG 4 walls 15 %)"},
+      {"item": "P12a arm hub bushings", "group": "torso", "qty": 2, "each_g": 0.3, "source": "slicer (SolidCraft STL, Bambu Studio CLI, slice_mass.py, PETG 4 walls 15 %)"},
+      {"item": "P09 visor bezel", "group": "torso", "qty": 1, "each_g": 3.9, "source": "slicer (SolidCraft STL, Bambu Studio CLI, slice_mass.py, PETG 3 walls 15 %)"},
       {"item": "Head hardware (2 M3 x 20 DIN 912 + 2 nylocs, 4 M2 x 6, 2 washers d5)", "group": "torso", "qty": 1, "each_g": 4.4, "source": "estimate (not weighed)"},
       {"item": "Ear micro servo 2.1 g (DM-S0020)", "group": "torso", "qty": 2, "each_g": 2.1, "source": "listing (AliExpress, D17; weigh on arrival)"},
       {"item": "Main board (2-layer PCBA, D29), without the DevKit", "group": "torso", "qty": 1, "each_g": 20.0, "source": "estimate (weigh when built)"},
@@ -123,9 +123,9 @@
       {"item": "Torso hardware (M3 screws, inserts)", "group": "torso", "qty": 1, "each_g": 25.0, "source": "estimate"},
       {"item": "Camera module + speaker", "group": "torso", "qty": 1, "each_g": 13.0, "source": "estimate (optional)"},
       {"item": "P02 + P03 hip brackets", "group": "leg", "qty": 1, "each_g": 44.0, "source": "estimate (2 x ~22 g, link-template density)", "maps_to": "hip_bracket_P02_P03"},
-      {"item": "P04 thigh", "group": "leg", "qty": 1, "each_g": 31.5, "source": "slicer (SolidCraft STL, Bambu Studio CLI, ASA 3 walls 15 %, tools/cad/slice_mass.py)", "maps_to": "thigh_P04"},
-      {"item": "P05 shin", "group": "leg", "qty": 1, "each_g": 31.5, "source": "slicer (SolidCraft STL, Bambu Studio CLI, ASA 3 walls 15 %, tools/cad/slice_mass.py)", "maps_to": "shin_P05"},
-      {"item": "P06 foot", "group": "leg", "qty": 1, "each_g": 30.8, "source": "slicer (SolidCraft STL, Bambu Studio CLI, ASA 3 walls 15 %, tools/cad/slice_mass.py)", "maps_to": "foot_P06"},
+      {"item": "P04 thigh", "group": "leg", "qty": 1, "each_g": 31.5, "source": "slicer (SolidCraft STL, Bambu Studio CLI, ASA 3 walls 15 %, slice_mass.py)", "maps_to": "thigh_P04"},
+      {"item": "P05 shin", "group": "leg", "qty": 1, "each_g": 31.5, "source": "slicer (SolidCraft STL, Bambu Studio CLI, ASA 3 walls 15 %, slice_mass.py)", "maps_to": "shin_P05"},
+      {"item": "P06 foot", "group": "leg", "qty": 1, "each_g": 30.8, "source": "slicer (SolidCraft STL, Bambu Studio CLI, ASA 3 walls 15 %, slice_mass.py)", "maps_to": "foot_P06"},
       {"item": "Idler bearings MF105ZZ", "group": "leg", "qty": 4, "each_g": 1.2, "source": "estimate", "maps_to": "per_body_extra"},
       {"item": "Leg screws + inserts", "group": "leg", "qty": 1, "each_g": 15.0, "source": "estimate", "maps_to": "per_body_extra"},
       {"item": "Leg bus wiring", "group": "leg", "qty": 1, "each_g": 10.0, "source": "estimate", "maps_to": "per_body_extra"},
@@ -138,71 +138,5 @@
     "clamp_jaw": [70.0, 34.0, 12.0], "clamp_spine": 14.0, "clamp_desk_max": 42.0, "clamp_socket_block": [34.0, 36.0], "clamp_screw_x": 45.0,
     "mount_plate": [80.0, 60.0, 6.0], "mount_plate_x0": -50.0, "mount_block": [30.0, 30.0, 38.0], "mount_block_x0": -25.0, "mount_socket_depth": 32.0
   },
-  "rates_hz": {"imu": 1000, "servo_bus": 250, "policy": 50},
-  "drawing": {
-    "_doc": "Drawing data for tools/cad/sc_drawings.py (title block, tolerances, hole interfaces, hardware, support decisions, notes). Nothing here changes a part: geometry stays in the part blocks. Interface and hardware entries name recipe features (regex on the SolidCraft feature name) and config keys; quantities and grips are computed from the holes and the keys.",
-    "document_type": "Print review drawing",
-    "general_tolerance": {"linear_mm": 0.2, "angular_deg": 0.5, "break_edges_mm": 0.2},
-    "functional_tolerance": {
-      "_doc": "Per config key of a hole or fit: the tolerance note printed when a part uses that key. Text only; a fit that is not decided says which decision owns it.",
-      "print.bearing_seat_d": "bearing seat: fit not set (bearing type O3; transition fit proposed in O33 from coupon C1, not applied); general tolerance does not apply to the bearing fit",
-      "print.clearance": "servo pocket and seats: print.clearance per side is the design gap; checked on the fit print (gate A1), not by the general tolerance",
-      "print.m3_clear": "M3 clearance holes: general tolerance",
-      "print.m2_clear": "M2 clearance holes: general tolerance",
-      "print.insert_hole_m3": "M3 heat-set insert holes: size from the insert supplier (UNVERIFIED), checked on a test print",
-      "shell.tab_insert_hole": "M3 heat-set insert holes: size from the insert supplier (UNVERIFIED), checked on a test print",
-      "pelvis.horn_hole_d": "yaw horn hole: clearance for the spline boss (PD-3 open), general tolerance"
-    },
-    "support_decisions": {
-      "_doc": "Parts whose print.parts supports entry is under review: the drawing prints the decision instead of the config text (docs/drawings/review/stage1-review.md).",
-      "P04_thigh": "R1", "P05_shin": "R1"
-    },
-    "support_zone_min_area_mm2": 100.0,
-    "_support_zone_min_area_mm2": "display threshold: flat ceilings (print_analysis) larger than this get a SUPPORT ZONE leader on the drawing; not a print rule",
-    "interfaces": {
-      "_doc": "Hole interface per part: [regex on the recipe feature name, label]; one callout per label. First match wins.",
-      "P01_pelvis_base": [["^HornHole", "yaw horn / spline passage (yaw axis)"], ["^YawM2", "yaw servo M2 screws"], ["^CapInsert", "P01c cap screw insert"],
-                          ["^InsertHole[0-3]$", "P08 shell mount insert (PD-1 open)"], ["^InsertHole[4-7]$", "P07 deck insert (Nucleo fall-back, superseded by D24/D29, PD-4)"]],
-      "P01c_yaw_servo_cap": [["^Screw", "screw into the P01 cap boss insert"]],
-      "P04_thigh": [["^CheekM2", "servo M2 screws (far pair)"], ["^HornBolt", "horn screws"], ["^HornRelief", "horn screw relief"], ["^IdlerSeat", "bearing seat, provisional (O3)"]],
-      "P05_shin": [["^CheekM2", "servo M2 screws (far pair)"], ["^HornBolt", "horn screws"], ["^HornRelief", "horn screw relief"], ["^IdlerSeat", "bearing seat, provisional (O3)"]],
-      "P06_foot": [["^HornBolt", "horn screws"], ["^HornRelief", "horn screw relief"], ["^IdlerSeat", "bearing seat, provisional (O3)"]],
-      "P08_shell": [["^TabInsert", "shell tab insert onto P01 (PD-1 open)"]],
-      "P11a_bench_clamp": [["^ClampScrew", "M8 clamp screw"], ["^TNutScrew", "M5 T-nut screw"]],
-      "P11b_bench_leg_mount": [["^HornHole", "yaw horn / spline passage"], ["^YawM2", "yaw servo M2 screws"], ["^TNutScrew", "M5 T-nut screw"]]
-    },
-    "hardware": {
-      "_doc": "Per part: item, the interface label whose hole count is the quantity, grip = sum of the listed config keys (screw length = grip + engagement, UNVERIFIED until chosen), status. A part with no insert holes gets 'no heat-set inserts'.",
-      "P01_pelvis_base": [{"item": "M3 heat-set insert", "holes": "P08 shell mount insert (PD-1 open)", "status": "UNVERIFIED (insert type)"},
-                          {"item": "M3 heat-set insert", "holes": "P07 deck insert (Nucleo fall-back, superseded by D24/D29, PD-4)", "status": "UNVERIFIED (insert type)"},
-                          {"item": "M3 heat-set insert", "holes": "P01c cap screw insert", "status": "UNVERIFIED (insert type)"},
-                          {"item": "M2 x L servo screw (servo_sts3215.mount_bolt)", "holes": "yaw servo M2 screws", "grip": ["pelvis.thickness"], "status": "L UNVERIFIED (servo #1)"}],
-      "P01c_yaw_servo_cap": [{"item": "M3 x L screw", "holes": "screw into the P01 cap boss insert", "grip": ["pelvis.cap_thickness"], "status": "L UNVERIFIED"}],
-      "P04_thigh": [{"item": "M3 x L horn screw (servo_sts3215.horn_bolt)", "holes": "horn screws", "grip": ["print.wall", "servo_sts3215.horn_thickness"], "status": "L UNVERIFIED (R4)"},
-                    {"item": "M2 x L servo screw (servo_sts3215.mount_bolt)", "holes": "servo M2 screws (far pair)", "grip": ["link.cheek_wall"], "status": "L UNVERIFIED (servo #1)"},
-                    {"item": "idler bearing, type open (O3)", "holes": "bearing seat, provisional (O3)", "status": "UNVERIFIED"}],
-      "P05_shin": [{"item": "M3 x L horn screw (servo_sts3215.horn_bolt)", "holes": "horn screws", "grip": ["print.wall", "servo_sts3215.horn_thickness"], "status": "L UNVERIFIED (R4)"},
-                   {"item": "M2 x L servo screw (servo_sts3215.mount_bolt)", "holes": "servo M2 screws (far pair)", "grip": ["link.cheek_wall"], "status": "L UNVERIFIED (servo #1)"},
-                   {"item": "idler bearing, type open (O3)", "holes": "bearing seat, provisional (O3)", "status": "UNVERIFIED"}],
-      "P06_foot": [{"item": "M3 x L horn screw (servo_sts3215.horn_bolt)", "holes": "horn screws", "grip": ["foot.tab_wall", "servo_sts3215.horn_thickness"], "status": "L UNVERIFIED (R4)"},
-                   {"item": "idler bearing, type open (O3)", "holes": "bearing seat, provisional (O3)", "status": "UNVERIFIED"}],
-      "P08_shell": [{"item": "M3 heat-set insert", "holes": "shell tab insert onto P01 (PD-1 open)", "status": "UNVERIFIED (insert type; PD-1)"}],
-      "P11a_bench_clamp": [{"item": "M8 clamp screw + nut (print.m8_nut_af)", "holes": "M8 clamp screw", "status": "length UNVERIFIED"},
-                           {"item": "M5 screw + drop-in T-nut (bench.tnut_screw)", "holes": "M5 T-nut screw", "status": "length UNVERIFIED"}],
-      "P11b_bench_leg_mount": [{"item": "M2 x L servo screw (servo_sts3215.mount_bolt)", "holes": "yaw servo M2 screws", "grip": ["bench.mount_plate[2]"], "status": "L UNVERIFIED (servo #1)"},
-                               {"item": "M5 screw + drop-in T-nut (bench.tnut_screw)", "holes": "M5 T-nut screw", "status": "length UNVERIFIED"}]
-    },
-    "handed": {
-      "_doc": "Left/right note per part; the quantity comes from mass_items_g (qty, x 2 for group leg).",
-      "P01c_yaw_servo_cap": "L/R: one as drawn (left, +Y pocket), one mirrored in Y for the right pocket",
-      "P04_thigh": "same part for both legs, horn on +Y (O26 open: mirror the right leg)",
-      "P05_shin": "same part for both legs, horn on +Y (O26 open: mirror the right leg)",
-      "P06_foot": "same part for both legs, horn on +Y (O26 open: mirror the right leg)"
-    },
-    "notes": {
-      "_doc": "Extra note lines per part (facts the model does not carry).",
-      "P08_shell": ["Dense line fields on the loft faces are the surface isolines SolidCraft draws for the loft, not features.",
-                    "UNVERIFIED: deck part height (15 mm envelope assumed), display and camera module sizes, main-board outline and USB position (PD-4), ear servo size (PD-5)."]
-    }
-  }
+  "rates_hz": {"imu": 1000, "servo_bus": 250, "policy": 50}
 }

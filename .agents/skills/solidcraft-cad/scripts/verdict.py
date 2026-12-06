@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """CAD gate verdicts (sc_build.py, assembly_view.py): PASS | WARN | FAIL.
 Met -> PASS; not met with a known note (open decision) -> WARN; not met without a note, or could not run -> FAIL.
-`python3 -I tools/cad/verdict.py --selftest`."""
+`python3 -I verdict.py --selftest`."""
 import hashlib
 import json
 import sys
@@ -9,7 +9,6 @@ from pathlib import Path
 
 PASS, WARN, FAIL = "PASS", "WARN", "FAIL"
 STATUSES = (PASS, WARN, FAIL)
-ROOT = Path(__file__).resolve().parents[2]
 
 
 def verdict(check, status, measured=None, required=None, method="", detail="", known=None):
@@ -36,7 +35,7 @@ def counts(verdicts):
 
 
 def config_hash():
-    return hashlib.sha256((ROOT / "config/bunny.json").read_bytes()).hexdigest()[:16]
+    return hashlib.sha256(__import__("sc_params").CFG.read_bytes()).hexdigest()[:16]
 
 
 def write(path, verdicts, **meta):

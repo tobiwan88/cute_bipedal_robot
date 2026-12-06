@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Build the track A parts in SolidCraft from their recipes (track-a-cad/solidcraft/*.json) and config.
+"""Build the parts in SolidCraft from their recipes (<recipes>/*.json) and the project config.
 Per part: STEP + STL, volume / bbox / mass model, recipe checks (clear, hits, gaps, radii, probes); after a full build the
 leg assembly (URDF + joint range check). Verdicts PASS | WARN | FAIL (verdict.py) -> out/cad_gate.json; summary -> out/parts_summary.json.
 
-    python3 tools/cad/sc_build.py [P06_foot P04 ...] [--no-export]
-    python3 -I tools/cad/sc_build.py --selftest
+    python3 sc_build.py [P06_foot P04 ...] [--no-export]
+    python3 -I sc_build.py --selftest
 """
 import json
 import math
@@ -19,10 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sc_params  # noqa: E402
 import verdict as V  # noqa: E402
 
-ROOT = sc_params.ROOT
-CAD = ROOT / "track-a-cad"
-OUT = CAD / "out"
-SC = CAD / "sc"
+ROOT, CAD, OUT, SC = sc_params.ROOT, sc_params.CAD, sc_params.OUT, sc_params.SC
 SCRIPTS = OUT / "sc_scripts"
 EXPORT_QUALITY = "fine"
 # MuJoCo refuses STLs above 200k faces: such parts also get a coarser copy in out/view/ for assembly_view

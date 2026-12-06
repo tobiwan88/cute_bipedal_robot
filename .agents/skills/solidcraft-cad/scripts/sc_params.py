@@ -1,24 +1,38 @@
 #!/usr/bin/env python3
-"""SolidCraft user parameters of a track A part, taken from config/bunny.json.
+"""SolidCraft user parameters of a part, taken from the project config (track-a-cad/project.json).
 
-Each recipe track-a-cad/solidcraft/<part>.json lists the config keys it uses under "params" (dotted paths, list
+Each recipe <recipes>/<part>.json lists the config keys it uses under "params" (dotted paths, list
 items as path[i], optional ":unit" suffix). A key becomes a SolidCraft parameter named after it:
     foot.length -> foot_length      servo_sts3215.body[1] -> servo_body_1      legs.ankle_height -> legs_ankle_height
 (the block "servo_sts3215" is shortened to "servo"). Units: mm, except keys ending in _deg (deg) and ":" overrides.
 
-    python3 tools/cad/sc_params.py P06_foot            # {"name": "value unit", ...} for solidcraft-cli --params-file
-    python3 tools/cad/sc_params.py P06_foot --table    # name, value, config key
+    python3 sc_params.py P06_foot            # {"name": "value unit", ...} for solidcraft-cli --params-file
+    python3 sc_params.py P06_foot --table    # name, value, config key
 Standard library only.
 """
 import json
 import math
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-CFG = ROOT / "config/bunny.json"
-RECIPES = ROOT / "track-a-cad/solidcraft"
+def _root():
+    if os.environ.get("PROJECT_ROOT"):
+        return Path(os.environ["PROJECT_ROOT"]).resolve()
+    r = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    return Path(r.stdout.strip()) if r.returncode == 0 and r.stdout.strip() else Path.cwd()
+
+
+# project layout: <root>/track-a-cad/project.json (override with $CAD_PROJECT) names config, work dir and recipes
+ROOT = _root()
+PROJECT = json.loads(Path(os.environ.get("CAD_PROJECT", ROOT / "track-a-cad/project.json")).read_text())
+CFG = ROOT / PROJECT["config"]
+CAD = ROOT / PROJECT["cad_dir"]
+OUT = CAD / "out"
+SC = CAD / "sc"
+RECIPES = ROOT / PROJECT["recipes"]
 ALIAS = {"servo_sts3215": "servo"}
 
 

@@ -1,0 +1,5 @@
+{
+  "config": "config/bunny.json",
+  "cad_dir": "track-a-cad",
+  "recipes": "track-a-cad/solidcraft"
+}

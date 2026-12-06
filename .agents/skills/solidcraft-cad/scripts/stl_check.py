@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""STL check: each track-a-cad/out/<part>.stl is watertight, one body, mesh volume within 1 % of SolidCraft (parts_summary.json).
+"""STL check: each <cad_dir>/out/<part>.stl is watertight, one body, mesh volume within 1 % of SolidCraft (parts_summary.json).
 Rows OK | WARN | FAIL; WARN = a known mesh defect within its threshold (WARN_MESH). Needs trimesh (.venv).
-Usage: .venv/bin/python tools/cad/stl_check.py"""
+Usage: python3 stl_check.py (needs trimesh)"""
 import json
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "track-a-cad/out"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import sc_params  # noqa: E402
+
+OUT, RECIPES = sc_params.OUT, sc_params.RECIPES
 
 # known tessellation defects: WARN while within the thresholds, FAIL above
 WARN_MESH = {
@@ -25,7 +27,7 @@ def main():
         return 0
     summ = json.loads((OUT / "parts_summary.json").read_text())
     failed = False
-    for rp in sorted((ROOT / "track-a-cad/solidcraft").glob("*.json")):
+    for rp in sorted(RECIPES.glob("*.json")):
         if rp.name.startswith("_"):
             continue
         part = json.loads(rp.read_text())["part"]
