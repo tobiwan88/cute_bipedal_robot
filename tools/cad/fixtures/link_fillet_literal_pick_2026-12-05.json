@@ -1,0 +1,5 @@
+{
+ "doc": "Step ClevisRootFillets of track-a-cad/solidcraft/_link.json before CAD stage 2 (commit 25aff1a): literal edge picks at z 72.9104 (stale since D28; the bridge top zb is 73.028 at length 95, gap 6). Review G1/B1: the link fails to build at length 85 and loses the fillet at bridge gap 3. sc_build.py --selftest swaps this step into the link recipe and requires the recipe probes to FAIL.",
+ "part": "P04_thigh",
+ "step": {"command": "solid.fillet", "params": {"edges": [[0, 21, 72.9104], [0, -21, 72.9104]], "radius": "link_clevis_root_fillet", "name": "ClevisRootFillets"}}
+}

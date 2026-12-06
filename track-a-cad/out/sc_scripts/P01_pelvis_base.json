@@ -363,6 +363,15 @@
   {
    "command": "parameters.add",
    "params": {
+    "name": "pelvis_cap_boss_wall_overlap",
+    "expression": "1 mm",
+    "comment": "config pelvis.cap_boss_wall_overlap",
+    "unit": "mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
     "name": "pelvis_inserts_0_0",
     "expression": "-48 mm",
     "comment": "config pelvis.inserts[0][0]",
@@ -525,7 +534,7 @@
    "params": {
     "name": "hw",
     "expression": "servo_body_1/2 + print_clearance",
-    "comment": "pocket half width (y)"
+    "comment": "yaw pocket half width (y)"
    }
   },
   {
@@ -533,7 +542,7 @@
    "params": {
     "name": "xa",
     "expression": "-(servo_body_0 - servo_axis_from_shaft_end) - print_clearance",
-    "comment": "pocket -X end"
+    "comment": "yaw pocket -X end"
    }
   },
   {
@@ -541,7 +550,23 @@
    "params": {
     "name": "xb",
     "expression": "servo_axis_from_shaft_end + print_clearance",
-    "comment": "pocket +X end"
+    "comment": "yaw pocket +X end"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "cbx0",
+    "expression": "xa - pelvis_yaw_wall - pelvis_cap_boss_0/2 + pelvis_cap_boss_wall_overlap",
+    "comment": "cap boss column x, rear (overlaps the pocket wall)"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "cbx1",
+    "expression": "xb + pelvis_yaw_wall + pelvis_cap_boss_0/2 - pelvis_cap_boss_wall_overlap",
+    "comment": "cap boss column x, front (overlaps the pocket wall)"
    }
   },
   {
@@ -550,22 +575,6 @@
     "name": "wh",
     "expression": "servo_main_body_height + print_clearance",
     "comment": "pocket wall height above the plate (cap seat)"
-   }
-  },
-  {
-   "command": "parameters.add",
-   "params": {
-    "name": "cbx0",
-    "expression": "xa - pelvis_yaw_wall - pelvis_cap_boss_0/2 + 1 mm",
-    "comment": "cap boss x, rear"
-   }
-  },
-  {
-   "command": "parameters.add",
-   "params": {
-    "name": "cbx1",
-    "expression": "xb + pelvis_yaw_wall + pelvis_cap_boss_0/2 - 1 mm",
-    "comment": "cap boss x, front"
    }
   },
   {

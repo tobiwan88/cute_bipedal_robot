@@ -1,13 +1,13 @@
 {
- "config_sha256_16": "f917b57ea3987ddf",
+ "config_sha256_16": "4aaa93cf5d8eab62",
  "tool": "sc_build",
- "solidcraft": "solidcraft-cli 0.50.0",
+ "solidcraft": "solidcraft-cli 0.55.0",
  "export": true,
  "failed": false,
  "counts": {
-  "PASS": 27,
+  "PASS": 91,
   "FAIL": 0,
-  "KNOWN": 1,
+  "KNOWN": 6,
   "UNVERIFIED": 0
  },
  "verdicts": [
@@ -44,7 +44,7 @@
    "detail": "overlap 0.0 mm3 (max 0.5)"
   },
   {
-   "check": "P04_thigh: below-axis keep-out r > sweep+1 (foot, child)",
+   "check": "P04_thigh: below-axis keep-out r > sweep + foot.sweep_clear (foot, child)",
    "status": "PASS",
    "measured": 0.0,
    "required": "<= 0.5 mm3",
@@ -76,6 +76,31 @@
    "detail": "overlap 0.0 mm3 (max 0.5)"
   },
   {
+   "check": "P04_thigh: wire channel beyond the servo far end (print.wire_channel, spec section 3)",
+   "status": "KNOWN",
+   "measured": 3.2,
+   "required": ">= 10.0 mm",
+   "method": "recipe expression (sc_params.Evaluator)",
+   "detail": "zs0 - (servo_body_0 - servo_axis_from_shaft_end) = 3.20 mm (min print_wire_channel = 10.00)  pinned 3.2 +-0.05  known: L1 (leg drawing sheet, not yet in DECISIONS): the 5264 lead leaves through the -Y cheek connector window; decide after servo #1 shows where the sockets exit",
+   "known": "L1 (leg drawing sheet, not yet in DECISIONS): the 5264 lead leaves through the -Y cheek connector window; decide after servo #1 shows where the sockets exit"
+  },
+  {
+   "check": "P04_thigh: probe: builds at link length 85, clevis root fillet acts",
+   "status": "PASS",
+   "measured": 94.59,
+   "required": "> 1.0 mm3",
+   "method": "parameter probe (solidcraft-cli eval)",
+   "detail": "ClevisRootFillets changes the volume by 94.59 mm3 (min 1.0)"
+  },
+  {
+   "check": "P04_thigh: probe: clevis root fillet acts at bridge gap 3",
+   "status": "PASS",
+   "measured": 94.59,
+   "required": "> 1.0 mm3",
+   "method": "parameter probe (solidcraft-cli eval)",
+   "detail": "ClevisRootFillets changes the volume by 94.59 mm3 (min 1.0)"
+  },
+  {
    "check": "P05_shin: servo slides in from below (main body)",
    "status": "PASS",
    "measured": 0.0,
@@ -92,7 +117,7 @@
    "detail": "overlap 0.0 mm3 (max 0.5)"
   },
   {
-   "check": "P05_shin: below-axis keep-out r > sweep+1 (foot, child)",
+   "check": "P05_shin: below-axis keep-out r > sweep + foot.sweep_clear (foot, child)",
    "status": "PASS",
    "measured": 0.0,
    "required": "<= 0.5 mm3",
@@ -124,6 +149,31 @@
    "detail": "overlap 0.0 mm3 (max 0.5)"
   },
   {
+   "check": "P05_shin: wire channel beyond the servo far end (print.wire_channel, spec section 3)",
+   "status": "KNOWN",
+   "measured": 3.2,
+   "required": ">= 10.0 mm",
+   "method": "recipe expression (sc_params.Evaluator)",
+   "detail": "zs0 - (servo_body_0 - servo_axis_from_shaft_end) = 3.20 mm (min print_wire_channel = 10.00)  pinned 3.2 +-0.05  known: L1 (leg drawing sheet, not yet in DECISIONS): the 5264 lead leaves through the -Y cheek connector window; decide after servo #1 shows where the sockets exit",
+   "known": "L1 (leg drawing sheet, not yet in DECISIONS): the 5264 lead leaves through the -Y cheek connector window; decide after servo #1 shows where the sockets exit"
+  },
+  {
+   "check": "P05_shin: probe: builds at link length 85, clevis root fillet acts",
+   "status": "PASS",
+   "measured": 94.59,
+   "required": "> 1.0 mm3",
+   "method": "parameter probe (solidcraft-cli eval)",
+   "detail": "ClevisRootFillets changes the volume by 94.59 mm3 (min 1.0)"
+  },
+  {
+   "check": "P05_shin: probe: clevis root fillet acts at bridge gap 3",
+   "status": "PASS",
+   "measured": 94.59,
+   "required": "> 1.0 mm3",
+   "method": "parameter probe (solidcraft-cli eval)",
+   "detail": "ClevisRootFillets changes the volume by 94.59 mm3 (min 1.0)"
+  },
+  {
    "check": "P06_foot: horn disc clear of the foot",
    "status": "PASS",
    "measured": 0.0,
@@ -132,7 +182,7 @@
    "detail": "overlap 0.0 mm3 (max 0.5)"
   },
   {
-   "check": "P06_foot: ankle servo +-45 deg sweep clear",
+   "check": "P06_foot: ankle servo end sweep clear over the full 360 deg turn (covers any ankle limit)",
    "status": "PASS",
    "measured": 0.0,
    "required": "<= 0.5 mm3",
@@ -146,6 +196,14 @@
    "required": "<= 0.5 mm3",
    "method": "keep-out clear (solidcraft-cli eval)",
    "detail": "overlap 0.0 mm3 (max 0.5)"
+  },
+  {
+   "check": "P06_foot: probe: corner fillets act at foot 140 x 85 x 20",
+   "status": "PASS",
+   "measured": 2247.15,
+   "required": "> 1.0 mm3",
+   "method": "parameter probe (solidcraft-cli eval)",
+   "detail": "PlateCorners changes the volume by 2247.15 mm3 (min 1.0)"
   },
   {
    "check": "P08_shell: pelvis plate inside the rim",
@@ -174,11 +232,11 @@
   {
    "check": "P08_shell: P07 deck plate + 15 mm parts",
    "status": "KNOWN",
-   "measured": 12.0,
+   "measured": 1.8,
    "required": "<= 0.5 mm3",
    "method": "keep-out clear (solidcraft-cli eval)",
-   "detail": "overlap 12.0 mm3 (max 0.5)  pinned 12.0 +-1.0  known: deck parts height UNVERIFIED (15 mm assumed): the envelope corners (+-42, +-70) touch the inner skin at shell depth_x 130 (D9); P07 not designed yet",
-   "known": "deck parts height UNVERIFIED (15 mm assumed): the envelope corners (+-42, +-70) touch the inner skin at shell depth_x 130 (D9); P07 not designed yet"
+   "detail": "overlap 1.8 mm3 (max 0.5)  pinned 1.8 +-1.0  known: PD-4 (deck and board layout open since D24/D38; envelope = Nucleo fall-back)",
+   "known": "PD-4 (deck and board layout open since D24/D38; envelope = Nucleo fall-back)"
   },
   {
    "check": "P08_shell: camera + countersink inside the visor opening",
@@ -187,6 +245,367 @@
    "required": "<= 0.5 mm3",
    "method": "keep-out clear (solidcraft-cli eval)",
    "detail": "overlap 0.0 mm3 (max 0.5)"
+  },
+  {
+   "check": "P08_shell: tabs and bosses inside the outer skin",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "<= 0.5 mm3",
+   "method": "keep-out clear (solidcraft-cli eval)",
+   "detail": "overlap 0.0 mm3 (max 0.5)"
+  },
+  {
+   "check": "P08_shell: arm screw: thread past the nyloc >= 1 mm (check 7)",
+   "status": "PASS",
+   "measured": 5.03,
+   "required": ">= 1.0 mm",
+   "method": "recipe expression (sc_params.Evaluator)",
+   "detail": "arms_screw_1 - (arm_grip + arm_hF + arms_boss_len - print_m3_nyloc_pocket_1 + arms_nut_h) = 5.03 mm (min 1 mm = 1.00)"
+  },
+  {
+   "check": "P08_shell: arm boss wall round a later interface bore (arms.interface d + 2 x slide_clearance) >= 4 x line_width (D52)",
+   "status": "PASS",
+   "measured": 2.85,
+   "required": ">= 1.8 mm",
+   "method": "recipe expression (sc_params.Evaluator)",
+   "detail": "(arms_boss_d - arms_interface_0 - 2*print_slide_clearance)/2 = 2.85 mm (min 4*print_line_width = 1.80)"
+  },
+  {
+   "check": "P08_shell: bezel screw pilot stops >= shell.wall short of the face",
+   "status": "PASS",
+   "measured": 2.8,
+   "required": ">= 1.8 mm",
+   "method": "recipe expression (sc_params.Evaluator)",
+   "detail": "shell_wall + bezel_boss_len - (bezel_screw_1 - bezel_tab_1) = 2.80 mm (min shell_wall = 1.80)"
+  },
+  {
+   "check": "P08_shell: arm boss L bore r = print.screw_locate_d/2 (check 6)",
+   "status": "PASS",
+   "measured": 1.6,
+   "required": "r 1.600 +- 0.005",
+   "method": "model.faces cylinder radius (solidcraft-cli run --results)",
+   "detail": "coaxial cylinder radii [1.6, 5.0, 7.0, 10.5] vs print_screw_locate_d/2 = 1.6000 mm"
+  },
+  {
+   "check": "P08_shell: arm boss R bore r = print.screw_locate_d/2 (check 6)",
+   "status": "PASS",
+   "measured": 1.6,
+   "required": "r 1.600 +- 0.005",
+   "method": "model.faces cylinder radius (solidcraft-cli run --results)",
+   "detail": "coaxial cylinder radii [1.6, 5.0, 7.0, 10.5] vs print_screw_locate_d/2 = 1.6000 mm"
+  },
+  {
+   "check": "P08_shell: ear boss L bore r = ears.hub_d/2 + print.slide_clearance (check 6)",
+   "status": "PASS",
+   "measured": 4.15,
+   "required": "r 4.150 +- 0.005",
+   "method": "model.faces cylinder radius (solidcraft-cli run --results)",
+   "detail": "coaxial cylinder radii [4.15] vs ears_hub_d/2 + print_slide_clearance = 4.1500 mm"
+  },
+  {
+   "check": "P08_shell: ear boss R bore r = ears.hub_d/2 + print.slide_clearance (check 6)",
+   "status": "PASS",
+   "measured": 4.15,
+   "required": "r 4.150 +- 0.005",
+   "method": "model.faces cylinder radius (solidcraft-cli run --results)",
+   "detail": "coaxial cylinder radii [4.15] vs ears_hub_d/2 + print_slide_clearance = 4.1500 mm"
+  },
+  {
+   "check": "P08_shell: bezel boss L pilot r = bezel.pilot_d/2 (check 6)",
+   "status": "PASS",
+   "measured": 0.8,
+   "required": "r 0.800 +- 0.005",
+   "method": "model.faces cylinder radius (solidcraft-cli run --results)",
+   "detail": "coaxial cylinder radii [0.8, 2.75, 6.25] vs bezel_pilot_d/2 = 0.8000 mm"
+  },
+  {
+   "check": "P08_shell: bezel boss R pilot r = bezel.pilot_d/2 (check 6)",
+   "status": "PASS",
+   "measured": 0.8,
+   "required": "r 0.800 +- 0.005",
+   "method": "model.faces cylinder radius (solidcraft-cli run --results)",
+   "detail": "coaxial cylinder radii [0.8, 2.75, 6.25] vs bezel_pilot_d/2 = 0.8000 mm"
+  },
+  {
+   "check": "P08_shell: wall along the normal >= 4 x line_width",
+   "status": "PASS",
+   "measured": 1.8,
+   "required": ">= 1.80 mm (tol 0.02)",
+   "method": "head_checks ray wall (mesh_checks)",
+   "detail": "min 1.800 mm at [61.0, -42.4, 48.8], p5 1.853, median 1.881; 272067 samples judged, 10423 edge samples (opening/rim sides)"
+  },
+  {
+   "check": "P08_shell: arm boss L pad wall >= boss_pad",
+   "status": "PASS",
+   "measured": 4.682,
+   "required": ">= 3.50 mm",
+   "method": "head_checks ray wall over the pad ring",
+   "detail": "min 4.682 mm over 732 samples (ring r 3.9..8.5)"
+  },
+  {
+   "check": "P08_shell: arm boss R pad wall >= boss_pad",
+   "status": "PASS",
+   "measured": 4.577,
+   "required": ">= 3.50 mm",
+   "method": "head_checks ray wall over the pad ring",
+   "detail": "min 4.577 mm over 690 samples (ring r 3.9..8.5)"
+  },
+  {
+   "check": "P08_shell: ear boss L pad wall >= boss_pad",
+   "status": "PASS",
+   "measured": 4.582,
+   "required": ">= 3.50 mm",
+   "method": "head_checks ray wall over the pad ring",
+   "detail": "min 4.582 mm over 1292 samples (ring r 6.4..13.7)"
+  },
+  {
+   "check": "P08_shell: ear boss R pad wall >= boss_pad",
+   "status": "PASS",
+   "measured": 4.519,
+   "required": ">= 3.50 mm",
+   "method": "head_checks ray wall over the pad ring",
+   "detail": "min 4.519 mm over 1274 samples (ring r 6.4..13.7)"
+  },
+  {
+   "check": "P08_shell: bezel boss L pad wall >= boss_pad",
+   "status": "PASS",
+   "measured": 3.5,
+   "required": ">= 3.50 mm",
+   "method": "head_checks ray wall over the pad ring",
+   "detail": "min 3.500 mm over 217 samples (ring r 1.3..6.2)"
+  },
+  {
+   "check": "P08_shell: bezel boss R pad wall >= boss_pad",
+   "status": "PASS",
+   "measured": 3.5,
+   "required": ">= 3.50 mm",
+   "method": "head_checks ray wall over the pad ring",
+   "detail": "min 3.500 mm over 184 samples (ring r 1.3..6.2)"
+  },
+  {
+   "check": "P08_shell: no opening within 3 mm of arm boss L",
+   "status": "PASS",
+   "measured": 0,
+   "required": "0 open lines",
+   "method": "head_checks lines parallel to the boss axis",
+   "detail": "936 lines r 3.7..9.7 mm, 0 meet no material"
+  },
+  {
+   "check": "P08_shell: no opening within 3 mm of arm boss R",
+   "status": "PASS",
+   "measured": 0,
+   "required": "0 open lines",
+   "method": "head_checks lines parallel to the boss axis",
+   "detail": "936 lines r 3.7..9.7 mm, 0 meet no material"
+  },
+  {
+   "check": "P08_shell: no opening within 3 mm of ear boss L",
+   "status": "PASS",
+   "measured": 0,
+   "required": "0 open lines",
+   "method": "head_checks lines parallel to the boss axis",
+   "detail": "720 lines r 6.2..10.7 mm, 0 meet no material"
+  },
+  {
+   "check": "P08_shell: no opening within 3 mm of ear boss R",
+   "status": "PASS",
+   "measured": 0,
+   "required": "0 open lines",
+   "method": "head_checks lines parallel to the boss axis",
+   "detail": "720 lines r 6.2..10.7 mm, 0 meet no material"
+  },
+  {
+   "check": "P08_shell: no opening within 3 mm of bezel boss L",
+   "status": "PASS",
+   "measured": 0,
+   "required": "0 open lines",
+   "method": "head_checks lines parallel to the boss axis",
+   "detail": "720 lines r 1.1..5.6 mm, 0 meet no material"
+  },
+  {
+   "check": "P08_shell: no opening within 3 mm of bezel boss R",
+   "status": "PASS",
+   "measured": 0,
+   "required": "0 open lines",
+   "method": "head_checks lines parallel to the boss axis",
+   "detail": "720 lines r 1.1..5.6 mm, 0 meet no material"
+  },
+  {
+   "check": "P08_shell: arm boss L underside overhang <= 45 deg",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "<= 1.0 mm2",
+   "method": "head_checks face normals (print frame rim down)",
+   "detail": "0.00 mm2 of 947 mm2 round the boss face down steeper than 45 deg"
+  },
+  {
+   "check": "P08_shell: arm boss R underside overhang <= 45 deg",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "<= 1.0 mm2",
+   "method": "head_checks face normals (print frame rim down)",
+   "detail": "0.00 mm2 of 951 mm2 round the boss face down steeper than 45 deg"
+  },
+  {
+   "check": "P08_shell: ear boss L underside overhang <= 45 deg",
+   "status": "PASS",
+   "measured": 0.2,
+   "required": "<= 1.0 mm2",
+   "method": "head_checks face normals (print frame rim down)",
+   "detail": "0.20 mm2 of 1982 mm2 round the boss face down steeper than 45 deg"
+  },
+  {
+   "check": "P08_shell: ear boss R underside overhang <= 45 deg",
+   "status": "PASS",
+   "measured": 0.13,
+   "required": "<= 1.0 mm2",
+   "method": "head_checks face normals (print frame rim down)",
+   "detail": "0.13 mm2 of 1982 mm2 round the boss face down steeper than 45 deg"
+  },
+  {
+   "check": "P08_shell: bezel boss L underside overhang <= 45 deg",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "<= 1.0 mm2",
+   "method": "head_checks face normals (print frame rim down)",
+   "detail": "0.00 mm2 of 445 mm2 round the boss face down steeper than 45 deg"
+  },
+  {
+   "check": "P08_shell: bezel boss R underside overhang <= 45 deg",
+   "status": "PASS",
+   "measured": 0.0,
+   "required": "<= 1.0 mm2",
+   "method": "head_checks face normals (print frame rim down)",
+   "detail": "0.00 mm2 of 441 mm2 round the boss face down steeper than 45 deg"
+  },
+  {
+   "check": "P09_bezel: screw holes cut the tabs",
+   "status": "PASS",
+   "measured": 9.1,
+   "required": "> 1.0 mm3",
+   "method": "keep-out hits (solidcraft-cli eval)",
+   "detail": "overlap 9.1 mm3 (expected > 1.0)"
+  },
+  {
+   "check": "P09_bezel: ring clear of the visor edge (bezel.gap per side)",
+   "status": "PASS",
+   "measured": 0.2,
+   "required": ">= 0.2 mm",
+   "method": "recipe expression (sc_params.Evaluator)",
+   "detail": "(shell_visor_0 - ow)/2 = 0.20 mm (min bezel_gap = 0.20)"
+  },
+  {
+   "check": "P09_bezel: bezel rim below the lens seat >= 2 x line_width",
+   "status": "KNOWN",
+   "measured": 0.8,
+   "required": ">= 0.9 mm",
+   "method": "recipe expression (sc_params.Evaluator)",
+   "detail": "oh/2 + shell_camera_offset_z - bezel_lens_seat_0/2 = 0.80 mm (min 2*print_line_width = 0.90)  pinned 0.8 +-0.05  known: O63 (visor 60 high vs camera_offset_z -22: camera position UNVERIFIED)",
+   "known": "O63 (visor 60 high vs camera_offset_z -22: camera position UNVERIFIED)"
+  },
+  {
+   "check": "P09_bezel: screw hole r = print.m2_clear/2 (check 6)",
+   "status": "PASS",
+   "measured": 1.2,
+   "required": "r 1.200 +- 0.005",
+   "method": "model.faces cylinder radius (solidcraft-cli run --results)",
+   "detail": "coaxial cylinder radii [1.2] vs print_m2_clear/2 = 1.2000 mm"
+  },
+  {
+   "check": "P09_bezel: lens seat r = bezel.lens_seat[0]/2 (check 6)",
+   "status": "PASS",
+   "measured": 7.0,
+   "required": "r 7.000 +- 0.005",
+   "method": "model.faces cylinder radius (solidcraft-cli run --results)",
+   "detail": "coaxial cylinder radii [5.0, 7.0, 8.8] vs bezel_lens_seat_0/2 = 7.0000 mm"
+  },
+  {
+   "check": "P10_ear: D-hole flat leaves material in the hole",
+   "status": "PASS",
+   "measured": 10.8,
+   "required": "> 0.5 mm3",
+   "method": "keep-out hits (solidcraft-cli eval)",
+   "detail": "overlap 10.8 mm3 (expected > 0.5)"
+  },
+  {
+   "check": "P10_ear: neck wall beside the D-hole >= 4 x line_width",
+   "status": "PASS",
+   "measured": 2.68,
+   "required": ">= 1.8 mm",
+   "method": "recipe expression (sc_params.Evaluator)",
+   "detail": "5.6840 mm - ears_spigot_0/2 = 2.68 mm (min 4*print_line_width = 1.80)"
+  },
+  {
+   "check": "P10_ear: D-hole r = ears.spigot[0]/2 - print.friction_plug (check 6)",
+   "status": "PASS",
+   "measured": 2.95,
+   "required": "r 2.950 +- 0.005",
+   "method": "model.faces cylinder radius (solidcraft-cli run --results)",
+   "detail": "coaxial cylinder radii [2.95, 6.2, 8.0] vs ears_spigot_0/2 - print_friction_plug = 2.9500 mm"
+  },
+  {
+   "check": "P10_ear: probe: D-hole flat acts at flat 1.0",
+   "status": "PASS",
+   "measured": 15.31,
+   "required": "> 1.0 mm3",
+   "method": "parameter probe (solidcraft-cli eval)",
+   "detail": "DHoleFlat changes the volume by 15.31 mm3 (min 1.0)"
+  },
+  {
+   "check": "P10a_ear_hub: horn pilot cuts the pin",
+   "status": "PASS",
+   "measured": 5.1,
+   "required": "> 1.0 mm3",
+   "method": "keep-out hits (solidcraft-cli eval)",
+   "detail": "overlap 5.1 mm3 (expected > 1.0)"
+  },
+  {
+   "check": "P10a_ear_hub: pin wall outside the horn pilot >= 2 x line_width",
+   "status": "PASS",
+   "measured": 1.0,
+   "required": ">= 0.9 mm",
+   "method": "recipe expression (sc_params.Evaluator)",
+   "detail": "ears_hub_d/2 - ears_horn_screw_r - ears_horn_pilot_d/2 = 1.00 mm (min 2*print_line_width = 0.90)"
+  },
+  {
+   "check": "P10a_ear_hub: pin r = ears.hub_d/2 (check 6)",
+   "status": "PASS",
+   "measured": 4.0,
+   "required": "r 4.000 +- 0.005",
+   "method": "model.faces cylinder radius (solidcraft-cli run --results)",
+   "detail": "coaxial cylinder radii [3.0, 4.0, 6.0] vs ears_hub_d/2 = 4.0000 mm"
+  },
+  {
+   "check": "P10a_ear_hub: spigot r = ears.spigot[0]/2 (check 6)",
+   "status": "PASS",
+   "measured": 3.0,
+   "required": "r 3.000 +- 0.005",
+   "method": "model.faces cylinder radius (solidcraft-cli run --results)",
+   "detail": "coaxial cylinder radii [3.0, 4.0, 6.0] vs ears_spigot_0/2 = 3.0000 mm"
+  },
+  {
+   "check": "P10a_ear_hub: probe: spigot flat acts at flat 1.0",
+   "status": "PASS",
+   "measured": 15.49,
+   "required": "> 1.0 mm3",
+   "method": "parameter probe (solidcraft-cli eval)",
+   "detail": "SpigotFlat changes the volume by 15.49 mm3 (min 1.0)"
+  },
+  {
+   "check": "P10b_ear_cradle: pin holes cut the lugs",
+   "status": "PASS",
+   "measured": 25.0,
+   "required": "> 1.0 mm3",
+   "method": "keep-out hits (solidcraft-cli eval)",
+   "detail": "overlap 25.0 mm3 (expected > 1.0)"
+  },
+  {
+   "check": "P10b_ear_cradle: pin hole r = ears.cradle_pin[0]/2 - print.friction_plug (check 6)",
+   "status": "PASS",
+   "measured": 1.95,
+   "required": "r 1.950 +- 0.005",
+   "method": "model.faces cylinder radius (solidcraft-cli run --results)",
+   "detail": "coaxial cylinder radii [1.95] vs ear_pin_r - print_friction_plug = 1.9500 mm"
   },
   {
    "check": "P11a_bench_clamp: nut trap opens on the jaw top (material under the nut)",
@@ -219,6 +638,144 @@
    "required": "<= 0.5 mm3",
    "method": "keep-out clear (solidcraft-cli eval)",
    "detail": "overlap 0.0 mm3 (max 0.5)"
+  },
+  {
+   "check": "P12_arm: bore chamfer and counterbore cut material",
+   "status": "PASS",
+   "measured": 15.1,
+   "required": "> 1.0 mm3",
+   "method": "keep-out hits (solidcraft-cli eval)",
+   "detail": "overlap 15.1 mm3 (expected > 1.0)"
+  },
+  {
+   "check": "P12_arm: paddle between the hub socket and the head counterbore >= 4 x line_width",
+   "status": "PASS",
+   "measured": 1.96,
+   "required": ">= 1.8 mm",
+   "method": "recipe expression (sc_params.Evaluator)",
+   "detail": "arm_grip - arms_interface_2 = 1.96 mm (min 4*print_line_width = 1.80)"
+  },
+  {
+   "check": "P12_arm: hub socket r = arms.interface[0]/2 - print.friction_plug (check 6)",
+   "status": "PASS",
+   "measured": 3.95,
+   "required": "r 3.950 +- 0.005",
+   "method": "model.faces cylinder radius (solidcraft-cli run --results)",
+   "detail": "coaxial cylinder radii [1.7, 2.95, 3.95] vs arms_interface_0/2 - print_friction_plug = 3.9500 mm"
+  },
+  {
+   "check": "P12_arm: axle bore r = print.screw_slide_clear/2 (check 6)",
+   "status": "PASS",
+   "measured": 1.7,
+   "required": "r 1.700 +- 0.005",
+   "method": "model.faces cylinder radius (solidcraft-cli run --results)",
+   "detail": "coaxial cylinder radii [1.7, 2.95, 3.95] vs print_screw_slide_clear/2 = 1.7000 mm"
+  },
+  {
+   "check": "P12_arm: head counterbore r = arms.screw_head[0]/2 + print.clearance (check 6)",
+   "status": "PASS",
+   "measured": 2.95,
+   "required": "r 2.950 +- 0.005",
+   "method": "model.faces cylinder radius (solidcraft-cli run --results)",
+   "detail": "coaxial cylinder radii [1.7, 2.95, 3.95] vs arms_screw_head_0/2 + print_clearance = 2.9500 mm"
+  },
+  {
+   "check": "P12_arm: probe: edge round acts at paddle 40 x 9",
+   "status": "PASS",
+   "measured": 391.75,
+   "required": "> 1.0 mm3",
+   "method": "parameter probe (solidcraft-cli eval)",
+   "detail": "EdgeRound changes the volume by 391.75 mm3 (min 1.0)"
+  },
+  {
+   "check": "P12a_arm_hub: axle bore cuts the plug",
+   "status": "PASS",
+   "measured": 24.0,
+   "required": "> 1.0 mm3",
+   "method": "keep-out hits (solidcraft-cli eval)",
+   "detail": "overlap 24.0 mm3 (expected > 1.0)"
+  },
+  {
+   "check": "P12a_arm_hub: plug r = arms.interface[0]/2 (check 6)",
+   "status": "PASS",
+   "measured": 4.0,
+   "required": "r 4.000 +- 0.005",
+   "method": "model.faces cylinder radius (solidcraft-cli run --results)",
+   "detail": "coaxial cylinder radii [1.7, 4.0] vs arms_interface_0/2 = 4.0000 mm"
+  },
+  {
+   "check": "P12a_arm_hub: axle bore r = print.screw_slide_clear/2 (check 6)",
+   "status": "PASS",
+   "measured": 1.7,
+   "required": "r 1.700 +- 0.005",
+   "method": "model.faces cylinder radius (solidcraft-cli run --results)",
+   "detail": "coaxial cylinder radii [1.7, 4.0] vs print_screw_slide_clear/2 = 1.7000 mm"
+  },
+  {
+   "check": "P12a_arm_hub: probe: bore chamfer acts at bore 3.6",
+   "status": "PASS",
+   "measured": 0.54,
+   "required": "> 0.05 mm3",
+   "method": "parameter probe (solidcraft-cli eval)",
+   "detail": "BoreBedChamfer changes the volume by 0.54 mm3 (min 0.05)"
+  },
+  {
+   "check": "P13_fit_coupon: nyloc pocket cuts the boss",
+   "status": "PASS",
+   "measured": 16.2,
+   "required": "> 1.0 mm3",
+   "method": "keep-out hits (solidcraft-cli eval)",
+   "detail": "overlap 16.2 mm3 (expected > 1.0)"
+  },
+  {
+   "check": "P13_fit_coupon: ear bore r nominal = ears.hub_d/2 + print.slide_clearance (check 6)",
+   "status": "PASS",
+   "measured": 4.15,
+   "required": "r 4.150 +- 0.005",
+   "method": "model.faces cylinder radius (solidcraft-cli run --results)",
+   "detail": "coaxial cylinder radii [4.15] vs ears_hub_d/2 + print_slide_clearance = 4.1500 mm"
+  },
+  {
+   "check": "P13_fit_coupon: arm locating bore r = print.screw_locate_d/2 (check 6)",
+   "status": "PASS",
+   "measured": 1.6,
+   "required": "r 1.600 +- 0.005",
+   "method": "model.faces cylinder radius (solidcraft-cli run --results)",
+   "detail": "coaxial cylinder radii [1.6, 7.0] vs print_screw_locate_d/2 = 1.6000 mm"
+  },
+  {
+   "check": "P08_shell: ear L sweep clears the P08 skin",
+   "status": "PASS",
+   "measured": 2.602,
+   "required": ">= 1.0 mm",
+   "method": "head_checks sampled sweep (mesh_checks.min_distance)",
+   "detail": "min 2.602 mm at +25 deg over -45..+30 deg (step 5); faces within r 8.1 of the axis excluded (contact by design)"
+  },
+  {
+   "check": "P08_shell: ear R sweep clears the P08 skin",
+   "status": "PASS",
+   "measured": 2.602,
+   "required": ">= 1.0 mm",
+   "method": "head_checks sampled sweep (mesh_checks.min_distance)",
+   "detail": "min 2.602 mm at +25 deg over -45..+30 deg (step 5); faces within r 8.1 of the axis excluded (contact by design)"
+  },
+  {
+   "check": "P08_shell: arm L over -100..+100 deg (v1 range + drive reserve) sweep clears the P08 skin",
+   "status": "KNOWN",
+   "measured": 0.493,
+   "required": ">= 1.0 mm",
+   "method": "head_checks sampled sweep (mesh_checks.min_distance)",
+   "detail": "min 0.493 mm at -90 deg over -100..+100 deg (step 5); faces within r 7.1 of the axis excluded (contact by design)  known: O55 (arm skin gap: arms.skin_gap below arms.sweep_clear)",
+   "known": "O55 (arm skin gap: arms.skin_gap below arms.sweep_clear)"
+  },
+  {
+   "check": "P08_shell: arm R over -100..+100 deg (v1 range + drive reserve) sweep clears the P08 skin",
+   "status": "KNOWN",
+   "measured": 0.493,
+   "required": ">= 1.0 mm",
+   "method": "head_checks sampled sweep (mesh_checks.min_distance)",
+   "detail": "min 0.493 mm at -75 deg over -100..+100 deg (step 5); faces within r 7.1 of the axis excluded (contact by design)  known: O55 (arm skin gap: arms.skin_gap below arms.sweep_clear)",
+   "known": "O55 (arm skin gap: arms.skin_gap below arms.sweep_clear)"
   },
   {
    "check": "leg_assembly knee range",

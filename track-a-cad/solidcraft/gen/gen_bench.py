@@ -1,7 +1,11 @@
 """Writes ../P11a_bench_clamp.json and ../P11b_bench_leg_mount.json (DFM 2026-12-03 A4, B13, B14, C4)."""
 import json
 import os
-R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..") + "/"
+import sys
+HERE = os.path.dirname(os.path.abspath(__file__))
+R = os.path.join(HERE, "..") + "/"
+sys.path.insert(0, HERE)
+from gen_pelvis import pocket_derived, pocket_params  # noqa: E402  (same yaw pocket as P01)
 
 
 def box(name, L, W, H, c, op="join", **kw):
@@ -48,10 +52,9 @@ pb = ["bench.post", "bench.socket_clearance", "bench.mount_plate[0]", "bench.mou
       "servo_sts3215.body[0]", "servo_sts3215.body[1]", "servo_sts3215.axis_from_shaft_end", "servo_sts3215.spline_boss_d",
       "servo_sts3215.mount_grid_top[0]", "servo_sts3215.mount_grid_top[1]", "servo_sts3215.mount_grid_axis_offset",
       "pelvis.horn_hole_d", "pelvis.yaw_wall", "pelvis.yaw_wall_height"]
+pb += [k for k in pocket_params(cap_boss=False) if k not in pb]
 db = [["T", "bench_mount_plate_2", "plate thickness"], ["py", "bench_mount_plate_1/2", "plate half width"],
-      ["hw", "servo_body_1/2 + print_clearance", "pocket half width"],
-      ["xa", "-(servo_body_0 - servo_axis_from_shaft_end) - print_clearance", "pocket -X end"],
-      ["xb", "servo_axis_from_shaft_end + print_clearance", "pocket +X end"],
+      *pocket_derived(cap_boss=False),
       ["sk", "bench_post + 2*bench_socket_clearance", "socket width"],
       ["bxc", "bench_mount_block_x0 + bench_mount_block_0/2", "block centre x"],
       ["byc", "py + bench_mount_block_1/2", "block / socket centre y"]]

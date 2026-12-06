@@ -39,6 +39,9 @@ def main():
             print(f"NOURL {r['item']}")
     print(f"INFO  {len([k for k in shops if k])} shops = {len([k for k in shops if k])} shipments")
     total = sum(groups.values())
+    openrows = [r for r in rows if r["group"] == "open"]
+    if openrows:
+        print(f"INFO  not counted, group open: {', '.join(r['item'] for r in openrows)} = {sum(float(r['eur_total']) for r in openrows):.2f} EUR priced so far")
     charger = sum(float(r["eur_total"]) for r in rows if r["item"].startswith("Charger"))
     out = subprocess.run([sys.executable, "-I", str(ROOT / "tools/calc/board_cost.py")], capture_output=True, text=True).stdout
     board = next(float(l.split("EUR")[1].split()[0]) for l in out.splitlines() if "main board" in l and "assembled" in l)

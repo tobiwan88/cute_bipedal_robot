@@ -17,8 +17,8 @@
     <body name="torso" pos="0 0 0.2595">
       <freejoint name="root"/>
       <!-- torso mass incl. battery, electronics, shell and both hip-yaw servos; CoM low because the battery sits on the pelvis -->
-      <inertial pos="0 0 0.030" mass="0.7835" diaginertia="2.6e-3 2.0e-3 2.4e-3"/>
-      <geom name="shell" type="ellipsoid" size="0.0650 0.0820 0.0600" pos="0 0 0.0540"
+      <inertial pos="0 0 0.030" mass="0.8442" diaginertia="2.6e-3 2.0e-3 2.4e-3"/>
+      <geom name="shell" type="ellipsoid" size="0.0680 0.0860 0.0600" pos="0 0 0.0540"
             rgba="0.89 0.92 0.95 1" contype="1" conaffinity="1" mass="0"/>
       <site name="imu" pos="0 0 0.080"/>
 
@@ -40,9 +40,9 @@
             <geom class="link" type="box" size="0.0159 0.019 0.0475" pos="0 0 -0.0475"/>
             <body name="l_foot" pos="0 0 -0.0950">
               <joint name="l_ankle" axis="0 1 0" range="-45 45" class="sts"/>
-              <inertial pos="0.0100 0 -0.0190" mass="0.0374" diaginertia="1.2e-5 3.0e-5 4.0e-5"/>
-              <geom name="l_sole" class="foot" type="box" size="0.0550 0.0325 0.0070" pos="0.0100 0 -0.0190"/>
-              <site name="l_foot_site" pos="0.0100 0 -0.0260"/>
+              <inertial pos="0.0080 0 -0.0190" mass="0.0374" diaginertia="1.2e-5 3.0e-5 4.0e-5"/>
+              <geom name="l_sole" class="foot" type="box" size="0.0480 0.0290 0.0070" pos="0.0080 0 -0.0190"/>
+              <site name="l_foot_site" pos="0.0080 0 -0.0260"/>
             </body>
           </body>
         </body>
@@ -67,9 +67,9 @@
             <geom class="link" type="box" size="0.0159 0.019 0.0475" pos="0 0 -0.0475"/>
             <body name="r_foot" pos="0 0 -0.0950">
               <joint name="r_ankle" axis="0 1 0" range="-45 45" class="sts"/>
-              <inertial pos="0.0100 0 -0.0190" mass="0.0374" diaginertia="1.2e-5 3.0e-5 4.0e-5"/>
-              <geom name="r_sole" class="foot" type="box" size="0.0550 0.0325 0.0070" pos="0.0100 0 -0.0190"/>
-              <site name="r_foot_site" pos="0.0100 0 -0.0260"/>
+              <inertial pos="0.0080 0 -0.0190" mass="0.0374" diaginertia="1.2e-5 3.0e-5 4.0e-5"/>
+              <geom name="r_sole" class="foot" type="box" size="0.0480 0.0290 0.0070" pos="0.0080 0 -0.0190"/>
+              <site name="r_foot_site" pos="0.0080 0 -0.0260"/>
             </body>
           </body>
         </body>

@@ -237,7 +237,7 @@
    "params": {
     "name": "hw",
     "expression": "servo_body_1/2 + print_clearance",
-    "comment": "pocket half width"
+    "comment": "yaw pocket half width (y)"
    }
   },
   {
@@ -245,7 +245,7 @@
    "params": {
     "name": "xa",
     "expression": "-(servo_body_0 - servo_axis_from_shaft_end) - print_clearance",
-    "comment": "pocket -X end"
+    "comment": "yaw pocket -X end"
    }
   },
   {
@@ -253,7 +253,7 @@
    "params": {
     "name": "xb",
     "expression": "servo_axis_from_shaft_end + print_clearance",
-    "comment": "pocket +X end"
+    "comment": "yaw pocket +X end"
    }
   },
   {

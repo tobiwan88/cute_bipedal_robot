@@ -1,7 +1,7 @@
 {
- "doc": "Link template for P04 thigh / P05 shin (DFM 2026-12-03 A2, A3, B5-B8). Link frame: lower servo axis along Y at the origin, link along +Z to the upper (parent) axis at z = length; servo horn side +Y. The servo slides into the cradle from below (no floor stop) and is held by the far M2 pair through both cheeks; connector window in the -Y cheek; closed box spine; clevis faces flush with the spine so the part prints X-down (+X face on the bed). O18-B (D28): bridge gap 6, 5 x 5 bridge chamfers for the knee range, 8 mm clevis skirt (spine side wall to plate outer face under the bridge) for the horn-torque load path. The fillet edge picks sit at z = zb (72.91 for length 95, gap 6): update them when length or gap change.",
+ "doc": "Link template for P04 thigh / P05 shin (DFM 2026-12-03 A2, A3, B5-B8). Link frame: lower servo axis along Y at the origin, link along +Z to the upper (parent) axis at z = length; servo horn side +Y. The servo slides into the cradle from below (no floor stop) and is held by the far M2 pair through both cheeks; connector window in the -Y cheek; closed box spine; clevis faces flush with the spine so the part prints X-down (+X face on the bed). O18-B (D28): bridge gap 6, 5 x 5 bridge chamfers for the knee range, 8 mm clevis skirt (spine side wall to plate outer face under the bridge) for the horn-torque load path. The root fillet edge picks are expressions [0, +-py0, zb] (bridge top meets the clevis plate inner face), evaluated by sc_build.py, so they follow length and bridge gap; the probes rebuild the link at another length and bridge gap and FAIL when the fillet loses its edges. Literal 1, 2, 4, 6 and 10 mm and the multiples of xo in the steps are cut-through overruns of tool bodies; 150, 162, -69, 60, 100, 200 mm and the 0.05 to 2 mm offsets in the checks are keep-out tool sizes and margins. The gaps row shows print.wire_channel (spec section 3), which no feature reads.",
  "params": ["servo_sts3215.body[0]", "servo_sts3215.body[1]", "servo_sts3215.body[2]", "servo_sts3215.main_body_height",
-            "servo_sts3215.axis_from_shaft_end", "servo_sts3215.horn_diameter", "servo_sts3215.horn_thickness",
+            "servo_sts3215.axis_from_shaft_end", "servo_sts3215.horn_diameter", "servo_sts3215.horn_clearance", "servo_sts3215.horn_thickness",
             "servo_sts3215.horn_bolt_circle", "servo_sts3215.horn_relief_diameter",
             "servo_sts3215.mount_grid_top[0]", "servo_sts3215.mount_grid_top[1]", "servo_sts3215.mount_grid_axis_offset",
             "servo_sts3215.connector_window[0]", "servo_sts3215.connector_window[1]", "servo_sts3215.connector_window_z",
@@ -9,7 +9,7 @@
             "link.clevis_inner", "link.spine_width_y", "link.spine_depth_x", "link.clevis_depth_x", "link.spine_wall",
             "link.spine_cap_hole[0]", "link.spine_cap_hole[1]", "link.cheek_wall", "link.cradle_below", "link.cradle_above",
             "link.clevis_bridge_gap", "link.clevis_root_fillet", "link.cradle_trim_gap",
-            "link.bridge_chamfer[0]", "link.bridge_chamfer[1]", "link.clevis_skirt"],
+            "link.bridge_chamfer[0]", "link.bridge_chamfer[1]", "link.clevis_skirt", "foot.sweep_clear", "print.wire_channel"],
  "derived": [
   ["hw", "servo_body_1/2 + print_clearance", "pocket half width (x)"],
   ["xo", "link_spine_depth_x/2", "spine half depth (x)"],
@@ -51,7 +51,7 @@
     "operation": "join", "name": "ClevisPlateIdler"}},
   {"command": "solid.cylinder", "params": {"radius": "xc", "height": "print_wall", "base": [0, "-py1", "length"], "axis": [0, 1, 0],
     "operation": "join", "name": "ClevisLobeIdler"}},
-  {"command": "solid.fillet", "params": {"edges": [[0, 21, 72.9104], [0, -21, 72.9104]], "radius": "link_clevis_root_fillet", "name": "ClevisRootFillets"}},
+  {"command": "solid.fillet", "params": {"edges": [[0, "py0", "zb"], [0, "-py0", "zb"]], "radius": "link_clevis_root_fillet", "name": "ClevisRootFillets"}},
   {"command": "sketch.create", "params": {"plane": {"origin": [0, 0, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, "name": "BridgeChamferSk"}},
   {"command": "sketch.line", "params": {"closed": true, "points": [
     ["xc - link_bridge_chamfer_0", "zb"], ["xc", "zb - link_bridge_chamfer_1"], ["xc + 1 mm", "zb - link_bridge_chamfer_1"], ["xc + 1 mm", "zb + 1 mm"], ["xc - link_bridge_chamfer_0", "zb + 1 mm"]]}},
@@ -92,6 +92,14 @@
     "operation": "cut", "targets": ["Trim"], "name": "TrimUpperHalf"}},
   {"command": "solid.combine", "params": {"target": "Part", "tools": ["Trim"], "operation": "cut", "name": "CradleTrim"}}
  ],
+ "gaps": [
+  {"name": "wire channel beyond the servo far end (print.wire_channel, spec section 3)", "value": "zs0 - (servo_body_0 - servo_axis_from_shaft_end)", "min": "print_wire_channel",
+   "known": "L1 (leg drawing sheet, not yet in DECISIONS): the 5264 lead leaves through the -Y cheek connector window; decide after servo #1 shows where the sockets exit", "pin_mm": 3.2, "tol_mm": 0.05}
+ ],
+ "probes": [
+  {"name": "probe: builds at link length 85, clevis root fillet acts", "set": {"length": "85 mm"}, "acts": "ClevisRootFillets", "min_mm3": 1.0},
+  {"name": "probe: clevis root fillet acts at bridge gap 3", "set": {"link_clevis_bridge_gap": "3 mm"}, "acts": "ClevisRootFillets", "min_mm3": 1.0}
+ ],
  "checks": [
   {"name": "servo slides in from below (main body)", "kind": "clear", "steps": [
     {"command": "solid.box", "params": {"length": "servo_body_1", "width": "servo_main_body_height", "height": "servo_body_0 - servo_axis_from_shaft_end + 150 mm",
@@ -99,9 +107,9 @@
   {"name": "servo bosses (body[2]) pass below cheeks", "kind": "clear", "steps": [
     {"command": "solid.box", "params": {"length": "servo_body_1", "width": "servo_body_2", "height": "162 mm",
       "center": [0, 0, "-69 mm"], "operation": "cut", "targets": ["Part"]}}]},
-  {"name": "below-axis keep-out r > sweep+1 (foot, child)", "kind": "clear", "steps": [
+  {"name": "below-axis keep-out r > sweep + foot.sweep_clear (foot, child)", "kind": "clear", "steps": [
     {"command": "solid.cylinder", "params": {"radius": "60 mm", "height": "2*py0 - 0.2 mm", "base": [0, "-py0 + 0.1 mm", 0], "axis": [0, 1, 0], "operation": "new", "body_name": "KO"}},
-    {"command": "solid.cylinder", "params": {"radius": "sweep + 1 mm", "height": "2*py0 + 2 mm", "base": [0, "-py0 - 1 mm", 0], "axis": [0, 1, 0], "operation": "cut", "targets": ["KO"]}},
+    {"command": "solid.cylinder", "params": {"radius": "sweep + foot_sweep_clear", "height": "2*py0 + 2 mm", "base": [0, "-py0 - 1 mm", 0], "axis": [0, 1, 0], "operation": "cut", "targets": ["KO"]}},
     {"command": "solid.box", "params": {"length": "200 mm", "width": "100 mm", "height": "100 mm", "center": [0, 0, "50 mm"], "operation": "cut", "targets": ["KO"]}},
     {"command": "solid.combine", "params": {"target": "Part", "tools": ["KO"], "operation": "cut"}}]},
   {"name": "parent servo sweep in the clevis", "kind": "clear", "steps": [
@@ -111,7 +119,7 @@
     {"command": "solid.box", "params": {"length": "2*xo - 2 mm", "width": "1 mm", "height": "link_clevis_skirt - 1 mm", "center": [0, "yo + 0.5 mm", "zs1 - link_clevis_skirt/2"],
       "operation": "cut", "targets": ["Part"]}}]},
   {"name": "parent horn disc in the clevis", "kind": "clear", "steps": [
-    {"command": "solid.cylinder", "params": {"radius": "servo_horn_diameter/2", "height": "servo_horn_thickness - 0.05 mm", "base": [0, "py0 - servo_horn_thickness", "length"],
+    {"command": "solid.cylinder", "params": {"radius": "(servo_horn_diameter + servo_horn_clearance)/2", "height": "servo_horn_thickness - 0.05 mm", "base": [0, "py0 - servo_horn_thickness", "length"],
       "axis": [0, 1, 0], "operation": "cut", "targets": ["Part"]}}]}
  ]
 }

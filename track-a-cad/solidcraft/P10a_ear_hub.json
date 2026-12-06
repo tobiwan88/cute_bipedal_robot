@@ -1,0 +1,199 @@
+{
+ "part": "P10a_ear_hub",
+ "doc": "Ear hub (D50): pin ears.hub_d turning in the P08 boss bore (+ print.slide_clearance per side), flange ears.hub_flange on the skin, D-spigot ears.spigot for the P10 ear, servo horn pilot on the inner end. Frame: origin = ear station on the outer skin, +Z = hub axis outward (skin normal). Prints inner end down; the 2 mm flange ledge is bridged.",
+ "params": [
+  "ears.hub_d",
+  "ears.boss_len",
+  "ears.hub_protrude",
+  "ears.hub_flange[0]",
+  "ears.hub_flange[1]",
+  "ears.spigot[0]",
+  "ears.spigot[1]",
+  "ears.spigot[2]",
+  "ears.horn_screw[1]",
+  "ears.horn_screw_r",
+  "ears.horn_pilot_d",
+  "ears.horn_t",
+  "print.slide_clearance",
+  "print.line_width"
+ ],
+ "derived": [
+  [
+   "z_hi",
+   "-(ears_boss_len + ears_hub_protrude)",
+   "hub inner end (horn face)"
+  ],
+  [
+   "z_fl0",
+   "print_slide_clearance",
+   "flange underside above the skin point"
+  ],
+  [
+   "z_fl1",
+   "z_fl0 + ears_hub_flange_1",
+   "flange top"
+  ],
+  [
+   "z_sp",
+   "z_fl1 + ears_spigot_2",
+   "spigot top (ear hole depth from the pocket ceiling, minus the same gap)"
+  ]
+ ],
+ "steps": [
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "ears_hub_d",
+    "height": "z_fl1 - z_hi",
+    "base": [
+     0,
+     0,
+     "z_hi"
+    ],
+    "operation": "new",
+    "body_name": "Part",
+    "name": "Pin"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "ears_hub_flange_0",
+    "height": "ears_hub_flange_1",
+    "base": [
+     0,
+     0,
+     "z_fl0"
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "Flange"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "ears_spigot_0",
+    "height": "z_sp - z_fl1",
+    "base": [
+     0,
+     0,
+     "z_fl1"
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "Spigot"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "ears_spigot_0",
+    "width": "ears_spigot_0 + 2 mm",
+    "height": "z_sp - z_fl1 + 1 mm",
+    "center": [
+     "ears_spigot_0 - ears_spigot_1",
+     0,
+     "(z_sp + z_fl1)/2 + 0.5 mm"
+    ],
+    "operation": "cut",
+    "targets": [
+     "Part"
+    ],
+    "name": "SpigotFlat"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "ears_horn_pilot_d",
+    "height": "ears_horn_screw_1 - ears_horn_t + 1 mm",
+    "base": [
+     "ears_horn_screw_r",
+     0,
+     "z_hi - 1 mm"
+    ],
+    "operation": "cut",
+    "targets": [
+     "Part"
+    ],
+    "name": "HornPilot"
+   }
+  }
+ ],
+ "checks": [
+  {
+   "name": "horn pilot cuts the pin",
+   "kind": "hits",
+   "min_mm3": 1.0,
+   "steps": [
+    {
+     "command": "solid.cylinder",
+     "params": {
+      "diameter": "ears_horn_pilot_d + 0.4 mm",
+      "height": "ears_horn_screw_1 - ears_horn_t",
+      "base": [
+       "ears_horn_screw_r",
+       0,
+       "z_hi"
+      ],
+      "operation": "cut",
+      "targets": [
+       "Part"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "gaps": [
+  {
+   "name": "pin wall outside the horn pilot >= 2 x line_width",
+   "value": "ears_hub_d/2 - ears_horn_screw_r - ears_horn_pilot_d/2",
+   "min": "2*print_line_width"
+  }
+ ],
+ "radii": [
+  {
+   "name": "pin r = ears.hub_d/2 (check 6)",
+   "point": [
+    0,
+    0,
+    0
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "r": "ears_hub_d/2"
+  },
+  {
+   "name": "spigot r = ears.spigot[0]/2 (check 6)",
+   "point": [
+    0,
+    0,
+    0
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "r": "ears_spigot_0/2"
+  }
+ ],
+ "probes": [
+  {
+   "name": "probe: spigot flat acts at flat 1.0",
+   "set": {
+    "ears_spigot_1": "1.0 mm"
+   },
+   "acts": "SpigotFlat"
+  }
+ ]
+}

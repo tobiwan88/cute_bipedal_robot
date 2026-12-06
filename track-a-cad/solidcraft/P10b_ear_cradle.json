@@ -1,0 +1,360 @@
+{
+ "part": "P10b_ear_cradle",
+ "doc": "Ear servo cradle (D50): cup round ears.servo (UNVERIFIED placeholder, DM-S0020 not measured) + print.clearance, wall ears.cradle_wall, two lugs pressed on the P08 teardrop pins (print.friction_plug per side), wire slot in the floor. Frame: origin = hub axis at the servo top, +Z = hub axis outward; shaft at the origin, body toward -X. Left part; the right cradle is printed mirrored. Prints lugs down (z_down).",
+ "params": [
+  "ears.servo[0]",
+  "ears.servo[1]",
+  "ears.servo[2]",
+  "ears.servo_shaft_from_end",
+  "ears.cradle_wall",
+  "ears.cradle_pin[0]",
+  "print.clearance",
+  "print.friction_plug"
+ ],
+ "derived": [
+  [
+   "x0",
+   "-(ears_servo_0 - ears_servo_shaft_from_end) - print_clearance",
+   "pocket rear face"
+  ],
+  [
+   "x1",
+   "ears_servo_shaft_from_end + print_clearance",
+   "pocket front face"
+  ],
+  [
+   "yi",
+   "ears_servo_1/2 + print_clearance",
+   "pocket half width"
+  ],
+  [
+   "zf",
+   "-(ears_servo_2 + print_clearance)",
+   "pocket floor"
+  ],
+  [
+   "lug_t",
+   "2*ears_cradle_wall",
+   "lug thickness"
+  ],
+  [
+   "ear_pin_r",
+   "ears_cradle_pin_0/2",
+   "pin radius"
+  ],
+  [
+   "ear_pin_y",
+   "11.7343 mm",
+   "pin offset from the hub axis (head_features.ear_geom)"
+  ]
+ ],
+ "steps": [
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "x1 - x0 + 2*ears_cradle_wall",
+    "width": "2*(yi + ears_cradle_wall)",
+    "height": "-zf + ears_cradle_wall",
+    "center": [
+     "(x0 + x1)/2",
+     0,
+     "(zf - ears_cradle_wall)/2"
+    ],
+    "operation": "new",
+    "body_name": "Part",
+    "name": "Cup"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "2*(ear_pin_r + ears_cradle_wall)",
+    "width": "2*(ear_pin_y + ear_pin_r + ears_cradle_wall)",
+    "height": "lug_t",
+    "center": [
+     0,
+     0,
+     "-lug_t/2"
+    ],
+    "operation": "join",
+    "targets": [
+     "Part"
+    ],
+    "name": "Lugs"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "x1 - x0",
+    "width": "2*yi",
+    "height": "-zf + 1 mm",
+    "center": [
+     "(x0 + x1)/2",
+     0,
+     "zf/2 + 0.5 mm"
+    ],
+    "operation": "cut",
+    "targets": [
+     "Part"
+    ],
+    "name": "ServoPocket"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "length": "ears_cradle_wall * 2",
+    "width": "yi",
+    "height": "ears_cradle_wall + 2 mm",
+    "center": [
+     "x0 + ears_cradle_wall",
+     0,
+     "zf"
+    ],
+    "operation": "cut",
+    "targets": [
+     "Part"
+    ],
+    "name": "WireSlot"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "-lug_t - 1 mm",
+    "name": "PinHoleASk"
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     1.3789,
+     1.3789
+    ],
+    "through": [
+     0,
+     -1.95
+    ],
+    "end": [
+     -1.3789,
+     1.3789
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -1.3789,
+      1.3789
+     ],
+     [
+      0,
+      2.7577
+     ],
+     [
+      1.3789,
+      1.3789
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "PinHoleASk",
+    "distance": "lug_t + 2 mm",
+    "operation": "new",
+    "body_name": "PinHoleA",
+    "name": "PinHoleA"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "PinHoleA"
+    ],
+    "matrix": [
+     [
+      0.9942356322814105,
+      -0.10721710452154429,
+      0.0,
+      0.0
+     ],
+     [
+      0.10721710452154429,
+      0.9942356322814105,
+      0.0,
+      11.734289
+     ],
+     [
+      -0.0,
+      0.0,
+      1.0,
+      0.0
+     ]
+    ],
+    "name": "PinHoleAPlace"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "PinHoleA"
+    ],
+    "operation": "cut",
+    "name": "PinHoleACut"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": "-lug_t - 1 mm",
+    "name": "PinHoleBSk"
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     1.3789,
+     1.3789
+    ],
+    "through": [
+     0,
+     -1.95
+    ],
+    "end": [
+     -1.3789,
+     1.3789
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -1.3789,
+      1.3789
+     ],
+     [
+      0,
+      2.7577
+     ],
+     [
+      1.3789,
+      1.3789
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "PinHoleBSk",
+    "distance": "lug_t + 2 mm",
+    "operation": "new",
+    "body_name": "PinHoleB",
+    "name": "PinHoleB"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "PinHoleB"
+    ],
+    "matrix": [
+     [
+      0.9942356322814105,
+      -0.10721710452154429,
+      0.0,
+      0.0
+     ],
+     [
+      0.10721710452154429,
+      0.9942356322814105,
+      0.0,
+      -11.734289
+     ],
+     [
+      -0.0,
+      0.0,
+      1.0,
+      0.0
+     ]
+    ],
+    "name": "PinHoleBPlace"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Part",
+    "tools": [
+     "PinHoleB"
+    ],
+    "operation": "cut",
+    "name": "PinHoleBCut"
+   }
+  }
+ ],
+ "checks": [
+  {
+   "name": "pin holes cut the lugs",
+   "kind": "hits",
+   "min_mm3": 1.0,
+   "steps": [
+    {
+     "command": "solid.cylinder",
+     "params": {
+      "radius": "ear_pin_r + 0.5 mm",
+      "height": "lug_t",
+      "base": [
+       0,
+       "ear_pin_y",
+       "-lug_t"
+      ],
+      "operation": "cut",
+      "targets": [
+       "Part"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "radii": [
+  {
+   "name": "pin hole r = ears.cradle_pin[0]/2 - print.friction_plug (check 6)",
+   "point": [
+    0,
+    "11.7343 mm",
+    0
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "r": "ear_pin_r - print_friction_plug"
+  }
+ ]
+}

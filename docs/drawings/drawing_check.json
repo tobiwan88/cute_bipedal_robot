@@ -1,81 +1,879 @@
 {
  "P01_pelvis_base": {
-  "summary": "sheet1: 0 findings",
+  "summary": "sheet1: 0 findings; sheet2: 0 findings; sheet3: 0 findings",
   "counts": {
-   "sheet1": {}
+   "sheet1": {},
+   "sheet2": {},
+   "sheet3": {}
   },
   "coverage_counts": {
    "sheet1": {
     "covered": 10,
     "not_covered": 42
+   },
+   "sheet2": {
+    "covered": 13,
+    "not_covered": 39
+   },
+   "sheet3": {
+    "not_applicable": 52
+   },
+   "all_sheets": {
+    "covered": 19,
+    "not_covered": 33
    }
   },
   "scale": "1:2",
   "findings": {
-   "sheet1": []
+   "sheet1": [],
+   "sheet2": [],
+   "sheet3": []
+  },
+  "coverage": {
+   "sheet1": [
+    {
+     "feature": 1,
+     "name": "Plate",
+     "state": "covered"
+    },
+    {
+     "feature": 2,
+     "name": "PlateCorners",
+     "state": "not_covered"
+    },
+    {
+     "feature": 3,
+     "name": "YawWallsL",
+     "state": "covered"
+    },
+    {
+     "feature": 4,
+     "name": "CapBossRearL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 5,
+     "name": "CapBossFrontL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 6,
+     "name": "YawWallsR",
+     "state": "covered"
+    },
+    {
+     "feature": 7,
+     "name": "CapBossRearR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 8,
+     "name": "CapBossFrontR",
+     "state": "covered"
+    },
+    {
+     "feature": 9,
+     "name": "RailL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 10,
+     "name": "Rib0L",
+     "state": "not_covered"
+    },
+    {
+     "feature": 11,
+     "name": "Rib1L",
+     "state": "not_covered"
+    },
+    {
+     "feature": 12,
+     "name": "RailR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 13,
+     "name": "Rib0R",
+     "state": "not_covered"
+    },
+    {
+     "feature": 14,
+     "name": "Rib1R",
+     "state": "not_covered"
+    },
+    {
+     "feature": 15,
+     "name": "InsertBoss0",
+     "state": "not_covered"
+    },
+    {
+     "feature": 16,
+     "name": "InsertBoss1",
+     "state": "not_covered"
+    },
+    {
+     "feature": 17,
+     "name": "InsertBoss2",
+     "state": "not_covered"
+    },
+    {
+     "feature": 18,
+     "name": "InsertBoss3",
+     "state": "not_covered"
+    },
+    {
+     "feature": 19,
+     "name": "InsertBoss4",
+     "state": "not_covered"
+    },
+    {
+     "feature": 20,
+     "name": "InsertBoss5",
+     "state": "not_covered"
+    },
+    {
+     "feature": 21,
+     "name": "InsertBoss6",
+     "state": "not_covered"
+    },
+    {
+     "feature": 22,
+     "name": "InsertBoss7",
+     "state": "not_covered"
+    },
+    {
+     "feature": 23,
+     "name": "YawPocketL",
+     "state": "covered"
+    },
+    {
+     "feature": 24,
+     "name": "HornHoleL",
+     "state": "covered"
+    },
+    {
+     "feature": 25,
+     "name": "YawM2ApL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 26,
+     "name": "YawM2AmL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 27,
+     "name": "YawM2BpL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 28,
+     "name": "YawM2BmL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 29,
+     "name": "CablePassL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 30,
+     "name": "CapInsertRearL",
+     "state": "covered"
+    },
+    {
+     "feature": 31,
+     "name": "CapInsertFrontL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 32,
+     "name": "StrapSlotFL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 33,
+     "name": "StrapSlotBL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 34,
+     "name": "YawPocketR",
+     "state": "covered"
+    },
+    {
+     "feature": 35,
+     "name": "HornHoleR",
+     "state": "covered"
+    },
+    {
+     "feature": 36,
+     "name": "YawM2ApR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 37,
+     "name": "YawM2AmR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 38,
+     "name": "YawM2BpR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 39,
+     "name": "YawM2BmR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 40,
+     "name": "CablePassR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 41,
+     "name": "CapInsertRearR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 42,
+     "name": "CapInsertFrontR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 43,
+     "name": "StrapSlotFR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 44,
+     "name": "StrapSlotBR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 45,
+     "name": "InsertHole0",
+     "state": "not_covered"
+    },
+    {
+     "feature": 46,
+     "name": "InsertHole1",
+     "state": "not_covered"
+    },
+    {
+     "feature": 47,
+     "name": "InsertHole2",
+     "state": "not_covered"
+    },
+    {
+     "feature": 48,
+     "name": "InsertHole3",
+     "state": "not_covered"
+    },
+    {
+     "feature": 49,
+     "name": "InsertHole4",
+     "state": "covered"
+    },
+    {
+     "feature": 50,
+     "name": "InsertHole5",
+     "state": "not_covered"
+    },
+    {
+     "feature": 51,
+     "name": "InsertHole6",
+     "state": "not_covered"
+    },
+    {
+     "feature": 52,
+     "name": "InsertHole7",
+     "state": "not_covered"
+    }
+   ],
+   "sheet2": [
+    {
+     "feature": 1,
+     "name": "Plate",
+     "state": "not_covered"
+    },
+    {
+     "feature": 2,
+     "name": "PlateCorners",
+     "state": "not_covered"
+    },
+    {
+     "feature": 3,
+     "name": "YawWallsL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 4,
+     "name": "CapBossRearL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 5,
+     "name": "CapBossFrontL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 6,
+     "name": "YawWallsR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 7,
+     "name": "CapBossRearR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 8,
+     "name": "CapBossFrontR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 9,
+     "name": "RailL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 10,
+     "name": "Rib0L",
+     "state": "not_covered"
+    },
+    {
+     "feature": 11,
+     "name": "Rib1L",
+     "state": "not_covered"
+    },
+    {
+     "feature": 12,
+     "name": "RailR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 13,
+     "name": "Rib0R",
+     "state": "not_covered"
+    },
+    {
+     "feature": 14,
+     "name": "Rib1R",
+     "state": "not_covered"
+    },
+    {
+     "feature": 15,
+     "name": "InsertBoss0",
+     "state": "not_covered"
+    },
+    {
+     "feature": 16,
+     "name": "InsertBoss1",
+     "state": "not_covered"
+    },
+    {
+     "feature": 17,
+     "name": "InsertBoss2",
+     "state": "not_covered"
+    },
+    {
+     "feature": 18,
+     "name": "InsertBoss3",
+     "state": "not_covered"
+    },
+    {
+     "feature": 19,
+     "name": "InsertBoss4",
+     "state": "not_covered"
+    },
+    {
+     "feature": 20,
+     "name": "InsertBoss5",
+     "state": "not_covered"
+    },
+    {
+     "feature": 21,
+     "name": "InsertBoss6",
+     "state": "not_covered"
+    },
+    {
+     "feature": 22,
+     "name": "InsertBoss7",
+     "state": "not_covered"
+    },
+    {
+     "feature": 23,
+     "name": "YawPocketL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 24,
+     "name": "HornHoleL",
+     "state": "covered"
+    },
+    {
+     "feature": 25,
+     "name": "YawM2ApL",
+     "state": "covered"
+    },
+    {
+     "feature": 26,
+     "name": "YawM2AmL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 27,
+     "name": "YawM2BpL",
+     "state": "covered"
+    },
+    {
+     "feature": 28,
+     "name": "YawM2BmL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 29,
+     "name": "CablePassL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 30,
+     "name": "CapInsertRearL",
+     "state": "covered"
+    },
+    {
+     "feature": 31,
+     "name": "CapInsertFrontL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 32,
+     "name": "StrapSlotFL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 33,
+     "name": "StrapSlotBL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 34,
+     "name": "YawPocketR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 35,
+     "name": "HornHoleR",
+     "state": "covered"
+    },
+    {
+     "feature": 36,
+     "name": "YawM2ApR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 37,
+     "name": "YawM2AmR",
+     "state": "covered"
+    },
+    {
+     "feature": 38,
+     "name": "YawM2BpR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 39,
+     "name": "YawM2BmR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 40,
+     "name": "CablePassR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 41,
+     "name": "CapInsertRearR",
+     "state": "covered"
+    },
+    {
+     "feature": 42,
+     "name": "CapInsertFrontR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 43,
+     "name": "StrapSlotFR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 44,
+     "name": "StrapSlotBR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 45,
+     "name": "InsertHole0",
+     "state": "covered"
+    },
+    {
+     "feature": 46,
+     "name": "InsertHole1",
+     "state": "covered"
+    },
+    {
+     "feature": 47,
+     "name": "InsertHole2",
+     "state": "covered"
+    },
+    {
+     "feature": 48,
+     "name": "InsertHole3",
+     "state": "not_covered"
+    },
+    {
+     "feature": 49,
+     "name": "InsertHole4",
+     "state": "covered"
+    },
+    {
+     "feature": 50,
+     "name": "InsertHole5",
+     "state": "covered"
+    },
+    {
+     "feature": 51,
+     "name": "InsertHole6",
+     "state": "covered"
+    },
+    {
+     "feature": 52,
+     "name": "InsertHole7",
+     "state": "not_covered"
+    }
+   ],
+   "sheet3": [
+    {
+     "feature": 1,
+     "name": "Plate",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 2,
+     "name": "PlateCorners",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 3,
+     "name": "YawWallsL",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 4,
+     "name": "CapBossRearL",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 5,
+     "name": "CapBossFrontL",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 6,
+     "name": "YawWallsR",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 7,
+     "name": "CapBossRearR",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 8,
+     "name": "CapBossFrontR",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 9,
+     "name": "RailL",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 10,
+     "name": "Rib0L",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 11,
+     "name": "Rib1L",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 12,
+     "name": "RailR",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 13,
+     "name": "Rib0R",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 14,
+     "name": "Rib1R",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 15,
+     "name": "InsertBoss0",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 16,
+     "name": "InsertBoss1",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 17,
+     "name": "InsertBoss2",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 18,
+     "name": "InsertBoss3",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 19,
+     "name": "InsertBoss4",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 20,
+     "name": "InsertBoss5",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 21,
+     "name": "InsertBoss6",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 22,
+     "name": "InsertBoss7",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 23,
+     "name": "YawPocketL",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 24,
+     "name": "HornHoleL",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 25,
+     "name": "YawM2ApL",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 26,
+     "name": "YawM2AmL",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 27,
+     "name": "YawM2BpL",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 28,
+     "name": "YawM2BmL",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 29,
+     "name": "CablePassL",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 30,
+     "name": "CapInsertRearL",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 31,
+     "name": "CapInsertFrontL",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 32,
+     "name": "StrapSlotFL",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 33,
+     "name": "StrapSlotBL",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 34,
+     "name": "YawPocketR",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 35,
+     "name": "HornHoleR",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 36,
+     "name": "YawM2ApR",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 37,
+     "name": "YawM2AmR",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 38,
+     "name": "YawM2BpR",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 39,
+     "name": "YawM2BmR",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 40,
+     "name": "CablePassR",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 41,
+     "name": "CapInsertRearR",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 42,
+     "name": "CapInsertFrontR",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 43,
+     "name": "StrapSlotFR",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 44,
+     "name": "StrapSlotBR",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 45,
+     "name": "InsertHole0",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 46,
+     "name": "InsertHole1",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 47,
+     "name": "InsertHole2",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 48,
+     "name": "InsertHole3",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 49,
+     "name": "InsertHole4",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 50,
+     "name": "InsertHole5",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 51,
+     "name": "InsertHole6",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 52,
+     "name": "InsertHole7",
+     "state": "not_applicable"
+    }
+   ]
   },
   "sheets": 1,
   "files": [
    "P01_pelvis_base.pdf",
-   "P01_pelvis_base.svg"
+   "P01_pelvis_base.svg",
+   "P01_pelvis_base_sheet2.svg"
+  ],
+  "holes": [
+   "4x \u00d84.20 DEPTH 8.0 P01c cap screw insert (recipe CapInsertFrontL, CapInsertFrontR, CapInsertRearL, CapInsertRearR; \u00d8 print.insert_hole_m3)",
+   "4x \u00d84.20 DEPTH 8.0 P07 deck insert (Nucleo fall-back, superseded by D24/D29, PD-4) (recipe InsertHole4, InsertHole5, InsertHole6, InsertHole7; \u00d8 print.insert_hole_m3)",
+   "4x \u00d84.20 DEPTH 8.0 P08 shell mount insert (PD-1 open) (recipe InsertHole0, InsertHole1, InsertHole2, InsertHole3; \u00d8 print.insert_hole_m3)",
+   "2x \u00d813.00 THRU yaw horn / spline passage (yaw axis) (recipe HornHoleL, HornHoleR; \u00d8 pelvis.horn_hole_d)",
+   "8x \u00d82.40 THRU yaw servo M2 screws (recipe YawM2AmL, YawM2AmR, YawM2ApL, YawM2ApR, YawM2BmL, YawM2BmR, YawM2BpL, YawM2BpR; \u00d8 print.m2_clear)"
   ],
   "dimensions": [
    "overall X (front): 120.0",
    "overall Z (front): 36.2",
    "overall Y (top): 155.0",
-   "hole 8x \u00d82.4: 8x \u00d82.40 THRU M2 clearance",
-   "hole 12x \u00d84.2: 12x \u00d84.20 DEPTH 8.0 M3 heat-set insert",
-   "hole 2x \u00d813.0: 2x \u00d813.00 THRU horn / spline boss hole",
+   "yaw axis to yaw axis: 120.0",
+   "hole 4x \u00d84.2 P01c cap screw insert: 4x \u00d84.20 DEPTH 8.0 P01c cap screw insert",
+   "hole 4x \u00d84.2 P01c cap screw insert (sheet 1): 4x \u00d84.20 DEPTH 8.0 P01c cap screw insert",
+   "spacing vertical P01c cap screw insert: 108.00",
+   "position horizontal P01c cap screw insert from datum hole: 41.82",
+   "position vertical P01c cap screw insert from datum hole: 6.00",
+   "hole 4x \u00d84.2 P07 deck insert (Nucleo fall-back, superseded by D24/D29, PD-4): 4x \u00d84.20 DEPTH 8.0 P07 deck insert (Nucleo fall-back, superseded by D24/D29, PD-4)",
+   "hole 4x \u00d84.2 P07 deck insert (Nucleo fall-back, superseded by D24/D29, PD-4) (sheet 1): 4x \u00d84.20 DEPTH 8.0 P07 deck insert (Nucleo fall-back, superseded by D24/D29, PD-4)",
+   "spacing horizontal P07 deck insert (Nucleo fall-back, superseded by D24/D29, PD-4): 56.00",
+   "spacing vertical P07 deck insert (Nucleo fall-back, superseded by D24/D29, PD-4): 60.00",
+   "position horizontal P07 deck insert (Nucleo fall-back, superseded by D24/D29, PD-4) from datum hole: 28.00",
+   "position vertical P07 deck insert (Nucleo fall-back, superseded by D24/D29, PD-4) from datum hole: 30.00",
+   "hole 4x \u00d84.2 P08 shell mount insert (PD-1 open): 4x \u00d84.20 DEPTH 8.0 P08 shell mount insert (PD-1 open)",
+   "spacing horizontal P08 shell mount insert (PD-1 open): 96.00",
+   "spacing vertical P08 shell mount insert (PD-1 open): 132.00",
+   "position horizontal P08 shell mount insert (PD-1 open) from datum hole: 48.00",
+   "position vertical P08 shell mount insert (PD-1 open) from datum hole: 6.00",
+   "hole 2x \u00d813.0 yaw horn / spline passage (yaw axis): 2x \u00d813.00 THRU yaw horn / spline passage (yaw axis)",
+   "spacing vertical yaw horn / spline passage (yaw axis): 120.00",
+   "hole 8x \u00d82.4 yaw servo M2 screws: 8x \u00d82.40 THRU yaw servo M2 screws",
+   "spacing horizontal yaw servo M2 screws: 20.70",
+   "spacing vertical yaw servo M2 screws: 140.50",
+   "position horizontal yaw servo M2 screws from datum hole: 8.30",
+   "position vertical yaw servo M2 screws from datum hole: 10.25",
    "wall 3.0 section A: 3.00",
    "wall 4.0 section A: 4.00",
    "wall 3.0 section B: 3.00",
    "wall 4.0 section B: 4.00"
   ],
   "not_drawn": [
-   "dim wall 2.4 section A: {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: face `F5:side` isn't flat\", 'step': 2}"
+   "dim wall 2.4 section A: face `F5:side` isn't flat",
+   "build-plate leader: no corner accepted (stated in the notes)"
   ],
   "bytes": {
-   "P01_pelvis_base.pdf": 119872,
-   "P01_pelvis_base.svg": 1162800
+   "P01_pelvis_base.pdf": 179045,
+   "P01_pelvis_base.svg": 1147573,
+   "P01_pelvis_base_sheet2.svg": 568892
   }
  },
  "P01c_yaw_servo_cap": {
-  "summary": "sheet1: 0 findings",
-  "counts": {
-   "sheet1": {}
-  },
-  "coverage_counts": {
-   "sheet1": {
-    "covered": 3,
-    "not_covered": 4,
-    "unknown": 1
-   }
-  },
-  "scale": "2:1",
-  "findings": {
-   "sheet1": []
-  },
-  "sheets": 1,
-  "files": [
-   "P01c_yaw_servo_cap.pdf",
-   "P01c_yaw_servo_cap.svg"
-  ],
-  "dimensions": [
-   "overall Z (front): 11.0",
-   "overall Y (top): 31.1",
-   "hole 2x \u00d83.4: 2x \u00d83.40 THRU M3 clearance",
-   "wall 3.0 section A: 3.00",
-   "wall 3.0 section B: 3.00"
-  ],
-  "not_drawn": [
-   "dim overall X (front): {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: body `Part` reaches 16.000 mm past its two flat faces along the view's width: dimension what bounds it there (silhouettes), or turn the view square to the part\", 'step': 2}"
-  ],
-  "bytes": {
-   "P01c_yaw_servo_cap.pdf": 94061,
-   "P01c_yaw_servo_cap.svg": 958555
-  }
- },
- "P04_thigh": {
   "summary": "sheet1: 0 findings; sheet2: 0 findings",
   "counts": {
    "sheet1": {},
@@ -83,20 +881,606 @@
   },
   "coverage_counts": {
    "sheet1": {
-    "covered": 8,
-    "not_covered": 14,
-    "not_applicable": 3
+    "covered": 4,
+    "not_covered": 3,
+    "unknown": 1
    },
    "sheet2": {
-    "covered": 6,
-    "not_covered": 16,
-    "not_applicable": 3
+    "not_applicable": 8
+   },
+   "all_sheets": {
+    "covered": 4,
+    "not_covered": 3
+   }
+  },
+  "scale": "2:1",
+  "findings": {
+   "sheet1": [],
+   "sheet2": []
+  },
+  "coverage": {
+   "sheet1": [
+    {
+     "feature": 1,
+     "name": "CapPlate",
+     "state": "covered"
+    },
+    {
+     "feature": 2,
+     "name": "EarRear",
+     "state": "not_covered"
+    },
+    {
+     "feature": 3,
+     "name": "EarFront",
+     "state": "unknown"
+    },
+    {
+     "feature": 4,
+     "name": "RibL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 5,
+     "name": "RibR",
+     "state": "covered"
+    },
+    {
+     "feature": 6,
+     "name": "ConnectorWindow",
+     "state": "not_covered"
+    },
+    {
+     "feature": 7,
+     "name": "ScrewRear",
+     "state": "covered"
+    },
+    {
+     "feature": 8,
+     "name": "ScrewFront",
+     "state": "covered"
+    }
+   ],
+   "sheet2": [
+    {
+     "feature": 1,
+     "name": "CapPlate",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 2,
+     "name": "EarRear",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 3,
+     "name": "EarFront",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 4,
+     "name": "RibL",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 5,
+     "name": "RibR",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 6,
+     "name": "ConnectorWindow",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 7,
+     "name": "ScrewRear",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 8,
+     "name": "ScrewFront",
+     "state": "not_applicable"
+    }
+   ]
+  },
+  "sheets": 1,
+  "files": [
+   "P01c_yaw_servo_cap.pdf",
+   "P01c_yaw_servo_cap.svg"
+  ],
+  "holes": [
+   "2x \u00d83.40 THRU screw into the P01 cap boss insert (recipe ScrewFront, ScrewRear; \u00d8 print.m3_clear)"
+  ],
+  "dimensions": [
+   "overall Z (front): 11.0",
+   "overall Y (top): 31.1",
+   "hole 2x \u00d83.4 screw into the P01 cap boss insert: 2x \u00d83.40 THRU screw into the P01 cap boss insert",
+   "wall 3.0 section A: 3.00",
+   "wall 3.0 section B: 3.00"
+  ],
+  "not_drawn": [
+   "dim overall X (front): body `Part` reaches 16.000 mm past its two flat faces along the view's width: dimension what bounds it there (silhouettes), or turn the view square to the part"
+  ],
+  "bytes": {
+   "P01c_yaw_servo_cap.pdf": 132028,
+   "P01c_yaw_servo_cap.svg": 1122305
+  }
+ },
+ "P04_thigh": {
+  "summary": "sheet1: 0 findings; sheet2: 0 findings; sheet3: 0 findings",
+  "counts": {
+   "sheet1": {},
+   "sheet2": {},
+   "sheet3": {}
+  },
+  "coverage_counts": {
+   "sheet1": {
+    "covered": 13,
+    "not_covered": 12,
+    "not_applicable": 4
+   },
+   "sheet2": {
+    "covered": 8,
+    "not_covered": 17,
+    "not_applicable": 4
+   },
+   "sheet3": {
+    "not_applicable": 29
+   },
+   "all_sheets": {
+    "covered": 18,
+    "not_covered": 7
    }
   },
   "scale": "1:1",
   "findings": {
    "sheet1": [],
-   "sheet2": []
+   "sheet2": [],
+   "sheet3": []
+  },
+  "coverage": {
+   "sheet1": [
+    {
+     "feature": 1,
+     "name": "CradleWallFront",
+     "state": "covered"
+    },
+    {
+     "feature": 2,
+     "name": "CradleWallBack",
+     "state": "covered"
+    },
+    {
+     "feature": 3,
+     "name": "CheekHorn",
+     "state": "not_covered"
+    },
+    {
+     "feature": 4,
+     "name": "CheekConnector",
+     "state": "covered"
+    },
+    {
+     "feature": 5,
+     "name": "Spine",
+     "state": "not_covered"
+    },
+    {
+     "feature": 6,
+     "name": "ClevisBridge",
+     "state": "covered"
+    },
+    {
+     "feature": 7,
+     "name": "ClevisPlateHorn",
+     "state": "not_covered"
+    },
+    {
+     "feature": 8,
+     "name": "ClevisLobeHorn",
+     "state": "covered"
+    },
+    {
+     "feature": 9,
+     "name": "ClevisPlateIdler",
+     "state": "not_covered"
+    },
+    {
+     "feature": 10,
+     "name": "ClevisLobeIdler",
+     "state": "covered"
+    },
+    {
+     "feature": 11,
+     "name": "ClevisRootFillets",
+     "state": "not_covered"
+    },
+    {
+     "feature": 12,
+     "name": "BridgeChamferSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 13,
+     "name": "BridgeChamfer",
+     "state": "not_covered"
+    },
+    {
+     "feature": 14,
+     "name": "ClevisSkirtHorn",
+     "state": "not_covered"
+    },
+    {
+     "feature": 15,
+     "name": "ClevisSkirtIdler",
+     "state": "not_covered"
+    },
+    {
+     "feature": 16,
+     "name": "SpineHollow",
+     "state": "not_covered"
+    },
+    {
+     "feature": 17,
+     "name": "WireHoleBottom",
+     "state": "not_covered"
+    },
+    {
+     "feature": 18,
+     "name": "WireHoleTop",
+     "state": "not_covered"
+    },
+    {
+     "feature": 19,
+     "name": "ConnectorWindow",
+     "state": "not_covered"
+    },
+    {
+     "feature": 20,
+     "name": "CheekM2Front",
+     "state": "covered"
+    },
+    {
+     "feature": 21,
+     "name": "CheekM2Back",
+     "state": "covered"
+    },
+    {
+     "feature": 22,
+     "name": "HornBolt",
+     "state": "covered"
+    },
+    {
+     "feature": 23,
+     "name": "HornBolts",
+     "state": "covered"
+    },
+    {
+     "feature": 24,
+     "name": "HornRelief",
+     "state": "covered"
+    },
+    {
+     "feature": 25,
+     "name": "IdlerSeat",
+     "state": "covered"
+    },
+    {
+     "feature": 26,
+     "name": "TrimOuter",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 27,
+     "name": "TrimInner",
+     "state": "covered"
+    },
+    {
+     "feature": 28,
+     "name": "TrimUpperHalf",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 29,
+     "name": "CradleTrim",
+     "state": "not_applicable"
+    }
+   ],
+   "sheet2": [
+    {
+     "feature": 1,
+     "name": "CradleWallFront",
+     "state": "not_covered"
+    },
+    {
+     "feature": 2,
+     "name": "CradleWallBack",
+     "state": "covered"
+    },
+    {
+     "feature": 3,
+     "name": "CheekHorn",
+     "state": "covered"
+    },
+    {
+     "feature": 4,
+     "name": "CheekConnector",
+     "state": "covered"
+    },
+    {
+     "feature": 5,
+     "name": "Spine",
+     "state": "covered"
+    },
+    {
+     "feature": 6,
+     "name": "ClevisBridge",
+     "state": "covered"
+    },
+    {
+     "feature": 7,
+     "name": "ClevisPlateHorn",
+     "state": "covered"
+    },
+    {
+     "feature": 8,
+     "name": "ClevisLobeHorn",
+     "state": "not_covered"
+    },
+    {
+     "feature": 9,
+     "name": "ClevisPlateIdler",
+     "state": "covered"
+    },
+    {
+     "feature": 10,
+     "name": "ClevisLobeIdler",
+     "state": "not_covered"
+    },
+    {
+     "feature": 11,
+     "name": "ClevisRootFillets",
+     "state": "not_covered"
+    },
+    {
+     "feature": 12,
+     "name": "BridgeChamferSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 13,
+     "name": "BridgeChamfer",
+     "state": "not_covered"
+    },
+    {
+     "feature": 14,
+     "name": "ClevisSkirtHorn",
+     "state": "not_covered"
+    },
+    {
+     "feature": 15,
+     "name": "ClevisSkirtIdler",
+     "state": "not_covered"
+    },
+    {
+     "feature": 16,
+     "name": "SpineHollow",
+     "state": "covered"
+    },
+    {
+     "feature": 17,
+     "name": "WireHoleBottom",
+     "state": "not_covered"
+    },
+    {
+     "feature": 18,
+     "name": "WireHoleTop",
+     "state": "not_covered"
+    },
+    {
+     "feature": 19,
+     "name": "ConnectorWindow",
+     "state": "not_covered"
+    },
+    {
+     "feature": 20,
+     "name": "CheekM2Front",
+     "state": "not_covered"
+    },
+    {
+     "feature": 21,
+     "name": "CheekM2Back",
+     "state": "not_covered"
+    },
+    {
+     "feature": 22,
+     "name": "HornBolt",
+     "state": "not_covered"
+    },
+    {
+     "feature": 23,
+     "name": "HornBolts",
+     "state": "not_covered"
+    },
+    {
+     "feature": 24,
+     "name": "HornRelief",
+     "state": "not_covered"
+    },
+    {
+     "feature": 25,
+     "name": "IdlerSeat",
+     "state": "not_covered"
+    },
+    {
+     "feature": 26,
+     "name": "TrimOuter",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 27,
+     "name": "TrimInner",
+     "state": "not_covered"
+    },
+    {
+     "feature": 28,
+     "name": "TrimUpperHalf",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 29,
+     "name": "CradleTrim",
+     "state": "not_applicable"
+    }
+   ],
+   "sheet3": [
+    {
+     "feature": 1,
+     "name": "CradleWallFront",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 2,
+     "name": "CradleWallBack",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 3,
+     "name": "CheekHorn",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 4,
+     "name": "CheekConnector",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 5,
+     "name": "Spine",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 6,
+     "name": "ClevisBridge",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 7,
+     "name": "ClevisPlateHorn",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 8,
+     "name": "ClevisLobeHorn",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 9,
+     "name": "ClevisPlateIdler",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 10,
+     "name": "ClevisLobeIdler",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 11,
+     "name": "ClevisRootFillets",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 12,
+     "name": "BridgeChamferSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 13,
+     "name": "BridgeChamfer",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 14,
+     "name": "ClevisSkirtHorn",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 15,
+     "name": "ClevisSkirtIdler",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 16,
+     "name": "SpineHollow",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 17,
+     "name": "WireHoleBottom",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 18,
+     "name": "WireHoleTop",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 19,
+     "name": "ConnectorWindow",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 20,
+     "name": "CheekM2Front",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 21,
+     "name": "CheekM2Back",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 22,
+     "name": "HornBolt",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 23,
+     "name": "HornBolts",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 24,
+     "name": "HornRelief",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 25,
+     "name": "IdlerSeat",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 26,
+     "name": "TrimOuter",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 27,
+     "name": "TrimInner",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 28,
+     "name": "TrimUpperHalf",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 29,
+     "name": "CradleTrim",
+     "state": "not_applicable"
+    }
+   ]
   },
   "sheets": 2,
   "files": [
@@ -104,14 +1488,29 @@
    "P04_thigh.svg",
    "P04_thigh_sheet2.svg"
   ],
+  "holes": [
+   "1x \u00d810.10 THRU bearing seat, provisional (O3) (recipe IdlerSeat; \u00d8 print.bearing_seat_d)",
+   "1x \u00d87.00 THRU horn screw relief (recipe HornRelief; \u00d8 servo_sts3215.horn_relief_diameter)",
+   "4x \u00d83.40 THRU horn screws (recipe HornBolt; \u00d8 print.m3_clear)",
+   "4x \u00d82.40 THRU servo M2 screws (far pair) (recipe CheekM2Back, CheekM2Front; \u00d8 print.m2_clear)"
+  ],
   "dimensions": [
    "overall X (front): 32.0",
    "overall Y (top): 49.0",
-   "hole 4x \u00d82.4: 4x \u00d82.40 THRU M2 clearance",
-   "hole 4x \u00d83.4: 4x \u00d83.40 THRU M3 clearance",
-   "bolt circle 14.0: BC 14.00",
-   "hole 1x \u00d87.0: 1x \u00d87.00 THRU horn screw relief",
-   "hole 1x \u00d810.1: 1x \u00d810.10 THRU bearing seat",
+   "A to B, axis to axis: 95.0",
+   "B to cradle bottom (overall Z = this + lobe radius): 105.7",
+   "clevis lobe radius (top of overall Z): R16.00",
+   "cradle trim radius about A: R16.47",
+   "clevis inner gap: 42.0",
+   "cheek gap (servo pocket in y): 32.4",
+   "hole 1x \u00d810.1 bearing seat, provisional (O3): 1x \u00d810.10 THRU bearing seat, provisional (O3)",
+   "hole 1x \u00d87.0 horn screw relief: 1x \u00d87.00 THRU horn screw relief",
+   "hole 4x \u00d83.4 horn screws: 4x \u00d83.40 THRU horn screws",
+   "bolt circle 14.0 horn screws: BC 14.00",
+   "hole 4x \u00d82.4 servo M2 screws (far pair): 4x \u00d82.40 THRU servo M2 screws (far pair)",
+   "spacing horizontal servo M2 screws (far pair): 20.50",
+   "position horizontal servo M2 screws (far pair) from datum hole: 10.25",
+   "position vertical servo M2 screws (far pair) from datum hole: 66.00",
    "wall 2.5 section A: 2.50",
    "wall 3.0 section A: 3.00",
    "wall 3.5 section A: 3.50",
@@ -121,37 +1520,490 @@
    "wall 2.5 section C: 2.50"
   ],
   "not_drawn": [
-   "dim overall Z (front): {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: body `Part` reaches 60.595 mm past its two flat faces along the view's height: dimension what bounds it there (silhouettes), or turn the view square to the part\", 'step': 2}",
-   "dim overall Z (right): {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: body `Part` reaches 60.595 mm past its two flat faces along the view's height: dimension what bounds it there (silhouettes), or turn the view square to the part\", 'step': 2}"
+   "dim overall Z (front): body `Part` reaches 63.595 mm past its two flat faces along the view's height: dimension what bounds it there (silhouettes), or turn the view square to the part",
+   "dim overall Z (right): body `Part` reaches 63.595 mm past its two flat faces along the view's height: dimension what bounds it there (silhouettes), or turn the view square to the part",
+   "support zone 2: no corner accepted"
   ],
   "bytes": {
-   "P04_thigh.pdf": 114801,
-   "P04_thigh.svg": 1037559,
-   "P04_thigh_sheet2.svg": 469390
+   "P04_thigh.pdf": 183764,
+   "P04_thigh.svg": 1418346,
+   "P04_thigh_sheet2.svg": 741365
   }
  },
  "P05_shin": {
-  "summary": "sheet1: 0 findings; sheet2: 0 findings",
+  "summary": "sheet1: 0 findings; sheet2: 0 findings; sheet3: 0 findings",
   "counts": {
    "sheet1": {},
-   "sheet2": {}
+   "sheet2": {},
+   "sheet3": {}
   },
   "coverage_counts": {
    "sheet1": {
-    "covered": 8,
-    "not_covered": 14,
-    "not_applicable": 3
+    "covered": 13,
+    "not_covered": 12,
+    "not_applicable": 4
    },
    "sheet2": {
-    "covered": 6,
-    "not_covered": 16,
-    "not_applicable": 3
+    "covered": 8,
+    "not_covered": 17,
+    "not_applicable": 4
+   },
+   "sheet3": {
+    "not_applicable": 29
+   },
+   "all_sheets": {
+    "covered": 18,
+    "not_covered": 7
    }
   },
   "scale": "1:1",
   "findings": {
    "sheet1": [],
-   "sheet2": []
+   "sheet2": [],
+   "sheet3": []
+  },
+  "coverage": {
+   "sheet1": [
+    {
+     "feature": 1,
+     "name": "CradleWallFront",
+     "state": "covered"
+    },
+    {
+     "feature": 2,
+     "name": "CradleWallBack",
+     "state": "covered"
+    },
+    {
+     "feature": 3,
+     "name": "CheekHorn",
+     "state": "not_covered"
+    },
+    {
+     "feature": 4,
+     "name": "CheekConnector",
+     "state": "covered"
+    },
+    {
+     "feature": 5,
+     "name": "Spine",
+     "state": "not_covered"
+    },
+    {
+     "feature": 6,
+     "name": "ClevisBridge",
+     "state": "covered"
+    },
+    {
+     "feature": 7,
+     "name": "ClevisPlateHorn",
+     "state": "not_covered"
+    },
+    {
+     "feature": 8,
+     "name": "ClevisLobeHorn",
+     "state": "covered"
+    },
+    {
+     "feature": 9,
+     "name": "ClevisPlateIdler",
+     "state": "not_covered"
+    },
+    {
+     "feature": 10,
+     "name": "ClevisLobeIdler",
+     "state": "covered"
+    },
+    {
+     "feature": 11,
+     "name": "ClevisRootFillets",
+     "state": "not_covered"
+    },
+    {
+     "feature": 12,
+     "name": "BridgeChamferSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 13,
+     "name": "BridgeChamfer",
+     "state": "not_covered"
+    },
+    {
+     "feature": 14,
+     "name": "ClevisSkirtHorn",
+     "state": "not_covered"
+    },
+    {
+     "feature": 15,
+     "name": "ClevisSkirtIdler",
+     "state": "not_covered"
+    },
+    {
+     "feature": 16,
+     "name": "SpineHollow",
+     "state": "not_covered"
+    },
+    {
+     "feature": 17,
+     "name": "WireHoleBottom",
+     "state": "not_covered"
+    },
+    {
+     "feature": 18,
+     "name": "WireHoleTop",
+     "state": "not_covered"
+    },
+    {
+     "feature": 19,
+     "name": "ConnectorWindow",
+     "state": "not_covered"
+    },
+    {
+     "feature": 20,
+     "name": "CheekM2Front",
+     "state": "covered"
+    },
+    {
+     "feature": 21,
+     "name": "CheekM2Back",
+     "state": "covered"
+    },
+    {
+     "feature": 22,
+     "name": "HornBolt",
+     "state": "covered"
+    },
+    {
+     "feature": 23,
+     "name": "HornBolts",
+     "state": "covered"
+    },
+    {
+     "feature": 24,
+     "name": "HornRelief",
+     "state": "covered"
+    },
+    {
+     "feature": 25,
+     "name": "IdlerSeat",
+     "state": "covered"
+    },
+    {
+     "feature": 26,
+     "name": "TrimOuter",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 27,
+     "name": "TrimInner",
+     "state": "covered"
+    },
+    {
+     "feature": 28,
+     "name": "TrimUpperHalf",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 29,
+     "name": "CradleTrim",
+     "state": "not_applicable"
+    }
+   ],
+   "sheet2": [
+    {
+     "feature": 1,
+     "name": "CradleWallFront",
+     "state": "not_covered"
+    },
+    {
+     "feature": 2,
+     "name": "CradleWallBack",
+     "state": "covered"
+    },
+    {
+     "feature": 3,
+     "name": "CheekHorn",
+     "state": "covered"
+    },
+    {
+     "feature": 4,
+     "name": "CheekConnector",
+     "state": "covered"
+    },
+    {
+     "feature": 5,
+     "name": "Spine",
+     "state": "covered"
+    },
+    {
+     "feature": 6,
+     "name": "ClevisBridge",
+     "state": "covered"
+    },
+    {
+     "feature": 7,
+     "name": "ClevisPlateHorn",
+     "state": "covered"
+    },
+    {
+     "feature": 8,
+     "name": "ClevisLobeHorn",
+     "state": "not_covered"
+    },
+    {
+     "feature": 9,
+     "name": "ClevisPlateIdler",
+     "state": "covered"
+    },
+    {
+     "feature": 10,
+     "name": "ClevisLobeIdler",
+     "state": "not_covered"
+    },
+    {
+     "feature": 11,
+     "name": "ClevisRootFillets",
+     "state": "not_covered"
+    },
+    {
+     "feature": 12,
+     "name": "BridgeChamferSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 13,
+     "name": "BridgeChamfer",
+     "state": "not_covered"
+    },
+    {
+     "feature": 14,
+     "name": "ClevisSkirtHorn",
+     "state": "not_covered"
+    },
+    {
+     "feature": 15,
+     "name": "ClevisSkirtIdler",
+     "state": "not_covered"
+    },
+    {
+     "feature": 16,
+     "name": "SpineHollow",
+     "state": "covered"
+    },
+    {
+     "feature": 17,
+     "name": "WireHoleBottom",
+     "state": "not_covered"
+    },
+    {
+     "feature": 18,
+     "name": "WireHoleTop",
+     "state": "not_covered"
+    },
+    {
+     "feature": 19,
+     "name": "ConnectorWindow",
+     "state": "not_covered"
+    },
+    {
+     "feature": 20,
+     "name": "CheekM2Front",
+     "state": "not_covered"
+    },
+    {
+     "feature": 21,
+     "name": "CheekM2Back",
+     "state": "not_covered"
+    },
+    {
+     "feature": 22,
+     "name": "HornBolt",
+     "state": "not_covered"
+    },
+    {
+     "feature": 23,
+     "name": "HornBolts",
+     "state": "not_covered"
+    },
+    {
+     "feature": 24,
+     "name": "HornRelief",
+     "state": "not_covered"
+    },
+    {
+     "feature": 25,
+     "name": "IdlerSeat",
+     "state": "not_covered"
+    },
+    {
+     "feature": 26,
+     "name": "TrimOuter",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 27,
+     "name": "TrimInner",
+     "state": "not_covered"
+    },
+    {
+     "feature": 28,
+     "name": "TrimUpperHalf",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 29,
+     "name": "CradleTrim",
+     "state": "not_applicable"
+    }
+   ],
+   "sheet3": [
+    {
+     "feature": 1,
+     "name": "CradleWallFront",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 2,
+     "name": "CradleWallBack",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 3,
+     "name": "CheekHorn",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 4,
+     "name": "CheekConnector",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 5,
+     "name": "Spine",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 6,
+     "name": "ClevisBridge",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 7,
+     "name": "ClevisPlateHorn",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 8,
+     "name": "ClevisLobeHorn",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 9,
+     "name": "ClevisPlateIdler",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 10,
+     "name": "ClevisLobeIdler",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 11,
+     "name": "ClevisRootFillets",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 12,
+     "name": "BridgeChamferSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 13,
+     "name": "BridgeChamfer",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 14,
+     "name": "ClevisSkirtHorn",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 15,
+     "name": "ClevisSkirtIdler",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 16,
+     "name": "SpineHollow",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 17,
+     "name": "WireHoleBottom",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 18,
+     "name": "WireHoleTop",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 19,
+     "name": "ConnectorWindow",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 20,
+     "name": "CheekM2Front",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 21,
+     "name": "CheekM2Back",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 22,
+     "name": "HornBolt",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 23,
+     "name": "HornBolts",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 24,
+     "name": "HornRelief",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 25,
+     "name": "IdlerSeat",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 26,
+     "name": "TrimOuter",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 27,
+     "name": "TrimInner",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 28,
+     "name": "TrimUpperHalf",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 29,
+     "name": "CradleTrim",
+     "state": "not_applicable"
+    }
+   ]
   },
   "sheets": 2,
   "files": [
@@ -159,14 +2011,29 @@
    "P05_shin.svg",
    "P05_shin_sheet2.svg"
   ],
+  "holes": [
+   "1x \u00d810.10 THRU bearing seat, provisional (O3) (recipe IdlerSeat; \u00d8 print.bearing_seat_d)",
+   "1x \u00d87.00 THRU horn screw relief (recipe HornRelief; \u00d8 servo_sts3215.horn_relief_diameter)",
+   "4x \u00d83.40 THRU horn screws (recipe HornBolt; \u00d8 print.m3_clear)",
+   "4x \u00d82.40 THRU servo M2 screws (far pair) (recipe CheekM2Back, CheekM2Front; \u00d8 print.m2_clear)"
+  ],
   "dimensions": [
    "overall X (front): 32.0",
    "overall Y (top): 49.0",
-   "hole 4x \u00d82.4: 4x \u00d82.40 THRU M2 clearance",
-   "hole 4x \u00d83.4: 4x \u00d83.40 THRU M3 clearance",
-   "bolt circle 14.0: BC 14.00",
-   "hole 1x \u00d87.0: 1x \u00d87.00 THRU horn screw relief",
-   "hole 1x \u00d810.1: 1x \u00d810.10 THRU bearing seat",
+   "A to B, axis to axis: 95.0",
+   "B to cradle bottom (overall Z = this + lobe radius): 105.7",
+   "clevis lobe radius (top of overall Z): R16.00",
+   "cradle trim radius about A: R16.47",
+   "clevis inner gap: 42.0",
+   "cheek gap (servo pocket in y): 32.4",
+   "hole 1x \u00d810.1 bearing seat, provisional (O3): 1x \u00d810.10 THRU bearing seat, provisional (O3)",
+   "hole 1x \u00d87.0 horn screw relief: 1x \u00d87.00 THRU horn screw relief",
+   "hole 4x \u00d83.4 horn screws: 4x \u00d83.40 THRU horn screws",
+   "bolt circle 14.0 horn screws: BC 14.00",
+   "hole 4x \u00d82.4 servo M2 screws (far pair): 4x \u00d82.40 THRU servo M2 screws (far pair)",
+   "spacing horizontal servo M2 screws (far pair): 20.50",
+   "position horizontal servo M2 screws (far pair) from datum hole: 10.25",
+   "position vertical servo M2 screws (far pair) from datum hole: 66.00",
    "wall 2.5 section A: 2.50",
    "wall 3.0 section A: 3.00",
    "wall 3.5 section A: 3.50",
@@ -176,77 +2043,1091 @@
    "wall 2.5 section C: 2.50"
   ],
   "not_drawn": [
-   "dim overall Z (front): {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: body `Part` reaches 60.595 mm past its two flat faces along the view's height: dimension what bounds it there (silhouettes), or turn the view square to the part\", 'step': 2}",
-   "dim overall Z (right): {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: body `Part` reaches 60.595 mm past its two flat faces along the view's height: dimension what bounds it there (silhouettes), or turn the view square to the part\", 'step': 2}"
+   "dim overall Z (front): body `Part` reaches 63.595 mm past its two flat faces along the view's height: dimension what bounds it there (silhouettes), or turn the view square to the part",
+   "dim overall Z (right): body `Part` reaches 63.595 mm past its two flat faces along the view's height: dimension what bounds it there (silhouettes), or turn the view square to the part",
+   "support zone 2: no corner accepted"
   ],
   "bytes": {
-   "P05_shin.pdf": 114590,
-   "P05_shin.svg": 1036972,
-   "P05_shin_sheet2.svg": 469006
+   "P05_shin.pdf": 183737,
+   "P05_shin.svg": 1418046,
+   "P05_shin_sheet2.svg": 741463
   }
  },
  "P06_foot": {
-  "summary": "sheet1: 0 findings",
+  "summary": "sheet1: 0 findings; sheet2: 0 findings; sheet3: 0 findings",
   "counts": {
-   "sheet1": {}
+   "sheet1": {},
+   "sheet2": {},
+   "sheet3": {}
   },
   "coverage_counts": {
    "sheet1": {
-    "covered": 9,
-    "not_covered": 8,
-    "not_applicable": 5
+    "covered": 10,
+    "not_covered": 7,
+    "not_applicable": 4
+   },
+   "sheet2": {
+    "covered": 3,
+    "not_covered": 14,
+    "not_applicable": 4
+   },
+   "sheet3": {
+    "not_applicable": 21
+   },
+   "all_sheets": {
+    "covered": 11,
+    "not_covered": 6
    }
   },
   "scale": "1:1",
   "findings": {
-   "sheet1": []
+   "sheet1": [],
+   "sheet2": [],
+   "sheet3": []
   },
-  "sheets": 1,
+  "coverage": {
+   "sheet1": [
+    {
+     "feature": 1,
+     "name": "Plate",
+     "state": "covered"
+    },
+    {
+     "feature": 2,
+     "name": "PlateCorners",
+     "state": "covered"
+    },
+    {
+     "feature": 3,
+     "name": "ThinToeSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 4,
+     "name": "ThinToe",
+     "state": "not_covered"
+    },
+    {
+     "feature": 5,
+     "name": "ThinHeelSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 6,
+     "name": "ThinHeel",
+     "state": "not_covered"
+    },
+    {
+     "feature": 7,
+     "name": "ToeChamferSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 8,
+     "name": "ToeChamfer",
+     "state": "not_covered"
+    },
+    {
+     "feature": 9,
+     "name": "PadPocket",
+     "state": "covered"
+    },
+    {
+     "feature": 10,
+     "name": "TabHornBox",
+     "state": "covered"
+    },
+    {
+     "feature": 11,
+     "name": "TabHornRound",
+     "state": "not_covered"
+    },
+    {
+     "feature": 12,
+     "name": "TabIdlerBox",
+     "state": "covered"
+    },
+    {
+     "feature": 13,
+     "name": "TabIdlerRound",
+     "state": "covered"
+    },
+    {
+     "feature": 14,
+     "name": "GussetSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 15,
+     "name": "GussetsToe",
+     "state": "not_covered"
+    },
+    {
+     "feature": 16,
+     "name": "GussetsHeel",
+     "state": "not_covered"
+    },
+    {
+     "feature": 17,
+     "name": "AnkleSweepRelief",
+     "state": "not_covered"
+    },
+    {
+     "feature": 18,
+     "name": "HornBolt",
+     "state": "covered"
+    },
+    {
+     "feature": 19,
+     "name": "HornBolts",
+     "state": "covered"
+    },
+    {
+     "feature": 20,
+     "name": "HornRelief",
+     "state": "covered"
+    },
+    {
+     "feature": 21,
+     "name": "IdlerSeat",
+     "state": "covered"
+    }
+   ],
+   "sheet2": [
+    {
+     "feature": 1,
+     "name": "Plate",
+     "state": "not_covered"
+    },
+    {
+     "feature": 2,
+     "name": "PlateCorners",
+     "state": "not_covered"
+    },
+    {
+     "feature": 3,
+     "name": "ThinToeSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 4,
+     "name": "ThinToe",
+     "state": "covered"
+    },
+    {
+     "feature": 5,
+     "name": "ThinHeelSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 6,
+     "name": "ThinHeel",
+     "state": "not_covered"
+    },
+    {
+     "feature": 7,
+     "name": "ToeChamferSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 8,
+     "name": "ToeChamfer",
+     "state": "not_covered"
+    },
+    {
+     "feature": 9,
+     "name": "PadPocket",
+     "state": "covered"
+    },
+    {
+     "feature": 10,
+     "name": "TabHornBox",
+     "state": "covered"
+    },
+    {
+     "feature": 11,
+     "name": "TabHornRound",
+     "state": "not_covered"
+    },
+    {
+     "feature": 12,
+     "name": "TabIdlerBox",
+     "state": "not_covered"
+    },
+    {
+     "feature": 13,
+     "name": "TabIdlerRound",
+     "state": "not_covered"
+    },
+    {
+     "feature": 14,
+     "name": "GussetSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 15,
+     "name": "GussetsToe",
+     "state": "not_covered"
+    },
+    {
+     "feature": 16,
+     "name": "GussetsHeel",
+     "state": "not_covered"
+    },
+    {
+     "feature": 17,
+     "name": "AnkleSweepRelief",
+     "state": "not_covered"
+    },
+    {
+     "feature": 18,
+     "name": "HornBolt",
+     "state": "not_covered"
+    },
+    {
+     "feature": 19,
+     "name": "HornBolts",
+     "state": "not_covered"
+    },
+    {
+     "feature": 20,
+     "name": "HornRelief",
+     "state": "not_covered"
+    },
+    {
+     "feature": 21,
+     "name": "IdlerSeat",
+     "state": "not_covered"
+    }
+   ],
+   "sheet3": [
+    {
+     "feature": 1,
+     "name": "Plate",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 2,
+     "name": "PlateCorners",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 3,
+     "name": "ThinToeSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 4,
+     "name": "ThinToe",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 5,
+     "name": "ThinHeelSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 6,
+     "name": "ThinHeel",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 7,
+     "name": "ToeChamferSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 8,
+     "name": "ToeChamfer",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 9,
+     "name": "PadPocket",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 10,
+     "name": "TabHornBox",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 11,
+     "name": "TabHornRound",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 12,
+     "name": "TabIdlerBox",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 13,
+     "name": "TabIdlerRound",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 14,
+     "name": "GussetSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 15,
+     "name": "GussetsToe",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 16,
+     "name": "GussetsHeel",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 17,
+     "name": "AnkleSweepRelief",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 18,
+     "name": "HornBolt",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 19,
+     "name": "HornBolts",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 20,
+     "name": "HornRelief",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 21,
+     "name": "IdlerSeat",
+     "state": "not_applicable"
+    }
+   ]
+  },
+  "sheets": 2,
   "files": [
    "P06_foot.pdf",
-   "P06_foot.svg"
+   "P06_foot.svg",
+   "P06_foot_sheet2.svg"
+  ],
+  "holes": [
+   "1x \u00d810.10 THRU bearing seat, provisional (O3) (recipe IdlerSeat; \u00d8 print.bearing_seat_d)",
+   "1x \u00d87.00 THRU horn screw relief (recipe HornRelief; \u00d8 servo_sts3215.horn_relief_diameter)",
+   "4x \u00d83.40 THRU horn screws (recipe HornBolt; \u00d8 print.m3_clear)"
   ],
   "dimensions": [
    "overall X (front): 110.0",
    "overall Y (top): 65.0",
-   "hole 4x \u00d83.4: 4x \u00d83.40 THRU M3 clearance",
-   "bolt circle 14.0: BC 14.00",
-   "hole 1x \u00d87.0: 1x \u00d87.00 THRU horn screw relief",
-   "hole 1x \u00d810.1: 1x \u00d810.10 THRU bearing seat",
+   "sole to ankle axis (ankle height): 26.0",
+   "heel to ankle axis: 45.0",
+   "tab radius (top of overall Z): R15.00",
+   "clevis tab gap: 42.0",
+   "hole 1x \u00d810.1 bearing seat, provisional (O3): 1x \u00d810.10 THRU bearing seat, provisional (O3)",
+   "hole 1x \u00d87.0 horn screw relief: 1x \u00d87.00 THRU horn screw relief",
+   "hole 4x \u00d83.4 horn screws: 4x \u00d83.40 THRU horn screws",
+   "bolt circle 14.0 horn screws: BC 14.00",
    "wall 4.5 section A: 4.50",
    "wall 10.0 section B: 10.00"
   ],
   "not_drawn": [
-   "dim overall Z (front): {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: body `Part` reaches 27.000 mm past its two flat faces along the view's height: dimension what bounds it there (silhouettes), or turn the view square to the part\", 'step': 2}",
-   "dim overall Z (right): {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: body `Part` reaches 27.000 mm past its two flat faces along the view's height: dimension what bounds it there (silhouettes), or turn the view square to the part\", 'step': 2}",
-   "dim wall 7.0 section A: {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: face `F18:side` isn't flat\", 'step': 2}"
+   "dim overall Z (front): body `Part` reaches 27.000 mm past its two flat faces along the view's height: dimension what bounds it there (silhouettes), or turn the view square to the part",
+   "dim overall Z (right): body `Part` reaches 27.000 mm past its two flat faces along the view's height: dimension what bounds it there (silhouettes), or turn the view square to the part",
+   "dim wall 7.0 section A: face `F17:side` isn't flat"
   ],
   "bytes": {
-   "P06_foot.pdf": 107477,
-   "P06_foot.svg": 1150700
+   "P06_foot.pdf": 164988,
+   "P06_foot.svg": 1217691,
+   "P06_foot_sheet2.svg": 669868
   }
  },
  "P08_shell": {
-  "summary": "sheet1: 0 findings; sheet2: 0 findings",
+  "summary": "sheet1: 0 findings; sheet2: 0 findings; sheet3: 0 findings",
   "counts": {
    "sheet1": {},
-   "sheet2": {}
+   "sheet2": {},
+   "sheet3": {}
   },
   "coverage_counts": {
    "sheet1": {
+    "covered": 7,
+    "not_covered": 11,
+    "not_applicable": 25
+   },
+   "sheet2": {
     "covered": 2,
     "not_covered": 16,
     "not_applicable": 25
    },
-   "sheet2": {
-    "not_covered": 18,
-    "not_applicable": 25
+   "sheet3": {
+    "not_applicable": 43
+   },
+   "all_sheets": {
+    "covered": 9,
+    "not_covered": 9
    }
   },
   "scale": "1:2",
   "findings": {
    "sheet1": [],
-   "sheet2": []
+   "sheet2": [],
+   "sheet3": []
+  },
+  "coverage": {
+   "sheet1": [
+    {
+     "feature": 1,
+     "name": "OuterSec0",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 2,
+     "name": "OuterSec1",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 3,
+     "name": "OuterSec2",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 4,
+     "name": "OuterSec3",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 5,
+     "name": "OuterSec4",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 6,
+     "name": "OuterSec5",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 7,
+     "name": "OuterSec6",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 8,
+     "name": "OuterSec7",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 9,
+     "name": "OuterSkin",
+     "state": "covered"
+    },
+    {
+     "feature": 10,
+     "name": "FacetSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 11,
+     "name": "FaceFlat",
+     "state": "not_covered"
+    },
+    {
+     "feature": 12,
+     "name": "RecessSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 13,
+     "name": "SwitchRecess",
+     "state": "not_covered"
+    },
+    {
+     "feature": 14,
+     "name": "InnerSec_",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 15,
+     "name": "InnerSec0",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 16,
+     "name": "InnerSec1",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 17,
+     "name": "InnerSec2",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 18,
+     "name": "InnerSec3",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 19,
+     "name": "InnerSec4",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 20,
+     "name": "InnerSec5",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 21,
+     "name": "InnerSec6",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 22,
+     "name": "InnerSec7",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 23,
+     "name": "InnerSkin",
+     "state": "covered"
+    },
+    {
+     "feature": 24,
+     "name": "FacetInnerSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 25,
+     "name": "FaceFlatInner",
+     "state": "not_covered"
+    },
+    {
+     "feature": 26,
+     "name": "RecessInnerSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 27,
+     "name": "SwitchRecessInner",
+     "state": "not_covered"
+    },
+    {
+     "feature": 28,
+     "name": "Hollow",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 29,
+     "name": "TabFL",
+     "state": "covered"
+    },
+    {
+     "feature": 30,
+     "name": "TabFR",
+     "state": "covered"
+    },
+    {
+     "feature": 31,
+     "name": "TabBL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 32,
+     "name": "TabBR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 33,
+     "name": "TabInsertFL",
+     "state": "covered"
+    },
+    {
+     "feature": 34,
+     "name": "TabInsertFR",
+     "state": "covered"
+    },
+    {
+     "feature": 35,
+     "name": "TabInsertBL",
+     "state": "covered"
+    },
+    {
+     "feature": 36,
+     "name": "TabInsertBR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 37,
+     "name": "VisorSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 38,
+     "name": "Visor",
+     "state": "not_covered"
+    },
+    {
+     "feature": 39,
+     "name": "HatchSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 40,
+     "name": "RearHatch",
+     "state": "not_covered"
+    },
+    {
+     "feature": 41,
+     "name": "SwitchCut",
+     "state": "not_covered"
+    },
+    {
+     "feature": 42,
+     "name": "PortSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 43,
+     "name": "SidePort",
+     "state": "not_covered"
+    }
+   ],
+   "sheet2": [
+    {
+     "feature": 1,
+     "name": "OuterSec0",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 2,
+     "name": "OuterSec1",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 3,
+     "name": "OuterSec2",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 4,
+     "name": "OuterSec3",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 5,
+     "name": "OuterSec4",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 6,
+     "name": "OuterSec5",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 7,
+     "name": "OuterSec6",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 8,
+     "name": "OuterSec7",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 9,
+     "name": "OuterSkin",
+     "state": "not_covered"
+    },
+    {
+     "feature": 10,
+     "name": "FacetSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 11,
+     "name": "FaceFlat",
+     "state": "covered"
+    },
+    {
+     "feature": 12,
+     "name": "RecessSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 13,
+     "name": "SwitchRecess",
+     "state": "not_covered"
+    },
+    {
+     "feature": 14,
+     "name": "InnerSec_",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 15,
+     "name": "InnerSec0",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 16,
+     "name": "InnerSec1",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 17,
+     "name": "InnerSec2",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 18,
+     "name": "InnerSec3",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 19,
+     "name": "InnerSec4",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 20,
+     "name": "InnerSec5",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 21,
+     "name": "InnerSec6",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 22,
+     "name": "InnerSec7",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 23,
+     "name": "InnerSkin",
+     "state": "not_covered"
+    },
+    {
+     "feature": 24,
+     "name": "FacetInnerSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 25,
+     "name": "FaceFlatInner",
+     "state": "covered"
+    },
+    {
+     "feature": 26,
+     "name": "RecessInnerSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 27,
+     "name": "SwitchRecessInner",
+     "state": "not_covered"
+    },
+    {
+     "feature": 28,
+     "name": "Hollow",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 29,
+     "name": "TabFL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 30,
+     "name": "TabFR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 31,
+     "name": "TabBL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 32,
+     "name": "TabBR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 33,
+     "name": "TabInsertFL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 34,
+     "name": "TabInsertFR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 35,
+     "name": "TabInsertBL",
+     "state": "not_covered"
+    },
+    {
+     "feature": 36,
+     "name": "TabInsertBR",
+     "state": "not_covered"
+    },
+    {
+     "feature": 37,
+     "name": "VisorSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 38,
+     "name": "Visor",
+     "state": "not_covered"
+    },
+    {
+     "feature": 39,
+     "name": "HatchSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 40,
+     "name": "RearHatch",
+     "state": "not_covered"
+    },
+    {
+     "feature": 41,
+     "name": "SwitchCut",
+     "state": "not_covered"
+    },
+    {
+     "feature": 42,
+     "name": "PortSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 43,
+     "name": "SidePort",
+     "state": "not_covered"
+    }
+   ],
+   "sheet3": [
+    {
+     "feature": 1,
+     "name": "OuterSec0",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 2,
+     "name": "OuterSec1",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 3,
+     "name": "OuterSec2",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 4,
+     "name": "OuterSec3",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 5,
+     "name": "OuterSec4",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 6,
+     "name": "OuterSec5",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 7,
+     "name": "OuterSec6",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 8,
+     "name": "OuterSec7",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 9,
+     "name": "OuterSkin",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 10,
+     "name": "FacetSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 11,
+     "name": "FaceFlat",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 12,
+     "name": "RecessSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 13,
+     "name": "SwitchRecess",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 14,
+     "name": "InnerSec_",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 15,
+     "name": "InnerSec0",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 16,
+     "name": "InnerSec1",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 17,
+     "name": "InnerSec2",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 18,
+     "name": "InnerSec3",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 19,
+     "name": "InnerSec4",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 20,
+     "name": "InnerSec5",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 21,
+     "name": "InnerSec6",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 22,
+     "name": "InnerSec7",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 23,
+     "name": "InnerSkin",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 24,
+     "name": "FacetInnerSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 25,
+     "name": "FaceFlatInner",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 26,
+     "name": "RecessInnerSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 27,
+     "name": "SwitchRecessInner",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 28,
+     "name": "Hollow",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 29,
+     "name": "TabFL",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 30,
+     "name": "TabFR",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 31,
+     "name": "TabBL",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 32,
+     "name": "TabBR",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 33,
+     "name": "TabInsertFL",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 34,
+     "name": "TabInsertFR",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 35,
+     "name": "TabInsertBL",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 36,
+     "name": "TabInsertBR",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 37,
+     "name": "VisorSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 38,
+     "name": "Visor",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 39,
+     "name": "HatchSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 40,
+     "name": "RearHatch",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 41,
+     "name": "SwitchCut",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 42,
+     "name": "PortSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 43,
+     "name": "SidePort",
+     "state": "not_applicable"
+    }
+   ]
   },
   "sheets": 2,
   "files": [
@@ -254,87 +3135,336 @@
    "P08_shell.svg",
    "P08_shell_sheet2.svg"
   ],
+  "holes": [
+   "4x \u00d84.20 THRU shell tab insert onto P01 (PD-1 open) (recipe TabInsertBL, TabInsertBR, TabInsertFL, TabInsertFR; \u00d8 shell.tab_insert_hole)"
+  ],
   "dimensions": [
    "overall Z (front): 120.0",
-   "hole 4x \u00d84.2: 4x \u00d84.20 THRU M3 heat-set insert"
+   "hole 4x \u00d84.2 shell tab insert onto P01 (PD-1 open): 4x \u00d84.20 THRU shell tab insert onto P01 (PD-1 open)",
+   "spacing horizontal shell tab insert onto P01 (PD-1 open): 96.00",
+   "spacing vertical shell tab insert onto P01 (PD-1 open): 132.00",
+   "wall 1.6 section B: 1.60"
   ],
   "not_drawn": [
-   "section z=40.00: {'command': 'drawing.export', 'error': 'invalid parameters for `drawing.export`: not written: views on the sheet failed: 9xfsrnfscqdpa (paper scene: each loop of a fill is closed)', 'step': 3}",
-   "dim overall X (front): {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: body `Part` reaches 8.386 mm past its two flat faces along the view's width: dimension what bounds it there (silhouettes), or turn the view square to the part\", 'step': 2}",
-   "dim overall Y (top): {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: body `Part` reaches 7.442 mm past its two flat faces along the view's height: dimension what bounds it there (silhouettes), or turn the view square to the part\", 'step': 2}",
-   "dim wall 1.7 section A: {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: face `F23:side:s1#[F23:end,F25:start]#98` isn't flat\", 'step': 2}",
-   "dim wall 1.9 section A: {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: face `F9:side:s1#25` isn't flat\", 'step': 2}",
-   "dim wall 2.0 section A: {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: face `F23:side:s1#169` isn't flat\", 'step': 2}",
-   "dim wall 2.1 section A: {'command': 'drawing.dimension.add', 'error': \"invalid parameters for `drawing.dimension.add`: face `F9:side:s1#25` isn't flat\", 'step': 2}"
+   "dim overall X (front): body `Part` reaches 8.358 mm past its two flat faces along the view's width: dimension what bounds it there (silhouettes), or turn the view square to the part",
+   "dim overall Y (top): body `Part` reaches 7.442 mm past its two flat faces along the view's height: dimension what bounds it there (silhouettes), or turn the view square to the part",
+   "dim wall 1.7 section A: face `F23:side:s1` isn't flat",
+   "dim wall 1.8 section A: face `F23:side:s1` isn't flat",
+   "dim wall 1.9 section A: face `F9:side:s1` isn't flat",
+   "dim wall 2.0 section A: face `F9:side:s1` isn't flat",
+   "dim wall 1.9 section B: face `F9:side:s1` isn't flat",
+   "dim wall 2.0 section B: face `F23:side:s1` isn't flat",
+   "build-plate leader: no corner accepted (stated in the notes)"
   ],
   "bytes": {
-   "P08_shell.pdf": 521115,
-   "P08_shell.svg": 1539367,
-   "P08_shell_sheet2.svg": 960505
+   "P08_shell.pdf": 204663,
+   "P08_shell.svg": 946452,
+   "P08_shell_sheet2.svg": 935447
   }
  },
  "P11a_bench_clamp": {
-  "summary": "sheet1: 0 findings",
+  "summary": "sheet1: 0 findings; sheet2: 0 findings",
   "counts": {
-   "sheet1": {}
+   "sheet1": {},
+   "sheet2": {}
   },
   "coverage_counts": {
    "sheet1": {
     "covered": 6,
     "not_covered": 2,
     "not_applicable": 1
+   },
+   "sheet2": {
+    "not_applicable": 9
+   },
+   "all_sheets": {
+    "covered": 6,
+    "not_covered": 2
    }
   },
   "scale": "1:1",
   "findings": {
-   "sheet1": []
+   "sheet1": [],
+   "sheet2": []
+  },
+  "coverage": {
+   "sheet1": [
+    {
+     "feature": 1,
+     "name": "LowerJaw",
+     "state": "covered"
+    },
+    {
+     "feature": 2,
+     "name": "Spine",
+     "state": "not_covered"
+    },
+    {
+     "feature": 3,
+     "name": "UpperJaw",
+     "state": "covered"
+    },
+    {
+     "feature": 4,
+     "name": "SocketBlock",
+     "state": "covered"
+    },
+    {
+     "feature": 5,
+     "name": "Socket",
+     "state": "covered"
+    },
+    {
+     "feature": 6,
+     "name": "ClampScrew",
+     "state": "covered"
+    },
+    {
+     "feature": 7,
+     "name": "NutTrapSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 8,
+     "name": "NutTrap",
+     "state": "not_covered"
+    },
+    {
+     "feature": 9,
+     "name": "TNutScrew",
+     "state": "covered"
+    }
+   ],
+   "sheet2": [
+    {
+     "feature": 1,
+     "name": "LowerJaw",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 2,
+     "name": "Spine",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 3,
+     "name": "UpperJaw",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 4,
+     "name": "SocketBlock",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 5,
+     "name": "Socket",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 6,
+     "name": "ClampScrew",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 7,
+     "name": "NutTrapSk",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 8,
+     "name": "NutTrap",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 9,
+     "name": "TNutScrew",
+     "state": "not_applicable"
+    }
+   ]
   },
   "sheets": 1,
   "files": [
    "P11a_bench_clamp.pdf",
    "P11a_bench_clamp.svg"
   ],
+  "holes": [
+   "1x \u00d85.50 THRU M5 T-nut screw (recipe TNutScrew; \u00d8 print.m5_clear)",
+   "1x \u00d88.60 THRU M8 clamp screw (recipe ClampScrew; \u00d8 print.m8_clear)"
+  ],
   "dimensions": [
    "overall X (front): 104.0",
    "overall Z (front): 66.0",
    "overall Y (top): 34.0",
-   "hole 1x \u00d85.5: 1x \u00d85.50 THRU M5 clearance",
-   "hole 1x \u00d88.6: 1x \u00d88.60 THRU M8 clearance",
+   "hole 1x \u00d85.5 M5 T-nut screw: 1x \u00d85.50 THRU M5 T-nut screw",
+   "hole 1x \u00d88.6 M8 clamp screw: 1x \u00d88.60 THRU M8 clamp screw",
    "wall 6.8 section A: 6.80",
    "wall 12.0 section A: 12.00"
   ],
   "not_drawn": [],
   "bytes": {
-   "P11a_bench_clamp.pdf": 92423,
-   "P11a_bench_clamp.svg": 848421
+   "P11a_bench_clamp.pdf": 124760,
+   "P11a_bench_clamp.svg": 1058697
   }
  },
  "P11b_bench_leg_mount": {
-  "summary": "sheet1: 0 findings",
+  "summary": "sheet1: 0 findings; sheet2: 0 findings",
   "counts": {
-   "sheet1": {}
+   "sheet1": {},
+   "sheet2": {}
   },
   "coverage_counts": {
    "sheet1": {
-    "covered": 7,
-    "not_covered": 4
+    "covered": 9,
+    "not_covered": 2
+   },
+   "sheet2": {
+    "not_applicable": 11
+   },
+   "all_sheets": {
+    "covered": 9,
+    "not_covered": 2
    }
   },
-  "scale": "1:1",
+  "scale": "1:2",
   "findings": {
-   "sheet1": []
+   "sheet1": [],
+   "sheet2": []
+  },
+  "coverage": {
+   "sheet1": [
+    {
+     "feature": 1,
+     "name": "Plate",
+     "state": "covered"
+    },
+    {
+     "feature": 2,
+     "name": "YawWalls",
+     "state": "covered"
+    },
+    {
+     "feature": 3,
+     "name": "PostBlock",
+     "state": "covered"
+    },
+    {
+     "feature": 4,
+     "name": "YawPocket",
+     "state": "covered"
+    },
+    {
+     "feature": 5,
+     "name": "HornHole",
+     "state": "covered"
+    },
+    {
+     "feature": 6,
+     "name": "YawM2Ap",
+     "state": "covered"
+    },
+    {
+     "feature": 7,
+     "name": "YawM2Am",
+     "state": "covered"
+    },
+    {
+     "feature": 8,
+     "name": "YawM2Bp",
+     "state": "covered"
+    },
+    {
+     "feature": 9,
+     "name": "YawM2Bm",
+     "state": "not_covered"
+    },
+    {
+     "feature": 10,
+     "name": "Socket",
+     "state": "covered"
+    },
+    {
+     "feature": 11,
+     "name": "TNutScrew",
+     "state": "not_covered"
+    }
+   ],
+   "sheet2": [
+    {
+     "feature": 1,
+     "name": "Plate",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 2,
+     "name": "YawWalls",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 3,
+     "name": "PostBlock",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 4,
+     "name": "YawPocket",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 5,
+     "name": "HornHole",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 6,
+     "name": "YawM2Ap",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 7,
+     "name": "YawM2Am",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 8,
+     "name": "YawM2Bp",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 9,
+     "name": "YawM2Bm",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 10,
+     "name": "Socket",
+     "state": "not_applicable"
+    },
+    {
+     "feature": 11,
+     "name": "TNutScrew",
+     "state": "not_applicable"
+    }
+   ]
   },
   "sheets": 1,
   "files": [
    "P11b_bench_leg_mount.pdf",
    "P11b_bench_leg_mount.svg"
   ],
+  "holes": [
+   "1x \u00d85.50 THRU M5 T-nut screw (recipe TNutScrew; \u00d8 print.m5_clear)",
+   "1x \u00d813.00 THRU yaw horn / spline passage (recipe HornHole; \u00d8 pelvis.horn_hole_d)",
+   "4x \u00d82.40 THRU yaw servo M2 screws (recipe YawM2Am, YawM2Ap, YawM2Bm, YawM2Bp; \u00d8 print.m2_clear)"
+  ],
   "dimensions": [
    "overall X (front): 80.0",
    "overall Z (front): 38.0",
    "overall Y (top): 90.0",
-   "hole 4x \u00d82.4: 4x \u00d82.40 THRU M2 clearance",
-   "hole 1x \u00d813.0: 1x \u00d813.00 THRU horn / spline boss hole",
+   "hole 1x \u00d813.0 yaw horn / spline passage: 1x \u00d813.00 THRU yaw horn / spline passage",
+   "hole 4x \u00d82.4 yaw servo M2 screws: 4x \u00d82.40 THRU yaw servo M2 screws",
+   "spacing horizontal yaw servo M2 screws: 20.70",
+   "spacing vertical yaw servo M2 screws: 20.50",
    "wall 4.8 section A: 4.80",
    "wall 6.0 section A: 6.00",
    "wall 3.0 section B: 3.00",
@@ -343,22 +3473,26 @@
    "wall 6.0 section B: 6.00"
   ],
   "not_drawn": [
-   "hole callout D5.5: no unobstructed end (callout in notes only)"
+   "hole callout M5 T-nut screw \u00d85.5: no unobstructed end (callout in notes only)"
   ],
   "bytes": {
-   "P11b_bench_leg_mount.pdf": 97865,
-   "P11b_bench_leg_mount.svg": 1020039
+   "P11b_bench_leg_mount.pdf": 135285,
+   "P11b_bench_leg_mount.svg": 1117608
   }
  },
  "_joint_contact_deg": {
   "knee": [
-   -95.8,
-   95.8
+   -112.0,
+   112.0
   ],
   "ankle": [
    -64.5,
    64.5
   ],
-  "source": "joint.find_limits on track-a-cad/sc/leg_assembly.sc (read only)"
+  "source": "joint.find_limits on track-a-cad/sc/leg_assembly.sc (read only)",
+  "gate": {
+   "knee": "PASS",
+   "ankle": "PASS"
+  }
  }
 }
