@@ -1,0 +1,27 @@
+group,item,part,qty,eur_each,eur_total,shop,lcsc,evidence,note
+servos,Leg servos,"Waveshare ST3215 12 V 30 kg.cm (STS3215-class), WS-22414",11,25.00,275.00,Berrybase.de,,page,"10 legs + 1 spare (D14); order 2 first, rest after the fit print (D14); stall 2.7 A UNVERIFIED"
+servos,Ear servos,"2.1 g micro servo DM-S0020, 4-pack",1,13.19,13.19,AliExpress,,search,"2 ears + 2 spare; PWM, 4.0 V until the voltage rating is verified (D26)"
+controller+face,Controller + face MCU,ESP32-S31-DevKitC-3 N16R16,1,33.39,33.39,AliExpress,,search,"single controller (D24); S31 silicon, pins, ESP-IDF UNVERIFIED"
+controller+face,Face display,"SWIFT-LCD-20 2.0 in IPS ST7789 SPI, GH1.25 cable",1,5.19,5.19,AliExpress,,page,pick the 2.0 in variant at checkout
+controller+face,Face wiring,header + cable to the display,1,2.00,2.00,,,estimate,
+main board,"Main board, 2-layer JLC PCBA","all SMD on the PCBA: IMU, INA226, 74HCT126, P-FET + gate network, 2 mOhm shunt, TVS, zener, 2 buck converters, bulk cap, 2 A PTC, buzzer, 2 status LEDs, SMD connectors, passives",1,106.35,106.35,JLCPCB,see tools/calc/board_cost.py,script,"price from tools/calc/board_cost.py (16 Extended types, 2 boards); shipping, 2-layer price and E96 resistors are estimates: check a live JLC quote; 1 oz copper, 8 mm power pour; leg power leaves the board as solder pads for 18 AWG wires"
+main board,DevKit sockets,"2 female strips for the ESP32-S31-DevKitC-3 (through-hole, hand-soldered)",1,2.00,2.00,Reichelt/LCSC,,estimate,only through-hole part on the board
+power+harness,Battery,"3S 2200 mAh 25C XT60, Ovonic 2-pack",1,23.59,23.59,AliExpress,,search,"105 x 33 x 20 mm, 168 g listed: verify on arrival (D16)"
+power+harness,Charger,"SkyRC B6neo, fed by the borrowed DC supply",1,39.95,39.95,eBay.de/Galaxus,,snippet,D19; ToolkitRC C3 17.95 only after verification
+power+harness,XT30 pairs,"XT30 male+female, 10 cm 18 AWG pigtails",2,3.14,6.28,Funduino,,snippet,
+power+harness,Servo fuse,inline blade holder + 5 x 15 A ATM fuses,1,9.00,9.00,Farnell/automotive,,estimate,"F1: protects against shorts (211 A), stall by firmware rule"
+power+harness,Loop key,XT30 arming plug at the rear hatch,1,4.00,4.00,DigiKey DE,,estimate,
+power+harness,Wire,18 AWG silicone red/black 2 m each,1,6.00,6.00,,,estimate,
+power+harness,XT60 to XT30 adapter,,1,2.50,2.50,,,estimate,
+power+harness,5264 crimps,housings + terminals for leg feed at hip and knee,1,3.00,3.00,LCSC,,estimate,crimp tool borrowed
+power+harness,Servo cables,5264 3-pin cable kit,1,2.75,2.75,Waveshare,,snippet,
+power+harness,LiPo safety,safe bag + 1-8S alarm + balance extension,1,14.00,14.00,,,estimate,
+bench,Bus servo adapter,Waveshare Bus Servo Adapter (A),1,5.75,5.75,TinyTronics NL,,page,bench tool for servo #1 measurement and sysID
+bench,Bench post,2020 extrusion 300 mm + M5/M8 hardware,1,8.00,8.00,,,estimate,
+mechanical,Bearings,MF105ZZ 5x10x4,10,0.80,8.00,Amazon/AliExpress,,estimate,type after O3
+mechanical,Heat-set inserts,"CNC Kitchen M3 x 5.7, 100 pcs",1,10.12,10.12,3DJake,,snippet,
+mechanical,Screws,"M3 x 8/10/12, M2 x 6/8 assortment",1,12.00,12.00,,,estimate,
+mechanical,Feet pads,3 mm EPDM/neoprene sheet,1,8.00,8.00,,,estimate,
+mechanical,Filament,1 kg ASA/PETG + 1 kg matte PLA,2,22.00,44.00,,,estimate,
+mechanical,Hardware,"M2.5 screws, nylon standoffs, heat-shrink, ties, Velcro, thread-lock",1,16.00,16.00,,,estimate,
+later,Foot contact (phase 2),FSR402 x 4 + ADS1115 module,0,9.39,0.00,AliExpress,C37593,search,policy is blind in phase 1

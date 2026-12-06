@@ -1,3 +1,5 @@
+> **Fall-back only (D24).** The first build uses the ESP32-S31-DevKitC-3 on the main board (D29); this Nucleo pin map and `netlist.csv` are kept for the fall-back path and are not updated. S31 pin map: O36.
+
 # Shield pin map (v1.3) - NUCLEO-N657X0-Q (MB1940), filled from UM3417 / DS14791 / RM0486
 
 Engineer's instruction: "serial ports: use the dev board and adjust". The spec's `CN7..CN10` Zio headers and `UART2` / `UART3`

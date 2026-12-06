@@ -18,6 +18,7 @@ skipped() { echo "SKIP $1"; skip=1; if [ $full = 1 ] && [ $allow_skip = 0 ]; the
 
 step "stack_check";  run python3 -I tools/calc/stack_check.py --selftest; run python3 -I tools/calc/stack_check.py
 step "mass_budget"; run python3 -I tools/calc/mass_budget.py --selftest; run python3 -I tools/calc/mass_budget.py
+step "power / board / bom"; run python3 -I tools/calc/power_harness.py --selftest; run python3 -I tools/calc/power_harness.py; run python3 -I tools/calc/board_cost.py --selftest; run python3 -I tools/calc/bom_total.py --selftest; run python3 -I tools/calc/bom_total.py
 
 step "part_checks"; run python3 -I tools/cad/part_checks.py --selftest; run python3 -I tools/cad/part_checks.py
 step "cad gate logic"; run python3 -I tools/cad/verdict.py --selftest; run python3 -I tools/cad/sc_build.py --selftest

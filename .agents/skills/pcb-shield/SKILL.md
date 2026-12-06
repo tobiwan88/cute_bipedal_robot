@@ -10,7 +10,7 @@ Read robot-base; run the KiCad checks with kicad-review. Source material is in t
 ## Decision ownership
 - docs/DECISIONS.md is authoritative for accepted choices. Open shield decisions (pins, 5 V path, IMU, harness, power board, e-stop) are proposals, not authorization.
 - pinmap.md is a researched proposal; netlist.csv is historical intent with implicit terminals and obsolete E5V, SPI1 and generic USART names. Never generate the shield from it as-is.
-- D11 specifies assembled components via Economic PCBA; do not assume breakouts, a fixed layer count or obsolete order quantities.
+- D29 specifies one 2-layer main board with Economic PCBA; do not assume breakouts, a shield on the Nucleo or obsolete order quantities.
 - NUCLEO-N657X0-Q uses Arduino and morpho connectors, not Zio/E5V. Check UM3417, DS14791, board schematic and CubeMX; verify unresolved solder bridges, supply path, clock/DMA and PWM assumptions.
 
 ## Stages
@@ -32,7 +32,7 @@ Read robot-base; run the KiCad checks with kicad-review. Source material is in t
 - Current numbers (fuse, wire gauge, shunt power, buck rating) come from a script in `tools/calc/` with stall currents and sim duty, not from memory.
 - INA226: shunt and calibration register computed by script; Kelvin sense traces only; one star ground point near the shunt.
 - Test points on every bus TX / RX / DIR plus a sniffer header.
-- Parts and cost: `tools/parts/jlcparts.py` (stock, class, price) or the part-lookup role; `tools/calc/shield_cost.py` for the order.
+- Parts and cost: `tools/parts/jlcparts.py` (stock, class, price) or the part-lookup role; `tools/calc/board_cost.py` and `tools/calc/bom_total.py` for the order.
 - KiCad user state (`*.kicad_prl`, backups, fab output) stays ignored; check silk text and file metadata before commit (privacy check).
 
 ## Pitfalls
