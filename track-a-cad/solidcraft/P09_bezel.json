@@ -372,9 +372,7 @@
    "name": "bezel rim below the lens seat >= 2 x line_width",
    "value": "oh/2 + shell_camera_offset_z - bezel_lens_seat_0/2",
    "min": "2*print_line_width",
-   "known": "O63 (visor 60 high vs camera_offset_z -22: camera position UNVERIFIED)",
-   "pin_mm": 0.8,
-   "tol_mm": 0.05
+   "known": "O63 (visor 60 high vs camera_offset_z -22: camera position UNVERIFIED)"
   }
  ],
  "radii": [

@@ -54,13 +54,28 @@ dkms.conf
 # debug information files
 *.dwo
 
-# --- Pebble-Walker ---
+# --- B.U.N.N.Y. ---
 # Python
 .venv
 __pycache__/
 *.pyc
-# build outputs (regenerate with the generators)
+# build outputs and binary data stay out of git (regenerate with the generators); an explicit exception goes in a README
 track-c-hw-fw/fw-common/build/
+track-a-cad/out/
+track-a-cad/sc/
+track-a-cad/legacy_out/
+track-b-sim/bunny.xml
+track-b-sim/bunny_assembly.xml
+track-b-sim/*.onnx
+docs/drawings/
+docs/animation/
+docs/design/**/*.png
+docs/research/renders/
+*.glb
+*.zip
+# vendor files and datasheets: local only (copyright, public repo)
+references/
+docs/ST3125/
 # MuJoCo / training logs
 runs/
 *.log

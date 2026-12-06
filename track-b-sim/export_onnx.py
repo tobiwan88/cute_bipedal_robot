@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Export an MLP policy (weights as NumPy arrays, e.g. from MLX via np.array(param)) to ONNX for ST Edge AI.
+"""Export an MLP policy (weights as NumPy arrays) to ONNX.
 
-    python export_onnx.py                  # writes dummy_policy.onnx (random weights) for the stedgeai toolchain test
-    stedgeai generate -m dummy_policy.onnx --target stm32n6 --st-neural-art
+    python export_onnx.py                  # writes dummy_policy.onnx (random weights, not tracked)
 
 From your trainer:
     from export_onnx import export_mlp
@@ -28,10 +27,10 @@ def export_mlp(layers, path, obs_dim=OBS_DIM, opset=13):
         nodes += [helper.make_node("Tanh" if last else "Elu", [y], [z])]
         x = z
     out_dim = np.asarray(layers[-1][0]).shape[1]
-    g = helper.make_graph(nodes, "pebble_policy",
+    g = helper.make_graph(nodes, "bunny_policy",
                           [helper.make_tensor_value_info("obs", TensorProto.FLOAT, [1, obs_dim])],
                           [helper.make_tensor_value_info("action", TensorProto.FLOAT, [1, out_dim])], inits)
-    model = helper.make_model(g, opset_imports=[helper.make_opsetid("", opset)], producer_name="pebble-walker")
+    model = helper.make_model(g, opset_imports=[helper.make_opsetid("", opset)], producer_name="bunny")
     model.ir_version = 8          # conservative IR for ST Edge AI / older runtimes
     onnx.checker.check_model(model)
     onnx.save(model, path)

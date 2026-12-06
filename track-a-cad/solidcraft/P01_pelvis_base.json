@@ -1,6 +1,6 @@
 {
  "part": "P01_pelvis_base",
- "doc": "P01 pelvis base (DFM 2026-12-03 B9-B11). Frame: plate underside z = 0, +X forward, yaw axes vertical at (0, +-legs_hip_spacing/2). Yaw servos stand shaft-down in pockets whose walls rise to main_body_height + clearance and carry the P01c cap (2 M3 inserts per pocket). Ribs along Y from the battery rails to the pocket walls. Horn hole only clears the spline boss: fit the horn after the servo is in. Deck standoff bosses inserts[4..7]: Nucleo fall-back, superseded by D24/D29, board mounting open (PD-4).",
+ "doc": "P01 pelvis base (DFM 2026-12-03 B9-B11). Frame: plate underside z = 0, +X forward, yaw axes vertical at (0, +-legs_hip_spacing/2). Yaw servos stand shaft-down in pockets whose walls rise to main_body_height + clearance and carry the P01c cap (2 M3 inserts per pocket). Ribs along Y from the battery rails to the pocket walls. Horn hole only clears the spline boss: fit the horn after the servo is in. Deck standoff bosses inserts[4..7]: main board envelope, board mounting open (PD-4).",
  "params": [
   "legs.hip_spacing",
   "pelvis.width_y",

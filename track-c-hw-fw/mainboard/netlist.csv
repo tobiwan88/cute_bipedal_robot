@@ -33,14 +33,14 @@ GND,R_EN_PD,2,GND,,
 VBAT_TAP,PAD_TAP,1,F2,1,"Logic branch; 2 A PTC SMD1812P200TF16 (hold/trip values UNVERIFIED, power_harness F2 row uses 2 A)"
 VBAT_TAP,PAD_TAP,1,U_INA226,VBUS,INA226 bus voltage = pack voltage at the tap (pack seen even with F1 blown); VBUS abs max in config/power.json
 VBAT_PTC,F2,2,D_REV,A,SS54 reverse protection on the logic branch (D26)
-VBAT_LOGIC,D_REV,K,U_BUCK5,VIN,TPS62933 5 V logic buck; 2 x 22 uF input caps per buck (board_cost row)
+VBAT_LOGIC,D_REV,K,U_BUCK5,VIN,TPS62933 5 V logic buck; 2 x 22 uF input caps per buck
 VBAT_LOGIC,D_REV,K,U_BUCK4,VIN,TPS62933 4.0 V ear buck (D17)
 VBAT_LOGIC,U_BUCK5,EN,U_BUCK5,VIN,EN tied to VIN through 100 k (or a UVLO divider): EN threshold and internal pull-up UNVERIFIED
 VBAT_LOGIC,U_BUCK4,EN,U_BUCK4,VIN,as U_BUCK5; option: drive EN from a GPIO to switch the ears off (open)
-SW5,U_BUCK5,SW,L_5V,1,6.8 uH 5 A inductor (board_cost row); BST cap 100 nF SW-BST per datasheet (value UNVERIFIED)
-V5_BUCK,L_5V,2,U_BUCK5,FB,"FB divider: top 52.3 k (board_cost row), bottom 10 k; Vref UNVERIFIED (datasheet read in the power review, not re-read here); 2 x 22 uF output"
+SW5,U_BUCK5,SW,L_5V,1,6.8 uH 5 A inductor; BST cap 100 nF SW-BST per datasheet (value UNVERIFIED)
+V5_BUCK,L_5V,2,U_BUCK5,FB,"FB divider: top 52.3 k, bottom 10 k; Vref UNVERIFIED (datasheet read in the power review, not re-read here); 2 x 22 uF output"
 SW4,U_BUCK4,SW,L_4V,1,6.8 uH; BST 100 nF (UNVERIFIED)
-V_EAR,L_4V,2,U_BUCK4,FB,"FB divider: top 40.2 k (board_cost row), bottom 10 k; Vref UNVERIFIED"
+V_EAR,L_4V,2,U_BUCK4,FB,"FB divider: top 40.2 k, bottom 10 k; Vref UNVERIFIED"
 GND,U_BUCK5,GND,GND,,"RT/SS pins per datasheet (frequency, soft start): values UNVERIFIED"
 GND,U_BUCK4,GND,GND,,
 V5_BUCK,L_5V,2,D_5V,A,"Schottky to the DevKit 5 V pin (D26): USB on the DevKit cannot back-feed the buck; part = SS54 (2nd piece, board_cost lists 1) or a smaller Schottky (open)"
@@ -90,7 +90,7 @@ GND,J_EAR_L,GND,GND,,
 EAR_R_PWM,J_DEVKIT_B,18 (GPIO45),J_EAR_R,SIG,220 R series
 V_EAR,L_4V,2,J_EAR_R,V+,
 GND,J_EAR_R,GND,GND,,
-DISP_SCK,J_DEVKIT_A,15 (GPIO12),J_DISP,SCK,"SPI2 IO MUX pins (SPI2_CK); J_DISP is not in board_cost.py (+1 type, open); ST7789 pin order of the SWIFT-LCD-20 cable UNVERIFIED"
+DISP_SCK,J_DEVKIT_A,15 (GPIO12),J_DISP,SCK,"SPI2 IO MUX pins (SPI2_CK); ST7789 pin order of the SWIFT-LCD-20 cable UNVERIFIED"
 DISP_MOSI,J_DEVKIT_A,14 (GPIO11),J_DISP,SDA,SPI2_D
 DISP_CS,J_DEVKIT_A,13 (GPIO10),J_DISP,CS,SPI2_CS
 DISP_DC,J_DEVKIT_A,12 (GPIO9),J_DISP,DC,
@@ -98,7 +98,7 @@ DISP_RST,J_DEVKIT_A,17 (GPIO14),J_DISP,RST,
 DISP_BL,J_DEVKIT_A,18 (GPIO15),J_DISP,BL,LEDC PWM; backlight current of the module UNVERIFIED
 3V3,J_DEVKIT_A,1 (3V3),J_DISP,VCC,
 GND,J_DISP,GND,GND,,
-BUS_L_DATA,U_BUF,1Y,TP_L_DATA,1,Test pads TX / RX / DIR / DATA per bus + 3-pin sniffer header (pcb-shield rule)
+BUS_L_DATA,U_BUF,1Y,TP_L_DATA,1,Test pads TX / RX / DIR / DATA per bus + 3-pin sniffer header
 BUS_L_TX,J_DEVKIT_B,24 (GPIO38),TP_L_TX,1,
 BUS_L_RX,J_DEVKIT_B,23 (GPIO39),TP_L_RX,1,
 BUS_L_DIR,J_DEVKIT_B,22 (GPIO40),TP_L_DIR,1,

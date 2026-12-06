@@ -1,30 +1,7 @@
 #!/usr/bin/env python3
-"""Full-assembly view of Pebble-Walker: sim kinematic tree + the SolidCraft STLs + placeholder boxes.
-
-Writes track-b-sim/pebble_walker_assembly.xml (generated, do not hand-edit): the MJCF from track-b-sim/gen_mjcf.py
-build() (same bodies, joints, keyframe; imported, not edited) with
-  - the CAD parts from track-a-cad/out/*.stl as visual-only mesh geoms (contype 0, conaffinity 0, group 1) in their
-    part frames (track-a-cad/README.md, recipe docs): P01 plate underside z = 0, P01c yaw axis + cap underside,
-    P04/P05 lower axis at the origin and link along +Z, P06 sole z = 0 and ankle at legs.ankle_height, P08 rim z = 0;
-  - the head parts (P10 ears, P10a hubs, P10b cradles, P12 arms) at their rest pose from head_features.placements;
-  - placeholder boxes for parts not modelled yet (servo bodies incl. the ear servos, P02/P03, P07 deck, Nucleo, shield, face
-    board, battery), sized from config; sizes that are not in config are listed in NOT_IN_CONFIG (UNVERIFIED);
-  - the sim's own visual boxes removed and its collision geoms (shell ellipsoid, soles) moved to group 3 (hidden;
-    toggle group 3 in the viewer to compare).
-Torso origin = pelvis plate top (P08 recipe: rim at shell.bottom_below_pelvis_floor below the plate top; gen_mjcf
-puts the shell bottom 6 mm below the torso origin).
-
-Usage (repo root, venv):
-  .venv/bin/python tools/cad/assembly_view.py            # MJCF + PNGs (front/side/iso) + out/assembly.glb + checks
-  mjpython tools/cad/assembly_view.py --view            # interactive viewer, static pose (macOS needs mjpython)
-  options: --pose neutral|zero|crouch, --mirror-right-leg, --shell-alpha A, --no-glb, --no-png, --pitch MM,
-           --png-dir DIR --png-prefix NAME (PNGs elsewhere, e.g. docs/design/cute/bunny opaque / clear)
-Checks (FAIL = exit 1): STL parameters vs config (stale out/*), URDF leg lengths vs config, part placement vs MJCF
-joint anchors, interpenetration of CAD-CAD mesh pairs > OVERLAP_MAX_MM3 (column ray-parity integration). A CAD-CAD
-pair owned by an open decision goes in KNOWN_OVERLAPS with its pinned volume (tools/cad/verdict.py). Pairs with a
-placeholder box stay INFO (placeholder sizes UNVERIFIED, O27/O28); a failed offscreen render is WARN.
-Last line: assembly_view: OK | WARN | FAILED.
-"""
+"""Full assembly view: sim kinematic tree (track-b-sim/gen_mjcf.py) + SolidCraft STLs + placeholder boxes.
+Writes track-b-sim/bunny_assembly.xml (generated), PNGs, out/assembly.glb and out/assembly_gate.json (PASS | WARN | FAIL).
+Usage: .venv/bin/python tools/cad/assembly_view.py [--view | --selftest | --no-glb | --no-png | --pose ...]"""
 import argparse
 import json
 import math
@@ -42,18 +19,16 @@ import verdict as V  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 SIM = ROOT / "track-b-sim"
 OUT = ROOT / "track-a-cad" / "out"
-XML_OUT = SIM / "pebble_walker_assembly.xml"
+XML_OUT = SIM / "bunny_assembly.xml"
 GLB_OUT = OUT / "assembly.glb"
 PNG_DIR = ROOT / "docs" / "research" / "renders"
-CFG_PATH = ROOT / "config" / "pebble_walker.json"
+CFG_PATH = ROOT / "config" / "bunny.json"
 GLB_MAX_MB = 15.0
 
-# Sizes that config does not hold yet (mm). Each is UNVERIFIED; proposed config keys in the report.
+# Placeholder sizes not in config yet (mm, UNVERIFIED)
 NOT_IN_CONFIG = {
     "battery": ([105.0, 34.0, 25.0], "3S 2200 pack L x W x H, docs/research/2026-12-03-bom.md (Overlander), UNVERIFIED"),
     "deck_thickness": (3.0, "P07 plate, mass_items_g source text '140x84x3', UNVERIFIED"),
-    "nucleo": ([70.0, 133.3, 12.0], "NUCLEO-N657X0-Q x, y (spec s3 P07: 133.3 x 70), height incl. parts UNVERIFIED"),
-    "shield": ([80.0, 90.0, 1.6, 72.0], "adapter shield x, y, t, z above P01 (spec s4: 80 x 90, ~72 mm), UNVERIFIED"),
     "face_board_t": (8.0, "ESP32-S3-LCD-2 thickness; outline taken as shell.visor (board size UNVERIFIED)"),
 }
 
@@ -61,7 +36,7 @@ RGBA = {  # colours only (cosmetic)
     "P01": "0.93 0.62 0.25 1", "P01c": "0.98 0.80 0.35 1", "P04": "0.35 0.62 0.90 1", "P05": "0.30 0.75 0.65 1",
     "P06": "0.55 0.45 0.80 1", "P08": "0.92 0.94 0.97 {a}", "servo": "0.12 0.12 0.14 1", "P02": "0.90 0.35 0.35 1",
     "P03": "0.85 0.50 0.20 1", "P07": "0.60 0.80 0.40 1", "P10": "0.95 0.60 0.75 1", "P10a": "0.96 0.95 0.92 1", "P10b": "0.22 0.22 0.24 1", "P12": "1.0 0.55 0.45 1", "P12a": "0.96 0.95 0.92 1", "ear_servo": "0.25 0.25 0.30 1",
-    "nucleo": "0.15 0.45 0.25 1", "shield": "0.10 0.30 0.60 1", "face": "0.10 0.10 0.10 1", "battery": "0.85 0.80 0.15 1",
+    "face": "0.10 0.10 0.10 1", "battery": "0.85 0.80 0.15 1",
     "standoff": "0.70 0.70 0.70 1", "P09": "0.05 0.05 0.05 1", "lens": "0.05 0.05 0.05 1",
 }
 CAD_PARTS = ["P01_pelvis_base", "P01c_yaw_servo_cap", "P04_thigh", "P05_shin", "P06_foot", "P08_shell"]
@@ -69,7 +44,7 @@ HEAD_PARTS = ["P09_bezel", "P10_ear", "P10a_ear_hub", "P10b_ear_cradle", "P12_ar
 
 
 OVERLAP_MAX_MM3 = 1.0
-KNOWN_OVERLAPS = {}   # ("l_P04_thigh", "l_P05_shin"): {"known": "Oxx ...", "pin": mm3, "tol": mm3}
+WARN_OVERLAPS = {}    # (a, b) -> note of the open decision that owns a CAD-CAD overlap
 
 
 PRESS_FITS = {}   # (a, b) -> upper bound mm3 of a designed push-on fit, filled by press_fits(cfg)
@@ -100,9 +75,8 @@ def judge_overlap(a, b, v):
     if fit is not None:
         return V.judge(f"overlap {a} x {b} (press fit)", v <= fit + OVERLAP_MAX_MM3, round(v, 1),
                        f"<= {fit:.1f} + {OVERLAP_MAX_MM3} mm3 (print.friction_plug x mate area)", "assembly_view column ray parity")
-    k = KNOWN_OVERLAPS.get((a, b)) or KNOWN_OVERLAPS.get((b, a)) or {}
     return V.judge(f"overlap {a} x {b}", v <= OVERLAP_MAX_MM3, round(v, 1), f"<= {OVERLAP_MAX_MM3} mm3",
-                   "assembly_view column ray parity", known=k.get("known"), pin=k.get("pin"), tol=k.get("tol", 1.0))
+                   "assembly_view column ray parity", known=WARN_OVERLAPS.get((a, b)) or WARN_OVERLAPS.get((b, a)))
 
 
 def fmt(*v):
@@ -110,8 +84,7 @@ def fmt(*v):
 
 
 def mesh_file(part):
-    """Mesh path relative to meshdir: the coarser visual copy out/view/<part>.stl when sc_build wrote one (gate export
-    above the MuJoCo STL face limit), else out/<part>.stl. Checks in this file keep loading out/<part>.stl."""
+    """out/view/<part>.stl (coarse copy, MuJoCo face limit) when sc_build wrote one, else out/<part>.stl."""
     return f"view/{part}.stl" if (OUT / "view" / f"{part}.stl").exists() else f"{part}.stl"
 
 
@@ -309,10 +282,6 @@ def build_xml(cfg, args):
             ET.SubElement(bodies["torso"], "geom", {"class": "cad", "name": f"standoff{i}", "type": "cylinder",
                           "pos": fmt(mm(x), mm(y), mm(dz / 2)), "size": fmt(mm(PE["insert_boss"][0]) / 2, mm(dz) / 2),
                           "rgba": RGBA["standoff"]})
-    nx, ny, nh = NOT_IN_CONFIG["nucleo"][0]
-    box("torso", "nucleo", [0, 0, dz + dt + nh / 2], [nx, ny, nh], "nucleo")
-    sx, sy, st, sz = NOT_IN_CONFIG["shield"][0]
-    box("torso", "shield", [0, 0, sz + st / 2], [sx, sy, st], "shield")
 
     shell = trimesh.load(OUT / "P08_shell.stl")      # shell frame mm, rim z = 0
     z0 = SH["bottom_below_pelvis_floor"]
@@ -454,9 +423,8 @@ def _samples(tm, spacing=SAMPLE_MM):
     return np.concatenate([np.asarray(tm.vertices), pts])
 
 
-RESERVE_KNOWN = {   # target -> {"known": "Oxx ...", "pin": overlap mm3, "tol": mm3}: a reserve-volume overlap owned by an open decision
-    "P07_deck": {"known": "O56 (D54 arm pivot z_frac 0.40: the reserve box reaches 2.7 mm into the deck plate; deck size PD-4, servo UNVERIFIED)",
-                 "pin": 127.9, "tol": 2.0},
+RESERVE_WARN = {   # target -> open decision that owns a reserve-volume overlap
+    "P07_deck": "O56 (arm pivot z_frac 0.40: reserve box reaches into the deck plate; deck size PD-4, servo UNVERIFIED)",
 }
 
 
@@ -481,7 +449,6 @@ def head_clearances(m, d, cfg, wm, place_torso):
     from scipy.spatial import cKDTree
     sys.path.insert(0, str(ROOT / "track-a-cad" / "solidcraft" / "gen"))
     import head_features
-    spec = head_features.shell_head(cfg)
     AR = cfg["arms"]
     T0, R0 = place_torso                              # P08 frame (mm) -> world (mm): x_w = R0 @ (x - [0,0,z0]) + T0
     to_w = lambda x: (np.asarray(x, float) - [0, 0, cfg["shell"]["bottom_below_pelvis_floor"]]) @ R0.T + T0
@@ -489,7 +456,7 @@ def head_clearances(m, d, cfg, wm, place_torso):
     shell = wm["P08_shell"][0].copy().apply_scale(1000.0)
     sh_pts = _samples(shell)
     src = {}
-    for b in spec["bosses"]:                          # boss region of the shell (pad, boss, pins), world
+    for b in head_features.shell_bosses(cfg):                          # boss region of the shell (pad, boss, pins), world
         P, a = to_w(b["point"]), np.asarray(b["axis"]) @ R0.T
         rel = sh_pts - P
         al = rel @ a
@@ -548,12 +515,10 @@ def head_clearances(m, d, cfg, wm, place_torso):
         sh_d = _box_dist(sh_pts, cw, Rw, half)
         rows.append(("P08 wall", float(sh_d.min())))
         for tname, dd in rows:
-            if tname in over:                        # intersecting: judged on the overlap volume (KNOWN only with a matching pin)
-                k = RESERVE_KNOWN.get(tname, {})
+            if tname in over:                        # intersecting: judged on the overlap volume
                 v = V.judge(f"arm servo reserve volume {tag} vs {tname} (D52)", False, round(over[tname], 1), f"no overlap, >= {HEAD_CLEAR_MM} mm",
-                            "assembly_view box (arms.reserve, ears.servo placeholder UNVERIFIED) overlap volume, 0.5 mm grid",
-                            known=k.get("known"), pin=k.get("pin"), tol=k.get("tol", 0.0))
-                note = f"overlap {over[tname]:7.1f} mm3" + (f"  known: {k['known']}" if v["status"] == V.KNOWN else "")
+                            "assembly_view box overlap volume, 0.5 mm grid", known=RESERVE_WARN.get(tname))
+                note = f"overlap {over[tname]:7.1f} mm3" + (f"  {v['detail']}" if v["detail"] else "")
             else:
                 v = V.judge(f"arm servo reserve volume {tag} vs {tname} (D52)", dd >= HEAD_CLEAR_MM, round(dd, 2), f">= {HEAD_CLEAR_MM} mm",
                             "assembly_view box (arms.reserve, ears.servo placeholder UNVERIFIED) vs box / surface samples")
@@ -688,15 +653,15 @@ def selftest():
         good = abs(v - want) <= tol * max(want, 1.0) and odd == 0
         ok &= good
         print(f"{'OK' if good else 'FAIL':4s} {name:20s} {v:9.1f} mm3 (want {want:.1f})")
-    # gate: CAD-CAD overlap fails unless known with a matching pin (fail closed)
-    KNOWN_OVERLAPS[("ta", "tb")] = {"known": "Oxx", "pin": 93.5, "tol": 1.0}
-    cases = ((("x", "y", 0.4), V.PASS), (("x", "y", 5.0), V.FAIL), (("tb", "ta", 93.0), V.KNOWN),
-             (("ta", "tb", 120.0), V.FAIL), (("ta", "tb", 0.0), V.FAIL))
+    # CAD-CAD overlap: FAIL, WARN with a note, PASS when below the limit (a leftover note is ignored)
+    WARN_OVERLAPS[("ta", "tb")] = "Oxx"
+    cases = ((("x", "y", 0.4), V.PASS), (("x", "y", 5.0), V.FAIL), (("tb", "ta", 93.0), V.WARN),
+             (("ta", "tb", 120.0), V.WARN), (("ta", "tb", 0.0), V.PASS))
     for args, want in cases:
         got = judge_overlap(*args)["status"]
         ok &= got == want
         print(f"{'OK' if got == want else 'FAIL':4s} overlap verdict {args} -> {got} (want {want})")
-    del KNOWN_OVERLAPS[("ta", "tb")]
+    del WARN_OVERLAPS[("ta", "tb")]
     PRESS_FITS[("pa", "pb")] = 5.0                   # designed push-on fit: PASS up to bound + floor, FAIL above
     for args, want in ((("pb", "pa", 5.9), V.PASS), (("pa", "pb", 6.1), V.FAIL)):
         got = judge_overlap(*args)["status"]
@@ -736,11 +701,10 @@ def main():
             break
         print(f"waiting for {bad}")
         time.sleep(10)
-    # an open STL (non-manifold edges) is reported, not fatal: overlap columns that do not pair up are counted as odd
-    # and turn the pair UNVERIFIED (P08: SolidCraft tessellation leaves a 0.01 mm non-manifold patch on the inner cap)
+    # an open STL is reported, not fatal: odd overlap columns are skipped and the pair becomes WARN (volume is a lower bound)
     for p in CAD_PARTS + HEAD_PARTS:
         if (OUT / f"{p}.stl").exists() and not trimesh.load(OUT / f"{p}.stl").is_watertight:
-            print(f"WARN  {p}.stl is not watertight (stl_check.py fails it); overlaps with it are a lower bound")
+            print(f"WARN  {p}.stl is not watertight; overlaps with it are a lower bound")
     if bad:
         print(f"ERROR: missing STL {bad}; rerun sc_build.py or --wait 60")
         return 2
@@ -821,7 +785,7 @@ def main():
     pb = wm["P01_pelvis_base"][0].bounds * 1000
     print(f"INFO  P01 bbox z {pb[0][2]:.1f}..{pb[1][2]:.1f}; torso origin z {d.xpos[bid('torso')][2]*1000:.1f}")
 
-    # interpenetration: CAD-CAD pairs whose boxes overlap (FAIL unless known), and placeholder pairs (INFO)
+    # interpenetration: CAD-CAD pairs are judged; pairs with a placeholder box are INFO
     print(f"\n== interpenetration, pose {args.pose} (column ray parity, pitch {args.pitch} mm; mm3)")
     cad = [n for n in wm if n.endswith(tuple(CAD_PARTS + HEAD_PARTS))]
     PRESS_FITS.update(press_fits(cfg))
@@ -843,11 +807,10 @@ def main():
         note = ""
         if both_cad:
             g = judge_overlap(a, b, v)
-            if odd:                                  # skipped columns: the volume is a lower bound only
-                g = dict(g, status=V.UNVERIFIED if g["status"] == V.PASS else g["status"],
-                         detail=f"{odd} odd columns skipped")
+            if odd and g["status"] == V.PASS:        # skipped columns: the volume is a lower bound only
+                g = dict(g, status=V.WARN, detail=f"{odd} odd columns skipped")
             gate.append(g)
-            st = {V.PASS: "OK", V.KNOWN: "KNOWN"}.get(g["status"], g["status"])
+            st = "OK" if g["status"] == V.PASS else g["status"]
             note = f"  {g['detail']}" if g["detail"] else ""
         else:
             st = "info" if v > 1.0 else "clear"

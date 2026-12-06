@@ -24,7 +24,7 @@ SECTION_GAP = 5.0        # mm, largest gap between loft sections (D47: wall alon
 
 
 def load_cfg():
-    return json.load(open(os.path.join(ROOT, "config", "pebble_walker.json")))
+    return json.load(open(os.path.join(ROOT, "config", "bunny.json")))
 
 
 def _pchip(xs, ys):

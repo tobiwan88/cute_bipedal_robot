@@ -1,4 +1,6 @@
-# Prototype 1 Design Blueprint — Pebble-Walker (Concept B) · v1.3 (locked 2026-12-03)
+# Prototype 1 Design Blueprint — B.U.N.N.Y. (Concept B) · v1.3 (locked 2026-12-03)
+
+> **Update 2026-12-06 (D24, D13, D29):** the controller is the ESP32-S31-DevKitC-3 on one 2-layer main board. Sections on the Nucleo, the adapter shield, the dual-MCU split and the ESP32-S3-LCD-2 face are history. Current state: `docs/DECISIONS.md`.
 
 > **v1.3 changes:** standing height ≈ 370 mm; hip axes intersect (roll 26 mm above pitch, yaw horn 24 mm above roll); hip yaw −20°/+35°; 49 mm double-shear clevises; P07 becomes a horizontal deck; 74HCT126 + RX dividers; 5 mΩ INA226 shunt; servo power on an off-board harness; servo bus at 250 Hz (IMU 1 kHz, policy 50 Hz). Drawings: PW-DS-013.
 

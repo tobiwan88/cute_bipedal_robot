@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Velocity-tracking environment for Pebble-Walker (framework-agnostic, NumPy + MuJoCo).
+"""Velocity-tracking environment for B.U.N.N.Y. (framework-agnostic, NumPy + MuJoCo).
 
 Plug it into any PPO trainer (Mujoco-mlx, your own MLX PPO, SB3 for a quick check):
-    env = PebbleWalkerEnv(seed=0)
+    env = BunnyEnv(seed=0)
     obs = env.reset()
     obs, reward, done, info = env.step(action)        # action in [-1, 1]^10
 
@@ -27,8 +27,8 @@ DECIM = 10                   # 2 ms * 10 = 20 ms = 50 Hz
 GAIT_PERIOD = 0.6            # s
 
 
-class PebbleWalkerEnv:
-    def __init__(self, xml=HERE / "pebble_walker.xml", seed=0, max_s=20.0, randomize=True):
+class BunnyEnv:
+    def __init__(self, xml=HERE / "bunny.xml", seed=0, max_s=20.0, randomize=True):
         self.m = mujoco.MjModel.from_xml_path(str(xml))
         self.d = mujoco.MjData(self.m)
         self.rng = np.random.default_rng(seed)
@@ -142,7 +142,7 @@ class PebbleWalkerEnv:
 
 
 if __name__ == "__main__":
-    env = PebbleWalkerEnv(seed=1)
+    env = BunnyEnv(seed=1)
     o = env.reset()
     tot, n = 0.0, 0
     for _ in range(500):

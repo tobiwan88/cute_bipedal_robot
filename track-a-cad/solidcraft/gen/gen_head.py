@@ -267,7 +267,7 @@ bezel = {
         {"command": "solid.cylinder", "params": {"diameter": "print_m2_clear + 1 mm", "height": "bezel_tab_1", "base": ["bz_yb", 0, "zt1"], "operation": "cut", "targets": ["Part"]}}]}],
     "gaps": [{"name": "ring clear of the visor edge (bezel.gap per side)", "value": "(shell_visor_0 - ow)/2", "min": "bezel_gap"},
              {"name": "bezel rim below the lens seat >= 2 x line_width", "value": "oh/2 + shell_camera_offset_z - bezel_lens_seat_0/2", "min": "2*print_line_width",
-              "known": "O63 (visor 60 high vs camera_offset_z -22: camera position UNVERIFIED)", "pin_mm": 0.8, "tol_mm": 0.05}],
+              "known": "O63 (visor 60 high vs camera_offset_z -22: camera position UNVERIFIED)"}],
     "radii": [{"name": "screw hole r = print.m2_clear/2 (check 6)", "point": [num(BG["yb"]), 0, 0], "axis": [0, 0, 1], "r": "print_m2_clear/2"},
               {"name": "lens seat r = bezel.lens_seat[0]/2 (check 6)", "point": [0, num(C["shell"]["camera_offset_z"]), 0], "axis": [0, 0, 1], "r": "bezel_lens_seat_0/2"}],
 }

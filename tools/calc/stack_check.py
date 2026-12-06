@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Geometry and mass checks of the robot config against the v1.3 requirement targets.
 
-Reads config/pebble_walker.json (design) and config/requirements.json (targets), and the generated
-track-b-sim/pebble_walker.xml when it exists. One row per check: OK | WARN | FAIL | MISSING, then
+Reads config/bunny.json (design) and config/requirements.json (targets), and the generated
+track-b-sim/bunny.xml when it exists. One row per check: OK | WARN | FAIL | MISSING, then
 `stack_check: OK|FAILED`. Exit 1 on FAIL. MISSING = an input is absent in the config (fill it from the source).
 
 Formulas (source: spec v1.3 section 1, kinematic sketch):
@@ -73,7 +73,7 @@ def check(cfg, req, mjcf=None):
     if mjcf is not None:
         near("mass.mjcf_model", mjcf, m["total"], m["model_tolerance"], m.get("known"))
     else:
-        row("MISSING", "mass.mjcf_model", "track-b-sim/pebble_walker.xml not found (run gen_mjcf.py)")
+        row("MISSING", "mass.mjcf_model", "track-b-sim/bunny.xml not found (run gen_mjcf.py)")
 
     r, cr = req["rates_hz"], cfg["rates_hz"]
     for k in r:
@@ -104,9 +104,9 @@ def main():
     a = ap.parse_args()
     if a.selftest:
         return selftest()
-    cfg = json.loads((a.root / "config/pebble_walker.json").read_text())
+    cfg = json.loads((a.root / "config/bunny.json").read_text())
     req = json.loads((a.root / "config/requirements.json").read_text())
-    x = a.root / "track-b-sim/pebble_walker.xml"
+    x = a.root / "track-b-sim/bunny.xml"
     check(cfg, req, mjcf_mass_g(x) if x.exists() else None)
     print("\n".join(rows))
     print("stack_check:", "FAILED" if failed else "OK")

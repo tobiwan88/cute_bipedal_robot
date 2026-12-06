@@ -1,5 +1,5 @@
 {
-  "_doc": "Single source of truth for Pebble-Walker v1.3 geometry. Units: mm, deg, g. Frame: +X forward, +Y left, +Z up. Used by track-a-cad and track-b-sim.",
+  "_doc": "Single source of truth for B.U.N.N.Y. v1.3 geometry. Units: mm, deg, g. Frame: +X forward, +Y left, +Z up. Used by track-a-cad and track-b-sim.",
   "revision": "v1.3",
   "legs": {
     "hip_spacing": 120.0,
@@ -95,7 +95,7 @@
            "_doc": "P07 deck plate [x, y] at height_above_pelvis above the P01 plate top, sized for the Nucleo-144 + shield stack; also drives the P08 side port height and the P08 deck checks (3 mm plate, plate + 15 mm parts): Nucleo fall-back, superseded by D24/D29, board mounting open (PD-4)."},
   "mass_budget_g": {
     "per_body_extra": 6.56,
-    "torso_without_legs": 734.2,
+    "torso_without_legs": 657.2,
     "per_leg": {"hip_bracket_P02_P03": 44.0, "thigh_P04": 31.5, "shin_P05": 31.5, "foot_P06": 30.8}
   },
   "mass_items_g": {
@@ -115,9 +115,8 @@
       {"item": "P09 visor bezel", "group": "torso", "qty": 1, "each_g": 3.9, "source": "slicer (SolidCraft STL, Bambu Studio CLI, tools/cad/slice_mass.py, PETG 3 walls 15 %)"},
       {"item": "Head hardware (2 M3 x 20 DIN 912 + 2 nylocs, 4 M2 x 6, 2 washers d5)", "group": "torso", "qty": 1, "each_g": 4.4, "source": "estimate (not weighed)"},
       {"item": "Ear micro servo 2.1 g (DM-S0020)", "group": "torso", "qty": 2, "each_g": 2.1, "source": "listing (AliExpress, D17; weigh on arrival)"},
-      {"item": "NUCLEO-N657X0-Q", "group": "torso", "qty": 1, "each_g": 55.0, "source": "estimate (Nucleo-144 class; weigh)"},
-      {"item": "Adapter shield + IMU/INA226 breakouts", "group": "torso", "qty": 1, "each_g": 42.0, "source": "estimate (80x90 FR4 21 g + parts/headers)"},
-      {"item": "Face display + MCU (ESP32-S31-Zero + 2.0 in IPS, D15)", "group": "torso", "qty": 1, "each_g": 30.0, "source": "estimate (spec)"},
+      {"item": "Main board (2-layer PCBA, D29), without the DevKit", "group": "torso", "qty": 1, "each_g": 20.0, "source": "estimate (weigh when built)"},
+      {"item": "ESP32-S31-DevKitC-3 + 2.0 in IPS display (D13)", "group": "torso", "qty": 1, "each_g": 30.0, "source": "estimate (spec)"},
       {"item": "Buck converters 5V", "group": "torso", "qty": 2, "each_g": 8.0, "source": "estimate"},
       {"item": "Fuse holder, switch, XT30 panel", "group": "torso", "qty": 1, "each_g": 15.0, "source": "estimate"},
       {"item": "Torso wiring (18 AWG harness, logic)", "group": "torso", "qty": 1, "each_g": 40.0, "source": "estimate"},
