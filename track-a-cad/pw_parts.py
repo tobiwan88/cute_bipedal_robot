@@ -2,7 +2,7 @@
 """LEGACY (2026-12-04): the track A generator is now SolidCraft (track-a-cad/README.md, tools/cad/sc_build.py).
 Kept as a cross-check of the v1.3 CadQuery geometry; it does NOT contain the DFM fixes and writes to legacy_out/.
 
-Parametric CadQuery parts for Pebble-Walker v1.3. All numbers come from config/pebble_walker_v13.json.
+Parametric CadQuery parts for Pebble-Walker v1.3. All numbers come from config/pebble_walker.json.
 
     pip install cadquery
     python pw_parts.py              # writes legacy_out/*.step and legacy_out/*.stl
@@ -22,7 +22,7 @@ from pathlib import Path
 import cadquery as cq
 
 HERE = Path(__file__).resolve().parent
-C = json.loads((HERE.parent / "config" / "pebble_walker_v13.json").read_text())
+C = json.loads((HERE.parent / "config" / "pebble_walker.json").read_text())
 SV, PR, LK, FT, PV = C["servo_sts3215"], C["print"], C["link"], C["foot"], C["pelvis"]
 OUT = HERE / "legacy_out"
 

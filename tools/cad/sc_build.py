@@ -6,7 +6,7 @@
     python3 tools/cad/sc_build.py --no-export     # build, measure and check only
 
 For each recipe track-a-cad/solidcraft/<part>.json:
-  1. script = parameters.add for every config key in "params" (values from config/pebble_walker_v13.json, see
+  1. script = parameters.add for every config key in "params" (values from config/pebble_walker.json, see
      sc_params.py) + parameters.add for every "derived" expression + the recipe "steps" (SolidCraft commands);
      written to track-a-cad/out/sc_scripts/<part>.json
   2. solidcraft-cli run <script> --save track-a-cad/sc/<part>.sc --out track-a-cad/out/<part>.step/.stl

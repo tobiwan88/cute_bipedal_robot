@@ -14,7 +14,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..", "..", "..")
-C = json.load(open(os.path.join(ROOT, "config", "pebble_walker_v13.json")))
+C = json.load(open(os.path.join(ROOT, "config", "pebble_walker.json")))
 S, PV = C["shell"], C["pelvis"]
 
 # ---- the section table, numerically (same formulas as the SolidCraft expressions below)
