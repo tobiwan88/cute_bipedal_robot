@@ -20,16 +20,16 @@ HERE = Path(__file__).resolve().parent
 def _schedule(t, mode="all"):
     if mode == "walk":
         if t < 4.0:
-            return "WALK_STEADY", (0.22, 0.0, 0.0, 0.0, 0.0)
+            return "WALK_STEADY", (0.20, 0.0, 0.0, 0.0, 0.0)
         if t < 8.0:
             vy = 0.03 if t < 6.0 else -0.03
             wz = 0.18 if t < 6.0 else -0.18
-            return "WALK_BRISK", (0.28, vy, wz, 0.0, 0.0)
-        return "WALK_FRONT", (0.24, 0.0, 0.0, 0.0, 0.0)
+            return "WALK_BRISK", (0.24, vy, wz, 0.0, 0.0)
+        return "WALK_FRONT", (0.22, 0.0, 0.0, 0.0, 0.0)
     if mode == "stand":
         return ("STAND_SIDE" if t < 4.0 else "STAND_FRONT"), (0.0, 0.0, 0.0, 0.0, 0.0)
     if mode == "squat":
-        dh = -0.064 * 0.5 * (1.0 - math.cos(2.0 * math.pi * t / 4.0))
+        dh = -0.052 * 0.5 * (1.0 - math.cos(2.0 * math.pi * t / 2.0))
         return ("SQUAT_SIDE" if t < 4.0 else "SQUAT_FRONT"), (0.0, 0.0, 0.0, dh, 0.0)
     if mode == "bounce":
         return ("BOUNCE_SIDE" if t < 4.0 else "BOUNCE_FRONT"), (0.0, 0.0, 0.0, 0.0, 0.032)
