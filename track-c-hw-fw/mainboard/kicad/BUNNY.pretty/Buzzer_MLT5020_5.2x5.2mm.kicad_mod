@@ -1,5 +1,5 @@
 (footprint "Buzzer_MLT5020_5.2x5.2mm" (version 20241229) (generator "bunny") (layer "F.Cu")
-  (descr "MLT-5020 5.2x5.2x2.0mm SMD magnetic buzzer (LCSC C95299)")
+  (descr "MLT-5020 5.2x5.2x2.0mm SMD magnetic buzzer (LCSC C94598)")
   (attr smd)
   (fp_text reference "BZ" (at 0 -3.6) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
   (fp_text value "MLT-5020" (at 0 3.6) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))

@@ -118,7 +118,7 @@ def build():
       <inertial pos="0 0 0.030" mass="{torso_mass:.4f}" diaginertia="2.6e-3 2.0e-3 2.4e-3"/>
       <geom name="shell" type="ellipsoid" size="{mm(SH['depth_x'])/2:.4f} {mm(SH['width_y'])/2:.4f} {shz:.4f}" pos="0 0 {SHELL_Z0+shz:.4f}"
             rgba="0.89 0.92 0.95 1" contype="1" conaffinity="1" mass="0"/>
-      <site name="imu" pos="0 0 {0.080:.3f}"/>
+      <site name="imu" pos="0 0 {mm(CFG['deck']['height_above_pelvis'] + 2.0):.3f}"/>
 {leg(+1)}
 {leg(-1)}
     </body>
