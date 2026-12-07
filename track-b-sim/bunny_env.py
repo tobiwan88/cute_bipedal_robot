@@ -14,9 +14,22 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
+from walk_gen import (
+    FOOT_LEN,
+    Z_RUN,
+    Z_TURN,
+    Z_WALK,
+    run_reference,
+    run_schedule,
+    squat_reference,
+    turn_reference,
+    walk_reference,
+    walk_schedule,
+)
+
 HERE = Path(__file__).resolve().parent
 OBS_DIM, PRIV_DIM, ACT_DIM = 45, 58, 10
-ACTION_SCALE = np.array([0.22, 0.22, 0.50, 0.85, 0.45] * 2, dtype=np.float64)  # rad per joint
+ACTION_SCALE = np.array([0.25, 0.25, 0.72, 1.12, 0.62] * 2, dtype=np.float64)  # rad per joint
 DECIM = 10                   # 2 ms * 10 = 20 ms = 50 Hz
 STALL_TORQUE = 2.94          # N·m (STS3215 12 V)
 MAX_SPEED = 5.0              # rad/s
@@ -92,11 +105,14 @@ class BunnyEnv:
         self.cmd_dh = 0.0
         self.cmd_bounce = 0.0
         self.gait_freq = 0.0
+        self.step_len_des = FOOT_LEN
         self.phase = 0.0
         self.target_yaw = 0.0
         self.anchor_xy = (0.0, 0.0)
         self.air_time = np.zeros(2)
+        self.swing_peak_z = np.zeros(2)
         self.prev_contacts = [True, True]
+        self.step_scored = [False, False]
         self.last_act = np.zeros(ACT_DIM)
         self.prev_last_act = np.zeros(ACT_DIM)
         self._reset_dr_state()
@@ -120,13 +136,24 @@ class BunnyEnv:
         self.cmd = np.array([vx, vy, wz], dtype=float)
         self.cmd_dh = float(dh)
         self.cmd_bounce = float(bounce)
+        v_mag = math.hypot(float(vx), float(vy))
+        if vx > 0.30:
+            self.step_len_des, auto_freq = run_schedule(vx, vy)
+        elif abs(wz) > 0.30 and v_mag < 0.08:
+            self.step_len_des = FOOT_LEN
+            auto_freq = 1.25
+        elif v_mag > 0.08 or (self.task == "walk" and (v_mag > 0.03 or abs(wz) > 0.05)):
+            self.step_len_des, auto_freq = walk_schedule(vx, vy)
+        else:
+            self.step_len_des = FOOT_LEN
+            auto_freq = 1.67
         if freq is None:
             if bounce > 0.005:
                 freq = 2.0
-            elif vx > 0.25:
-                freq = 2.5
-            elif abs(vx) > 0.03 or abs(vy) > 0.03 or abs(wz) > 0.05:
-                freq = 1.67
+            elif vx > 0.30:
+                freq = auto_freq
+            elif v_mag > 0.03 or abs(wz) > 0.05:
+                freq = auto_freq
             else:
                 freq = 0.0
         self.gait_freq = float(freq)
@@ -191,23 +218,28 @@ class BunnyEnv:
         r = self.rng
         mode = self.task
         if mode == "all":
-            mode = r.choice(("stand", "squat", "walk", "turn", "bounce", "run"), p=(0.20, 0.16, 0.21, 0.12, 0.15, 0.16))
+            mode = r.choice(("stand", "squat", "walk", "turn", "bounce", "run"), p=(0.17, 0.16, 0.24, 0.13, 0.14, 0.16))
         if mode == "stand":
             self.set_command(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, reset_heading=True)
         elif mode == "squat":
             self.set_command(0.0, 0.0, 0.0, float(r.uniform(-0.052, -0.020)), 0.0, 0.0, reset_heading=True)
         elif mode == "walk":
-            if r.random() < 0.75:
-                self.set_command(float(r.uniform(0.10, 0.28)), float(r.uniform(-0.07, 0.07)), float(r.uniform(-0.35, 0.35)), 0.0, 0.0, 1.67, reset_heading=True)
-            else:
-                self.set_command(float(r.uniform(-0.12, 0.10)), float(r.uniform(-0.10, 0.10)), float(r.uniform(-0.4, 0.4)), 0.0, 0.0, 1.67, reset_heading=True)
+            vx = float(r.uniform(0.18, 0.30))
+            vy = float(r.uniform(-0.04, 0.04))
+            wz = float(r.uniform(-0.30, 0.30))
+            _, freq = walk_schedule(vx, vy)
+            self.set_command(vx, vy, wz, 0.0, 0.0, freq, reset_heading=True)
         elif mode == "turn":
             wz_sign = 1.0 if r.random() < 0.5 else -1.0
-            self.set_command(float(r.uniform(-0.05, 0.08)), 0.0, float(wz_sign * r.uniform(0.35, 1.0)), 0.0, 0.0, 1.67, reset_heading=True)
+            self.set_command(float(r.uniform(-0.02, 0.02)), 0.0, float(wz_sign * r.uniform(0.35, 1.0)), 0.0, 0.0, 1.25, reset_heading=True)
         elif mode == "bounce":
             self.set_command(0.0, 0.0, 0.0, 0.0, float(r.uniform(0.026, 0.038)), 2.0, reset_heading=True)
         else:
-            self.set_command(float(r.uniform(0.28, 0.50)), float(r.uniform(-0.06, 0.06)), float(r.uniform(-0.25, 0.25)), 0.0, 0.0, 2.5, reset_heading=True)
+            vx_r = float(r.uniform(0.32, 0.50))
+            vy_r = float(r.uniform(-0.06, 0.06))
+            wz_r = float(r.uniform(-0.25, 0.25))
+            _, freq_r = run_schedule(vx_r, vy_r)
+            self.set_command(vx_r, vy_r, wz_r, 0.0, 0.0, freq_r, reset_heading=True)
 
     # ------------------------------------------------------------------ api
     def reset(self):
@@ -218,7 +250,9 @@ class BunnyEnv:
         mujoco.mj_forward(self.m, self.d)
         self.phase = 0.0
         self.air_time = np.zeros(2)
+        self.swing_peak_z = np.zeros(2)
         self.prev_contacts = [True, True]
+        self.step_scored = [False, False]
         self.anchor_xy = (float(self.d.qpos[0]), float(self.d.qpos[1]))
         self._sample_command()
         self.last_act = np.zeros(ACT_DIM)
@@ -258,28 +292,50 @@ class BunnyEnv:
         if self.gait_freq > 0.0:
             self.phase = (self.phase + 2.0 * math.pi * self.gait_freq * 0.02) % (2.0 * math.pi)
         if auto_cmd:
-            cmd_period = 150 if self.task in ("squat", "all") else 250
+            cmd_period = 100 if self.task == "all" else (150 if self.task == "squat" else 250)
             if self.t % cmd_period == 0:
                 self._sample_command()
 
         contacts = self._foot_contacts()
         touchdown_air = 0.0
+        touchdown_walk_air = 0.0
         air_bonus = 0.0
+        validated_step_len = None
+        validated_leg = None
+        validated_peak_z = None
         air_thresh = 0.08 if self.gait_freq >= 2.2 else 0.09
+        cmd_speed = math.hypot(float(self.cmd[0]), float(self.cmd[1]))
+        R_torso = self._rot()
+        u_cmd_body = np.array([self.cmd[0] / cmd_speed, self.cmd[1] / cmd_speed]) if cmd_speed > 0.05 else np.array([1.0, 0.0])
+        u_cmd_world = R_torso[:2, :2] @ u_cmd_body
+        p_legs = ((self.phase % (2.0 * math.pi)) / (2.0 * math.pi), ((self.phase + math.pi) % (2.0 * math.pi)) / (2.0 * math.pi))
         for k in range(2):
+            if 0.08 <= p_legs[k] < 0.25:
+                self.step_scored[k] = False
             if not contacts[k]:
                 self.air_time[k] += 0.02
+                self.swing_peak_z[k] = max(self.swing_peak_z[k], float(self.d.site_xpos[self.foot_sites[k]][2]))
             else:
                 if not self.prev_contacts[k]:
                     touchdown_air += float(self.air_time[k])
                     air_bonus += float(np.clip(self.air_time[k] - air_thresh, -0.10, 0.35))
+                    if (not self.step_scored[k]) and p_legs[k] >= 0.25 and self.air_time[k] >= 0.12:
+                        dp = self.d.site_xpos[self.foot_sites[k]][:2] - self.d.site_xpos[self.foot_sites[1 - k]][:2]
+                        validated_step_len = float(np.dot(dp, u_cmd_world))
+                        validated_leg = k
+                        validated_peak_z = float(self.swing_peak_z[k])
+                        touchdown_walk_air += max(0.0, float(self.air_time[k]) - 0.08)
+                        self.step_scored[k] = True
                 self.air_time[k] = 0.0
+                self.swing_peak_z[k] = 0.0
         self.prev_contacts = contacts
 
         torque_rms = math.sqrt(sq_sum / (DECIM * ACT_DIM))
         power_w = power_sum / DECIM
         fallen = self._fallen()
-        rew, info = self._reward(a_filt, torque_rms, peak, power_w, air_bonus, touchdown_air, contacts, fallen)
+        rew, info = self._reward(
+            a_filt, torque_rms, peak, power_w, air_bonus, touchdown_air, contacts, fallen, validated_step_len, touchdown_walk_air, validated_leg, validated_peak_z
+        )
         info["terminated"] = fallen
         self.prev_last_act = self.last_act
         self.last_act = a_filt
@@ -300,17 +356,18 @@ class BunnyEnv:
 
     def _foot_site_state(self):
         R = self._rot()
-        zs, ys_body, v_xy2, up_zs = [], [], [], []
+        zs, xs_body, ys_body, v_xy2, up_zs = [], [], [], [], []
         for sid in self.foot_sites:
             pos = self.d.site_xpos[sid]
             zs.append(float(pos[2]))
             p_body = R.T @ (pos - self.d.qpos[0:3])
+            xs_body.append(float(p_body[0]))
             ys_body.append(float(p_body[1]))
             up_zs.append(float(self.d.site_xmat[sid, 8]))
             mujoco.mj_jacSite(self.m, self.d, self._jacp, None, sid)
             v = self._jacp @ self.d.qvel
             v_xy2.append(float(v[0] * v[0] + v[1] * v[1]))
-        return zs, ys_body, v_xy2, up_zs
+        return zs, ys_body, v_xy2, up_zs, xs_body
 
     def _obs(self):
         d = self.d
@@ -363,7 +420,7 @@ class BunnyEnv:
                     c[k] = True
         return c
 
-    def _reward(self, a, torque_rms, torque_peak, power_w, air_bonus, touchdown_air, contacts, fallen=False):
+    def _reward(self, a, torque_rms, torque_peak, power_w, air_bonus, touchdown_air, contacts, fallen=False, validated_step_len=None, touchdown_walk_air=0.0, validated_leg=None, validated_peak_z=None):
         d = self.d
         v_body = self._rot().T @ d.qvel[0:3]
         lin_err = float(np.sum((v_body[:2] - self.cmd[:2]) ** 2))
@@ -375,13 +432,103 @@ class BunnyEnv:
         squatting = self.cmd_dh < -0.015
         moving_loco = (self.gait_freq > 0.0) and (not bouncing)
         standing_still = (not moving_loco) and (not squatting) and (not bouncing)
+        turn_only = moving_loco and (abs(self.cmd[2]) > 0.30) and (cmd_speed < 0.08)
+
+        if moving_loco and (not turn_only) and self.cmd[0] <= 0.30:
+            # Clean 8-term Hybrid Walk reward (dense 50 Hz foot separation + phase-locked sway + wide stride target)
+            height_err = float(d.qpos[2] - Z_WALK)
+            g = self._gravity_body()
+            cl, cr = contacts
+            zs, ys_body, v_xy2, up_zs, xs_body = self._foot_site_state()
+            q = d.qpos[7:]
+            ref = walk_reference(self.phase, self.cmd[0], self.cmd[1], self.cmd[2])
+            q_ref, z_ref, x_ref, c_ref = ref["q_ref"], ref["z_ref"], ref["x_ref"], ref["contact_ref"]
+            w_j = np.array([0.8, 2.5, 2.0, 2.0, 1.0] * 2)  # crisp sagittal 1.0-1.33 FL stride + parallel hip_roll sway
+            ref_err = float(np.sum(w_j * ((q - q_ref) ** 2)))
+
+            c_sched = 0.0
+            c_match = 0
+            for k in range(2):
+                if bool(contacts[k]) == bool(c_ref[k]):
+                    c_sched += 0.7
+                    c_match += 1
+                elif c_ref[k] and (not contacts[k] or zs[k] > 0.005):
+                    c_sched -= 2.0  # stance foot must stay planted (blocks 6 Hz double-flight pattering)
+                elif not c_ref[k] and contacts[k] and z_ref[k] > 0.006:
+                    c_sched -= 2.0  # block swing-foot floor skimming and mid-swing double-tap
+                else:
+                    c_sched -= 0.3
+
+            # Measure swing clearance relative to stance sole so straight-leg torso vaulting cannot game swing_clear
+            vault_scale = 1.0 if d.qpos[2] <= Z_WALK + 0.010 else 0.35
+            sw_clr = sum(
+                vault_scale * (
+                    2.5 * math.exp(-(((zs[k] - min(zs[1 - k], 0.005)) - z_ref[k]) / 0.012) ** 2)
+                    + (0.60 * float(np.clip(self.air_time[k] / 0.22, 0.0, 1.0)) if not contacts[k] else 0.0)
+                ) - 35.0 * max(0.0, 0.60 * z_ref[k] - zs[k])
+                for k in range(2) if not c_ref[k]
+            )
+            foot_sep_r = (
+                2.0 * math.exp(-(((xs_body[0] - xs_body[1]) - (x_ref[0] - x_ref[1])) / 0.040) ** 2)
+                + 1.5 * math.exp(-(((xs_body[0] - x_ref[0]) ** 2 + (xs_body[1] - x_ref[1]) ** 2) / 0.0025))
+            )
+            sway_r = 0.8 * math.exp(-((0.5 * (ys_body[0] + ys_body[1]) - 0.020 * math.sin(self.phase + 0.30)) / 0.020) ** 2)
+            hdg_gate = math.exp(-(heading_err ** 2) / 0.08)
+            stride_ratio = float(np.clip(validated_step_len / max(self.step_len_des, 0.05), 0.0, 1.15)) if validated_step_len is not None else 0.0
+            stride_td = (hdg_gate * 8.0 * (stride_ratio ** 2)) if validated_step_len is not None else 0.0
+            lift_ratio = float(np.clip((validated_peak_z or 0.0) / 0.032, 0.0, 1.15)) if validated_step_len is not None else 0.0
+            lift_td = (hdg_gate * 3.5 * (lift_ratio ** 2)) if validated_step_len is not None else 0.0
+            h_over = max(0.0, abs(height_err) - 0.006)
+
+            d1 = float(np.sum((a - self.last_act) ** 2))
+            d2 = float(np.sum((a - 2.0 * self.last_act + self.prev_last_act) ** 2))
+            terms = dict(
+                track_vel=hdg_gate * (0.4 + 0.6 * (0.5 * c_match)) * (4.5 * math.exp(-lin_err / 0.016) + 1.8 * math.exp(-yaw_err / 0.03)) - 6.0 * lin_err - 1.2 * yaw_err,
+                ref_track=2.8 * math.exp(-ref_err / 0.18),
+                stride_len=foot_sep_r + stride_td,
+                contact_sched=c_sched,
+                swing_clear=sw_clr + 2.5 * touchdown_walk_air + lift_td,
+                upright_hdg=(
+                    3.0 * math.exp(-(heading_err ** 2) / 0.025)
+                    - 35.0 * (heading_err ** 2)
+                    - 4.0 * float(g[0] ** 2)
+                    - 8.0 * float(g[1] ** 2)
+                    - 0.45 * float(d.qvel[3] ** 2 + d.qvel[4] ** 2)
+                    - 0.4 * float(d.qvel[2] ** 2)
+                    + 2.0 * math.exp(-(height_err ** 2) / 0.0004)
+                    - 120.0 * (h_over ** 2)
+                    - 3.0 * float((q[1] - q[6]) ** 2)
+                    + sway_r
+                ),
+                foot_clean=-3.5 * ((1.0 - up_zs[0]) + (1.0 - up_zs[1])) - 0.3 * (float(cl) * v_xy2[0] + float(cr) * v_xy2[1]),
+                smooth_eff=-0.08 * d1 - 0.04 * d2 - 0.008 * power_w - 1.0e-3 * float(np.sum(d.actuator_force ** 2)),
+                alive=0.5,
+                fall=-25.0 if fallen else 0.0,
+            )
+            info = dict(
+                terms=terms,
+                torque_rms=torque_rms,
+                torque_peak=torque_peak,
+                power_w=power_w,
+                heading_err_deg=abs(math.degrees(heading_err)),
+                touchdown_air_s=touchdown_air,
+                step_len_meas=validated_step_len,
+                step_fl=(validated_step_len / FOOT_LEN) if validated_step_len is not None else None,
+                step_leg=validated_leg,
+                step_peak_z_mm=(validated_peak_z * 1000.0 if validated_peak_z is not None else None),
+                lin_vel_err=math.sqrt(lin_err),
+                height_err=abs(height_err),
+                pos_xy=(float(d.qpos[0]), float(d.qpos[1])),
+                v_fwd=float(v_body[0]),
+            )
+            return sum(terms.values()), info
 
         if bouncing:
             target_z = NOMINAL_Z - 0.025 + self.cmd_bounce * math.sin(self.phase)
             height_err = float(d.qpos[2] - target_z)
             vz_ref = self.cmd_bounce * 2.0 * math.pi * self.gait_freq * math.cos(self.phase)
-            vz_r = 3.0 * math.exp(-((float(d.qvel[2]) - vz_ref) ** 2) / 0.10)
-            osc_r = 4.0 * float(np.clip((d.qpos[2] - (NOMINAL_Z - 0.025)) * math.sin(self.phase) / max(self.cmd_bounce, 0.01), -0.5, 1.2))
+            vz_r = 4.5 * math.exp(-((float(d.qvel[2]) - vz_ref) ** 2) / 0.10)
+            osc_r = 6.5 * float(np.clip((d.qpos[2] - (NOMINAL_Z - 0.025)) * math.sin(self.phase) / max(self.cmd_bounce, 0.01), -0.5, 1.2))
             height_r = 5.5 * math.exp(-(height_err ** 2) / 0.0015) - 130.0 * (height_err ** 2) + vz_r + osc_r
         elif squatting:
             target_z = float(np.clip(NOMINAL_Z + self.cmd_dh, 0.195, 0.260))
@@ -395,9 +542,9 @@ class BunnyEnv:
             if d.qpos[2] > NOMINAL_Z - 0.008:
                 height_r -= 1.5
         else:
-            target_z = NOMINAL_Z
+            target_z = Z_RUN if (moving_loco and self.cmd[0] > 0.30) else (Z_TURN if (moving_loco and abs(self.cmd[2]) > 0.30 and cmd_speed < 0.08) else NOMINAL_Z)
             height_err = float(d.qpos[2] - target_z)
-            height_r = -25.0 * (height_err ** 2)
+            height_r = -40.0 * (height_err ** 2) + (1.5 * math.exp(-(height_err ** 2) / 0.0005) if moving_loco else 0.0)
 
         if moving_lin:
             ux, uy = self.cmd[0] / cmd_speed, self.cmd[1] / cmd_speed
@@ -407,7 +554,7 @@ class BunnyEnv:
             if v_proj < 0.35 * cmd_speed:
                 progress_r -= 1.5
             straight_r = -3.5 * (v_perp ** 2)
-            track_lin_r = 2.5 * math.exp(-lin_err / 0.025) - 2.0 * lin_err
+            track_lin_r = 4.5 * math.exp(-lin_err / 0.014) - 6.0 * lin_err
         else:
             progress_r = 0.0
             straight_r = 0.0
@@ -422,7 +569,7 @@ class BunnyEnv:
             track_yaw_r = -0.8 * yaw_err
 
         if self.cmd[0] > 0.25:
-            heading_r = 2.5 * math.exp(-(heading_err ** 2) / 0.025) - 10.0 * (heading_err ** 2)
+            heading_r = 2.5 * math.exp(-(heading_err ** 2) / 0.020) - 25.0 * (heading_err ** 2)
         else:
             hdg_pen = 3.0 if abs(self.cmd[2]) > 0.30 else 10.0
             heading_r = 1.5 * math.exp(-(heading_err ** 2) / 0.04) - hdg_pen * (heading_err ** 2)
@@ -435,42 +582,61 @@ class BunnyEnv:
         else:
             g_target_x = 0.0
         cl, cr = contacts
-        zs, ys_body, v_xy2, up_zs = self._foot_site_state()
+        zs, ys_body, v_xy2, up_zs, xs_body = self._foot_site_state()
         spacing_r = -2.0 * ((abs(ys_body[0] - ys_body[1]) - 0.12) ** 2)
-        foot_flat_r = -1.5 * ((1.0 - up_zs[0]) + (1.0 - up_zs[1]))
-        torso_angvel_r = (-0.30 if turn_only else -0.15) * float(d.qvel[3] ** 2 + d.qvel[4] ** 2)
+        foot_flat_r = -2.5 * ((1.0 - up_zs[0]) + (1.0 - up_zs[1]))
+        torso_angvel_r = (-0.35 if turn_only else -0.20) * float(d.qvel[3] ** 2 + d.qvel[4] ** 2)
         drift_sq = (float(d.qpos[0]) - self.anchor_xy[0]) ** 2 + (float(d.qpos[1]) - self.anchor_xy[1]) ** 2
         q = d.qpos[7:]
 
         if moving_loco:
-            amp = float(np.clip(0.30 + 0.60 * cmd_speed, 0.30, 0.52))
-            vx_dir = 0.0 if turn_only else (math.copysign(1.0, self.cmd[0]) if abs(self.cmd[0]) > 0.03 else 0.0)
-            s_l = max(0.0, math.sin(self.phase))
-            s_r = max(0.0, -math.sin(self.phase))
-            roll_shift = 0.06 * math.sin(self.phase)
-            p_l = (-amp * s_l + 0.3 * amp * s_r) * vx_dir
-            p_r = (-amp * s_r + 0.3 * amp * s_l) * vx_dir
-            a_l = (-0.8 * amp * s_l) * vx_dir
-            a_r = (-0.8 * amp * s_r) * vx_dir
-            q_ref = self.q0 + np.array([
-                0.0, roll_shift, p_l, 1.8 * amp * s_l, a_l,
-                0.0, roll_shift, p_r, 1.8 * amp * s_r, a_r,
-            ])
-            gait_prior_r = 0.8 * math.exp(-float(np.sum((q - q_ref) ** 2)) / 0.5)
-            want_l = (self.phase / (2.0 * math.pi)) < 0.5
-            target_clear = 0.042 if self.cmd[0] > 0.25 else 0.032
-            swing_z = zs[1] if want_l else zs[0]
-            swing_r = 1.2 * math.exp(-((swing_z - target_clear) ** 2) / 0.0004)
-            contact_r = 0.3 * float(cl != cr)
-            air_time_r = 3.0 * air_bonus
-            sym_r = -0.2 * float(q[1] ** 2 + q[6] ** 2) - (0.0 if turn_only else 0.8 * float(q[0] ** 2 + q[5] ** 2))
-            stand_r = (-8.0 * drift_sq - 1.5 * float(np.sum(v_body[:2] ** 2))) if turn_only else 0.0
+            running = self.cmd[0] > 0.30
+            if turn_only:
+                ref = turn_reference(self.phase, self.cmd[2])
+                q_ref, z_ref, c_ref = ref["q_ref"], ref["z_ref"], ref["contact_ref"]
+                w_j = np.array([2.0, 2.0, 1.5, 1.5, 1.0] * 2)
+                ref_err = float(np.sum(w_j * ((q - q_ref) ** 2)))
+                gait_prior_r = 2.0 * math.exp(-ref_err / 0.22)
+                sw_clr = sum(
+                    2.0 * math.exp(-(((zs[k] - min(zs[1 - k], 0.005)) - z_ref[k]) / 0.012) ** 2)
+                    - 25.0 * max(0.0, 0.55 * z_ref[k] - zs[k])
+                    for k in range(2) if not c_ref[k]
+                )
+                swing_r = sw_clr
+                contact_r = sum(0.6 if bool(contacts[k]) == bool(c_ref[k]) else -1.5 for k in range(2))
+                air_time_r = 2.5 * air_bonus
+                sym_r = -3.0 * float((q[1] - q[6]) ** 2) - 0.2 * float(q[1] ** 2 + q[6] ** 2)
+                stand_r = -30.0 * drift_sq - 5.0 * float(np.sum(v_body[:2] ** 2))
+            else:
+                ref = run_reference(self.phase, self.cmd[0], self.cmd[1], self.cmd[2])
+                q_ref, z_ref, x_ref, c_ref = ref["q_ref"], ref["z_ref"], ref["x_ref"], ref["contact_ref"]
+                w_j = np.array([0.8, 2.0, 2.0, 2.0, 1.0] * 2)
+                ref_err = float(np.sum(w_j * ((q - q_ref) ** 2)))
+                gait_prior_r = 2.2 * math.exp(-ref_err / 0.22)
+                sw_clr = sum(
+                    2.5 * math.exp(-(((zs[k] - min(zs[1 - k], 0.005)) - z_ref[k]) / 0.014) ** 2)
+                    - 30.0 * max(0.0, 0.55 * z_ref[k] - zs[k])
+                    for k in range(2) if not c_ref[k]
+                )
+                foot_sep_r = (
+                    2.0 * math.exp(-(((xs_body[0] - xs_body[1]) - (x_ref[0] - x_ref[1])) / 0.050) ** 2)
+                    + 1.5 * math.exp(-(((xs_body[0] - x_ref[0]) ** 2 + (xs_body[1] - x_ref[1]) ** 2) / 0.0035))
+                )
+                stride_r = float(np.clip(validated_step_len / max(self.step_len_des, 0.05), 0.0, 1.20)) if validated_step_len is not None else 0.0
+                lift_r = float(np.clip((validated_peak_z or 0.0) / 0.036, 0.0, 1.20)) if validated_step_len is not None else 0.0
+                hdg_g = math.exp(-(heading_err ** 2) / 0.12)
+                stride_td = (hdg_g * 10.0 * (stride_r ** 2)) if validated_step_len is not None else 0.0
+                lift_td = (hdg_g * 3.5 * (lift_r ** 2)) if validated_step_len is not None else 0.0
+                swing_r = sw_clr + (foot_sep_r + stride_td + lift_td if running else 0.0)
+                contact_r = 0.4 * float(cl != cr) + sum(0.4 if bool(contacts[k]) == bool(c_ref[k]) else -1.0 for k in range(2))
+                air_time_r = 3.0 * air_bonus + 2.5 * touchdown_walk_air
+                sym_r = -3.0 * float((q[1] - q[6]) ** 2) - 0.8 * float(q[0] ** 2 + q[5] ** 2)
+                stand_r = 0.0
             alive_r = 0.8
         else:
             if squatting:
-                d_norm = float(np.clip(abs(self.cmd_dh) / 0.05, 0.0, 1.0))
-                q_squat = self.q0 + np.array([0.0, 0.0, -0.45 * d_norm, 0.90 * d_norm, -0.45 * d_norm] * 2)
-                gait_prior_r = 1.0 * math.exp(-float(np.sum((q - q_squat) ** 2)) / 0.6)
+                q_squat = squat_reference(self.cmd_dh)["q_ref"]
+                gait_prior_r = 1.8 * math.exp(-float(np.sum((q - q_squat) ** 2)) / 0.35)
             elif bouncing:
                 flex = 0.24 * float(np.clip(self.cmd_bounce / 0.032, 0.5, 1.2)) * (1.0 - math.sin(self.phase))
                 q_bounce = self.q0 + np.array([0.0, 0.0, -flex, 2.0 * flex, -flex] * 2)
@@ -480,7 +646,7 @@ class BunnyEnv:
             swing_r = 0.0
             contact_r = (1.0 * float(cl == cr) - 1.5 * float(cl != cr)) if bouncing else 1.0 * float(cl and cr)
             air_time_r = 0.0
-            sym_r = -0.4 * float(q[1] ** 2 + q[6] ** 2) - 1.2 * float(q[0] ** 2 + q[5] ** 2) - 0.4 * float(np.sum((q[2:5] - q[7:10]) ** 2))
+            sym_r = -3.0 * float((q[1] - q[6]) ** 2) - 0.4 * float(q[1] ** 2 + q[6] ** 2) - 1.2 * float(q[0] ** 2 + q[5] ** 2) - 0.5 * float(np.sum((q[2:5] - q[7:10]) ** 2))
             if standing_still:
                 stand_r = (
                     3.0 * float(cl and cr) * math.exp(-float(np.sum(v_body[:2] ** 2)) / 0.005) * math.exp(-float(np.sum(d.qvel[6:] ** 2)) / 3.0)
@@ -547,6 +713,10 @@ class BunnyEnv:
             power_w=power_w,
             heading_err_deg=abs(math.degrees(heading_err)),
             touchdown_air_s=touchdown_air,
+            step_len_meas=validated_step_len,
+            step_fl=(validated_step_len / FOOT_LEN) if validated_step_len is not None else None,
+            step_leg=validated_leg,
+            step_peak_z_mm=(validated_peak_z * 1000.0 if validated_peak_z is not None else None),
             lin_vel_err=math.sqrt(lin_err),
             height_err=abs(height_err),
             pos_xy=(float(d.qpos[0]), float(d.qpos[1])),

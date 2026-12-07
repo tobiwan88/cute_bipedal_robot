@@ -17,17 +17,25 @@ from bunny_env import NOMINAL_Z, OBS_DIM, BunnyEnv, ObsStack
 HERE = Path(__file__).resolve().parent
 
 
-def _schedule(t):
+def _schedule(t, mode="all"):
+    if mode == "walk":
+        if t < 4.0:
+            return "WALK_STEADY", (0.22, 0.0, 0.0, 0.0, 0.0)
+        if t < 8.0:
+            vy = 0.03 if t < 6.0 else -0.03
+            wz = 0.18 if t < 6.0 else -0.18
+            return "WALK_BRISK", (0.28, vy, wz, 0.0, 0.0)
+        return "WALK_FRONT", (0.24, 0.0, 0.0, 0.0, 0.0)
     if t < 2.5:
         return "STAND", (0.0, 0.0, 0.0, 0.0, 0.0)
     if t < 5.5:
         dh = -0.048 * 0.5 * (1.0 - math.cos(2.0 * math.pi * (t - 2.5) / 3.0))
         return "SQUAT", (0.0, 0.0, 0.0, dh, 0.0)
     if t < 9.0:
-        vy = 0.06 if t < 7.25 else -0.06
-        return "WALK", (0.20, vy, 0.0, 0.0, 0.0)
+        vy = 0.04 if t < 7.25 else -0.04
+        return "WALK", (0.22, vy, 0.0, 0.0, 0.0)
     if t < 12.0:
-        return "TURN", (0.04, 0.0, 0.75, 0.0, 0.0)
+        return "TURN", (0.0, 0.0, 0.75, 0.0, 0.0)
     if t < 15.0:
         return "BOUNCE", (0.0, 0.0, 0.0, 0.0, 0.032)
     return "RUN", (0.40, 0.0, 0.0, 0.0, 0.0)
@@ -41,7 +49,7 @@ def _annotate(rgb, text):
     return img
 
 
-def record(policy_path, out_dir, label=None, dr_scale=0.0, seed=7, also_demo_dir=None):
+def record(policy_path, out_dir, label=None, dr_scale=0.0, seed=7, also_demo_dir=None, mode="all"):
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     xml = HERE / "bunny_assembly.xml"
@@ -51,7 +59,7 @@ def record(policy_path, out_dir, label=None, dr_scale=0.0, seed=7, also_demo_dir
     sess = ort.InferenceSession(str(policy_path), providers=["CPUExecutionProvider"])
     history = max(1, int(sess.get_inputs()[0].shape[1]) // OBS_DIM)
     stack = ObsStack(history, OBS_DIM)
-    env = BunnyEnv(xml=xml, seed=seed, max_s=20.0, randomize=dr_scale > 0, task="stand", dr_scale=dr_scale)
+    env = BunnyEnv(xml=xml, seed=seed, max_s=20.0, randomize=dr_scale > 0, task="walk" if mode == "walk" else "stand", dr_scale=dr_scale)
     obs = stack.reset(env.reset())
 
     renderer = mujoco.Renderer(env.m, height=480, width=640)
@@ -65,20 +73,31 @@ def record(policy_path, out_dir, label=None, dr_scale=0.0, seed=7, also_demo_dir
     cam.azimuth = 130.0
     cam.lookat[:] = [0.0, 0.0, 0.22]
 
-    segments = ["STAND", "SQUAT", "WALK", "TURN", "BOUNCE", "RUN"]
+    segments = ["WALK_STEADY", "WALK_BRISK", "WALK_FRONT"] if mode == "walk" else ["STAND", "SQUAT", "WALK", "TURN", "BOUNCE", "RUN"]
     seg_frames = {s: [] for s in segments}
-    seg_stats = {s: {"v_errs": [], "h_errs": [], "hdg": [], "pwr": [], "z_mm": [], "falls": 0, "dist": 0.0, "start_xy": None} for s in segments}
+    seg_stats = {
+        s: {
+            "v_errs": [], "h_errs": [], "hdg": [], "pwr": [], "z_mm": [],
+            "step_fl": [], "step_fl_legs": [[], []], "peak_z_legs": [[], []],
+            "q_hp_legs": [[], []], "q_kn_legs": [[], []],
+            "falls": 0, "dist": 0.0, "start_xy": None,
+        }
+        for s in segments
+    }
     video_frames = []
     prev_label = None
 
-    total_steps = int(18.0 * 50)
+    total_s = 12.0 if mode == "walk" else 18.0
+    total_steps = int(total_s * 50)
     for step_idx in range(total_steps):
         t = step_idx * 0.02
-        seg, cmd = _schedule(t)
+        seg, cmd = _schedule(t, mode=mode)
         changed = seg != prev_label
         if changed:
             seg_stats[seg]["start_xy"] = (float(env.d.qpos[0]), float(env.d.qpos[1]))
             prev_label = seg
+        if mode == "walk":
+            cam.azimuth = 175.0 if seg == "WALK_FRONT" else 120.0
         env.set_command(*cmd, reset_heading=changed)
         obs[6:9] = cmd[:3]
         obs[39] = math.sin(env.phase)
@@ -95,6 +114,17 @@ def record(policy_path, out_dir, label=None, dr_scale=0.0, seed=7, also_demo_dir
         st["hdg"].append(info["heading_err_deg"])
         st["pwr"].append(info["power_w"])
         st["z_mm"].append(float(env.d.qpos[2]) * 1000.0)
+        st["q_hp_legs"][0].append(float(env.d.qpos[9]))
+        st["q_hp_legs"][1].append(float(env.d.qpos[14]))
+        st["q_kn_legs"][0].append(float(env.d.qpos[10]))
+        st["q_kn_legs"][1].append(float(env.d.qpos[15]))
+        if info.get("step_fl") is not None:
+            st["step_fl"].append(float(info["step_fl"]))
+            leg = info.get("step_leg")
+            if leg in (0, 1):
+                st["step_fl_legs"][leg].append(float(info["step_fl"]))
+                if info.get("step_peak_z_mm") is not None:
+                    st["peak_z_legs"][leg].append(float(info["step_peak_z_mm"]))
         sx, sy = st["start_xy"]
         ex, ey = info["pos_xy"]
         st["dist"] = math.hypot(ex - sx, ey - sy)
@@ -172,6 +202,20 @@ def record(policy_path, out_dir, label=None, dr_scale=0.0, seed=7, also_demo_dir
         st = seg_stats[seg]
         min_z = float(min(st["z_mm"])) if st["z_mm"] else nominal_mm
         max_z = float(max(st["z_mm"])) if st["z_mm"] else nominal_mm
+        l_fl = float(np.mean(st["step_fl_legs"][0])) if st["step_fl_legs"][0] else 0.0
+        r_fl = float(np.mean(st["step_fl_legs"][1])) if st["step_fl_legs"][1] else 0.0
+        l_pz = float(np.mean(st["peak_z_legs"][0])) if st["peak_z_legs"][0] else 0.0
+        r_pz = float(np.mean(st["peak_z_legs"][1])) if st["peak_z_legs"][1] else 0.0
+        all_pz = st["peak_z_legs"][0] + st["peak_z_legs"][1]
+        ratios = []
+        for a, b in (
+            (l_fl, r_fl),
+            (l_pz, r_pz),
+            (float(np.std(st["q_hp_legs"][0])), float(np.std(st["q_hp_legs"][1]))),
+            (float(np.std(st["q_kn_legs"][0])), float(np.std(st["q_kn_legs"][1]))),
+        ):
+            if max(a, b) > 1e-6:
+                ratios.append(min(a, b) / max(a, b))
         telem["skills"][seg.lower()] = {
             "dist_m": round(float(st["dist"]), 3),
             "hdg_deg": round(float(np.mean(st["hdg"])) if st["hdg"] else 0.0, 2),
@@ -182,6 +226,14 @@ def record(policy_path, out_dir, label=None, dr_scale=0.0, seed=7, also_demo_dir
             "max_z_mm": round(max_z, 2),
             "crouch_depth_mm": round(max(0.0, nominal_mm - min_z), 2),
             "bounce_pp_mm": round(max(0.0, max_z - min_z), 2),
+            "mean_step_fl": round(float(np.mean(st["step_fl"])) if st["step_fl"] else 0.0, 2),
+            "mean_peak_z_mm": round(float(np.mean(all_pz)) if all_pz else 0.0, 2),
+            "l_step_fl": round(l_fl, 2),
+            "r_step_fl": round(r_fl, 2),
+            "l_peak_z_mm": round(l_pz, 2),
+            "r_peak_z_mm": round(r_pz, 2),
+            "lr_sym_pct": round(100.0 * float(np.mean(ratios)) if ratios else 0.0, 1),
+            "step_count": int(len(st["step_fl"])),
             "falls": int(st["falls"]),
         }
     telem_path = out / (f"{label}_telemetry.json" if label else "telemetry.json")
@@ -202,10 +254,11 @@ def main():
     p.add_argument("--out-dir", type=str, default=str(HERE / "runs" / "videos"))
     p.add_argument("--label", type=str, default=None)
     p.add_argument("--also-demo-dir", type=str, default=None)
+    p.add_argument("--mode", choices=("all", "walk"), default="all")
     p.add_argument("--dr-scale", type=float, default=0.0)
     p.add_argument("--seed", type=int, default=7)
     args = p.parse_args()
-    record(args.policy, args.out_dir, label=args.label, dr_scale=args.dr_scale, seed=args.seed, also_demo_dir=args.also_demo_dir)
+    record(args.policy, args.out_dir, label=args.label, dr_scale=args.dr_scale, seed=args.seed, also_demo_dir=args.also_demo_dir, mode=args.mode)
 
 
 if __name__ == "__main__":

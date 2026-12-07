@@ -3,8 +3,8 @@
 #include <string.h>
 
 const float BNY_ACTION_SCALE[BNY_ACT_DIM] = {
-    0.22f, 0.22f, 0.50f, 0.85f, 0.45f,
-    0.22f, 0.22f, 0.50f, 0.85f, 0.45f,
+    0.25f, 0.25f, 0.72f, 1.12f, 0.62f,
+    0.25f, 0.25f, 0.72f, 1.12f, 0.62f,
 };
 
 static inline float act_fn(float y, bool is_last) {

@@ -29,6 +29,8 @@ def evaluate(policy_path, task="all", episodes=20, dr_scale=1.0, seed=100, view=
 
     rets, steps_list, falls, dists = [], [], 0, []
     v_errs, yaw_errs, hdg_errs, h_errs, powers, sq_torques, peak_torque = [], [], [], [], [], [], 0.0
+    step_fls, step_fl_legs, peak_z_legs = [], [[], []], [[], []]
+    q_hp_legs, q_kn_legs = [[], []], [[], []]
 
     for _ in range(episodes):
         obs = stack.reset(env.reset())
@@ -47,6 +49,17 @@ def evaluate(policy_path, task="all", episodes=20, dr_scale=1.0, seed=100, view=
             powers.append(info["power_w"])
             sq_torques.append(info["torque_rms"] ** 2)
             peak_torque = max(peak_torque, info["torque_peak"])
+            q_hp_legs[0].append(float(env.d.qpos[9]))
+            q_hp_legs[1].append(float(env.d.qpos[14]))
+            q_kn_legs[0].append(float(env.d.qpos[10]))
+            q_kn_legs[1].append(float(env.d.qpos[15]))
+            if info.get("step_fl") is not None:
+                step_fls.append(float(info["step_fl"]))
+                leg = info.get("step_leg")
+                if leg in (0, 1):
+                    step_fl_legs[leg].append(float(info["step_fl"]))
+                    if info.get("step_peak_z_mm") is not None:
+                        peak_z_legs[leg].append(float(info["step_peak_z_mm"]))
             if viewer:
                 viewer.sync()
                 time.sleep(0.02)
@@ -63,6 +76,20 @@ def evaluate(policy_path, task="all", episodes=20, dr_scale=1.0, seed=100, view=
     falls_per_min = falls / max(1e-6, total_min)
     surv_rate = 100.0 * (episodes - falls) / episodes
     rms_torque = float(np.sqrt(np.mean(sq_torques)))
+    l_fl = float(np.mean(step_fl_legs[0])) if step_fl_legs[0] else 0.0
+    r_fl = float(np.mean(step_fl_legs[1])) if step_fl_legs[1] else 0.0
+    l_pz = float(np.mean(peak_z_legs[0])) if peak_z_legs[0] else 0.0
+    r_pz = float(np.mean(peak_z_legs[1])) if peak_z_legs[1] else 0.0
+    ratios = []
+    for a, b in (
+        (l_fl, r_fl),
+        (l_pz, r_pz),
+        (float(np.std(q_hp_legs[0])), float(np.std(q_hp_legs[1]))),
+        (float(np.std(q_kn_legs[0])), float(np.std(q_kn_legs[1]))),
+    ):
+        if max(a, b) > 1e-6:
+            ratios.append(min(a, b) / max(a, b))
+    lr_sym_pct = 100.0 * float(np.mean(ratios)) if ratios else 0.0
     return dict(
         policy=str(policy),
         size_kb=size_kb,
@@ -82,6 +109,15 @@ def evaluate(policy_path, task="all", episodes=20, dr_scale=1.0, seed=100, view=
         power_w=float(np.mean(powers)),
         tau_rms=rms_torque,
         tau_peak=peak_torque,
+        step_fl=float(np.mean(step_fls)) if step_fls else 0.0,
+        steps_count=int(len(step_fls)),
+        l_step_fl=l_fl,
+        r_step_fl=r_fl,
+        l_peak_z_mm=l_pz,
+        r_peak_z_mm=r_pz,
+        l_steps=int(len(step_fl_legs[0])),
+        r_steps=int(len(step_fl_legs[1])),
+        lr_sym_pct=lr_sym_pct,
     )
 
 
@@ -115,6 +151,13 @@ def main():
         print(f"survival        : {r['surv_pct']:.1f}% ({r['episodes'] - r['falls']}/{r['episodes']}), falls/min {r['falls_per_min']:.2f}")
         print(f"distance        : {r['dist_m']:.2f} m mean displacement per episode")
         print(f"tracking error  : lin_vel {r['v_err']:.4f} m/s, yaw {r['yaw_err']:.3f} rad/s, hdg {r['hdg_deg']:.1f} deg, height {r['h_err_mm']:.1f} mm")
+        if r["steps_count"] > 0:
+            print(f"walk steps      : {r['steps_count']} validated steps, mean step length {r['step_fl']:.2f} FL ({r['step_fl']*96:.1f} mm)")
+            print(
+                f"walk sym        : L {r['l_step_fl']:.2f} FL / {r['l_peak_z_mm']:.1f} mm lift ({r['l_steps']} steps) | "
+                f"R {r['r_step_fl']:.2f} FL / {r['r_peak_z_mm']:.1f} mm lift ({r['r_steps']} steps) | "
+                f"L/R sym {r['lr_sym_pct']:.1f}%"
+            )
         print(f"power / torque  : power {r['power_w']:.2f} W, RMS {r['tau_rms']:.3f} N·m, peak {r['tau_peak']:.3f} N·m (stall 2.94)")
 
 

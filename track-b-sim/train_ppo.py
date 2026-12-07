@@ -120,6 +120,53 @@ class RunningRMS:
         return np.clip((x - mean) * inv_std, -10.0, 10.0).astype(np.float32)
 
 
+def _build_mirror_tables(history):
+    """Exact sagittal Y -> -Y reflection permutation & signs for 45-dim*history obs and 10-dim actions."""
+    leg_sign = [-1.0, -1.0, 1.0, 1.0, 1.0]
+    perm45 = list(range(OBS_DIM))
+    for base in (9, 19, 29):  # q_meas, qd_meas, last_act
+        perm45[base:base + 5] = list(range(base + 5, base + 10))
+        perm45[base + 5:base + 10] = list(range(base, base + 5))
+    sign45 = (
+        [1.0, -1.0, 1.0]           # g_meas
+        + [-1.0, 1.0, -1.0]        # gyro_meas
+        + [1.0, -1.0, -1.0]        # cmd (vx, vy, wz)
+        + leg_sign * 2             # q_meas
+        + leg_sign * 2             # qd_meas
+        + leg_sign * 2             # last_act
+        + [1.0, 1.0]               # sin/cos phase flipped dynamically only for anti-phase skills
+        + [1.0, 1.0, 1.0, 1.0]     # cmd_dh, cmd_bounce, 0, 0
+    )
+    obs_perm = np.array([f * OBS_DIM + p for f in range(history) for p in perm45], dtype=np.int64)
+    obs_sign = np.array(sign45 * history, dtype=np.float32)
+    act_perm = np.array([5, 6, 7, 8, 9, 0, 1, 2, 3, 4], dtype=np.int64)
+    act_sign = np.array(leg_sign * 2, dtype=np.float32)
+    return obs_perm, obs_sign, act_perm, act_sign
+
+
+def _mirror_obs_np(obs_raw, obs_perm, obs_sign, history):
+    xm = obs_raw[:, obs_perm] * obs_sign
+    for f in range(history):
+        off = f * OBS_DIM
+        anti = ((np.abs(obs_raw[:, off + 6]) > 0.03) | (np.abs(obs_raw[:, off + 7]) > 0.03) | (np.abs(obs_raw[:, off + 8]) > 0.05)) & (obs_raw[:, off + 42] <= 0.005)
+        if np.any(anti):
+            xm[anti, off + 39] *= -1.0
+            xm[anti, off + 40] *= -1.0
+    return xm
+
+
+def _mirror_obs_norm_torch(obs_norm, obs_perm_t, obs_sign_t, mean_t, inv_std_t, history):
+    raw = obs_norm / inv_std_t + mean_t
+    xm = raw[:, obs_perm_t] * obs_sign_t
+    for f in range(history):
+        off = f * OBS_DIM
+        anti = ((raw[:, off + 6].abs() > 0.03) | (raw[:, off + 7].abs() > 0.03) | (raw[:, off + 8].abs() > 0.05)) & (raw[:, off + 42] <= 0.005)
+        if torch.any(anti):
+            xm[anti, off + 39] = -xm[anti, off + 39]
+            xm[anti, off + 40] = -xm[anti, off + 40]
+    return (xm - mean_t) * inv_std_t
+
+
 def _ortho_init(layer, gain=1.0):
     nn.init.orthogonal_(layer.weight, gain=gain)
     nn.init.zeros_(layer.bias)
@@ -232,6 +279,15 @@ def train(args):
         priv_rms = ckpt["priv_rms"]
         print(f"resumed weights from {args.resume} (std {ac.log_std.exp().mean().item():.3f})")
 
+    obs_perm_np, obs_sign_np, act_perm_np, act_sign_np = _build_mirror_tables(args.history)
+    obs_perm_t = torch.from_numpy(obs_perm_np)
+    obs_sign_t = torch.from_numpy(obs_sign_np)
+    act_perm_t = torch.from_numpy(act_perm_np)
+    act_sign_t = torch.from_numpy(act_sign_np)
+    if args.resume and args.sym_coef > 0.0:
+        obs_rms.mean = 0.5 * (obs_rms.mean + _mirror_obs_np(obs_rms.mean[None, :], obs_perm_np, obs_sign_np, args.history)[0])
+        obs_rms.var = 0.5 * (obs_rms.var + obs_rms.var[obs_perm_np])
+
     dr_mask = [s.strip() for s in args.dr_mask.split(",") if s.strip()] if args.dr_mask else None
     opt = torch.optim.Adam(ac.parameters(), lr=args.lr, eps=1e-5)
     vec = VecBunnyEnv(args.num_envs, HERE / "bunny.xml", args.seed, args.task, args.dr_scale, dr_mask=dr_mask, history=args.history)
@@ -264,7 +320,11 @@ def train(args):
 
             step_metrics = []
             for t in range(T):
-                obs_rms.update(obs)
+                if args.sym_coef > 0.0:
+                    obs_mir = _mirror_obs_np(obs, obs_perm_np, obs_sign_np, args.history)
+                    obs_rms.update(np.concatenate([obs, obs_mir], axis=0))
+                else:
+                    obs_rms.update(obs)
                 priv_rms.update(priv)
                 o_n = obs_rms.normalize(obs)
                 p_n = priv_rms.normalize(priv)
@@ -322,6 +382,9 @@ def train(args):
             b_adv = (b_adv - b_adv.mean()) / (b_adv.std() + 1e-8)
 
             idx = np.arange(batch)
+            rms_m_np, rms_s_np = obs_rms.params()
+            mean_t = torch.from_numpy(rms_m_np)
+            inv_std_t = torch.from_numpy(rms_s_np)
             for _ in range(args.epochs):
                 np.random.shuffle(idx)
                 for s in range(0, batch, args.minibatch):
@@ -335,6 +398,13 @@ def train(args):
                     v_loss = 0.5 * torch.max((v_pred - b_ret[mb]) ** 2, (v_clip - b_ret[mb]) ** 2).mean()
                     ent_coef = 0.002 * (1.0 - 0.75 * (it - 1) / iters)
                     loss = pg_loss + 0.5 * v_loss - ent_coef * ent.mean()
+                    if args.sym_coef > 0.0:
+                        mu_orig = torch.tanh(ac.actor(b_obs[mb]))
+                        obs_m = _mirror_obs_norm_torch(b_obs[mb], obs_perm_t, obs_sign_t, mean_t, inv_std_t, args.history)
+                        mu_mirr = torch.tanh(ac.actor(obs_m))
+                        mu_mirr_back = mu_mirr[:, act_perm_t] * act_sign_t
+                        sym_loss = ((mu_orig - mu_mirr_back) ** 2).mean()
+                        loss = loss + args.sym_coef * sym_loss
 
                     opt.zero_grad()
                     loss.backward()
@@ -384,6 +454,7 @@ def main():
     p.add_argument("--dr-scale", type=float, default=1.0)
     p.add_argument("--dr-mask", type=str, default=None, help="comma-separated DR axes (default: all)")
     p.add_argument("--history", type=int, default=3, help="observation history stack length")
+    p.add_argument("--sym-coef", type=float, default=0.0, help="L/R sagittal mirror symmetry loss weight")
     p.add_argument("--resume", type=str, default=None)
     p.add_argument("--out", type=str, default=str(HERE / "runs" / "latest"))
     train(p.parse_args())
