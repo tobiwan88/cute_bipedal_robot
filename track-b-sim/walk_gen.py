@@ -98,10 +98,10 @@ def walk_reference(phase, vx, vy=0.0, wz=0.0, z_clear=Z_CLEAR):
 
 def squat_reference(cmd_dh):
     """Generate symmetric flat-sole 2-link IK target for squatting at height offset cmd_dh."""
-    dz = float(np.clip((0.255 + float(cmd_dh)) - 0.076, 0.115, 0.184))
+    dz = float(np.clip((0.255 + float(cmd_dh)) - 0.076, 0.112, 0.184))
     r = min(dz, THIGH + SHIN - 0.004)
     knee = 2.0 * math.acos(min(1.0, max(-1.0, r / (2.0 * THIGH))))
-    lean = 0.05 * float(np.clip(abs(cmd_dh) / 0.05, 0.0, 1.0))
+    lean = 0.14 * float(np.clip(abs(cmd_dh) / 0.064, 0.0, 1.0))
     hip_pitch = -0.5 * knee - lean
     ankle = float(np.clip(-(hip_pitch + knee), -0.75, 0.75))
     q_leg = [0.0, 0.0, hip_pitch, knee, ankle]

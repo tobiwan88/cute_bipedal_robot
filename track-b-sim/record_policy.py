@@ -26,6 +26,21 @@ def _schedule(t, mode="all"):
             wz = 0.18 if t < 6.0 else -0.18
             return "WALK_BRISK", (0.28, vy, wz, 0.0, 0.0)
         return "WALK_FRONT", (0.24, 0.0, 0.0, 0.0, 0.0)
+    if mode == "stand":
+        return ("STAND_SIDE" if t < 4.0 else "STAND_FRONT"), (0.0, 0.0, 0.0, 0.0, 0.0)
+    if mode == "squat":
+        dh = -0.064 * 0.5 * (1.0 - math.cos(2.0 * math.pi * t / 4.0))
+        return ("SQUAT_SIDE" if t < 4.0 else "SQUAT_FRONT"), (0.0, 0.0, 0.0, dh, 0.0)
+    if mode == "bounce":
+        return ("BOUNCE_SIDE" if t < 4.0 else "BOUNCE_FRONT"), (0.0, 0.0, 0.0, 0.0, 0.032)
+    if mode == "turn":
+        if t < 4.0:
+            return "TURN_LEFT", (0.0, 0.0, 0.75, 0.0, 0.0)
+        return "TURN_RIGHT", (0.0, 0.0, -0.75, 0.0, 0.0)
+    if mode == "run":
+        if t < 4.0:
+            return "RUN_SIDE", (0.40, 0.0, 0.0, 0.0, 0.0)
+        return "RUN_FRONT", (0.42, 0.0, 0.0, 0.0, 0.0)
     if t < 2.5:
         return "STAND", (0.0, 0.0, 0.0, 0.0, 0.0)
     if t < 5.5:
@@ -59,7 +74,8 @@ def record(policy_path, out_dir, label=None, dr_scale=0.0, seed=7, also_demo_dir
     sess = ort.InferenceSession(str(policy_path), providers=["CPUExecutionProvider"])
     history = max(1, int(sess.get_inputs()[0].shape[1]) // OBS_DIM)
     stack = ObsStack(history, OBS_DIM)
-    env = BunnyEnv(xml=xml, seed=seed, max_s=20.0, randomize=dr_scale > 0, task="walk" if mode == "walk" else "stand", dr_scale=dr_scale)
+    init_task = mode if mode in ("walk", "stand", "squat", "bounce", "turn", "run") else "stand"
+    env = BunnyEnv(xml=xml, seed=seed, max_s=20.0, randomize=dr_scale > 0, task=init_task, dr_scale=dr_scale)
     obs = stack.reset(env.reset())
 
     renderer = mujoco.Renderer(env.m, height=480, width=640)
@@ -73,7 +89,16 @@ def record(policy_path, out_dir, label=None, dr_scale=0.0, seed=7, also_demo_dir
     cam.azimuth = 130.0
     cam.lookat[:] = [0.0, 0.0, 0.22]
 
-    segments = ["WALK_STEADY", "WALK_BRISK", "WALK_FRONT"] if mode == "walk" else ["STAND", "SQUAT", "WALK", "TURN", "BOUNCE", "RUN"]
+    mode_segs = {
+        "all": ["STAND", "SQUAT", "WALK", "TURN", "BOUNCE", "RUN"],
+        "walk": ["WALK_STEADY", "WALK_BRISK", "WALK_FRONT"],
+        "stand": ["STAND_SIDE", "STAND_FRONT"],
+        "squat": ["SQUAT_SIDE", "SQUAT_FRONT"],
+        "bounce": ["BOUNCE_SIDE", "BOUNCE_FRONT"],
+        "turn": ["TURN_LEFT", "TURN_RIGHT"],
+        "run": ["RUN_SIDE", "RUN_FRONT"],
+    }
+    segments = mode_segs[mode]
     seg_frames = {s: [] for s in segments}
     seg_stats = {
         s: {
@@ -87,7 +112,7 @@ def record(policy_path, out_dir, label=None, dr_scale=0.0, seed=7, also_demo_dir
     video_frames = []
     prev_label = None
 
-    total_s = 12.0 if mode == "walk" else 18.0
+    total_s = 12.0 if mode == "walk" else (18.0 if mode == "all" else 8.0)
     total_steps = int(total_s * 50)
     for step_idx in range(total_steps):
         t = step_idx * 0.02
@@ -96,8 +121,8 @@ def record(policy_path, out_dir, label=None, dr_scale=0.0, seed=7, also_demo_dir
         if changed:
             seg_stats[seg]["start_xy"] = (float(env.d.qpos[0]), float(env.d.qpos[1]))
             prev_label = seg
-        if mode == "walk":
-            cam.azimuth = 175.0 if seg == "WALK_FRONT" else 120.0
+        if mode != "all":
+            cam.azimuth = 175.0 if seg.endswith("_FRONT") else 120.0
         env.set_command(*cmd, reset_heading=changed)
         obs[6:9] = cmd[:3]
         obs[39] = math.sin(env.phase)
@@ -254,7 +279,7 @@ def main():
     p.add_argument("--out-dir", type=str, default=str(HERE / "runs" / "videos"))
     p.add_argument("--label", type=str, default=None)
     p.add_argument("--also-demo-dir", type=str, default=None)
-    p.add_argument("--mode", choices=("all", "walk"), default="all")
+    p.add_argument("--mode", choices=("all", "walk", "stand", "squat", "bounce", "turn", "run"), default="all")
     p.add_argument("--dr-scale", type=float, default=0.0)
     p.add_argument("--seed", type=int, default=7)
     args = p.parse_args()
