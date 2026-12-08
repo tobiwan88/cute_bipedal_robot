@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Visual-Eureka video/sheet critic & side-by-side comparator (Loop 1)."""
 import argparse
+import base64
 import json
 import subprocess
 import tempfile
@@ -158,6 +159,29 @@ def run_mlx(prompt, images, model_id):
     print(out.text if hasattr(out, "text") else out)
 
 
+def run_gemini(prompt, video_path, model_id="gemini-4-hydrogen"):
+    try:
+        from google import genai
+    except ImportError as exc:
+        raise SystemExit(
+            "google-genai is not installed. Install with: "
+            "uv pip install --python .venv/bin/python google-genai"
+        ) from exc
+    p = Path(video_path)
+    mime = "video/mp4" if p.suffix.lower() == ".mp4" else "image/png"
+    kind = "video" if mime.startswith("video/") else "image"
+    b64 = base64.b64encode(p.read_bytes()).decode("ascii")
+    client = genai.Client()
+    interaction = client.interactions.create(
+        model=model_id,
+        input=[
+            {"type": kind, "data": b64, "mime_type": mime},
+            {"type": "text", "text": prompt},
+        ],
+    )
+    print(interaction.output_text or "")
+
+
 def _run_heuristic(media_a, media_b):
     ta = _find_telemetry(media_a)
     if not ta:
@@ -199,8 +223,8 @@ def main():
     p.add_argument("--compare-video", type=str, default=None, help="Output synchronized side-by-side MP4 path")
     p.add_argument("--blind", action="store_true", help="Use neutral [A]/[B] overlays in --compare-video")
     p.add_argument("--metrics", type=str, default="")
-    p.add_argument("--backend", choices=("prompt", "heuristic", "mlx"), default="prompt")
-    p.add_argument("--model", type=str, default="mlx-community/Qwen3-VL-8B-Instruct-4bit")
+    p.add_argument("--backend", choices=("prompt", "heuristic", "mlx", "gemini"), default="prompt")
+    p.add_argument("--model", type=str, default=None)
     args = p.parse_args()
 
     compare_out = None
@@ -219,9 +243,12 @@ def main():
     prompt = build_prompt(args.media_a, args.media_b, compare_video=compare_out, metrics_text=metrics_text, telem_a=ta, telem_b=tb)
     if args.backend == "prompt":
         print(prompt)
+    elif args.backend == "gemini":
+        media = str(compare_out) if compare_out else args.media_a
+        run_gemini(prompt, media, model_id=args.model or "gemini-4-hydrogen")
     else:
         imgs = [args.media_a] + ([args.media_b] if args.media_b else [])
-        run_mlx(prompt, imgs, args.model)
+        run_mlx(prompt, imgs, args.model or "mlx-community/Qwen3-VL-8B-Instruct-4bit")
 
 
 if __name__ == "__main__":
