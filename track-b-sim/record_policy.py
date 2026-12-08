@@ -114,6 +114,7 @@ def _init_seg_stats(segments):
             "q_kn_legs": [[], []],
             "falls": 0,
             "dist": 0.0,
+            "dist_accum": 0.0,
             "start_xy": None,
         }
         for s in segments
@@ -323,8 +324,8 @@ def record_goal(out_dir, label=None, also_demo_dir=None, mode="all"):
             z_torso = Z_TURN
             roll = ref["roll_ref"]
         elif base == "BOUNCE":
-            phase = (phase + 2.0 * math.pi * 1.6 * 0.02) % (2.0 * math.pi)
-            dz = cmd[4] * math.sin(phase)
+            phase = (phase + 2.0 * math.pi * 1.5 * 0.02) % (2.0 * math.pi)
+            dz = -0.024 + min(cmd[4], 0.029) * math.sin(phase)
             q_ref = squat_reference(dz, lean_scale=0.0)["q_ref"]
             z_torso = NOMINAL_Z + dz
         else:  # RUN
@@ -485,7 +486,7 @@ def record(
                     st["peak_z_legs"][leg].append(float(info["step_peak_z_mm"]))
         sx, sy = st["start_xy"]
         ex, ey = info["pos_xy"]
-        st["dist"] = math.hypot(ex - sx, ey - sy)
+        st["dist"] = st["dist_accum"] + math.hypot(ex - sx, ey - sy)
         if info.get("terminated", False):
             st["falls"] += 1
 
@@ -508,6 +509,7 @@ def record(
             seg_frames[seg].append(frame)
 
         if done:
+            st["dist_accum"] = st["dist"]
             obs = stack.reset(env.reset())
             seg_stats[seg]["start_xy"] = (float(env.d.qpos[0]), float(env.d.qpos[1]))
 

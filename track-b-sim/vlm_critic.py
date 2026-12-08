@@ -10,7 +10,10 @@ import json
 import subprocess
 import tempfile
 from pathlib import Path
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -224,7 +227,9 @@ def _media_block(media_path: str | Path) -> dict[str, str]:
 
 
 def run_gemini(
-    prompt: str, video_path: str | Path, model_id: str = "gemini-4-hydrogen"
+    prompt: str,
+    media_paths: Sequence[str | Path],
+    model_id: str = "gemini-4-hydrogen",
 ) -> None:
     try:
         from google import genai
@@ -234,18 +239,17 @@ def run_gemini(
             "uv pip install --python .venv/bin/python google-genai"
         ) from exc
     client = genai.Client()
+    blocks: list[dict[str, str]] = [_media_block(p) for p in media_paths]
+    blocks.append({"type": "text", "text": prompt})
     interaction = client.interactions.create(
         model=model_id,
-        input=[
-            _media_block(video_path),
-            {"type": "text", "text": prompt},
-        ],
+        input=cast("Any", blocks),
     )
     print(getattr(interaction, "output_text", None) or "")
 
 
 def run_decisions(
-    video_path: str | Path,
+    media_paths: Sequence[str | Path],
     *,
     has_pair: bool,
     model_id: str = "gemini-decision-1",
@@ -285,7 +289,7 @@ def run_decisions(
         }
     result = client.decisions.create(
         model=model_id,
-        input=cast("Any", [_media_block(video_path)]),
+        input=cast("Any", [_media_block(p) for p in media_paths]),
         questions=questions,
     )
     answers = getattr(result, "answers", {}) or {}
@@ -407,10 +411,18 @@ def main():
     if args.backend == "prompt":
         print(prompt)
     elif args.backend == "gemini":
-        media = str(compare_out) if compare_out else args.media_a
+        media = (
+            [str(compare_out)]
+            if compare_out
+            else [args.media_a] + ([args.media_b] if args.media_b else [])
+        )
         run_gemini(prompt, media, model_id=args.model or "gemini-4-hydrogen")
     elif args.backend == "decisions":
-        media = str(compare_out) if compare_out else args.media_a
+        media = (
+            [str(compare_out)]
+            if compare_out
+            else [args.media_a] + ([args.media_b] if args.media_b else [])
+        )
         run_decisions(
             media,
             has_pair=bool(args.media_b),
