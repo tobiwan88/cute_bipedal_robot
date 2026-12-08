@@ -4,6 +4,7 @@
 Actor:  [45, 128, 128, 64, 10] ELU hidden, Tanh output (exported to ONNX).
 Critic: [58, 256, 256, 128, 1] ELU hidden, privileged obs (never exported).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -32,7 +33,9 @@ from torch.distributions import Normal
 HERE = Path(__file__).resolve().parent
 
 
-def _worker(conn, xml_path, seed, task, dr_scale, dr_mask, history, max_s, reward_config):
+def _worker(
+    conn, xml_path, seed, task, dr_scale, dr_mask, history, max_s, reward_config
+):
     env = BunnyEnv(
         xml=xml_path,
         seed=seed,
@@ -49,34 +52,77 @@ def _worker(conn, xml_path, seed, task, dr_scale, dr_mask, history, max_s, rewar
         if cmd == "reset":
             raw = env.reset()
             o = stack.reset(raw)
-            p = np.concatenate([env.privileged_obs(raw), o[OBS_DIM:]]).astype(np.float32)
+            p = np.concatenate([env.privileged_obs(raw), o[OBS_DIM:]]).astype(
+                np.float32
+            )
             conn.send((o, p))
         elif cmd == "step":
             raw, r, done, info = env.step(data)
             term = bool(info.get("terminated", done))
             if done:
-                trunc_priv = np.concatenate([env.privileged_obs(raw), stack.push(raw)[OBS_DIM:]]).astype(np.float32) if not term else None
+                trunc_priv = (
+                    np.concatenate(
+                        [env.privileged_obs(raw), stack.push(raw)[OBS_DIM:]]
+                    ).astype(np.float32)
+                    if not term
+                    else None
+                )
                 raw = env.reset()
                 o = stack.reset(raw)
             else:
                 trunc_priv = None
                 o = stack.push(raw)
-            p = np.concatenate([env.privileged_obs(raw), o[OBS_DIM:]]).astype(np.float32)
-            conn.send((o, p, float(r), bool(done), term, trunc_priv, info["lin_vel_err"], info["height_err"], info["torque_peak"]))
+            p = np.concatenate([env.privileged_obs(raw), o[OBS_DIM:]]).astype(
+                np.float32
+            )
+            conn.send(
+                (
+                    o,
+                    p,
+                    float(r),
+                    bool(done),
+                    term,
+                    trunc_priv,
+                    info["lin_vel_err"],
+                    info["height_err"],
+                    info["torque_peak"],
+                )
+            )
         elif cmd == "close":
             conn.close()
             break
 
 
 class VecBunnyEnv:
-    def __init__(self, num_envs, xml_path, seed, task, dr_scale, dr_mask=None, history=3, max_s=20.0, reward_config=None):
+    def __init__(
+        self,
+        num_envs,
+        xml_path,
+        seed,
+        task,
+        dr_scale,
+        dr_mask=None,
+        history=3,
+        max_s=20.0,
+        reward_config=None,
+    ):
         ctx = mp.get_context("spawn")
         self.conns, self.procs = [], []
         for i in range(num_envs):
             parent, child = ctx.Pipe()
             p = ctx.Process(
                 target=_worker,
-                args=(child, str(xml_path), seed + i * 101, task, dr_scale, dr_mask, history, max_s, reward_config),
+                args=(
+                    child,
+                    str(xml_path),
+                    seed + i * 101,
+                    task,
+                    dr_scale,
+                    dr_mask,
+                    history,
+                    max_s,
+                    reward_config,
+                ),
                 daemon=True,
             )
             p.start()
@@ -127,7 +173,7 @@ class RunningRMS:
         self.mean = self.mean + delta * b_n / tot
         m_a = self.var * self.count
         m_b = b_var * b_n
-        M2 = m_a + m_b + (delta ** 2) * self.count * b_n / tot
+        M2 = m_a + m_b + (delta**2) * self.count * b_n / tot
         self.var = M2 / tot
         self.count = tot
 
@@ -147,19 +193,21 @@ def _build_mirror_tables(history):
     leg_sign = [-1.0, -1.0, 1.0, 1.0, 1.0]
     perm45 = list(range(OBS_DIM))
     for base in (9, 19, 29):  # q_meas, qd_meas, last_act
-        perm45[base:base + 5] = list(range(base + 5, base + 10))
-        perm45[base + 5:base + 10] = list(range(base, base + 5))
+        perm45[base : base + 5] = list(range(base + 5, base + 10))
+        perm45[base + 5 : base + 10] = list(range(base, base + 5))
     sign45 = (
-        [1.0, -1.0, 1.0]           # g_meas
-        + [-1.0, 1.0, -1.0]        # gyro_meas
-        + [1.0, -1.0, -1.0]        # cmd (vx, vy, wz)
-        + leg_sign * 2             # q_meas
-        + leg_sign * 2             # qd_meas
-        + leg_sign * 2             # last_act
-        + [1.0, 1.0]               # sin/cos phase flipped dynamically only for anti-phase skills
-        + [1.0, 1.0, 1.0, 1.0]     # cmd_dh, cmd_bounce, 0, 0
+        [1.0, -1.0, 1.0]  # g_meas
+        + [-1.0, 1.0, -1.0]  # gyro_meas
+        + [1.0, -1.0, -1.0]  # cmd (vx, vy, wz)
+        + leg_sign * 2  # q_meas
+        + leg_sign * 2  # qd_meas
+        + leg_sign * 2  # last_act
+        + [1.0, 1.0]  # sin/cos phase flipped dynamically only for anti-phase skills
+        + [1.0, 1.0, 1.0, 1.0]  # cmd_dh, cmd_bounce, 0, 0
     )
-    obs_perm = np.array([f * OBS_DIM + p for f in range(history) for p in perm45], dtype=np.int64)
+    obs_perm = np.array(
+        [f * OBS_DIM + p for f in range(history) for p in perm45], dtype=np.int64
+    )
     obs_sign = np.array(sign45 * history, dtype=np.float32)
     act_perm = np.array([5, 6, 7, 8, 9, 0, 1, 2, 3, 4], dtype=np.int64)
     act_sign = np.array(leg_sign * 2, dtype=np.float32)
@@ -170,19 +218,29 @@ def _mirror_obs_np(obs_raw, obs_perm, obs_sign, history):
     xm = obs_raw[:, obs_perm] * obs_sign
     for f in range(history):
         off = f * OBS_DIM
-        anti = ((np.abs(obs_raw[:, off + 6]) > 0.03) | (np.abs(obs_raw[:, off + 7]) > 0.03) | (np.abs(obs_raw[:, off + 8]) > 0.05)) & (obs_raw[:, off + 42] <= 0.005)
+        anti = (
+            (np.abs(obs_raw[:, off + 6]) > 0.03)
+            | (np.abs(obs_raw[:, off + 7]) > 0.03)
+            | (np.abs(obs_raw[:, off + 8]) > 0.05)
+        ) & (obs_raw[:, off + 42] <= 0.005)
         if np.any(anti):
             xm[anti, off + 39] *= -1.0
             xm[anti, off + 40] *= -1.0
     return xm
 
 
-def _mirror_obs_norm_torch(obs_norm, obs_perm_t, obs_sign_t, mean_t, inv_std_t, history):
+def _mirror_obs_norm_torch(
+    obs_norm, obs_perm_t, obs_sign_t, mean_t, inv_std_t, history
+):
     raw = obs_norm / inv_std_t + mean_t
     xm = raw[:, obs_perm_t] * obs_sign_t
     for f in range(history):
         off = f * OBS_DIM
-        anti = ((raw[:, off + 6].abs() > 0.03) | (raw[:, off + 7].abs() > 0.03) | (raw[:, off + 8].abs() > 0.05)) & (raw[:, off + 42] <= 0.005)
+        anti = (
+            (raw[:, off + 6].abs() > 0.03)
+            | (raw[:, off + 7].abs() > 0.03)
+            | (raw[:, off + 8].abs() > 0.05)
+        ) & (raw[:, off + 42] <= 0.005)
         if torch.any(anti):
             xm[anti, off + 39] = -xm[anti, off + 39]
             xm[anti, off + 40] = -xm[anti, off + 40]
@@ -199,16 +257,22 @@ class AsymmetricAC(nn.Module):
     def __init__(self, obs_dim=OBS_DIM, priv_dim=PRIV_DIM):
         super().__init__()
         self.actor = nn.Sequential(
-            _ortho_init(nn.Linear(obs_dim, 128), np.sqrt(2)), nn.ELU(),
-            _ortho_init(nn.Linear(128, 128), np.sqrt(2)), nn.ELU(),
-            _ortho_init(nn.Linear(128, 64), np.sqrt(2)), nn.ELU(),
+            _ortho_init(nn.Linear(obs_dim, 128), np.sqrt(2)),
+            nn.ELU(),
+            _ortho_init(nn.Linear(128, 128), np.sqrt(2)),
+            nn.ELU(),
+            _ortho_init(nn.Linear(128, 64), np.sqrt(2)),
+            nn.ELU(),
             _ortho_init(nn.Linear(64, ACT_DIM), 0.01),
         )
         self.log_std = nn.Parameter(torch.full((ACT_DIM,), -1.0))
         self.critic = nn.Sequential(
-            _ortho_init(nn.Linear(priv_dim, 256), np.sqrt(2)), nn.ELU(),
-            _ortho_init(nn.Linear(256, 256), np.sqrt(2)), nn.ELU(),
-            _ortho_init(nn.Linear(256, 128), np.sqrt(2)), nn.ELU(),
+            _ortho_init(nn.Linear(priv_dim, 256), np.sqrt(2)),
+            nn.ELU(),
+            _ortho_init(nn.Linear(256, 256), np.sqrt(2)),
+            nn.ELU(),
+            _ortho_init(nn.Linear(256, 128), np.sqrt(2)),
+            nn.ELU(),
             _ortho_init(nn.Linear(128, 1), 1.0),
         )
 
@@ -223,16 +287,27 @@ class AsymmetricAC(nn.Module):
         mu = torch.tanh(self.actor(obs))
         std = torch.exp(self.log_std.clamp(-4.0, 0.5))
         dist = Normal(mu, std)
-        return dist.log_prob(act).sum(-1), dist.entropy().sum(-1), self.critic(priv).squeeze(-1)
+        return (
+            dist.log_prob(act).sum(-1),
+            dist.entropy().sum(-1),
+            self.critic(priv).squeeze(-1),
+        )
 
 
 def export_actor_onnx(model, obs_rms, out_path, obs_dim=OBS_DIM):
     import onnxruntime as ort
+
     linears = [m for m in model.actor if isinstance(m, nn.Linear)]
-    layers = [(l.weight.detach().cpu().numpy().T.copy(), l.bias.detach().cpu().numpy().copy()) for l in linears]
+    layers = [
+        (l.weight.detach().cpu().numpy().T.copy(), l.bias.detach().cpu().numpy().copy())
+        for l in linears
+    ]
     mean, inv_std = obs_rms.params()
     W0, b0 = layers[0]
-    layers[0] = ((inv_std[:, None] * W0).astype(np.float32), (b0 - (mean * inv_std) @ W0).astype(np.float32))
+    layers[0] = (
+        (inv_std[:, None] * W0).astype(np.float32),
+        (b0 - (mean * inv_std) @ W0).astype(np.float32),
+    )
     export_mlp(layers, str(out_path), obs_dim=obs_dim)
 
     size_kb = out_path.stat().st_size / 1024.0
@@ -255,7 +330,9 @@ def export_actor_onnx(model, obs_rms, out_path, obs_dim=OBS_DIM):
 
 def _git_hash():
     try:
-        return subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=HERE.parent, text=True).strip()
+        return subprocess.check_output(
+            ["git", "rev-parse", "--short", "HEAD"], cwd=HERE.parent, text=True
+        ).strip()
     except (subprocess.SubprocessError, OSError):
         return "unknown"
 
@@ -302,18 +379,31 @@ def train(args):
             ac.log_std.clamp_(min=math.log(0.06))
         obs_rms = ckpt["obs_rms"]
         priv_rms = ckpt["priv_rms"]
-        print(f"resumed weights from {args.resume} (std {ac.log_std.exp().mean().item():.3f})")
+        print(
+            f"resumed weights from {args.resume} (std {ac.log_std.exp().mean().item():.3f})"
+        )
 
-    obs_perm_np, obs_sign_np, act_perm_np, act_sign_np = _build_mirror_tables(args.history)
+    obs_perm_np, obs_sign_np, act_perm_np, act_sign_np = _build_mirror_tables(
+        args.history
+    )
     obs_perm_t = torch.from_numpy(obs_perm_np)
     obs_sign_t = torch.from_numpy(obs_sign_np)
     act_perm_t = torch.from_numpy(act_perm_np)
     act_sign_t = torch.from_numpy(act_sign_np)
     if args.resume and args.sym_coef > 0.0:
-        obs_rms.mean = 0.5 * (obs_rms.mean + _mirror_obs_np(obs_rms.mean[None, :], obs_perm_np, obs_sign_np, args.history)[0])
+        obs_rms.mean = 0.5 * (
+            obs_rms.mean
+            + _mirror_obs_np(
+                obs_rms.mean[None, :], obs_perm_np, obs_sign_np, args.history
+            )[0]
+        )
         obs_rms.var = 0.5 * (obs_rms.var + obs_rms.var[obs_perm_np])
 
-    dr_mask = [s.strip() for s in args.dr_mask.split(",") if s.strip()] if args.dr_mask else None
+    dr_mask = (
+        [s.strip() for s in args.dr_mask.split(",") if s.strip()]
+        if args.dr_mask
+        else None
+    )
     opt = torch.optim.Adam(ac.parameters(), lr=args.lr, eps=1e-5)
     vec = VecBunnyEnv(
         args.num_envs,
@@ -355,7 +445,9 @@ def train(args):
             step_metrics = []
             for t in range(T):
                 if args.sym_coef > 0.0:
-                    obs_mir = _mirror_obs_np(obs, obs_perm_np, obs_sign_np, args.history)
+                    obs_mir = _mirror_obs_np(
+                        obs, obs_perm_np, obs_sign_np, args.history
+                    )
                     obs_rms.update(np.concatenate([obs, obs_mir], axis=0))
                 else:
                     obs_rms.update(obs)
@@ -365,13 +457,17 @@ def train(args):
                 obs_buf[t], priv_buf[t] = o_n, p_n
 
                 with torch.no_grad():
-                    a_t, lp_t, v_t = ac.act(torch.from_numpy(o_n), torch.from_numpy(p_n))
+                    a_t, lp_t, v_t = ac.act(
+                        torch.from_numpy(o_n), torch.from_numpy(p_n)
+                    )
                 a_np = a_t.numpy()
                 act_buf[t] = a_np
                 logp_buf[t] = lp_t.numpy()
                 val_buf[t] = v_t.numpy()
 
-                next_obs, next_priv, rew, done, term, trunc_priv, metrics = vec.step(np.clip(a_np, -1.0, 1.0))
+                next_obs, next_priv, rew, done, term, trunc_priv, metrics = vec.step(
+                    np.clip(a_np, -1.0, 1.0)
+                )
                 step_metrics.append(metrics)
 
                 for i in range(N):
@@ -394,7 +490,11 @@ def train(args):
                 obs, priv = next_obs, next_priv
 
             with torch.no_grad():
-                last_v = ac.critic(torch.from_numpy(priv_rms.normalize(priv))).squeeze(-1).numpy()
+                last_v = (
+                    ac.critic(torch.from_numpy(priv_rms.normalize(priv)))
+                    .squeeze(-1)
+                    .numpy()
+                )
 
             adv = np.zeros((T, N), dtype=np.float32)
             gae = np.zeros(N, dtype=np.float32)
@@ -422,19 +522,35 @@ def train(args):
             for _ in range(args.epochs):
                 np.random.shuffle(idx)
                 for s in range(0, batch, args.minibatch):
-                    mb = idx[s:s + args.minibatch]
+                    mb = idx[s : s + args.minibatch]
                     new_lp, ent, v_pred = ac.evaluate(b_obs[mb], b_priv[mb], b_act[mb])
                     ratio = torch.exp(new_lp - b_logp[mb])
                     pg1 = -b_adv[mb] * ratio
-                    pg2 = -b_adv[mb] * torch.clamp(ratio, 1.0 - clip_eps, 1.0 + clip_eps)
+                    pg2 = -b_adv[mb] * torch.clamp(
+                        ratio, 1.0 - clip_eps, 1.0 + clip_eps
+                    )
                     pg_loss = torch.max(pg1, pg2).mean()
-                    v_clip = b_val[mb] + torch.clamp(v_pred - b_val[mb], -clip_eps, clip_eps)
-                    v_loss = 0.5 * torch.max((v_pred - b_ret[mb]) ** 2, (v_clip - b_ret[mb]) ** 2).mean()
+                    v_clip = b_val[mb] + torch.clamp(
+                        v_pred - b_val[mb], -clip_eps, clip_eps
+                    )
+                    v_loss = (
+                        0.5
+                        * torch.max(
+                            (v_pred - b_ret[mb]) ** 2, (v_clip - b_ret[mb]) ** 2
+                        ).mean()
+                    )
                     ent_coef = 0.002 * (1.0 - 0.75 * (it - 1) / iters)
                     loss = pg_loss + 0.5 * v_loss - ent_coef * ent.mean()
                     if args.sym_coef > 0.0:
                         mu_orig = torch.tanh(ac.actor(b_obs[mb]))
-                        obs_m = _mirror_obs_norm_torch(b_obs[mb], obs_perm_t, obs_sign_t, mean_t, inv_std_t, args.history)
+                        obs_m = _mirror_obs_norm_torch(
+                            b_obs[mb],
+                            obs_perm_t,
+                            obs_sign_t,
+                            mean_t,
+                            inv_std_t,
+                            args.history,
+                        )
                         mu_mirr = torch.tanh(ac.actor(obs_m))
                         mu_mirr_back = mu_mirr[:, act_perm_t] * act_sign_t
                         sym_loss = ((mu_orig - mu_mirr_back) ** 2).mean()
@@ -447,7 +563,11 @@ def train(args):
 
             total_done = it * batch
             m_arr = np.concatenate(step_metrics, axis=0)
-            mean_ret = float(np.mean(recent_rets[-40:])) if recent_rets else float(rew_buf.mean() * T)
+            mean_ret = (
+                float(np.mean(recent_rets[-40:]))
+                if recent_rets
+                else float(rew_buf.mean() * T)
+            )
             mean_len = float(np.mean(recent_lens[-40:])) if recent_lens else float(T)
             sps = total_done / max(1e-6, time.time() - t0)
 
@@ -455,22 +575,43 @@ def train(args):
                 print(
                     f"it {it:3d}/{iters} | steps {total_done:7d} | sps {sps:5.0f} | "
                     f"ret {mean_ret:7.1f} | len {mean_len:5.0f} | "
-                    f"v_err {m_arr[:,0].mean():.3f} | h_err {m_arr[:,1].mean():.3f} | "
-                    f"tau_pk {m_arr[:,2].max():.2f} | std {ac.log_std.exp().mean().item():.3f}"
+                    f"v_err {m_arr[:, 0].mean():.3f} | h_err {m_arr[:, 1].mean():.3f} | "
+                    f"tau_pk {m_arr[:, 2].max():.2f} | std {ac.log_std.exp().mean().item():.3f}"
                 )
 
             if mean_ret > best_ret and it >= 3:
                 best_ret = mean_ret
-                torch.save({"model": ac.state_dict(), "obs_rms": obs_rms, "priv_rms": priv_rms}, out_dir / "best.pt")
+                torch.save(
+                    {
+                        "model": ac.state_dict(),
+                        "obs_rms": obs_rms,
+                        "priv_rms": priv_rms,
+                    },
+                    out_dir / "best.pt",
+                )
 
-        torch.save({"model": ac.state_dict(), "obs_rms": obs_rms, "priv_rms": priv_rms}, out_dir / "checkpoint.pt")
-        size_kb, diff = export_actor_onnx(ac, obs_rms, out_dir / "policy.onnx", obs_dim=obs_dim)
+        torch.save(
+            {"model": ac.state_dict(), "obs_rms": obs_rms, "priv_rms": priv_rms},
+            out_dir / "checkpoint.pt",
+        )
+        size_kb, diff = export_actor_onnx(
+            ac, obs_rms, out_dir / "policy.onnx", obs_dim=obs_dim
+        )
         if (out_dir / "best.pt").exists():
-            best_ckpt = torch.load(out_dir / "best.pt", map_location="cpu", weights_only=False)
+            best_ckpt = torch.load(
+                out_dir / "best.pt", map_location="cpu", weights_only=False
+            )
             best_ac = AsymmetricAC(obs_dim=obs_dim, priv_dim=priv_dim)
             best_ac.load_state_dict(best_ckpt["model"])
-            export_actor_onnx(best_ac, best_ckpt["obs_rms"], out_dir / "best_policy.onnx", obs_dim=obs_dim)
-        print(f"saved {out_dir / 'policy.onnx'} ({size_kb:.1f} KB, ORT max diff {diff:.2e})")
+            export_actor_onnx(
+                best_ac,
+                best_ckpt["obs_rms"],
+                out_dir / "best_policy.onnx",
+                obs_dim=obs_dim,
+            )
+        print(
+            f"saved {out_dir / 'policy.onnx'} ({size_kb:.1f} KB, ORT max diff {diff:.2e})"
+        )
     finally:
         vec.close()
 
@@ -486,10 +627,27 @@ def main():
     p.add_argument("--lr", type=float, default=3e-4)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--dr-scale", type=float, default=1.0)
-    p.add_argument("--dr-mask", type=str, default=None, help="comma-separated DR axes (default: all)")
-    p.add_argument("--history", type=int, default=3, help="observation history stack length")
-    p.add_argument("--sym-coef", type=float, default=0.0, help="L/R sagittal mirror symmetry loss weight")
-    p.add_argument("--reward-config", type=str, default=None, help="optional path to reward_config.json")
+    p.add_argument(
+        "--dr-mask",
+        type=str,
+        default=None,
+        help="comma-separated DR axes (default: all)",
+    )
+    p.add_argument(
+        "--history", type=int, default=3, help="observation history stack length"
+    )
+    p.add_argument(
+        "--sym-coef",
+        type=float,
+        default=0.0,
+        help="L/R sagittal mirror symmetry loss weight",
+    )
+    p.add_argument(
+        "--reward-config",
+        type=str,
+        default=None,
+        help="optional path to reward_config.json",
+    )
     p.add_argument("--resume", type=str, default=None)
     p.add_argument("--out", type=str, default=str(HERE / "runs" / "latest"))
     train(p.parse_args())

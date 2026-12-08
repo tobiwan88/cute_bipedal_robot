@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Render an 18 s 6-skill showcase MP4 and a 6x5 visual review contact sheet for a B.U.N.N.Y. ONNX policy."""
+
 from __future__ import annotations
 
 import argparse
@@ -45,7 +46,13 @@ def _schedule(t, mode="all"):
         dh = -0.052 * 0.5 * (1.0 - math.cos(2.0 * math.pi * t / 2.0))
         return ("SQUAT_SIDE" if t < 4.0 else "SQUAT_FRONT"), (0.0, 0.0, 0.0, dh, 0.0)
     if mode == "bounce":
-        return ("BOUNCE_SIDE" if t < 4.0 else "BOUNCE_FRONT"), (0.0, 0.0, 0.0, 0.0, 0.032)
+        return ("BOUNCE_SIDE" if t < 4.0 else "BOUNCE_FRONT"), (
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.032,
+        )
     if mode == "turn":
         if t < 4.0:
             return "TURN_LEFT", (0.0, 0.0, 0.75, 0.0, 0.0)
@@ -81,36 +88,78 @@ def _euler_to_quat(roll, pitch, yaw):
     cr, sr = math.cos(0.5 * roll), math.sin(0.5 * roll)
     cp, sp = math.cos(0.5 * pitch), math.sin(0.5 * pitch)
     cy, sy = math.cos(0.5 * yaw), math.sin(0.5 * yaw)
-    return np.array([
-        cr * cp * cy + sr * sp * sy,
-        sr * cp * cy - cr * sp * sy,
-        cr * sp * cy + sr * cp * sy,
-        cr * cp * sy - sr * sp * cy,
-    ], dtype=np.float64)
+    return np.array(
+        [
+            cr * cp * cy + sr * sp * sy,
+            sr * cp * cy - cr * sp * sy,
+            cr * sp * cy + sr * cp * sy,
+            cr * cp * sy - sr * sp * cy,
+        ],
+        dtype=np.float64,
+    )
 
 
 def _init_seg_stats(segments):
     return {
         s: {
-            "v_errs": [], "h_errs": [], "hdg": [], "pwr": [], "z_mm": [],
-            "step_fl": [], "step_fl_legs": [[], []], "peak_z_legs": [[], []],
-            "q_hp_legs": [[], []], "q_kn_legs": [[], []],
-            "falls": 0, "dist": 0.0, "start_xy": None,
+            "v_errs": [],
+            "h_errs": [],
+            "hdg": [],
+            "pwr": [],
+            "z_mm": [],
+            "step_fl": [],
+            "step_fl_legs": [[], []],
+            "peak_z_legs": [[], []],
+            "q_hp_legs": [[], []],
+            "q_kn_legs": [[], []],
+            "falls": 0,
+            "dist": 0.0,
+            "start_xy": None,
         }
         for s in segments
     }
 
 
-def _write_outputs(out, stem, policy_label, dr_scale, segments, seg_frames, seg_stats, video_frames, also_demo_dir):
+def _write_outputs(
+    out,
+    stem,
+    policy_label,
+    dr_scale,
+    segments,
+    seg_frames,
+    seg_stats,
+    video_frames,
+    also_demo_dir,
+):
     mp4_path = out / f"{stem}.mp4"
     proc = subprocess.Popen(
         [
-            "ffmpeg", "-y", "-f", "rawvideo", "-vcodec", "rawvideo",
-            "-pix_fmt", "rgb24", "-s", "640x480", "-r", "25", "-i", "-",
-            "-an", "-vcodec", "libx264", "-pix_fmt", "yuv420p", "-crf", "22",
+            "ffmpeg",
+            "-y",
+            "-f",
+            "rawvideo",
+            "-vcodec",
+            "rawvideo",
+            "-pix_fmt",
+            "rgb24",
+            "-s",
+            "640x480",
+            "-r",
+            "25",
+            "-i",
+            "-",
+            "-an",
+            "-vcodec",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-crf",
+            "22",
             str(mp4_path),
         ],
-        stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
     )
     _, err = proc.communicate(input=b"".join(im.tobytes() for im in video_frames))
     if proc.returncode != 0:
@@ -168,12 +217,16 @@ def _write_outputs(out, stem, policy_label, dr_scale, segments, seg_frames, seg_
             "hdg_deg": round(float(np.mean(st["hdg"])) if st["hdg"] else 0.0, 2),
             "power_w": round(float(np.mean(st["pwr"])) if st["pwr"] else 0.0, 2),
             "v_err": round(float(np.mean(st["v_errs"])) if st["v_errs"] else 0.0, 4),
-            "h_err_mm": round((float(np.mean(st["h_errs"])) * 1000.0) if st["h_errs"] else 0.0, 2),
+            "h_err_mm": round(
+                (float(np.mean(st["h_errs"])) * 1000.0) if st["h_errs"] else 0.0, 2
+            ),
             "min_z_mm": round(min_z, 2),
             "max_z_mm": round(max_z, 2),
             "crouch_depth_mm": round(max(0.0, nominal_mm - min_z), 2),
             "bounce_pp_mm": round(max(0.0, max_z - min_z), 2),
-            "mean_step_fl": round(float(np.mean(st["step_fl"])) if st["step_fl"] else 0.0, 2),
+            "mean_step_fl": round(
+                float(np.mean(st["step_fl"])) if st["step_fl"] else 0.0, 2
+            ),
             "mean_peak_z_mm": round(float(np.mean(all_pz)) if all_pz else 0.0, 2),
             "l_step_fl": round(l_fl, 2),
             "r_step_fl": round(r_fl, 2),
@@ -193,7 +246,9 @@ def _write_outputs(out, stem, policy_label, dr_scale, segments, seg_frames, seg_
         shutil.copy2(mp4_path, d_dir / "demo.mp4")
         shutil.copy2(sheet_path, d_dir / "review_sheet.png")
         shutil.copy2(telem_path, d_dir / "telemetry.json")
-    print(f"wrote {mp4_path} ({mp4_path.stat().st_size/1024:.0f} KB), {sheet_path}, and {telem_path}")
+    print(
+        f"wrote {mp4_path} ({mp4_path.stat().st_size / 1024:.0f} KB), {sheet_path}, and {telem_path}"
+    )
 
 
 def record_goal(out_dir, label=None, also_demo_dir=None, mode="all"):
@@ -204,7 +259,9 @@ def record_goal(out_dir, label=None, also_demo_dir=None, mode="all"):
     if not xml.exists():
         xml = HERE / "bunny.xml"
 
-    env = BunnyEnv(xml=xml, seed=7, max_s=20.0, randomize=False, task="stand", dr_scale=0.0)
+    env = BunnyEnv(
+        xml=xml, seed=7, max_s=20.0, randomize=False, task="stand", dr_scale=0.0
+    )
     env.reset()
     renderer = mujoco.Renderer(env.m, height=480, width=640)
     vopt = mujoco.MjvOption()
@@ -309,7 +366,7 @@ def record_goal(out_dir, label=None, also_demo_dir=None, mode="all"):
             tag = f"[{label or 'GOAL'}] "
             hud = (
                 f"{tag}{seg} t={t:4.1f}s | vx={cmd[0]:+.2f}/{cmd[0]:+.2f} "
-                f"d={st['dist']:.2f}m hdg= 0deg P= 0.0W z={z_torso*1000:3.0f}mm"
+                f"d={st['dist']:.2f}m hdg= 0deg P= 0.0W z={z_torso * 1000:3.0f}mm"
             )
             frame = _annotate(rgb, hud)
             video_frames.append(frame)
@@ -317,10 +374,28 @@ def record_goal(out_dir, label=None, also_demo_dir=None, mode="all"):
 
     renderer.close()
     stem = label if label else "goal_18s"
-    _write_outputs(out, stem, "kinematic_goal", 0.0, segments, seg_frames, seg_stats, video_frames, also_demo_dir)
+    _write_outputs(
+        out,
+        stem,
+        "kinematic_goal",
+        0.0,
+        segments,
+        seg_frames,
+        seg_stats,
+        video_frames,
+        also_demo_dir,
+    )
 
 
-def record(policy_path, out_dir, label=None, dr_scale=0.0, seed=7, also_demo_dir=None, mode="all"):
+def record(
+    policy_path,
+    out_dir,
+    label=None,
+    dr_scale=0.0,
+    seed=7,
+    also_demo_dir=None,
+    mode="all",
+):
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     xml = HERE / "bunny_assembly.xml"
@@ -330,8 +405,17 @@ def record(policy_path, out_dir, label=None, dr_scale=0.0, seed=7, also_demo_dir
     sess = ort.InferenceSession(str(policy_path), providers=["CPUExecutionProvider"])
     history = max(1, int(sess.get_inputs()[0].shape[1]) // OBS_DIM)
     stack = ObsStack(history, OBS_DIM)
-    init_task = mode if mode in ("walk", "stand", "squat", "bounce", "turn", "run") else "stand"
-    env = BunnyEnv(xml=xml, seed=seed, max_s=20.0, randomize=dr_scale > 0, task=init_task, dr_scale=dr_scale)
+    init_task = (
+        mode if mode in ("walk", "stand", "squat", "bounce", "turn", "run") else "stand"
+    )
+    env = BunnyEnv(
+        xml=xml,
+        seed=seed,
+        max_s=20.0,
+        randomize=dr_scale > 0,
+        task=init_task,
+        dr_scale=dr_scale,
+    )
     obs = stack.reset(env.reset())
 
     renderer = mujoco.Renderer(env.m, height=480, width=640)
@@ -415,7 +499,7 @@ def record(policy_path, out_dir, label=None, dr_scale=0.0, seed=7, also_demo_dir
             tag = f"[{label}] " if label else ""
             hud = (
                 f"{tag}{seg} t={t:4.1f}s | vx={v_body[0]:+.2f}/{cmd[0]:+.2f} "
-                f"d={st['dist']:.2f}m hdg={info['heading_err_deg']:2.0f}deg P={info['power_w']:4.1f}W z={env.d.qpos[2]*1000:3.0f}mm"
+                f"d={st['dist']:.2f}m hdg={info['heading_err_deg']:2.0f}deg P={info['power_w']:4.1f}W z={env.d.qpos[2] * 1000:3.0f}mm"
             )
             if info.get("terminated", False):
                 hud += " [FALLEN]"
@@ -430,26 +514,57 @@ def record(policy_path, out_dir, label=None, dr_scale=0.0, seed=7, also_demo_dir
     renderer.close()
 
     stem = label if label else "demo"
-    _write_outputs(out, stem, str(policy_path), dr_scale, segments, seg_frames, seg_stats, video_frames, also_demo_dir)
+    _write_outputs(
+        out,
+        stem,
+        str(policy_path),
+        dr_scale,
+        segments,
+        seg_frames,
+        seg_stats,
+        video_frames,
+        also_demo_dir,
+    )
 
 
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("policy", nargs="?", type=str, default=None)
-    p.add_argument("--goal", action="store_true", help="Render kinematic golden-reference video from walk_gen.py")
+    p.add_argument(
+        "--goal",
+        action="store_true",
+        help="Render kinematic golden-reference video from walk_gen.py",
+    )
     p.add_argument("--out-dir", type=str, default=str(HERE / "runs" / "videos"))
     p.add_argument("--label", type=str, default=None)
     p.add_argument("--also-demo-dir", type=str, default=None)
-    p.add_argument("--mode", choices=("all", "walk", "stand", "squat", "bounce", "turn", "run"), default="all")
+    p.add_argument(
+        "--mode",
+        choices=("all", "walk", "stand", "squat", "bounce", "turn", "run"),
+        default="all",
+    )
     p.add_argument("--dr-scale", type=float, default=0.0)
     p.add_argument("--seed", type=int, default=7)
     args = p.parse_args()
     if args.goal:
-        record_goal(args.out_dir, label=args.label, also_demo_dir=args.also_demo_dir, mode=args.mode)
+        record_goal(
+            args.out_dir,
+            label=args.label,
+            also_demo_dir=args.also_demo_dir,
+            mode=args.mode,
+        )
     else:
         if not args.policy:
             p.error("policy is required unless --goal is set")
-        record(args.policy, args.out_dir, label=args.label, dr_scale=args.dr_scale, seed=args.seed, also_demo_dir=args.also_demo_dir, mode=args.mode)
+        record(
+            args.policy,
+            args.out_dir,
+            label=args.label,
+            dr_scale=args.dr_scale,
+            seed=args.seed,
+            also_demo_dir=args.also_demo_dir,
+            mode=args.mode,
+        )
 
 
 if __name__ == "__main__":
