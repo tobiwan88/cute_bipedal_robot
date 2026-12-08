@@ -4,6 +4,8 @@
 Actor:  [45, 128, 128, 64, 10] ELU hidden, Tanh output (exported to ONNX).
 Critic: [58, 256, 256, 128, 1] ELU hidden, privileged obs (never exported).
 """
+from __future__ import annotations
+
 import argparse
 import json
 import math
@@ -14,17 +16,33 @@ from pathlib import Path
 
 import numpy as np
 import torch
-import torch.nn as nn
-from torch.distributions import Normal
-
-from bunny_env import ACT_DIM, OBS_DIM, PRIV_DIM, TASKS, BunnyEnv, ObsStack
+from bunny_env import (
+    ACT_DIM,
+    OBS_DIM,
+    PRIV_DIM,
+    TASKS,
+    BunnyEnv,
+    ObsStack,
+    load_reward_config,
+)
 from export_onnx import export_mlp
+from torch import nn
+from torch.distributions import Normal
 
 HERE = Path(__file__).resolve().parent
 
 
-def _worker(conn, xml_path, seed, task, dr_scale, dr_mask, history, max_s):
-    env = BunnyEnv(xml=xml_path, seed=seed, max_s=max_s, randomize=dr_scale > 0, task=task, dr_scale=dr_scale, dr_mask=dr_mask)
+def _worker(conn, xml_path, seed, task, dr_scale, dr_mask, history, max_s, reward_config):
+    env = BunnyEnv(
+        xml=xml_path,
+        seed=seed,
+        max_s=max_s,
+        randomize=dr_scale > 0,
+        task=task,
+        dr_scale=dr_scale,
+        dr_mask=dr_mask,
+        reward_config=reward_config,
+    )
     stack = ObsStack(history, OBS_DIM)
     while True:
         cmd, data = conn.recv()
@@ -51,12 +69,16 @@ def _worker(conn, xml_path, seed, task, dr_scale, dr_mask, history, max_s):
 
 
 class VecBunnyEnv:
-    def __init__(self, num_envs, xml_path, seed, task, dr_scale, dr_mask=None, history=3, max_s=20.0):
+    def __init__(self, num_envs, xml_path, seed, task, dr_scale, dr_mask=None, history=3, max_s=20.0, reward_config=None):
         ctx = mp.get_context("spawn")
         self.conns, self.procs = [], []
         for i in range(num_envs):
             parent, child = ctx.Pipe()
-            p = ctx.Process(target=_worker, args=(child, str(xml_path), seed + i * 101, task, dr_scale, dr_mask, history, max_s), daemon=True)
+            p = ctx.Process(
+                target=_worker,
+                args=(child, str(xml_path), seed + i * 101, task, dr_scale, dr_mask, history, max_s, reward_config),
+                daemon=True,
+            )
             p.start()
             child.close()
             self.conns.append(parent)
@@ -234,7 +256,7 @@ def export_actor_onnx(model, obs_rms, out_path, obs_dim=OBS_DIM):
 def _git_hash():
     try:
         return subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=HERE.parent, text=True).strip()
-    except Exception:
+    except (subprocess.SubprocessError, OSError):
         return "unknown"
 
 
@@ -250,21 +272,24 @@ def train(args):
     obs_dim = OBS_DIM * args.history
     priv_dim = PRIV_DIM + (args.history - 1) * OBS_DIM
 
-    meta = dict(
-        git_hash=_git_hash(),
-        config_revision=cfg["revision"],
-        seed=args.seed,
-        task=args.task,
-        dr_scale=args.dr_scale,
-        dr_mask=args.dr_mask,
-        history=args.history,
-        obs_dim=obs_dim,
-        num_envs=args.num_envs,
-        total_steps=args.total_steps,
-        n_steps=args.n_steps,
-        lr=args.lr,
-        resume=args.resume,
-    )
+    reward_cfg = load_reward_config(args.reward_config)
+    meta = {
+        "git_hash": _git_hash(),
+        "config_revision": cfg["revision"],
+        "seed": args.seed,
+        "task": args.task,
+        "dr_scale": args.dr_scale,
+        "dr_mask": args.dr_mask,
+        "history": args.history,
+        "obs_dim": obs_dim,
+        "num_envs": args.num_envs,
+        "total_steps": args.total_steps,
+        "n_steps": args.n_steps,
+        "lr": args.lr,
+        "resume": args.resume,
+        "reward_config_path": args.reward_config,
+        "reward_config": reward_cfg,
+    }
     (out_dir / "run_meta.json").write_text(json.dumps(meta, indent=2) + "\n")
 
     ac = AsymmetricAC(obs_dim=obs_dim, priv_dim=priv_dim)
@@ -290,7 +315,16 @@ def train(args):
 
     dr_mask = [s.strip() for s in args.dr_mask.split(",") if s.strip()] if args.dr_mask else None
     opt = torch.optim.Adam(ac.parameters(), lr=args.lr, eps=1e-5)
-    vec = VecBunnyEnv(args.num_envs, HERE / "bunny.xml", args.seed, args.task, args.dr_scale, dr_mask=dr_mask, history=args.history)
+    vec = VecBunnyEnv(
+        args.num_envs,
+        HERE / "bunny.xml",
+        args.seed,
+        args.task,
+        args.dr_scale,
+        dr_mask=dr_mask,
+        history=args.history,
+        reward_config=args.reward_config,
+    )
 
     T, N = args.n_steps, args.num_envs
     batch = T * N
@@ -455,6 +489,7 @@ def main():
     p.add_argument("--dr-mask", type=str, default=None, help="comma-separated DR axes (default: all)")
     p.add_argument("--history", type=int, default=3, help="observation history stack length")
     p.add_argument("--sym-coef", type=float, default=0.0, help="L/R sagittal mirror symmetry loss weight")
+    p.add_argument("--reward-config", type=str, default=None, help="optional path to reward_config.json")
     p.add_argument("--resume", type=str, default=None)
     p.add_argument("--out", type=str, default=str(HERE / "runs" / "latest"))
     train(p.parse_args())

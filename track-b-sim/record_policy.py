@@ -1,19 +1,31 @@
 #!/usr/bin/env python3
 """Render an 18 s 6-skill showcase MP4 and a 6x5 visual review contact sheet for a B.U.N.N.Y. ONNX policy."""
+from __future__ import annotations
+
 import argparse
 import json
 import math
 import shutil
 import subprocess
 from pathlib import Path
+from typing import Any, cast
 
-import mujoco
+import mujoco as _mujoco_mod
 import numpy as np
 import onnxruntime as ort
-from PIL import Image, ImageDraw
-
 from bunny_env import NOMINAL_Z, OBS_DIM, BunnyEnv, ObsStack, _wrap_angle
-from walk_gen import Z_RUN, Z_TURN, Z_WALK, run_reference, squat_reference, turn_reference, walk_reference
+from PIL import Image, ImageDraw
+from walk_gen import (
+    Z_RUN,
+    Z_TURN,
+    Z_WALK,
+    run_reference,
+    squat_reference,
+    turn_reference,
+    walk_reference,
+)
+
+mujoco: Any = _mujoco_mod
 
 HERE = Path(__file__).resolve().parent
 
@@ -168,7 +180,7 @@ def _write_outputs(out, stem, policy_label, dr_scale, segments, seg_frames, seg_
             "l_peak_z_mm": round(l_pz, 2),
             "r_peak_z_mm": round(r_pz, 2),
             "lr_sym_pct": round(100.0 * float(np.mean(ratios)) if ratios else 0.0, 1),
-            "step_count": int(len(st["step_fl"])),
+            "step_count": len(st["step_fl"]),
             "falls": int(st["falls"]),
         }
     telem_name = f"{stem}_telemetry.json" if stem != "demo" else "telemetry.json"
@@ -365,7 +377,8 @@ def record(policy_path, out_dir, label=None, dr_scale=0.0, seed=7, also_demo_dir
         obs[40] = math.cos(env.phase)
         obs[41] = cmd[3]
         obs[42] = cmd[4]
-        act = sess.run(["action"], {"obs": obs[None, :]})[0][0]
+        outputs = cast("list[np.ndarray]", sess.run(["action"], {"obs": obs[None, :]}))
+        act = outputs[0][0]
         raw, _, done, info = env.step(act, auto_cmd=False)
         obs = stack.push(raw)
 
