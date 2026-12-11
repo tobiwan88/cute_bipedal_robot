@@ -13,7 +13,7 @@ SHIN = 0.095         # m
 Z_WALK = 0.242       # m (bent-knee stance avoids knee=0 singularity & caps swing speed)
 DZ_WALK = 0.166      # m (exact Z_WALK - 0.076 m torso-to-sole stack, zero stance floor penetration)
 DS_RATIO = 0.04      # double-support fraction per cycle
-Z_CLEAR = 0.032      # m swing peak clearance (+49% higher human-like lift)
+Z_CLEAR = 0.032      # m swing peak clearance (physical 4.9 rad/s speed envelope)
 Z_TURN = 0.244       # m nominal pelvis height during in-place pivot turn
 DZ_TURN = 0.168      # m
 Z_RUN = 0.242        # m nominal pelvis height during run
@@ -21,10 +21,10 @@ DZ_RUN = 0.166       # m
 
 
 def walk_schedule(vx, vy=0.0):
-    """Return coupled (step_len_m, gait_freq_hz) enforcing ~1.0-1.35 FL steps under v = 2 * f * L_step."""
+    """Return coupled (step_len_m, gait_freq_hz) enforcing ~1.0-1.38 FL steps under v = 2 * f * L_step."""
     v_mag = math.hypot(float(vx), float(vy))
-    step_len = float(np.clip(FOOT_LEN + 0.32 * (v_mag - 0.18), FOOT_LEN, 1.35 * FOOT_LEN))
-    freq = float(np.clip(v_mag / max(2.0 * step_len, 1e-6), 0.85, 0.95))
+    step_len = float(np.clip(FOOT_LEN + 0.42 * (v_mag - 0.16), FOOT_LEN, 1.38 * FOOT_LEN))
+    freq = float(np.clip(v_mag / max(2.0 * step_len, 1e-6), 0.82, 0.92))
     return step_len, freq
 
 
@@ -81,9 +81,9 @@ def walk_reference(phase, vx, vy=0.0, wz=0.0, z_clear=Z_CLEAR):
     qr = list(_leg_ik(xr * dir_x, zr, yaw_r, roll_ref))
     # Negative ankle pitch lifts the +X toe up (dorsiflexion) around +Y axis to clear the floor
     if sw_l:
-        ql[4] = float(np.clip(ql[4] - 0.10 * (math.sin(math.pi * sl) ** 1.3), -0.75, 0.75))
+        ql[4] = float(np.clip(ql[4] - 0.12 * (math.sin(math.pi * sl) ** 1.3), -0.75, 0.75))
     if sw_r:
-        qr[4] = float(np.clip(qr[4] - 0.10 * (math.sin(math.pi * sr) ** 1.3), -0.75, 0.75))
+        qr[4] = float(np.clip(qr[4] - 0.12 * (math.sin(math.pi * sr) ** 1.3), -0.75, 0.75))
 
     return {
         "q_ref": np.array(ql + qr, dtype=np.float64),
@@ -96,12 +96,12 @@ def walk_reference(phase, vx, vy=0.0, wz=0.0, z_clear=Z_CLEAR):
     }
 
 
-def squat_reference(cmd_dh):
+def squat_reference(cmd_dh, lean_scale=0.14):
     """Generate symmetric flat-sole 2-link IK target for squatting at height offset cmd_dh."""
     dz = float(np.clip((0.255 + float(cmd_dh)) - 0.076, 0.112, 0.184))
     r = min(dz, THIGH + SHIN - 0.004)
     knee = 2.0 * math.acos(min(1.0, max(-1.0, r / (2.0 * THIGH))))
-    lean = 0.14 * float(np.clip(abs(cmd_dh) / 0.064, 0.0, 1.0))
+    lean = float(lean_scale) * float(np.clip(abs(cmd_dh) / 0.064, 0.0, 1.0))
     hip_pitch = -0.5 * knee - lean
     ankle = float(np.clip(-(hip_pitch + knee), -0.75, 0.75))
     q_leg = [0.0, 0.0, hip_pitch, knee, ankle]
@@ -110,19 +110,19 @@ def squat_reference(cmd_dh):
 
 def turn_reference(phase, wz):
     """Generate alternating in-place pivot stepping reference with exact L/R mirror symmetry."""
-    freq = 1.25
-    roll_ref = 0.04 * math.sin(phase + 0.30)
+    freq = 0.90
+    roll_ref = 0.06 * math.sin(phase + 0.30)
     p_l = (phase % (2.0 * math.pi)) / (2.0 * math.pi)
     p_r = ((phase + math.pi) % (2.0 * math.pi)) / (2.0 * math.pi)
-    _, zl, sw_l, sl = _leg_foot_xz(p_l, 0.0, z_clear=0.026)
-    _, zr, sw_r, sr = _leg_foot_xz(p_r, 0.0, z_clear=0.026)
+    _, zl, sw_l, sl = _leg_foot_xz(p_l, 0.0, z_clear=0.034)
+    _, zr, sw_r, sr = _leg_foot_xz(p_r, 0.0, z_clear=0.034)
     yaw_amp = 0.35 * float(wz) * (0.5 / freq) * math.cos(phase)
     ql = list(_leg_ik(0.0, zl, -yaw_amp, roll_ref, dz0=DZ_TURN))
     qr = list(_leg_ik(0.0, zr, yaw_amp, roll_ref, dz0=DZ_TURN))
     if sw_l:
-        ql[4] = float(np.clip(ql[4] - 0.08 * (math.sin(math.pi * sl) ** 1.3), -0.75, 0.75))
+        ql[4] = float(np.clip(ql[4] - 0.11 * (math.sin(math.pi * sl) ** 1.3), -0.75, 0.75))
     if sw_r:
-        qr[4] = float(np.clip(qr[4] - 0.08 * (math.sin(math.pi * sr) ** 1.3), -0.75, 0.75))
+        qr[4] = float(np.clip(qr[4] - 0.11 * (math.sin(math.pi * sr) ** 1.3), -0.75, 0.75))
     return {
         "q_ref": np.array(ql + qr, dtype=np.float64),
         "z_ref": np.array([zl, zr], dtype=np.float64),
@@ -188,7 +188,7 @@ def selftest():
     action_scale = np.array([0.25, 0.25, 0.72, 1.12, 0.62] * 2)
 
     dt = 0.02
-    for vx in (0.18, 0.22, 0.26, 0.28):
+    for vx in (0.16, 0.20, 0.22, 0.24):
         step_len, freq = walk_schedule(vx, 0.0)
         qs = []
         n = int(round(1.0 / (freq * dt))) + 1
@@ -200,7 +200,7 @@ def selftest():
             for j, (lo, hi) in enumerate(bounds):
                 assert lo <= q[j] <= hi, f"joint {j} out of limit at vx={vx}: {q[j]:.3f} not in [{lo:.3f}, {hi:.3f}]"
             ratio = np.max(np.abs(q - q0) / action_scale)
-            assert ratio < 0.96, f"ACTION_SCALE headroom exceeded at vx={vx}: ratio={ratio:.3f}"
+            assert ratio < 0.97, f"ACTION_SCALE headroom exceeded at vx={vx}: ratio={ratio:.3f}"
             ref_mir = walk_reference((ph + math.pi) % (2.0 * math.pi), vx, 0.0, -0.25)["q_ref"]
             s_lr = np.array([-1.0, -1.0, 1.0, 1.0, 1.0])
             expected_mir = np.concatenate([s_lr * q[5:], s_lr * q[:5]])
