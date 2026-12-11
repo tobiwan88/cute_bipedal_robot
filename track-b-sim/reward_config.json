@@ -5,20 +5,61 @@
     "lift_td_w": 6.0,
     "swing_air_w": 2.5,
     "energy_pwr_coef": 0.008,
-    "action_d1_coef": 0.08,
-    "action_d2_coef": 0.04,
-    "alive_r": 4.5
+    "action_d1_coef": 0.25,
+    "action_d2_coef": 0.15,
+    "alive_r": 6.5
+  },
+  "turn": {
+    "ref_track_w": 5.5,
+    "swing_clr_w": 7.0,
+    "lift_td_w": 5.0,
+    "air_time_w": 3.0,
+    "touchdown_air_w": 3.0,
+    "track_yaw_w": 7.0,
+    "heading_w": 5.0,
+    "energy_pwr_coef": 0.025,
+    "alive_r": 11.0
+  },
+  "run": {
+    "ref_track_w": 2.2,
+    "swing_clr_w": 2.5,
+    "stride_td_w": 8.0,
+    "lift_td_w": 6.0,
+    "dbl_flight_w": 1.5,
+    "air_time_w": 3.0,
+    "touchdown_air_w": 2.5,
+    "track_yaw_w": 3.5,
+    "heading_w": 4.5,
+    "energy_pwr_coef": 0.025,
+    "alive_r": 11.5
+  },
+  "stand": {
+    "still_w": 4.5,
+    "heading_w": 4.0,
+    "height_w": 2.5,
+    "q_off_w": 2.5,
+    "energy_pwr_coef": 0.08,
+    "alive_r": 6.5
+  },
+  "squat": {
+    "height_w": 9.0,
+    "depth_w": 3.5,
+    "speed_w": 2.5,
+    "gait_prior_w": 2.5,
+    "energy_pwr_coef": 0.008,
+    "alive_r": 11.0
+  },
+  "bounce": {
+    "height_w": 8.0,
+    "vz_w": 5.0,
+    "osc_w": 6.5,
+    "gait_prior_w": 3.5,
+    "energy_pwr_coef": 0.015,
+    "alive_r": 5.5
   },
   "general": {
     "progress_w": 4.5,
     "straight_w": 3.5,
-    "squat_depth_w": 3.5,
-    "bounce_osc_w": 6.5,
-    "stand_alive_r": 6.5,
-    "squat_alive_r": 11.0,
-    "bounce_alive_r": 5.5,
-    "turn_alive_r": 11.0,
-    "run_alive_r": 11.5,
     "fall_penalty": -25.0
   }
 }

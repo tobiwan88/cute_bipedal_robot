@@ -40,6 +40,8 @@ def score_video_telemetry(telem):
     sk = telem["skills"]
     scores = {}
     for name in SKILLS:
+        if name not in sk:
+            continue
         r = sk[name]
         s = 10.0 - 4.0 * min(2, int(r["falls"]))
         if name == "stand":
@@ -77,7 +79,9 @@ def score_video_telemetry(telem):
     return {
         "label": telem.get("label", "unknown"),
         "scores": scores,
-        "mean_score": round(float(np.mean(list(scores.values()))), 2),
+        "mean_score": round(float(np.mean(list(scores.values()))), 2)
+        if scores
+        else 0.0,
         "skills": sk,
     }
 
@@ -108,14 +112,10 @@ def make_compare_video(video_a, video_b, out_mp4, blind=False):
             str(video_b),
             "-loop",
             "1",
-            "-t",
-            "18",
             "-i",
             str(ba),
             "-loop",
             "1",
-            "-t",
-            "18",
             "-i",
             str(bb),
             "-filter_complex",
@@ -218,10 +218,16 @@ def run_mlx(prompt: str, images: list[str], model_id: str) -> None:
     print(out.text if hasattr(out, "text") else out)
 
 
-def _media_block(media_path: str | Path) -> dict[str, str]:
+_INLINE_MEDIA_LIMIT_BYTES = 4 * 1024 * 1024
+
+
+def _media_block(media_path: str | Path, client: Any = None) -> dict[str, str]:
     p = Path(media_path)
     mime = "video/mp4" if p.suffix.lower() == ".mp4" else "image/png"
     kind = "video" if mime.startswith("video/") else "image"
+    if client is not None and p.stat().st_size > _INLINE_MEDIA_LIMIT_BYTES:
+        uploaded = client.files.upload(file=str(p))
+        return {"type": kind, "uri": str(uploaded.uri), "mime_type": mime}
     b64 = base64.b64encode(p.read_bytes()).decode("ascii")
     return {"type": kind, "data": b64, "mime_type": mime}
 
@@ -239,7 +245,7 @@ def run_gemini(
             "uv pip install --python .venv/bin/python google-genai"
         ) from exc
     client = genai.Client()
-    blocks: list[dict[str, str]] = [_media_block(p) for p in media_paths]
+    blocks: list[dict[str, str]] = [_media_block(p, client=client) for p in media_paths]
     blocks.append({"type": "text", "text": prompt})
     interaction = client.interactions.create(
         model=model_id,
@@ -289,7 +295,7 @@ def run_decisions(
         }
     result = client.decisions.create(
         model=model_id,
-        input=cast("Any", [_media_block(p) for p in media_paths]),
+        input=cast("Any", [_media_block(p, client=client) for p in media_paths]),
         questions=questions,
     )
     answers = getattr(result, "answers", {}) or {}
@@ -320,6 +326,8 @@ def _run_heuristic(media_a: str, media_b: str | None) -> None:
             f"=== Video Telemetry Score (1-10): {ra['label']} (mean {ra['mean_score']:.2f}/10) ==="
         )
         for sk in SKILLS:
+            if sk not in ra["skills"]:
+                continue
             r = ra["skills"][sk]
             print(
                 f"  {sk:7s}: {ra['scores'][sk]:4.1f}/10 | dist={r['dist_m']:5.2f}m hdg={r['hdg_deg']:4.1f}deg "
@@ -339,6 +347,8 @@ def _run_heuristic(media_a: str, media_b: str | None) -> None:
     )
     print(f"{'skill':7s} {'A_10':>6s} {'B_10':>6s} {'delta':>7s} {'winner':>7s}")
     for sk in SKILLS:
+        if sk not in ra["scores"] or sk not in rb["scores"]:
+            continue
         sa, sb = ra["scores"][sk], rb["scores"][sk]
         win = "A" if sa > sb + 0.25 else ("B" if sb > sa + 0.25 else "TIE")
         print(f"{sk:7s} {sa:6.2f} {sb:6.2f} {sb - sa:+7.2f} {win:>7s}")

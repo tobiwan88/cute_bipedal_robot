@@ -470,13 +470,14 @@ def train(args):
                 )
                 step_metrics.append(metrics)
 
+                rew_boot = rew.copy()
                 for i in range(N):
                     if trunc_priv[i] is not None:
                         with torch.no_grad():
                             tp_n = priv_rms.normalize(trunc_priv[i][None, :])
                             v_trunc = float(ac.critic(torch.from_numpy(tp_n)).item())
-                        rew[i] += gamma * v_trunc
-                rew_buf[t] = rew
+                        rew_boot[i] += gamma * v_trunc
+                rew_buf[t] = rew_boot
                 term_buf[t] = term.astype(np.float32)
 
                 ep_ret += rew
