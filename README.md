@@ -36,7 +36,7 @@
 | [`track-c-hw-fw/`](track-c-hw-fw/) | Firmware libraries, servo bench tool, 4-layer KiCad mainboard ([mainboard](track-c-hw-fw/mainboard/README.md)) |
 | [`tools/`](tools/) | CAD assembly viewer/checks, Blender animation scripts, mass/power calculators |
 | [`docs/`](docs/) | Design spec, engineering decisions ([DECISIONS.md](docs/DECISIONS.md)), assembly guide, renders |
-| [`.agents/skills/`](.agents/skills/) | Area-specific agent skills (`.claude/skills` symlinks to them) |
+| [`.agents/skills/`](.agents/skills/) | Area-specific agent skills, submodule of [tobiwan88/skills](https://github.com/tobiwan88/skills) (`.claude/skills` symlinks to them) |
 
 ## Setup (macOS)
 

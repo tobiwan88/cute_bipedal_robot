@@ -5,8 +5,7 @@ ESP32-S31 controller, 3S LiPo, parts printed on a Bambu P1S. Goals: CAD in Solid
 firmware on ESP32, RL that runs on a Mac. Spec: `docs/Prototype_1_Design_Spec.md`. Decisions: `docs/DECISIONS.md`.
 
 ## Start
-- Skills are generic and hold their own scripts: `solidcraft-cad`, `kicad-review`, `esp32-firmware`, `mujoco-rl` (`.agents/skills/<name>`,
-  `.claude/skills/<name>` is a symlink). Project facts live here and in `track-*/README.md`.
+- Skills are generic and hold their own scripts: `solidcraft-cad`, `kicad-review`, `esp32-firmware`, `mujoco-rl` (git submodule `.agents/skills` = `github.com/tobiwan88/skills`; `.claude/skills/<name>` is a symlink; after a clone run `git submodule update --init`). Project facts live here and in `track-*/README.md`.
 - Prefer the existing tool (SolidCraft MCP and CLI, kicad-cli, KiCad Monkey `kcr`, Bambu Studio CLI, `idf.py`) over our own wrapper.
 - Single source of truth: `config/bunny.json` (targets: `config/requirements.json`). CAD and MJCF are generated from it.
 - Generated output (`track-a-cad/out`, `sc`, MJCF, ONNX, renders) is never hand-edited and not in git.
