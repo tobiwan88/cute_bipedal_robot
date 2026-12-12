@@ -49,6 +49,13 @@
               "gap_mm": 18, "margin_mm": 15, "brim_mm": 4,
               "top_gap_mm": {"PETG": 0.24, "PLA": 0.2}, "xy_gap_mm": 0.4,
               "_doc": "Rows on the bed. R reflects the oriented left mesh. A trailing * requests an outer brim.",
+              "support_overrides": {
+                "petg_15_carrier": {
+                  "support_interface_top_layers": "3", "support_interface_spacing": "0.25",
+                  "support_base_pattern_spacing": "2", "support_style": "snug",
+                  "support_interface_speed": ["45"], "bridge_speed": ["25"]
+                }
+              },
               "plates": {
                 "petg_25_hip": ["P02L P02R"],
                 "petg_25_hip_roll*": ["P03L P03R"],
@@ -73,7 +80,7 @@
               "P04_thigh":            {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "y_up",   "supports": "normal, build plate only"},
               "P05_shin":             {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "y_up",   "supports": "normal, build plate only"},
               "P06_foot":             {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "z_up",   "rotate_xy": true, "supports": "build plate only, under the pad pocket"},
-              "P07_stack_carrier":    {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "x_down",   "supports": "tree, build plate only"},
+              "P07_stack_carrier":    {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "z_up", "supports": "normal, including on model"},
               "P07b_ear_bridge":      {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "flip", "supports": "none"},
               "P08a_shell_front":     {"material": "PLA",  "walls": 4, "infill_pct": 15, "orient": "x_up", "supports": "tree, build plate only"},
               "P08b_shell_rear":      {"material": "PLA",  "walls": 4, "infill_pct": 15, "orient": "x_down",   "supports": "tree, build plate only"},

@@ -17,7 +17,7 @@ For contrasting ear inserts or a white tail, select the matching objects and res
 | `petg_15_small` | Caps flat and ear bridge top down. No supports. |
 | `petg_15_support` | Thighs and shins on their sides. Normal supports from the bed into the servo pockets. |
 | `petg_15_feet` | Soles down. Remove normal supports from the pad recesses before bonding. |
-| `petg_15_carrier` | Display frame down. Tree supports from the bed. |
+| `petg_15_carrier` | All feet flat on the bed. Snug normal supports under the deck and across the display opening. Remove supports before fitting the board. |
 | `petg_25_bench` | Clamp on its side and mount flat. Remove normal supports from the post sockets. |
 | `pla_2w5_ears` | Ears, inserts and tail flat. No supports. |
 | `pla_3w15_small` | Covers upright with an outer brim, hatch outside down and paws flat. No supports. |

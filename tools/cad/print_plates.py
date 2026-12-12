@@ -109,6 +109,7 @@ def slice_plate(key, rows, td):
             support_top_z_distance=str(PLAN["top_gap_mm"][material]),
             support_object_xy_distance=str(PLAN["xy_gap_mm"]),
         )
+        process.update(PLAN["support_overrides"].get(key.rstrip("*"), {}))
     filament = bs.FILAMENT[material].replace("PLA Basic", "PLA Matte")
     for kind, data in [
         ("machine", machine),
