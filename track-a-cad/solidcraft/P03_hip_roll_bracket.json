@@ -1,6 +1,6 @@
 {
  "part": "P03_hip_roll_bracket",
- "doc": "P03 hip roll-to-pitch structural bracket (PETG 4w15). Frame: l_hip_roll (roll axis along X at origin, pitch axis along Y at z = -26). Mirror in Y for right leg. Double-shear roll clevis (+X horn, -X MF105ZZ idler) tied via a rigid +Y corridor beam (y = 11.5..19.7 mm, clearing both roll and pitch servos and P04 clevis) to the pitch-servo saddle. Prints rear-face down with minimal/zero supports.",
+ "doc": "P03 hip roll-to-pitch structural bracket (PETG). Frame: l_hip_roll (roll axis along X at origin, pitch axis along Y at z = -26). Mirror in Y for right leg. Double-shear roll clevis (+X horn, -X MF105ZZ idler) tied via a rigid +Y corridor beam (y = 11.5..19.7 mm, clearing both roll and pitch servos and P04 clevis) to the pitch-servo saddle.",
  "params": ["legs.roll_above_pitch", "link.clevis_inner", "servo_sts3215.body[0]", "servo_sts3215.body[1]",
             "servo_sts3215.main_body_height", "servo_sts3215.axis_from_shaft_end",
             "servo_sts3215.horn_diameter", "servo_sts3215.horn_clearance", "servo_sts3215.horn_bolt_circle",

@@ -45,27 +45,62 @@
               "4w25": {"t_shell": 1.09, "f_core": 0.282, "n": 2, "parts": ["P11a_bench_clamp", "P11b_bench_leg_mount"], "residual_pct": [0.0, 0.0]},
               "4w35": {"t_shell": 0.946, "f_core": 0.35, "n": 1, "parts": ["P01_pelvis_base"], "residual_pct": [0.0]}
             },
+            "p1s": {
+              "gap_mm": 18, "margin_mm": 15, "brim_mm": 4,
+              "top_gap_mm": {"PETG": 0.24, "PLA": 0.2}, "xy_gap_mm": 0.4,
+              "_doc": "Rows on the bed. R reflects the oriented left mesh. A trailing * requests an outer brim.",
+              "filament": {"PETG": "Bambu PETG Matte @BBL P1P 0.4 nozzle", "PLA": "Bambu PLA Matte @BBL P1S 0.4 nozzle"},
+              "quality": {
+                "plates": ["petg_15_small", "petg_15_support", "petg_15_feet", "petg_15_carrier",
+                           "pla_2w5_ears", "pla_3w15_small", "pla_4w15_shell_front", "pla_4w15_shell_rear"],
+                "process": {"PLA": "0.16mm High Quality @BBL X1C"},
+                "speeds": {
+                  "initial_layer_speed": ["30"], "initial_layer_infill_speed": ["60"],
+                  "outer_wall_speed": ["60"], "outer_wall_acceleration": ["1500"],
+                  "inner_wall_speed": ["120"], "top_surface_speed": ["50"], "bridge_speed": ["25"]
+                },
+                "support": {
+                  "support_interface_top_layers": "3", "support_interface_spacing": "0.25",
+                  "support_base_pattern_spacing": "2", "support_style": "snug",
+                  "support_interface_speed": ["45"], "support_speed": ["90"]
+                }
+              },
+              "plates": {
+                "petg_25_hip": ["P02L P02R"],
+                "petg_25_hip_roll*": ["P03L P03R"],
+                "petg_35_pelvis": ["P01"],
+                "petg_15_small": ["P01cL P01cR", "P07b"],
+                "petg_15_support*": ["P04L P04R P05L P05R"],
+                "petg_15_feet*": ["P06L P06R"],
+                "petg_15_carrier*": ["P07"],
+                "petg_25_bench": ["P11a P11b"],
+                "pla_2w5_ears": ["P10L P10R P10iL P10iR P14"],
+                "pla_3w15_small*": ["P15 P15 P15", "P15 P08c P12 P12"],
+                "pla_4w15_shell_front*": ["P08a"],
+                "pla_4w15_shell_rear*": ["P08b"]
+              }
+            },
             "parts": {
               "_doc": "Per-part print profile (DFM 2026-12-03 print plan). Used by slice_mass.py (Bambu Studio CLI, P1S 0.4, 0.20 mm) and the mass model in .agents/skills/solidcraft-cad/scripts/sc_build.py. orient: STL rotation before slicing.",
               "P01_pelvis_base":      {"material": "PETG", "walls": 4, "infill_pct": 35, "orient": "z_up",   "supports": "none"},
               "P01c_yaw_servo_cap":   {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "z_up",   "supports": "none"},
-              "P02_hip_yaw_bracket":  {"material": "PETG", "walls": 4, "infill_pct": 25, "orient": "y_down", "supports": "none"},
-              "P03_hip_roll_bracket": {"material": "PETG", "walls": 4, "infill_pct": 25, "orient": "x_down", "supports": "none"},
-              "P04_thigh":            {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "x_down", "supports": "none"},
-              "P05_shin":             {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "x_down", "supports": "none"},
-              "P06_foot":             {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "z_up",   "supports": "build plate only, under the pad pocket"},
-              "P07_stack_carrier":    {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "z_up",   "supports": "tree, build plate only under deck"},
-              "P07b_ear_bridge":      {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "x_down", "supports": "none (flat on back face)"},
-              "P08a_shell_front":     {"material": "PLA",  "walls": 4, "infill_pct": 15, "orient": "x_down", "supports": "none (split face down)"},
-              "P08b_shell_rear":      {"material": "PLA",  "walls": 4, "infill_pct": 15, "orient": "x_up",   "supports": "none (split face down)"},
-              "P08c_rear_hatch":      {"material": "PLA",  "walls": 3, "infill_pct": 15, "orient": "x_down", "supports": "none (outer face down)"},
+              "P02_hip_yaw_bracket":  {"material": "PETG", "walls": 4, "infill_pct": 25, "orient": "flip", "supports": "none"},
+              "P03_hip_roll_bracket": {"material": "PETG", "walls": 4, "infill_pct": 25, "orient": "y_up", "supports": "normal, including on model"},
+              "P04_thigh":            {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "y_up",   "supports": "normal, build plate only"},
+              "P05_shin":             {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "y_up",   "supports": "normal, build plate only"},
+              "P06_foot":             {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "z_up",   "rotate_xy": true, "supports": "build plate only, under the pad pocket"},
+              "P07_stack_carrier":    {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "z_up", "supports": "normal, including on model"},
+              "P07b_ear_bridge":      {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "flip", "supports": "none"},
+              "P08a_shell_front":     {"material": "PLA",  "walls": 4, "infill_pct": 15, "orient": "x_up", "supports": "normal, build plate only"},
+              "P08b_shell_rear":      {"material": "PLA",  "walls": 4, "infill_pct": 15, "orient": "x_down",   "supports": "normal, build plate only"},
+              "P08c_rear_hatch":      {"material": "PLA",  "walls": 3, "infill_pct": 15, "orient": "x_up", "supports": "none"},
               "P10_ear":              {"material": "PLA",  "walls": 2, "infill_pct": 5,  "orient": "z_up",   "supports": "none (flat on bed)"},
               "P10i_ear_inner":       {"material": "PLA",  "walls": 2, "infill_pct": 5,  "orient": "z_up",   "supports": "none (flat on bed)"},
               "P12_arm":              {"material": "PLA",  "walls": 3, "infill_pct": 15, "orient": "z_up",   "supports": "none (flat on bed)"},
               "P14_tail":             {"material": "PLA",  "walls": 2, "infill_pct": 5,  "orient": "z_up",   "supports": "none (flat base down)"},
               "P15_leg_cover":        {"material": "PLA",  "walls": 3, "infill_pct": 15, "orient": "z_up",   "supports": "none (upright)"},
-              "P11a_bench_clamp":     {"material": "PETG", "walls": 4, "infill_pct": 25, "orient": "y_down", "supports": "none"},
-              "P11b_bench_leg_mount": {"material": "PETG", "walls": 4, "infill_pct": 25, "orient": "z_up",   "supports": "none"}
+              "P11a_bench_clamp":     {"material": "PETG", "walls": 4, "infill_pct": 25, "orient": "y_down", "supports": "normal, build plate only"},
+              "P11b_bench_leg_mount": {"material": "PETG", "walls": 4, "infill_pct": 25, "orient": "z_up",   "supports": "normal, build plate only"}
             }},
   "link": {"clevis_inner": 42.0, "spine_width_y": 38.0, "spine_depth_x": 32.0, "clevis_depth_x": 32.0,
            "spine_wall": 2.5, "spine_cap_hole": [11.0, 7.0], "cheek_wall": 3.0, "cradle_below": 3.5, "cradle_above": 3.0,
@@ -87,7 +122,7 @@
             "visor": [78.0, 48.0], "visor_r": 22.0, "face_z_frac": 0.46,
             "camera_offset_z": -22.0,
             "hatch_rear": [54.0, 40.0], "hatch_r": 10.0,
-            "_doc": "2-piece smooth bunny egg shell P08a_shell_front + P08b_shell_rear (D59): analytical SolidCraft solid.shell (2.0 mm wall), split at x = 0 so both halves print flat with zero supports. z = -6..114 mm in torso frame (shell bottom 253.5 mm, crown 373.5 mm)."},
+            "_doc": "2-piece smooth bunny egg shell P08a_shell_front + P08b_shell_rear (D59): analytical SolidCraft solid.shell (2.0 mm wall), split at x = 0 for rim-down printing with internal supports. z = -6..114 mm in torso frame (shell bottom 253.5 mm, crown 373.5 mm)."},
   "ears": {"_doc": "2-tone upright bunny ears P10_ear (30 x 84 x 14 mm cream) + P10i_ear_inner (pastel pink snap-in). Mounted on top at y = +-28 mm, z = 96 mm. Driven by DM-S0020 micro servos (16.2 x 8.2 x 16.5 mm, UNVERIFIED).",
            "enabled": true, "size": [30.0, 14.0, 84.0], "y_offset": 28.0, "z_mount": 96.0, "tilt_out_deg": 12.0, "range_deg": [-45.0, 30.0], "servo": [16.2, 8.2, 16.5]},
   "cmf": {"_doc": "Colour, material, finish (D59) for renders: warm cream Matte PLA outer shell/ears/leg covers, pastel pink accents (inner ears, paws), warm-gray PETG structural legs.",

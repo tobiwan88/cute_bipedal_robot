@@ -1,6 +1,6 @@
 {
  "part": "P02_hip_yaw_bracket",
- "doc": "P02 hip yaw-to-roll structural bracket (PETG 4w15). Frame: l_hip_yaw (yaw axis at origin, P01 plate underside z = -4, yaw horn bottom z = -8.5, roll axis along X at y = 0, z = -24). Mirror in Y for right leg. Closed 3-sided U-box around the roll servo body with 4 x M3 yaw horn bolts and 4 x M2 roll servo mount holes. Prints rear-plate down with zero supports.",
+ "doc": "P02 hip yaw-to-roll structural bracket (PETG). Frame: l_hip_yaw (yaw axis at origin, P01 plate underside z = -4, yaw horn bottom z = -8.5, roll axis along X at y = 0, z = -24). Mirror in Y for right leg. Closed 3-sided U-box around the roll servo body with 4 x M3 yaw horn bolts and 4 x M2 roll servo mount holes.",
  "params": ["legs.yaw_horn_above_roll", "pelvis.thickness", "servo_sts3215.body[0]", "servo_sts3215.body[1]",
             "servo_sts3215.main_body_height", "servo_sts3215.axis_from_shaft_end",
             "servo_sts3215.horn_thickness", "servo_sts3215.horn_bolt_circle", "servo_sts3215.horn_relief_diameter",

@@ -19,7 +19,9 @@ named after its config key (`foot.length` -> `foot_length`, see `.agents/skills/
 - Frames: +X forward, +Y left, +Z up; link frame = lower axis at origin, link along +Z.
 - Servo sizes are UNVERIFIED until servo #1 is measured (body, `axis_from_shaft_end`, M2 grids, rear boss). Then update config,
   regenerate, print P05 + P06 as the fit print before any batch print.
-- Print flat so bending runs along layers; PETG, 0.2 mm layers, 4 walls, 35 % gyroid, M3 heat-set inserts.
+- [P1S print plan](../docs/ASSEMBLY.md). The plate generator reads `print.p1s` and `print.parts` from the config.
+  After generation, run `.venv/bin/python -I .agents/skills/solidcraft-cad/scripts/check_3mf.py track-a-cad/out/plates/*.3mf` from the repository root.
+  Compare the reported preset names and part list with the plan. Inspect critical support contacts in Preview.
 - Clearances come from `print` keys (`clearance`, `slide_clearance`, `m3_clear`, `insert_hole_m3`, `m2_clear`, `friction_plug`).
 - Kinematics stay in step with the sim: an axis or link length change is a config change; regenerate the MJCF and run `stand_test.py`.
 - Assembly view: `.venv/bin/python tools/cad/assembly_view.py` (reads `assembly.json`; supports `--only`, `--exclude`, `--no-checks`, `--view`; checks in `tools/cad/assembly_checks.py`).
@@ -33,7 +35,7 @@ P10 ear + P10a hub + P10b cradle, P12 arm + P12a hub, P11a/b bench parts, P13 fi
 Servo power or centering needs the engineer's go (marked below).
 1. Print P13 first (PETG, same profile as the shell): arm boss with nyloc pocket, 40 deg ear boss with bores 8.2 / 8.3 / 8.4,
    hubs 8.0 with D-spigots at -0.05 / 0 / +0.05 / +0.1, arm stub. Pick the fits that work, set the `print.*` keys, regenerate.
-2. Print: P08 (rim down, tree supports inside only), P09 (black, face down), P10 x2 (right mirrored), P10a x2, P10b x2 (right mirrored),
+2. Print: P08 (rim down, snug normal supports inside only), P09 (black, face down), P10 x2 (right mirrored), P10a x2, P10b x2 (right mirrored),
    P12 x2, P12a x2.
 3. Hardware: 2 x M3x20 DIN 912 + 2 M3 nyloc (arms); 4 x M2x6 (2 horn screws with d5 washers, 2 bezel screws); 2 ear servos DM-S0020
    (size UNVERIFIED); 4 M3 shell screws. Tools: 2.5 mm hex key, 1.5 mm hex or PH0, pliers for the nylocs.
