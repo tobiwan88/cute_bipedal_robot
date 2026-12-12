@@ -90,7 +90,12 @@ def slice_plate(key, rows, td):
     ]
     files, profiles = layout(rows, bed, td)
     ((material, walls, infill, mode, plate_only),) = {settings(p) for p in profiles}
-    process = bs.flatten("process", bs.PROCESS)
+    quality = PLAN["quality"]
+    use_quality = key.rstrip("*") in quality["plates"]
+    preset = quality["process"].get(material, bs.PROCESS) if use_quality else bs.PROCESS
+    process = bs.flatten("process", preset)
+    if use_quality:
+        process.update(quality["speeds"])
     process.update(
         wall_loops=str(walls),
         sparse_infill_density=f"{infill}%",
@@ -109,12 +114,15 @@ def slice_plate(key, rows, td):
             support_top_z_distance=str(PLAN["top_gap_mm"][material]),
             support_object_xy_distance=str(PLAN["xy_gap_mm"]),
         )
-        process.update(PLAN["support_overrides"].get(key.rstrip("*"), {}))
-    filament = bs.FILAMENT[material].replace("PLA Basic", "PLA Matte")
+        if use_quality and mode == "normal":
+            process.update(quality["support"])
+    filament = bs.flatten("filament", PLAN["filament"][material])
+    if bs.MACHINE not in filament["compatible_printers"]:
+        raise ValueError(f"{name}: incompatible filament preset")
     for kind, data in [
         ("machine", machine),
         ("process", process),
-        ("filament", bs.flatten("filament", filament)),
+        ("filament", filament),
     ]:
         (td / f"{kind}.json").write_text(json.dumps(data))
     subprocess.run(

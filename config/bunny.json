@@ -49,11 +49,20 @@
               "gap_mm": 18, "margin_mm": 15, "brim_mm": 4,
               "top_gap_mm": {"PETG": 0.24, "PLA": 0.2}, "xy_gap_mm": 0.4,
               "_doc": "Rows on the bed. R reflects the oriented left mesh. A trailing * requests an outer brim.",
-              "support_overrides": {
-                "petg_15_carrier": {
+              "filament": {"PETG": "Bambu PETG Matte @BBL P1P 0.4 nozzle", "PLA": "Bambu PLA Matte @BBL P1S 0.4 nozzle"},
+              "quality": {
+                "plates": ["petg_15_small", "petg_15_support", "petg_15_feet", "petg_15_carrier",
+                           "pla_2w5_ears", "pla_3w15_small", "pla_4w15_shell_front", "pla_4w15_shell_rear"],
+                "process": {"PLA": "0.16mm High Quality @BBL X1C"},
+                "speeds": {
+                  "initial_layer_speed": ["30"], "initial_layer_infill_speed": ["60"],
+                  "outer_wall_speed": ["60"], "outer_wall_acceleration": ["1500"],
+                  "inner_wall_speed": ["120"], "top_surface_speed": ["50"], "bridge_speed": ["25"]
+                },
+                "support": {
                   "support_interface_top_layers": "3", "support_interface_spacing": "0.25",
                   "support_base_pattern_spacing": "2", "support_style": "snug",
-                  "support_interface_speed": ["45"], "bridge_speed": ["25"]
+                  "support_interface_speed": ["45"], "support_speed": ["90"]
                 }
               },
               "plates": {
@@ -82,8 +91,8 @@
               "P06_foot":             {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "z_up",   "rotate_xy": true, "supports": "build plate only, under the pad pocket"},
               "P07_stack_carrier":    {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "z_up", "supports": "normal, including on model"},
               "P07b_ear_bridge":      {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "flip", "supports": "none"},
-              "P08a_shell_front":     {"material": "PLA",  "walls": 4, "infill_pct": 15, "orient": "x_up", "supports": "tree, build plate only"},
-              "P08b_shell_rear":      {"material": "PLA",  "walls": 4, "infill_pct": 15, "orient": "x_down",   "supports": "tree, build plate only"},
+              "P08a_shell_front":     {"material": "PLA",  "walls": 4, "infill_pct": 15, "orient": "x_up", "supports": "normal, build plate only"},
+              "P08b_shell_rear":      {"material": "PLA",  "walls": 4, "infill_pct": 15, "orient": "x_down",   "supports": "normal, build plate only"},
               "P08c_rear_hatch":      {"material": "PLA",  "walls": 3, "infill_pct": 15, "orient": "x_up", "supports": "none"},
               "P10_ear":              {"material": "PLA",  "walls": 2, "infill_pct": 5,  "orient": "z_up",   "supports": "none (flat on bed)"},
               "P10i_ear_inner":       {"material": "PLA",  "walls": 2, "infill_pct": 5,  "orient": "z_up",   "supports": "none (flat on bed)"},

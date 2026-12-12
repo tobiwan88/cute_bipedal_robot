@@ -33,7 +33,7 @@ P10 ear + P10a hub + P10b cradle, P12 arm + P12a hub, P11a/b bench parts, P13 fi
 Servo power or centering needs the engineer's go (marked below).
 1. Print P13 first (PETG, same profile as the shell): arm boss with nyloc pocket, 40 deg ear boss with bores 8.2 / 8.3 / 8.4,
    hubs 8.0 with D-spigots at -0.05 / 0 / +0.05 / +0.1, arm stub. Pick the fits that work, set the `print.*` keys, regenerate.
-2. Print: P08 (rim down, tree supports inside only), P09 (black, face down), P10 x2 (right mirrored), P10a x2, P10b x2 (right mirrored),
+2. Print: P08 (rim down, snug normal supports inside only), P09 (black, face down), P10 x2 (right mirrored), P10a x2, P10b x2 (right mirrored),
    P12 x2, P12a x2.
 3. Hardware: 2 x M3x20 DIN 912 + 2 M3 nyloc (arms); 4 x M2x6 (2 horn screws with d5 washers, 2 bezel screws); 2 ear servos DM-S0020
    (size UNVERIFIED); 4 M3 shell screws. Tools: 2.5 mm hex key, 1.5 mm hex or PH0, pliers for the nylocs.

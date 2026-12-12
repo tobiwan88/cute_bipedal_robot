@@ -6,22 +6,23 @@ Target: **1634 g**, **373.5 mm** crown height (**458 mm** ear tips).
 
 Run `.venv/bin/python tools/cad/print_plates.py` after the STL build. Pass a plate name without the extension to build just that project.
 Open the resulting `.3mf` in `track-a-cad/out/plates/` as a project. Keep its placement and verify the loaded filament.
-The projects use a textured PEI plate, Bambu PETG HF or PLA Matte, and one filament per plate.
+The projects use a textured PEI plate, Bambu PETG Matte or PLA Matte, and one filament per plate.
+Bambu lists the shared PETG Matte preset under P1P. It also supports the P1S. Keep the printer set to P1S.
 For contrasting ear inserts or a white tail, select the matching objects and reslice separately.
 
 | Project | Bed face and supports |
 |---|---|
 | `petg_35_pelvis` | Flat base down. No supports. |
-| `petg_25_hip` | Yaw horn plate down on both brackets. No supports. Try one bracket first. |
+| `petg_25_hip` | Yaw horn plate down on both brackets. No supports. |
 | `petg_25_hip_roll` | Broad saddle side down. Normal supports can start on the part to reach the opposite cheek. Clear the servo pocket before fitting. |
 | `petg_15_small` | Caps flat and ear bridge top down. No supports. |
-| `petg_15_support` | Thighs and shins on their sides. Normal supports from the bed into the servo pockets. |
+| `petg_15_support` | Thighs and shins on their sides. Bed supports under the cheeks and clevis. The internal roofs bridge. Check the servo seats before assembly. |
 | `petg_15_feet` | Soles down. Remove normal supports from the pad recesses before bonding. |
 | `petg_15_carrier` | All feet flat on the bed. Snug normal supports under the deck and across the display opening. Remove supports before fitting the board. |
 | `petg_25_bench` | Clamp on its side and mount flat. Remove normal supports from the post sockets. |
 | `pla_2w5_ears` | Ears, inserts and tail flat. No supports. |
 | `pla_3w15_small` | Covers upright with an outer brim, hatch outside down and paws flat. No supports. |
-| `pla_4w15_shell_front`, `pla_4w15_shell_rear` | Split rim down with an outer brim. Tree supports from the bed under the inner roof. |
+| `pla_4w15_shell_front`, `pla_4w15_shell_rear` | Split rim down with an outer brim. Snug normal supports from the bed under the inner roof. |
 
 ## 2. Hardware & Pre-Assembly Bench Prep
 
