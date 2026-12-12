@@ -19,7 +19,7 @@ named after its config key (`foot.length` -> `foot_length`, see `.agents/skills/
 - Frames: +X forward, +Y left, +Z up; link frame = lower axis at origin, link along +Z.
 - Servo sizes are UNVERIFIED until servo #1 is measured (body, `axis_from_shaft_end`, M2 grids, rear boss). Then update config,
   regenerate, print P05 + P06 as the fit print before any batch print.
-- Print flat so bending runs along layers; PETG, 0.2 mm layers, 4 walls, 35 % gyroid, M3 heat-set inserts.
+- [P1S print plan](../docs/ASSEMBLY.md). The plate generator reads `print.p1s` and `print.parts` from the config.
 - Clearances come from `print` keys (`clearance`, `slide_clearance`, `m3_clear`, `insert_hole_m3`, `m2_clear`, `friction_plug`).
 - Kinematics stay in step with the sim: an axis or link length change is a config change; regenerate the MJCF and run `stand_test.py`.
 - Assembly view: `.venv/bin/python tools/cad/assembly_view.py` (reads `assembly.json`; supports `--only`, `--exclude`, `--no-checks`, `--view`; checks in `tools/cad/assembly_checks.py`).

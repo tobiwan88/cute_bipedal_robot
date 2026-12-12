@@ -1,6 +1,6 @@
 {
  "part": "P08a_shell_front",
- "doc": "Front half of the 2-piece smooth bunny egg shell (Matte PLA, 2.0 mm uniform solid.shell wall). Frame: torso frame (z = 0 at P01 pelvis plate top, shell bottom z = -6, crown z = 114 -> 373.5 mm robot height). Split on x = 0 so it prints flat on the split face with zero supports.",
+ "doc": "Front half of the 2-piece smooth bunny egg shell (Matte PLA, 2.0 mm uniform solid.shell wall). Frame: torso frame (z = 0 at P01 pelvis plate top, shell bottom z = -6, crown z = 114 -> 373.5 mm robot height). Split on x = 0.",
  "params": ["shell.depth_x", "shell.width_y", "shell.height", "shell.wall"],
  "steps": [
   {"command": "solid.box", "params": {"length": "shell_depth_x", "width": "shell_width_y", "height": "shell_height", "center": [0, 0, "54 mm"], "operation": "new", "body_name": "Part", "name": "BaseBlock"}},

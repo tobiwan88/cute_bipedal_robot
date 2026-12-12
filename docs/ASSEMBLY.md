@@ -1,17 +1,27 @@
 # B.U.N.N.Y. Prototype 1 — Print & Assembly Guide
 
-Target: **1634 g**, **373.5 mm** crown height (**458 mm** ear tips), **17 printed parts** (`PETG` structural + `Matte PLA` outer shell/accents, no ASA), **zero supports on 15 of 17 parts**.
+Target: **1634 g**, **373.5 mm** crown height (**458 mm** ear tips).
 
-## 1. Bambu Lab P1S Print Plan (4 Plates)
+## 1. Bambu Lab P1S print plan
 
-Standard `0.4 mm` nozzle, `0.20 mm` layer height, gyroid infill, textured PEI plate.
+Run `.venv/bin/python tools/cad/print_plates.py` after the STL build. Pass a plate name without the extension to build just that project.
+Open the resulting `.3mf` in `track-a-cad/out/plates/` as a project. Keep its placement and verify the loaded filament.
+The projects use a textured PEI plate, Bambu PETG HF or PLA Matte, and one filament per plate.
+For contrasting ear inserts or a white tail, select the matching objects and reslice separately.
 
-| Plate | Material | Parts (Qty) | Settings | Orientation & Supports |
-|---|---|---|---|---|
-| **1 — Pelvis & Hips** | PETG | `P01` (1×), `P01c` (1× L + 1× mirrored R), `P02` (1× L + 1× mirrored R), `P03` (1× L + 1× mirrored R) | 4 walls, 25–35% | `P01`/`P01c` flat, `P02` rear-wall down, `P03` rear-face down — **none** |
-| **2 — Legs & Core** | PETG | `P04` (2×), `P05` (2×), `P06` (2×), `P07` (1×), `P07b` (1×) | 4 walls, 15% | `P04`/`P05` X-down, `P07b` flat on back (**none**); `P06` sole down & `P07` upright (**build-plate tree only**) |
-| **3 — Bunny Body** | Matte PLA (Cream) | `P08a` (1×), `P08b` (1×), `P08c` (1×), `P10` (2×), `P12` (2×), `P15` (4×) | `P08a/b` 4w 15%; `P10` 2w 5%; `P12/P08c/P15` 3w 15% | `P08a/b` **flat on `x = 0` split face**, `P08c`/`P10`/`P12` flat, `P15` upright — **none** |
-| **4 — Accents** | Matte PLA (Pink / White) | `P10i` (2× Pink), `P14` (1× White) | 2 walls, 5% | Flat on bed — **none** |
+| Project | Bed face and supports |
+|---|---|
+| `petg_35_pelvis` | Flat base down. No supports. |
+| `petg_25_hip` | Yaw horn plate down on both brackets. No supports. Try one bracket first. |
+| `petg_25_hip_roll` | Broad saddle side down. Normal supports can start on the part to reach the opposite cheek. Clear the servo pocket before fitting. |
+| `petg_15_small` | Caps flat and ear bridge top down. No supports. |
+| `petg_15_support` | Thighs and shins on their sides. Normal supports from the bed into the servo pockets. |
+| `petg_15_feet` | Soles down. Remove normal supports from the pad recesses before bonding. |
+| `petg_15_carrier` | Display frame down. Tree supports from the bed. |
+| `petg_25_bench` | Clamp on its side and mount flat. Remove normal supports from the post sockets. |
+| `pla_2w5_ears` | Ears, inserts and tail flat. No supports. |
+| `pla_3w15_small` | Covers upright with an outer brim, hatch outside down and paws flat. No supports. |
+| `pla_4w15_shell_front`, `pla_4w15_shell_rear` | Split rim down with an outer brim. Tree supports from the bed under the inner roof. |
 
 ## 2. Hardware & Pre-Assembly Bench Prep
 

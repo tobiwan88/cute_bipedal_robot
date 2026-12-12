@@ -16,7 +16,7 @@
 
 ### Mechanical & CAD ([`track-a-cad/`](track-a-cad/))
 - **Single source of truth ([`config/bunny.json`](config/bunny.json))**: Every dimension, joint limit, CMF colour, and mass item drives both the SolidCraft CAD recipes and the MuJoCo XML model.
-- **2-piece pebble shell & expressive details**: `P08a`/`P08b` smooth egg shell (`138 x 176 x 120 mm`, Matte PLA, printed flat on the split face with zero supports), 2-tone upright ears (`P10`/`P10i`), 2.0" `ST7789V` IPS face visor, passive paw arms (`P12`), and a cotton-tail pull knob (`P14`) on the rear battery/USB hatch (`P08c`).
+- **2-piece pebble shell & expressive details**: `P08a`/`P08b` smooth egg shell (`138 x 176 x 120 mm`, Matte PLA, printed rim down with tree supports), 2-tone upright ears (`P10`/`P10i`), 2.0" `ST7789V` IPS face visor, passive paw arms (`P12`), and a cotton-tail pull knob (`P14`) on the rear battery/USB hatch (`P08c`).
 - **Intersecting hip axes**: Hip yaw, roll, and pitch axes intersect cleanly (roll 26 mm above pitch, yaw horn 24 mm above roll) with double-shear U-clevises and `P01c` compression caps so leg loads do not pull on servo housing screws.
 - **Rug-ready PETG legs**: Thigh (`P04`), shin (`P05`), and foot (`P06`) print flat in PETG for layer-line strength, dressed with rounded PLA leg covers (`P15`), a 15° front toe chamfer, and recessed EPDM foam sole pads.
 
