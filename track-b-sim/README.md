@@ -18,6 +18,19 @@ Full training & tuning playbook: [GUIDE.md](GUIDE.md).
 9. `python export_esp32.py runs/bunny/policy.onnx --out runs/bunny/bny_policy_weights.h` -> ESP32-S31 column-factored INT8 header (`44.6 KB` SRAM weights, `100%` closed-loop MuJoCo parity check) paired with C11 runner `track-c-hw-fw/fw-common/include/bny_policy.h`.
 10. `python export_onnx.py` -> ONNX IR 8 / opset 13 (`167.7 KB` FP32).
 
+## Crab dance (simulation only)
+
+Run `python gen_mjcf.py`, then `python crab_dance.py` from this directory.
+The dance steps left, closes, mirrors the steps and ends with two knee bends.
+Leg IK sets the pitch joints. Hip roll shifts the weight before each lift.
+The script checks open-loop playback in `BunnyEnv` and writes `runs/crab/targets.csv`.
+Leg columns are absolute targets in radians before action filtering. Ear columns are
+degrees outward from rest. The ears and face are visual cues only.
+
+- Add `--trials N` to check for falls with full randomization and seeds 0 through N−1.
+- Add `--video` to render `runs/crab/crab_dance.mp4` with ffmpeg. This needs the CAD
+  STLs and `bunny_assembly.xml` from `python ../tools/cad/assembly_view.py --no-png --no-glb`.
+
 ## Interface (shared with the firmware)
 - Base obs = 45 dims (`OBS_DIM`), action = 10 dims (`ACT_DIM`), stacked newest-first over `H = 3` steps (`135` ONNX input dims, auto-detected by `eval_policy.py` / `dr_probe.py` / `record_policy.py`); joint order = spec joint index 0-9.
 - Base observation indices: `0..2` gravity, `3..5` gyro, `6..8` vel cmd `(vx, vy, wz)`, `9..18` `q - q0`, `19..28` `qd`, `29..38` `last_act`, `39..40` gait `sin/cos`, `41` `cmd_dh` (squat offset m, `-0.052..0.0`), `42` `cmd_bounce` (bounce amplitude m), `43..44` spare zeros.
