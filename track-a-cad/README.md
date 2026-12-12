@@ -20,6 +20,8 @@ named after its config key (`foot.length` -> `foot_length`, see `.agents/skills/
 - Servo sizes are UNVERIFIED until servo #1 is measured (body, `axis_from_shaft_end`, M2 grids, rear boss). Then update config,
   regenerate, print P05 + P06 as the fit print before any batch print.
 - [P1S print plan](../docs/ASSEMBLY.md). The plate generator reads `print.p1s` and `print.parts` from the config.
+  After generation, run `.venv/bin/python -I .agents/skills/solidcraft-cad/scripts/check_3mf.py track-a-cad/out/plates/*.3mf` from the repository root.
+  Compare the reported preset names and part list with the plan. Inspect critical support contacts in Preview.
 - Clearances come from `print` keys (`clearance`, `slide_clearance`, `m3_clear`, `insert_hole_m3`, `m2_clear`, `friction_plug`).
 - Kinematics stay in step with the sim: an axis or link length change is a config change; regenerate the MJCF and run `stand_test.py`.
 - Assembly view: `.venv/bin/python tools/cad/assembly_view.py` (reads `assembly.json`; supports `--only`, `--exclude`, `--no-checks`, `--view`; checks in `tools/cad/assembly_checks.py`).
