@@ -93,7 +93,8 @@ def slice_plate(key, rows, td):
     quality = PLAN["quality"]
     use_quality = key.rstrip("*") in quality["plates"]
     preset = quality["process"].get(material, bs.PROCESS) if use_quality else bs.PROCESS
-    process = bs.flatten("process", preset)
+    defaults = bs.flatten("process", preset)
+    process = defaults.copy()
     if use_quality:
         process.update(quality["speeds"])
     process.update(
@@ -116,6 +117,11 @@ def slice_plate(key, rows, td):
         )
         if use_quality and mode == "normal":
             process.update(quality["support"])
+    # Studio restores system defaults on open for every unmarked process key.
+    overrides = {
+        k for k, v in process.items() if k != "curr_bed_type" and defaults.get(k) != v
+    }
+    process["different_settings_to_system"] = [";".join(sorted(overrides))]
     filament = bs.flatten("filament", PLAN["filament"][material])
     if bs.MACHINE not in filament["compatible_printers"]:
         raise ValueError(f"{name}: incompatible filament preset")
@@ -154,6 +160,10 @@ def slice_plate(key, rows, td):
     if ("Support" in plate["feature_type_times"]) != (mode != "off"):
         raise ValueError(f"{name}: unexpected support toolpaths")
     with zipfile.ZipFile(td / name) as project:
+        saved = json.loads(project.read("Metadata/project_settings.config"))
+        marked = saved["different_settings_to_system"][0].split(";")
+        if missing := overrides.difference(marked):
+            raise ValueError(f"{name}: unmarked process settings: {sorted(missing)}")
         data = json.loads(project.read("Metadata/plate_1.json"))
         if sorted(o["name"] for o in data["bbox_objects"]) != sorted(files):
             raise ValueError(f"{name}: missing first-layer objects")
