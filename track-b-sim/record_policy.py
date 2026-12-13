@@ -16,6 +16,7 @@ import numpy as np
 import onnxruntime as ort
 from bunny_env import NOMINAL_Z, OBS_DIM, BunnyEnv, ObsStack, _wrap_angle
 from PIL import Image, ImageDraw
+from terrain import TERRAIN_MODES
 from walk_gen import (
     Z_RUN,
     Z_TURN,
@@ -396,6 +397,8 @@ def record(
     seed=7,
     also_demo_dir=None,
     mode="all",
+    terrain="flat",
+    terrain_level=1.0,
 ):
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -416,6 +419,8 @@ def record(
         randomize=dr_scale > 0,
         task=init_task,
         dr_scale=dr_scale,
+        terrain=terrain,
+        terrain_level=terrain_level,
     )
     obs = stack.reset(env.reset())
 
@@ -493,7 +498,7 @@ def record(
         if step_idx % 2 == 0:
             cam.lookat[0] = 0.85 * cam.lookat[0] + 0.15 * float(env.d.qpos[0])
             cam.lookat[1] = 0.85 * cam.lookat[1] + 0.15 * float(env.d.qpos[1])
-            cam.lookat[2] = 0.22
+            cam.lookat[2] = 0.85 * cam.lookat[2] + 0.15 * (float(env.d.qpos[2]) - 0.03)
             renderer.update_scene(env.d, camera=cam, scene_option=vopt)
             rgb = renderer.render()
             v_body = env._rot().T @ env.d.qvel[0:3]
@@ -511,6 +516,9 @@ def record(
         if done:
             st["dist_accum"] = st["dist"]
             obs = stack.reset(env.reset())
+            if terrain != "flat":
+                renderer.close()
+                renderer = mujoco.Renderer(env.m, height=480, width=640)
             seg_stats[seg]["start_xy"] = (float(env.d.qpos[0]), float(env.d.qpos[1]))
 
     renderer.close()
@@ -546,6 +554,8 @@ def main():
         default="all",
     )
     p.add_argument("--dr-scale", type=float, default=0.0)
+    p.add_argument("--terrain", choices=TERRAIN_MODES, default="flat")
+    p.add_argument("--terrain-level", type=float, default=1.0)
     p.add_argument("--seed", type=int, default=7)
     args = p.parse_args()
     if args.goal:
@@ -566,6 +576,8 @@ def main():
             seed=args.seed,
             also_demo_dir=args.also_demo_dir,
             mode=args.mode,
+            terrain=args.terrain,
+            terrain_level=args.terrain_level,
         )
 
 

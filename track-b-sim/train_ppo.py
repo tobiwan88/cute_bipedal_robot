@@ -27,6 +27,7 @@ from bunny_env import (
     load_reward_config,
 )
 from export_onnx import export_mlp
+from terrain import TERRAIN_MODES
 from torch import nn
 from torch.distributions import Normal
 
@@ -34,7 +35,17 @@ HERE = Path(__file__).resolve().parent
 
 
 def _worker(
-    conn, xml_path, seed, task, dr_scale, dr_mask, history, max_s, reward_config
+    conn,
+    xml_path,
+    seed,
+    task,
+    dr_scale,
+    dr_mask,
+    history,
+    max_s,
+    reward_config,
+    terrain,
+    terrain_level,
 ):
     env = BunnyEnv(
         xml=xml_path,
@@ -45,11 +56,16 @@ def _worker(
         dr_scale=dr_scale,
         dr_mask=dr_mask,
         reward_config=reward_config,
+        terrain=terrain,
+        terrain_level=terrain_level,
     )
     stack = ObsStack(history, OBS_DIM)
     while True:
         cmd, data = conn.recv()
-        if cmd == "reset":
+        if cmd == "set_terrain":
+            t_mode, t_lvl = data
+            env.set_terrain(t_mode, t_lvl)
+        elif cmd == "reset":
             raw = env.reset()
             o = stack.reset(raw)
             p = np.concatenate([env.privileged_obs(raw), o[OBS_DIM:]]).astype(
@@ -105,6 +121,8 @@ class VecBunnyEnv:
         history=3,
         max_s=20.0,
         reward_config=None,
+        terrain="flat",
+        terrain_level=0.0,
     ):
         ctx = mp.get_context("spawn")
         self.conns, self.procs = [], []
@@ -122,6 +140,8 @@ class VecBunnyEnv:
                     history,
                     max_s,
                     reward_config,
+                    terrain,
+                    terrain_level,
                 ),
                 daemon=True,
             )
@@ -130,6 +150,16 @@ class VecBunnyEnv:
             self.conns.append(parent)
             self.procs.append(p)
         self.num_envs = num_envs
+
+    def set_terrain(self, terrain: str, level: float, spread: bool = False) -> None:
+        n = max(1, len(self.conns))
+        for i, c in enumerate(self.conns):
+            lvl_i = (
+                float(level) * (0.35 + 0.65 * (i / max(1, n - 1)))
+                if (spread and n > 1)
+                else float(level)
+            )
+            c.send(("set_terrain", (terrain, lvl_i)))
 
     def reset(self):
         for c in self.conns:
@@ -350,15 +380,24 @@ def train(args):
     priv_dim = PRIV_DIM + (args.history - 1) * OBS_DIM
 
     reward_cfg = load_reward_config(args.reward_config)
+    init_t_level = (
+        0.30
+        if (args.terrain != "flat" and args.terrain_curriculum)
+        else (0.0 if args.terrain == "flat" else args.terrain_level)
+    )
     meta = {
         "git_hash": _git_hash(),
         "config_revision": cfg["revision"],
         "seed": args.seed,
         "task": args.task,
+        "terrain": args.terrain,
+        "terrain_level": init_t_level,
+        "terrain_curriculum": args.terrain_curriculum,
         "dr_scale": args.dr_scale,
         "dr_mask": args.dr_mask,
         "history": args.history,
         "obs_dim": obs_dim,
+        "priv_dim": priv_dim,
         "num_envs": args.num_envs,
         "total_steps": args.total_steps,
         "n_steps": args.n_steps,
@@ -374,11 +413,25 @@ def train(args):
     priv_rms = RunningRMS(priv_dim)
     if args.resume:
         ckpt = torch.load(args.resume, map_location="cpu", weights_only=False)
-        ac.load_state_dict(ckpt["model"])
+        sd = ckpt["model"]
+        critic_match = (
+            sd["critic.0.weight"].shape == ac.state_dict()["critic.0.weight"].shape
+        )
+        if critic_match:
+            ac.load_state_dict(sd)
+            priv_rms = ckpt["priv_rms"]
+        else:
+            actor_sd = {k: v for k, v in sd.items() if not k.startswith("critic.")}
+            ac.load_state_dict(actor_sd, strict=False)
+            print(f"warm-started actor from {args.resume} (fresh {priv_dim}-D critic)")
         with torch.no_grad():
-            ac.log_std.clamp_(min=math.log(0.06))
+            if args.init_std is not None:
+                ac.log_std.fill_(math.log(args.init_std))
+            else:
+                ac.log_std.clamp_(
+                    min=math.log(0.08 if args.terrain != "flat" else 0.06)
+                )
         obs_rms = ckpt["obs_rms"]
-        priv_rms = ckpt["priv_rms"]
         print(
             f"resumed weights from {args.resume} (std {ac.log_std.exp().mean().item():.3f})"
         )
@@ -414,7 +467,11 @@ def train(args):
         dr_mask=dr_mask,
         history=args.history,
         reward_config=args.reward_config,
+        terrain=args.terrain,
+        terrain_level=init_t_level,
     )
+    if args.terrain != "flat" and args.num_envs > 1:
+        vec.set_terrain(args.terrain, init_t_level, spread=True)
 
     T, N = args.n_steps, args.num_envs
     batch = T * N
@@ -432,7 +489,9 @@ def train(args):
     obs, priv = vec.reset()
     ep_ret = np.zeros(N, dtype=np.float64)
     ep_len = np.zeros(N, dtype=np.int32)
-    recent_rets, recent_lens = [], []
+    recent_rets, recent_lens, recent_terms = [], [], []
+    curr_t_level = init_t_level
+    best_t_level = init_t_level
     best_ret = -1e9
     t0 = time.time()
 
@@ -486,6 +545,7 @@ def train(args):
                     if done[i]:
                         recent_rets.append(float(ep_ret[i]))
                         recent_lens.append(int(ep_len[i]))
+                        recent_terms.append(1.0 if term[i] else 0.0)
                         ep_ret[i] = 0.0
                         ep_len[i] = 0
                 obs, priv = next_obs, next_priv
@@ -572,15 +632,40 @@ def train(args):
             mean_len = float(np.mean(recent_lens[-40:])) if recent_lens else float(T)
             sps = total_done / max(1e-6, time.time() - t0)
 
+            if (
+                args.terrain != "flat"
+                and args.terrain_curriculum
+                and len(recent_terms) >= 8
+                and it % 3 == 0
+            ):
+                surv = 1.0 - float(np.mean(recent_terms[-24:]))
+                new_lvl = curr_t_level
+                if (surv >= 0.65 or mean_len >= 550.0) and curr_t_level < 1.0:
+                    new_lvl = min(1.0, round(curr_t_level + 0.15, 2))
+                elif surv < 0.20 and mean_len < 200.0 and curr_t_level > 0.30:
+                    new_lvl = max(0.30, round(curr_t_level - 0.05, 2))
+                if new_lvl != curr_t_level:
+                    curr_t_level = new_lvl
+                    vec.set_terrain(args.terrain, curr_t_level, spread=True)
+                    recent_terms.clear()
+                    print(
+                        f"  [curriculum] terrain={args.terrain} level -> {curr_t_level:.2f} (surv {surv * 100:.0f}%, len {mean_len:.0f})"
+                    )
+
             if it == 1 or it % 5 == 0 or it == iters:
+                lvl_str = f" | lvl {curr_t_level:.2f}" if args.terrain != "flat" else ""
                 print(
                     f"it {it:3d}/{iters} | steps {total_done:7d} | sps {sps:5.0f} | "
                     f"ret {mean_ret:7.1f} | len {mean_len:5.0f} | "
                     f"v_err {m_arr[:, 0].mean():.3f} | h_err {m_arr[:, 1].mean():.3f} | "
-                    f"tau_pk {m_arr[:, 2].max():.2f} | std {ac.log_std.exp().mean().item():.3f}"
+                    f"tau_pk {m_arr[:, 2].max():.2f} | std {ac.log_std.exp().mean().item():.3f}{lvl_str}"
                 )
 
-            if mean_ret > best_ret and it >= 3:
+            if it >= 3 and (
+                curr_t_level > best_t_level
+                or (curr_t_level == best_t_level and mean_ret > best_ret)
+            ):
+                best_t_level = curr_t_level
                 best_ret = mean_ret
                 torch.save(
                     {
@@ -648,6 +733,29 @@ def main():
         type=str,
         default=None,
         help="optional path to reward_config.json",
+    )
+    p.add_argument(
+        "--terrain",
+        choices=TERRAIN_MODES,
+        default="flat",
+        help="terrain profile (flat, rough, obstacles, gauntlet)",
+    )
+    p.add_argument(
+        "--terrain-level",
+        type=float,
+        default=1.0,
+        help="terrain difficulty in [0, 1] when --terrain != flat",
+    )
+    p.add_argument(
+        "--terrain-curriculum",
+        action="store_true",
+        help="auto-ramp terrain difficulty from 0.15 to 1.0 based on survival",
+    )
+    p.add_argument(
+        "--init-std",
+        type=float,
+        default=None,
+        help="optional override for initial action std on resume",
     )
     p.add_argument("--resume", type=str, default=None)
     p.add_argument("--out", type=str, default=str(HERE / "runs" / "latest"))

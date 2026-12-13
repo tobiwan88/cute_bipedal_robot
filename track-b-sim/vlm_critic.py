@@ -36,13 +36,13 @@ def _find_telemetry(media_path: str | Path) -> Path | None:
 
 
 def score_video_telemetry(telem):
-    """Score per-skill 18s showcase telemetry on a 1-10 scale aligned with skill_rubric.json."""
+    """Score per-skill showcase telemetry on a 1-10 scale aligned with skill_rubric.json."""
     sk = telem["skills"]
     scores = {}
-    for name in SKILLS:
-        if name not in sk:
+    for seg_name, r in sk.items():
+        name = seg_name.split("_", 1)[0]
+        if name not in SKILLS:
             continue
-        r = sk[name]
         s = 10.0 - 4.0 * min(2, int(r["falls"]))
         if name == "stand":
             s -= min(4.0, r["dist_m"] * 25.0)
@@ -75,7 +75,7 @@ def score_video_telemetry(telem):
             s -= min(4.0, max(0.0, 0.95 - r["dist_m"]) * 5.0)
             s -= min(2.5, r["v_err"] / 0.10)
             s -= min(2.0, r["hdg_deg"] / 12.0)
-        scores[name] = round(float(np.clip(s, 1.0, 10.0)), 2)
+        scores[seg_name] = round(float(np.clip(s, 1.0, 10.0)), 2)
     return {
         "label": telem.get("label", "unknown"),
         "scores": scores,
@@ -325,12 +325,10 @@ def _run_heuristic(media_a: str, media_b: str | None) -> None:
         print(
             f"=== Video Telemetry Score (1-10): {ra['label']} (mean {ra['mean_score']:.2f}/10) ==="
         )
-        for sk in SKILLS:
-            if sk not in ra["skills"]:
-                continue
+        for sk in ra["scores"]:
             r = ra["skills"][sk]
             print(
-                f"  {sk:7s}: {ra['scores'][sk]:4.1f}/10 | dist={r['dist_m']:5.2f}m hdg={r['hdg_deg']:4.1f}deg "
+                f"  {sk:11s}: {ra['scores'][sk]:4.1f}/10 | dist={r['dist_m']:5.2f}m hdg={r['hdg_deg']:4.1f}deg "
                 f"pwr={r['power_w']:5.2f}W crouch={r['crouch_depth_mm']:4.1f}mm bounce_pp={r['bounce_pp_mm']:4.1f}mm falls={r['falls']}"
             )
         print(f"wrote {out_a}")
@@ -346,12 +344,12 @@ def _run_heuristic(media_a: str, media_b: str | None) -> None:
         f"=== Pairwise Video Telemetry Score (1-10): A={ra['label']} vs B={rb['label']} ==="
     )
     print(f"{'skill':7s} {'A_10':>6s} {'B_10':>6s} {'delta':>7s} {'winner':>7s}")
-    for sk in SKILLS:
-        if sk not in ra["scores"] or sk not in rb["scores"]:
+    for sk in ra["scores"]:
+        if sk not in rb["scores"]:
             continue
         sa, sb = ra["scores"][sk], rb["scores"][sk]
         win = "A" if sa > sb + 0.25 else ("B" if sb > sa + 0.25 else "TIE")
-        print(f"{sk:7s} {sa:6.2f} {sb:6.2f} {sb - sa:+7.2f} {win:>7s}")
+        print(f"{sk:11s} {sa:6.2f} {sb:6.2f} {sb - sa:+7.2f} {win:>7s}")
     win_all = "B" if rb["mean_score"] > ra["mean_score"] else "A"
     print(
         f"MEAN   : A={ra['mean_score']:.2f}/10  B={rb['mean_score']:.2f}/10  delta={rb['mean_score'] - ra['mean_score']:+.2f}  winner={win_all}"

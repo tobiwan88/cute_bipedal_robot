@@ -17,6 +17,7 @@ from typing import Any
 
 import mujoco as _mujoco_mod
 import numpy as np
+from terrain import HEIGHT_SCAN_DIM, TERRAIN_MODES, TerrainManager
 from walk_gen import (
     FOOT_LEN,
     Z_RUN,
@@ -33,7 +34,7 @@ from walk_gen import (
 mujoco: Any = _mujoco_mod
 
 HERE = Path(__file__).resolve().parent
-OBS_DIM, PRIV_DIM, ACT_DIM = 45, 58, 10
+OBS_DIM, PRIV_DIM, ACT_DIM = 45, 58 + HEIGHT_SCAN_DIM + 2, 10
 ACTION_SCALE = np.array(
     [0.25, 0.25, 0.72, 1.12, 0.62] * 2, dtype=np.float64
 )  # rad per joint
@@ -188,9 +189,13 @@ class BunnyEnv:
         dr_scale=1.0,
         dr_mask=None,
         reward_config=None,
+        terrain="flat",
+        terrain_level=0.0,
     ):
         if task not in TASKS:
             raise ValueError(f"task must be one of {TASKS}, got {task!r}")
+        if terrain not in TERRAIN_MODES:
+            raise ValueError(f"terrain must be one of {TERRAIN_MODES}, got {terrain!r}")
         self.dr_mask = set(DR_AXES) if dr_mask is None else set(dr_mask)
         unknown = self.dr_mask - set(DR_AXES)
         if unknown:
@@ -201,6 +206,7 @@ class BunnyEnv:
         self.randomize = randomize
         self.task = task
         self.dr_scale = float(np.clip(dr_scale, 0.0, 1.0)) if randomize else 0.0
+        self.terrain_mgr = TerrainManager(self.m, mode=terrain, level=terrain_level)
         self.max_steps = int(max_s * 50)
         mujoco.mj_resetDataKeyframe(self.m, self.d, 0)
         self.q0 = self.d.qpos[7:].copy()
@@ -219,11 +225,17 @@ class BunnyEnv:
             mujoco.mj_name2id(self.m, mujoco.mjtObj.mjOBJ_GEOM, n)
             for n in ("l_sole", "r_sole")
         ]
+        self.shins = [
+            gid
+            for n in ("l_shin_col", "r_shin_col")
+            if (gid := mujoco.mj_name2id(self.m, mujoco.mjtObj.mjOBJ_GEOM, n)) >= 0
+        ]
         self.foot_sites = [
             mujoco.mj_name2id(self.m, mujoco.mjtObj.mjOBJ_SITE, n)
             for n in ("l_foot_site", "r_foot_site")
         ]
         self.floor = mujoco.mj_name2id(self.m, mujoco.mjtObj.mjOBJ_GEOM, "floor")
+        self._contact_wrench = np.zeros(6, dtype=np.float64)
         self._jacp = np.zeros((3, self.m.nv))
         self.cmd = np.zeros(3)
         self.cmd_dh = 0.0
@@ -399,9 +411,23 @@ class BunnyEnv:
             self.set_command(vx_r, vy_r, wz_r, 0.0, 0.0, freq_r, reset_heading=True)
 
     # ------------------------------------------------------------------ api
+    def set_terrain(self, terrain: str, level: float) -> None:
+        self.terrain_mgr.set_config(terrain, level)
+
+    def _terrain_z(self, x: float, y: float) -> float:
+        return self.terrain_mgr.terrain_z(x, y)
+
+    @property
+    def _rough_level(self) -> float:
+        return 0.0 if self.terrain_mgr.is_flat else self.terrain_mgr.level
+
     def reset(self):
         self._randomize()
+        self.terrain_mgr.reset(self.rng)
         mujoco.mj_resetDataKeyframe(self.m, self.d, 0)
+        if not self.terrain_mgr.is_flat:
+            tz = self._terrain_z(float(self.d.qpos[0]), float(self.d.qpos[1]))
+            self.d.qpos[2] += tz + 0.002
         if self.dr_scale > 0.0 and self.dr_mask:
             self.d.qpos[7:] += self.rng.normal(0.0, 0.02 * self.dr_scale, ACT_DIM)
         mujoco.mj_forward(self.m, self.d)
@@ -491,9 +517,9 @@ class BunnyEnv:
                 self.step_scored[k] = False
             if not contacts[k]:
                 self.air_time[k] += 0.02
-                self.swing_peak_z[k] = max(
-                    self.swing_peak_z[k], float(self.d.site_xpos[self.foot_sites[k]][2])
-                )
+                pos = self.d.site_xpos[self.foot_sites[k]]
+                z_rel_f = float(pos[2]) - self._terrain_z(float(pos[0]), float(pos[1]))
+                self.swing_peak_z[k] = max(self.swing_peak_z[k], z_rel_f)
             else:
                 if 0.08 <= p_legs[k] < 0.36:
                     self.step_scored[k] = (
@@ -563,7 +589,7 @@ class BunnyEnv:
         zs, xs_body, ys_body, v_xy2, up_zs = [], [], [], [], []
         for sid in self.foot_sites:
             pos = self.d.site_xpos[sid]
-            zs.append(float(pos[2]))
+            zs.append(float(pos[2]) - self._terrain_z(float(pos[0]), float(pos[1])))
             p_body = R.T @ (pos - self.d.qpos[0:3])
             xs_body.append(float(p_body[0]))
             ys_body.append(float(p_body[1]))
@@ -610,13 +636,22 @@ class BunnyEnv:
     def privileged_obs(self, obs=None):
         if obs is None:
             obs = self._obs()
-        v_body = self._rot().T @ self.d.qvel[0:3]
+        R = self._rot()
+        v_body = R.T @ self.d.qvel[0:3]
         contacts = np.array(self._foot_contacts(), dtype=np.float32)
+        shin_hits = np.array(self._shin_contacts(), dtype=np.float32)
         mass_scale = np.array(
             [self.m.body_mass[self.torso] / self.base["mass"][self.torso]],
             dtype=np.float32,
         )
         friction = np.array([self.m.geom_friction[self.floor, 0]], dtype=np.float32)
+        yaw = math.atan2(float(R[1, 0]), float(R[0, 0]))
+        h_scan = self.terrain_mgr.height_scan(
+            float(self.d.qpos[0]),
+            float(self.d.qpos[1]),
+            yaw,
+            float(self.d.qpos[2]),
+        )
         return np.concatenate(
             [
                 obs,
@@ -626,17 +661,58 @@ class BunnyEnv:
                 self.imu_euler_err.astype(np.float32),
                 mass_scale,
                 friction,
+                h_scan,
+                shin_hits,
             ]
         ).astype(np.float32)
 
     def _foot_contacts(self):
         c = [False, False]
+        t_geoms = self.terrain_mgr.terrain_geoms
         for i in range(self.d.ncon):
-            g = {self.d.contact[i].geom1, self.d.contact[i].geom2}
+            con = self.d.contact[i]
+            g1, g2 = con.geom1, con.geom2
             for k, fid in enumerate(self.feet):
-                if fid in g and self.floor in g:
+                if (g1 == fid and g2 in t_geoms) or (g2 == fid and g1 in t_geoms):
                     c[k] = True
         return c
+
+    def _shin_contacts(self):
+        if not self.shins or self.terrain_mgr.is_flat:
+            return [False, False]
+        c = [False, False]
+        t_geoms = self.terrain_mgr.terrain_geoms
+        for i in range(self.d.ncon):
+            con = self.d.contact[i]
+            g1, g2 = con.geom1, con.geom2
+            for k, sid in enumerate(self.shins):
+                if (g1 == sid and g2 in t_geoms) or (g2 == sid and g1 in t_geoms):
+                    c[k] = True
+        return c
+
+    def _terrain_clear_penalty(self) -> float:
+        if self.terrain_mgr.is_flat:
+            return 0.0
+        shin_hits = self._shin_contacts()
+        stumble = 0.0
+        t_geoms = self.terrain_mgr.terrain_geoms
+        for i in range(self.d.ncon):
+            con = self.d.contact[i]
+            g1, g2 = con.geom1, con.geom2
+            is_foot = any(
+                (g1 == fid and g2 in t_geoms) or (g2 == fid and g1 in t_geoms)
+                for fid in self.feet
+            )
+            if not is_foot:
+                continue
+            mujoco.mj_contactForce(self.m, self.d, i, self._contact_wrench)
+            fn = float(self._contact_wrench[0])
+            ft = math.hypot(
+                float(self._contact_wrench[1]), float(self._contact_wrench[2])
+            )
+            if fn > 0.5 and ft > 1.25 * fn:
+                stumble += min((ft - 1.25 * fn) / max(fn, 1.0), 2.0)
+        return -2.5 * float(sum(shin_hits)) - 1.2 * stumble
 
     @staticmethod
     def _foot_sep_reward(xs_body, x_ref, sep_sigma: float, pos_var: float) -> float:
@@ -749,7 +825,10 @@ class BunnyEnv:
         heading_err,
     ):
         d = self.d
-        height_err = float(d.qpos[2] - Z_WALK)
+        tz = self._terrain_z(float(d.qpos[0]), float(d.qpos[1]))
+        z_rel = float(d.qpos[2]) - tz
+        height_err = float(z_rel - Z_WALK)
+        rough_lvl = self._rough_level
         g = self._gravity_body()
         cl, cr = contacts
         zs, ys_body, v_xy2, up_zs, xs_body = self._foot_site_state()
@@ -761,6 +840,11 @@ class BunnyEnv:
             ref["x_ref"],
             ref["contact_ref"],
         )
+        if rough_lvl > 0.0:
+            z_ref = [
+                (z + 0.010 * rough_lvl if not c_ref[k] else z)
+                for k, z in enumerate(z_ref)
+            ]
         w_j = np.array([0.8, 2.5, 2.0, 2.0, 1.0] * 2)
         ref_err = float(np.sum(w_j * ((q - q_ref) ** 2)))
 
@@ -770,22 +854,23 @@ class BunnyEnv:
             (self.phase % (2.0 * math.pi)) / (2.0 * math.pi),
             ((self.phase + math.pi) % (2.0 * math.pi)) / (2.0 * math.pi),
         )
+        early_pen = -4.5 * (1.0 - 0.55 * rough_lvl)
         for k in range(2):
             if bool(contacts[k]) == bool(c_ref[k]):
                 c_sched += 1.2
                 c_match += 1
             elif c_ref[k] and (not contacts[k] or zs[k] > 0.005):
-                c_sched -= 1.8
+                c_sched -= 1.8 * (1.0 - 0.4 * rough_lvl)
             elif (
                 not c_ref[k]
                 and contacts[k]
                 and (0.08 <= p_legs_w[k] < 0.38 or z_ref[k] > 0.006)
             ):
-                c_sched -= 4.5
+                c_sched += early_pen
             else:
                 c_sched -= 0.4
 
-        vault_scale = 1.0 if d.qpos[2] <= Z_WALK + 0.010 else 0.35
+        vault_scale = 1.0 if z_rel <= Z_WALK + 0.010 else 0.35
         sw_clr = self._swing_clearance_reward(
             zs,
             z_ref,
@@ -867,8 +952,11 @@ class BunnyEnv:
                 - 6.0 * float((q[1] - q[6]) ** 2)
                 + sway_r
             ),
-            "foot_clean": -3.5 * ((1.0 - up_zs[0]) + (1.0 - up_zs[1]))
-            - 0.3 * (float(cl) * v_xy2[0] + float(cr) * v_xy2[1]),
+            "foot_clean": -3.5
+            * (1.0 - 0.65 * rough_lvl)
+            * ((1.0 - up_zs[0]) + (1.0 - up_zs[1]))
+            - 0.3 * (float(cl) * v_xy2[0] + float(cr) * v_xy2[1])
+            + self._terrain_clear_penalty(),
             "smooth_eff": -rw_w["action_d1_coef"] * d1
             - rw_w["action_d2_coef"] * d2
             - rw_w["energy_pwr_coef"] * power_w
@@ -894,18 +982,19 @@ class BunnyEnv:
 
     def _reward_height_profile(self, bouncing, squatting, moving_loco, cmd_speed):
         d = self.d
+        z_rel = float(d.qpos[2]) - self._terrain_z(float(d.qpos[0]), float(d.qpos[1]))
         if bouncing:
             rw_b = self.rw["bounce"]
             amp_eff = min(self.cmd_bounce, 0.029)
             target_z = NOMINAL_Z - 0.024 + amp_eff * math.sin(self.phase)
-            height_err = float(d.qpos[2] - target_z)
+            height_err = float(z_rel - target_z)
             vz_ref = amp_eff * 2.0 * math.pi * self.gait_freq * math.cos(self.phase)
             vz_r = rw_b["vz_w"] * math.exp(
                 -((float(d.qvel[2]) - vz_ref) ** 2) / 0.025
             ) - (2.5 if abs(float(d.qvel[2])) < 0.04 and abs(vz_ref) > 0.12 else 0.0)
             osc_r = rw_b["osc_w"] * float(
                 np.clip(
-                    (d.qpos[2] - (NOMINAL_Z - 0.024))
+                    (z_rel - (NOMINAL_Z - 0.024))
                     * math.sin(self.phase)
                     / max(amp_eff, 0.01),
                     -0.5,
@@ -923,10 +1012,10 @@ class BunnyEnv:
         if squatting:
             rw_q = self.rw["squat"]
             target_z = float(np.clip(NOMINAL_Z + self.cmd_dh, 0.198, 0.260))
-            height_err = float(d.qpos[2] - target_z)
+            height_err = float(z_rel - target_z)
             depth_bonus = (
                 rw_q["depth_w"]
-                * float(np.clip((NOMINAL_Z - d.qpos[2]) / 0.065, 0.0, 1.0))
+                * float(np.clip((NOMINAL_Z - z_rel) / 0.065, 0.0, 1.0))
                 * math.exp(-(height_err**2) / 0.0005)
             )
             speed_bonus = (
@@ -947,7 +1036,7 @@ class BunnyEnv:
                 + depth_bonus
                 + speed_bonus
             )
-            if d.qpos[2] > NOMINAL_Z - 0.012:
+            if z_rel > NOMINAL_Z - 0.012:
                 height_r -= 5.0
             return height_r, height_err, target_z
 
@@ -960,7 +1049,7 @@ class BunnyEnv:
                 else NOMINAL_Z
             )
         )
-        height_err = float(d.qpos[2] - target_z)
+        height_err = float(z_rel - target_z)
         height_r = -40.0 * (height_err**2) + (
             1.5 * math.exp(-(height_err**2) / 0.0005) if moving_loco else 0.0
         )
@@ -1053,6 +1142,7 @@ class BunnyEnv:
             )
 
         rw_r = self.rw["run"]
+        rough_lvl = self._rough_level
         running = self.cmd[0] > 0.30
         ref = run_reference(self.phase, self.cmd[0], self.cmd[1], self.cmd[2])
         q_ref, z_ref, x_ref, c_ref = (
@@ -1061,16 +1151,23 @@ class BunnyEnv:
             ref["x_ref"],
             ref["contact_ref"],
         )
+        if rough_lvl > 0.0:
+            z_ref = [
+                (z + 0.012 * rough_lvl if not c_ref[k] else z)
+                for k, z in enumerate(z_ref)
+            ]
         w_j = np.array([0.8, 2.0, 2.0, 2.0, 1.0] * 2)
         ref_err = float(np.sum(w_j * ((q - q_ref) ** 2)))
-        gait_prior_r = rw_r["ref_track_w"] * math.exp(-ref_err / 0.22)
+        gait_prior_r = (
+            rw_r["ref_track_w"] * (1.0 - 0.35 * rough_lvl) * math.exp(-ref_err / 0.22)
+        )
         sw_clr = self._swing_clearance_reward(
             zs,
             z_ref,
             c_ref,
             contacts,
             p_legs,
-            weight=rw_r["swing_clr_w"],
+            weight=rw_r["swing_clr_w"] * (1.0 + 0.5 * rough_lvl),
             sigma=0.014,
             floor_pen=45.0,
             floor_frac=0.65,
@@ -1105,8 +1202,9 @@ class BunnyEnv:
         swing_r = sw_clr + (
             foot_sep_r + stride_td + lift_td + dbl_flight_r if running else 0.0
         )
+        cmis_pen = -1.0 * (1.0 - 0.50 * rough_lvl)
         contact_r = 0.4 * float(cl != cr) + sum(
-            0.4 if bool(contacts[k]) == bool(c_ref[k]) else -1.0 for k in range(2)
+            0.4 if bool(contacts[k]) == bool(c_ref[k]) else cmis_pen for k in range(2)
         )
         air_time_r = (
             rw_r["air_time_w"] * air_bonus
@@ -1335,8 +1433,12 @@ class BunnyEnv:
             g_target_x = 0.0
         cl, cr = contacts
         zs, ys_body, v_xy2, up_zs, xs_body = self._foot_site_state()
+        rough_lvl = self._rough_level
         spacing_r = -2.0 * ((abs(ys_body[0] - ys_body[1]) - 0.12) ** 2)
-        foot_flat_r = -2.5 * ((1.0 - up_zs[0]) + (1.0 - up_zs[1]))
+        foot_flat_r = (
+            -2.5 * (1.0 - 0.65 * rough_lvl) * ((1.0 - up_zs[0]) + (1.0 - up_zs[1]))
+            + self._terrain_clear_penalty()
+        )
         torso_angvel_r = (-0.50 if turn_only else -0.20) * float(
             d.qvel[3] ** 2 + d.qvel[4] ** 2
         )
@@ -1410,9 +1512,10 @@ class BunnyEnv:
         action_rate_r = ar_mult * (-0.10 * d1 - 0.06 * d2)
         upright_coef = 2.0 if turn_only else 3.5
         if moving_loco and (not turn_only) and self.cmd[0] > 0.30:
+            g_run_x = 0.12 * (1.0 - 0.60 * rough_lvl)
             upright_term = (
-                2.5 * math.exp(-((g[0] - 0.12) ** 2) / 0.003)
-                - 12.0 * min((g[0] - 0.12) ** 2, 0.10)
+                2.5 * math.exp(-((g[0] - g_run_x) ** 2) / 0.004)
+                - 12.0 * min((g[0] - g_run_x) ** 2, 0.10)
                 - 6.0 * float(g[1] ** 2)
                 + torso_angvel_r
             )
@@ -1443,7 +1546,7 @@ class BunnyEnv:
             "action_rate": action_rate_r,
             "joint_vel": -2e-4 * float(np.sum(d.qvel[6:] ** 2)),
             "alive": alive_r,
-            "fall": rw_g["fall_penalty"] if fallen else 0.0,
+            "fall": rw_g["fall_penalty"] * (1.0 + 2.0 * rough_lvl) if fallen else 0.0,
         }
         info = self._build_reward_info(
             terms,
@@ -1463,7 +1566,10 @@ class BunnyEnv:
 
     def _fallen(self):
         g = self._gravity_body()
-        return self.d.qpos[2] < 0.16 or g[2] > -0.7
+        z_rel = float(self.d.qpos[2]) - self._terrain_z(
+            float(self.d.qpos[0]), float(self.d.qpos[1])
+        )
+        return z_rel < 0.16 or g[2] > -0.7
 
 
 if __name__ == "__main__":

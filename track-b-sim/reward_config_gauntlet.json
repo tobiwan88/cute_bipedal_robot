@@ -1,0 +1,20 @@
+{
+  "run": {
+    "ref_track_w": 2.4,
+    "swing_clr_w": 5.5,
+    "stride_td_w": 9.0,
+    "lift_td_w": 8.0,
+    "dbl_flight_w": 1.5,
+    "air_time_w": 3.5,
+    "touchdown_air_w": 3.0,
+    "track_yaw_w": 5.5,
+    "heading_w": 7.5,
+    "energy_pwr_coef": 0.02,
+    "alive_r": 7.5
+  },
+  "general": {
+    "progress_w": 6.0,
+    "straight_w": 4.5,
+    "fall_penalty": -35.0
+  }
+}
