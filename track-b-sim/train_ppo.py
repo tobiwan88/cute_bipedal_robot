@@ -284,16 +284,17 @@ def _ortho_init(layer, gain=1.0):
 
 
 class AsymmetricAC(nn.Module):
-    def __init__(self, obs_dim=OBS_DIM, priv_dim=PRIV_DIM):
+    def __init__(self, obs_dim=OBS_DIM, priv_dim=PRIV_DIM, actor_hidden=(128, 128, 64)):
         super().__init__()
+        h0, h1, h2 = actor_hidden
         self.actor = nn.Sequential(
-            _ortho_init(nn.Linear(obs_dim, 128), np.sqrt(2)),
+            _ortho_init(nn.Linear(obs_dim, h0), np.sqrt(2)),
             nn.ELU(),
-            _ortho_init(nn.Linear(128, 128), np.sqrt(2)),
+            _ortho_init(nn.Linear(h0, h1), np.sqrt(2)),
             nn.ELU(),
-            _ortho_init(nn.Linear(128, 64), np.sqrt(2)),
+            _ortho_init(nn.Linear(h1, h2), np.sqrt(2)),
             nn.ELU(),
-            _ortho_init(nn.Linear(64, ACT_DIM), 0.01),
+            _ortho_init(nn.Linear(h2, ACT_DIM), 0.01),
         )
         self.log_std = nn.Parameter(torch.full((ACT_DIM,), -1.0))
         self.critic = nn.Sequential(
@@ -408,7 +409,12 @@ def train(args):
     }
     (out_dir / "run_meta.json").write_text(json.dumps(meta, indent=2) + "\n")
 
-    ac = AsymmetricAC(obs_dim=obs_dim, priv_dim=priv_dim)
+    actor_hidden = (
+        tuple(int(x) for x in args.actor_hidden.split(","))
+        if args.actor_hidden
+        else ((128, 96, 64) if args.history >= 5 else (128, 128, 64))
+    )
+    ac = AsymmetricAC(obs_dim=obs_dim, priv_dim=priv_dim, actor_hidden=actor_hidden)
     obs_rms = RunningRMS(obs_dim)
     priv_rms = RunningRMS(priv_dim)
     if args.resume:
@@ -687,7 +693,9 @@ def train(args):
             best_ckpt = torch.load(
                 out_dir / "best.pt", map_location="cpu", weights_only=False
             )
-            best_ac = AsymmetricAC(obs_dim=obs_dim, priv_dim=priv_dim)
+            best_ac = AsymmetricAC(
+                obs_dim=obs_dim, priv_dim=priv_dim, actor_hidden=actor_hidden
+            )
             best_ac.load_state_dict(best_ckpt["model"])
             export_actor_onnx(
                 best_ac,
@@ -721,6 +729,12 @@ def main():
     )
     p.add_argument(
         "--history", type=int, default=3, help="observation history stack length"
+    )
+    p.add_argument(
+        "--actor-hidden",
+        type=str,
+        default=None,
+        help="comma-separated 3 actor hidden dims (default: 128,128,64 or 128,96,64 for history>=5)",
     )
     p.add_argument(
         "--sym-coef",
