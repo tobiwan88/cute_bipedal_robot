@@ -119,7 +119,7 @@ def make_compare_video(video_a, video_b, out_mp4, blind=False):
             "-i",
             str(bb),
             "-filter_complex",
-            "[2:v][0:v]vstack=inputs=2[va];[3:v][1:v]vstack=inputs=2[vb];[va][vb]hstack=inputs=2[v]",
+            "[2:v][0:v]vstack=inputs=2:shortest=1[va];[3:v][1:v]vstack=inputs=2:shortest=1[vb];[va][vb]hstack=inputs=2:shortest=1[v]",
             "-map",
             "[v]",
             "-shortest",
