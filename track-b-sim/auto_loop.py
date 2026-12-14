@@ -77,7 +77,7 @@ def _decisions_judge(
     """Run Gemini Decisions API on single MP4 (P(natural)) or blind pair ([A] vs [B])."""
     from google import genai
 
-    client = genai.Client()
+    client = genai.Client(http_options={"api_version": "v1alpha"})
     is_pair = has_pair or media_b is not None
     media = [media_a] + ([media_b] if media_b else [])
     questions: dict[str, Any] = {}
@@ -85,17 +85,20 @@ def _decisions_judge(
         if is_pair:
             questions[sk] = {
                 "type": "choice",
-                "prompt": (
+                "instructions": (
                     f"Compare [A] (left) vs [B] (right) on the {sk.upper()} segment "
-                    f"(0-18s showcase). Which robot moves more naturally, crisply, and "
-                    f"with better balance? Answer A or B."
+                    f"(0-18s showcase). Choose the robot that moves more naturally, "
+                    f"crisply, and with better balance."
                 ),
-                "choices": ["A", "B"],
+                "criteria": {
+                    "A": f"Left robot [A] performs {sk.upper()} more naturally and stably.",
+                    "B": f"Right robot [B] performs {sk.upper()} more naturally and stably.",
+                },
             }
         else:
             questions[sk] = {
                 "type": "noul",
-                "prompt": (
+                "instructions": (
                     f"In the {sk.upper()} segment, does the bipedal robot move "
                     f"naturally and crisply without stumbling, drifting, or looking stiff?"
                 ),
