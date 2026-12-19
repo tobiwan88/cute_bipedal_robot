@@ -7,7 +7,7 @@ analyzer:
   - --enable=core.BitwiseShift
   - --enable=core.CallAndMessage
   - --enable=core.DivideZero
-  - --enable=core.FixedAddressDereference
+  # (core.FixedAddressDereference dropped 2026-12-19: present in Apple clang 21, removed in upstream LLVM 23 - keep the pinned list in the intersection)
   - --enable=core.NonNullParamChecker
   - --enable=core.NullDereference
   - --enable=core.StackAddressEscape

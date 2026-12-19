@@ -39,5 +39,5 @@ Motion stays disabled until mainboard power path is verified and the engineer gi
 - [x] **S4 TFLM recalibration**: representative dataset from sim rollouts (like `export_esp32.py` samples) → reconvert → target parity + speed re-bench (closes the D72 0.51 rad caveat).
 - [x] **S5 fw-idf bindings**: IMU task (1 kHz), INA slow task, dual servo-bus UART+DMA driver (log-only, no torque), ear LEDC (log-only), 50 Hz control loop (policy step, targets logged, watchdog-fed), telemetry filled with real state.
 - [x] **S6 Face partial flush**: stripe flush via `esp_lcd` + on-target render bench (µs/frame).
-- [ ] **S7 CodeChecker cross-DB**: analyze `fw-idf` TUs from the IDF compile DB; fix or document findings.
+- [x] **S7 CodeChecker cross-DB**: analyze `fw-idf` TUs from the IDF compile DB; fix or document findings.
 - [ ] **S8 Close-out**: bench table + driver status in `DECISIONS.md`, this file's status line updated.
