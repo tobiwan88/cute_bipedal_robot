@@ -29,7 +29,6 @@ import verdict as V
 
 OVERLAP_MAX_MM3 = 1.0
 WARN_OVERLAPS: dict[tuple[str, str], str] = {}
-PRESS_FITS: dict[tuple[str, str], float] = {}
 
 
 def cfg_get(cfg: dict, key: str):
@@ -44,22 +43,8 @@ def cfg_get(cfg: dict, key: str):
     return cur
 
 
-def press_fits(cfg: dict) -> dict[tuple[str, str], float]:
-    """Upper bound (mm3) for designed push-on interference fits (none active in v2)."""
-    return {}
-
-
 def judge_overlap(name_a: str, name_b: str, vol_mm3: float) -> dict:
     """Return a PASS/WARN/FAIL verdict for a CAD-CAD overlap volume."""
-    fit = PRESS_FITS.get((name_a, name_b)) or PRESS_FITS.get((name_b, name_a))
-    if fit is not None:
-        return V.judge(
-            f"overlap {name_a} x {name_b} (press fit)",
-            vol_mm3 <= fit + OVERLAP_MAX_MM3,
-            round(vol_mm3, 1),
-            f"<= {fit:.1f} + {OVERLAP_MAX_MM3} mm3 (friction_plug x mate area)",
-            "assembly_checks column ray parity",
-        )
     known = WARN_OVERLAPS.get((name_a, name_b)) or WARN_OVERLAPS.get((name_b, name_a))
     return V.judge(
         f"overlap {name_a} x {name_b}",
@@ -338,8 +323,6 @@ def run_all_checks(
     )
     cad_names = [n for n in world_meshes if n in placements]
     other_names = [n for n in world_meshes if n not in placements]
-    PRESS_FITS.clear()
-    PRESS_FITS.update(press_fits(cfg))
     meshes_mm = {n: world_meshes[n][0].copy().apply_scale(1000.0) for n in world_meshes}
 
     part_group = lambda n: re.sub(r"_(plate|cheek[fb]|bridge|rear)$", "", n)
@@ -415,15 +398,6 @@ def selftest() -> int:
             f"{'OK' if got == want else 'FAIL':4s} overlap verdict {args} -> {got} (want {want})"
         )
     del WARN_OVERLAPS[("ta", "tb")]
-
-    PRESS_FITS[("pa", "pb")] = 5.0
-    for args, want in ((("pb", "pa", 5.9), V.PASS), (("pa", "pb", 6.1), V.FAIL)):
-        got = judge_overlap(*args)["status"]
-        ok &= got == want
-        print(
-            f"{'OK' if got == want else 'FAIL':4s} press-fit verdict {args} -> {got} (want {want})"
-        )
-    del PRESS_FITS[("pa", "pb")]
 
     print(f"assembly_checks selftest: {'OK' if ok else 'FAILED'}")
     return 0 if ok else 1

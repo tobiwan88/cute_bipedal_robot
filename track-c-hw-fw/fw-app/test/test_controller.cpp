@@ -1,0 +1,250 @@
+// Integration test: CmdState (real watchdog) -> Controller (gait, observation, INT8 policy, joint limits).
+// Expected gait frequencies come from track-b-sim/walk_gen.py (walk_schedule / run_schedule) at the same speeds.
+#include "bny_cmd.hpp"
+#include "bny_config.hpp"
+#include "bny_controller.hpp"
+#include "bny_obs.hpp"
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+
+using namespace bny;
+
+namespace {
+
+constexpr Seconds kDt{1.0f / cfg::kPolicyHz};
+constexpr float kTwoPi = 6.28318530718f;
+
+// Synthetic INT8 nets (production shape is 135 -> ... -> 10; weights here only need to be deterministic).
+struct TestNet {
+    static constexpr int kHidden = 32;
+    std::array<int8_t, kHidden * 135> w0{};
+    std::array<int8_t, 10 * kHidden> w1{};
+    std::array<float, kHidden> scale0{}, bias0{};
+    std::array<float, 10> scale1{}, bias1{};
+    bny_policy_i8_t net{};
+
+    TestNet(float weight_gain, const std::array<float, 10>& output_bias) {
+        uint32_t rng = 7;
+        for (auto& w : w0) {
+            rng = rng * 1664525u + 1013904223u;
+            w = static_cast<int8_t>(static_cast<int>(weight_gain * (static_cast<float>(rng >> 24) - 127.0f)));
+        }
+        for (auto& w : w1) {
+            rng = rng * 1664525u + 1013904223u;
+            w = static_cast<int8_t>(static_cast<int>(weight_gain * (static_cast<float>(rng >> 24) - 127.0f)));
+        }
+        scale0.fill(0.01f);
+        scale1.fill(0.01f);
+        bias1 = output_bias;
+        net.num_layers = 2;
+        net.obs_dim = 135;
+        net.act_dim = 10;
+        net.layers[0] = {135, kHidden, w0.data(), scale0.data(), bias0.data(), 0};
+        net.layers[1] = {kHidden, 10, w1.data(), scale1.data(), bias1.data(), 0};
+    }
+};
+
+struct Rig {
+    CmdState cmd;
+    uint32_t now_ms = 10'000;
+    EstSnapshot estimate{.gravity_direction = GravityDirection{{0.0f, 0.0f, -1.0f}}, .initialized = true};
+
+    void send(Mode mode, int16_t vx_mm_s, int16_t vy_mm_s, int16_t yaw_mrad_s) {
+        cmd.set(Cmd{MillimetresPerSecond{vx_mm_s},
+                    MillimetresPerSecond{vy_mm_s},
+                    MilliradiansPerSecond{yaw_mrad_s},
+                    mode,
+                    {},
+                    Milliseconds{now_ms}});
+    }
+    // One 50 Hz tick; the command is re-sent each tick unless `refresh` is false (silent client).
+    ControlResult step(Controller& controller, bool refresh = true) {
+        now_ms += 20;
+        if (refresh) {
+            const Cmd last = cmd.effective(Milliseconds{now_ms});
+            cmd.set(Cmd{last.forward_speed, last.lateral_speed, last.yaw_rate, last.mode, {}, Milliseconds{now_ms}});
+        }
+        return controller.tick(estimate, cmd.effective(Milliseconds{now_ms}), kDt);
+    }
+};
+
+void assert_within_limits(const ControlResult& result) {
+    for (std::size_t i = 0; i < result.q_target.size(); ++i) {
+        assert(result.q_target[i].value >= cfg::kJointLimitRad[i][0]);
+        assert(result.q_target[i].value <= cfg::kJointLimitRad[i][1]);
+    }
+}
+
+bool near(float a, float b, float eps = 1e-4f) {
+    return std::fabs(a - b) <= eps;
+}
+
+float gait_sin(const Controller& c) {
+    return c.observation()[39];
+}
+float gait_cos(const Controller& c) {
+    return c.observation()[40];
+}
+
+// Runs 100 ticks of Walk at the given velocity; returns the last result.
+ControlResult
+walk_for_two_seconds(Rig& rig, Controller& controller, int16_t vx_mm_s, int16_t vy_mm_s, float expect_hz) {
+    rig.send(Mode::Stand, 0, 0, 0); // standing resets the phase, so every walk starts at 0
+    assert(rig.step(controller).gait_phase.value == 0.0f);
+    rig.send(Mode::Walk, vx_mm_s, vy_mm_s, 0);
+    float expected_phase = 0.0f; // the observation sees the phase before this tick's advance, as in the sim
+    ControlResult result;
+    for (int i = 0; i < 100; ++i) {
+        result = rig.step(controller);
+        assert(near(result.gait_frequency_hz, expect_hz, 1e-4f));
+        assert(near(std::sin(result.gait_phase.value), std::sin(expected_phase), 2e-3f)); // robust at the wrap
+        assert(near(std::cos(result.gait_phase.value), std::cos(expected_phase), 2e-3f));
+        assert(result.gait_phase.value >= 0.0f && result.gait_phase.value < kTwoPi);
+        assert(near(gait_sin(controller), std::sin(result.gait_phase.value)));
+        assert(near(gait_cos(controller), std::cos(result.gait_phase.value)));
+        assert(result.policy_ran);
+        assert_within_limits(result);
+        expected_phase = std::fmod(expected_phase + kTwoPi * expect_hz * kDt.value, kTwoPi);
+    }
+    return result;
+}
+
+} // namespace
+
+int main() {
+    const TestNet gentle(0.05f, {});
+    Controller controller(&gentle.net, cfg::kNeutralPose);
+    Rig rig;
+
+    // Stand: no gait, phase 0, q_target stays near neutral and inside the limits.
+    rig.send(Mode::Stand, 0, 0, 0);
+    for (int i = 0; i < 50; ++i) {
+        const ControlResult r = rig.step(controller);
+        assert(r.gait_frequency_hz == 0.0f && r.gait_phase.value == 0.0f && r.policy_ran);
+        assert(r.telemetry.mode == BNY_MODE_STAND && !r.telemetry.fallen);
+        assert(gait_sin(controller) == 0.0f && gait_cos(controller) == 1.0f);
+        assert_within_limits(r);
+    }
+
+    // Walk at several speeds: frequency follows walk_gen.py, phase integrates and wraps.
+    walk_for_two_seconds(rig, controller, 100, 0, 0.82f);                   // clamped up to the walk minimum
+    walk_for_two_seconds(rig, controller, 160, 0, 0.16f / (2.0f * 0.096f)); // 0.8333
+    walk_for_two_seconds(rig, controller, 250, 0, 0.92f);                   // clamped to the walk maximum
+    walk_for_two_seconds(rig, controller, 0, 200, 0.8865248f);              // lateral speed counts as speed
+    walk_for_two_seconds(rig, controller, 290, 0, 0.92f);                   // still the walk schedule (run above 0.30)
+    walk_for_two_seconds(rig, controller, 310, 0, 0.31f / (2.0f * 0.132f)); // run schedule, 1.1742
+    walk_for_two_seconds(rig, controller, 400, 0, 1.25f);                   // clamped to the run maximum
+
+    // Velocity command reaches the observation in m/s and rad/s.
+    rig.send(Mode::Walk, 300, -50, 200);
+    (void)rig.step(controller);
+    assert(near(controller.observation()[cfg::kObservationVelocityCommandIndex + 0], 0.30f));
+    assert(near(controller.observation()[cfg::kObservationVelocityCommandIndex + 1], -0.05f));
+    assert(near(controller.observation()[cfg::kObservationVelocityCommandIndex + 2], 0.20f));
+
+    // Turn in place.
+    const ControlResult turning = [&] {
+        rig.send(Mode::Walk, 0, 0, 500);
+        ControlResult r;
+        for (int i = 0; i < 25; ++i)
+            r = rig.step(controller);
+        return r;
+    }();
+    assert(near(turning.gait_frequency_hz, 0.9f) && turning.gait_phase.value > 0.0f);
+
+    // Stop: zero command in Walk mode, then Stand; the phase resets on the first tick.
+    rig.send(Mode::Walk, 0, 0, 0);
+    ControlResult stopped = rig.step(controller);
+    assert(stopped.gait_frequency_hz == 0.0f && stopped.gait_phase.value == 0.0f);
+    walk_for_two_seconds(rig, controller, 250, 0, 0.92f);
+    rig.send(Mode::Stand, 250, 0, 0);
+    stopped = rig.step(controller);
+    assert(stopped.gait_frequency_hz == 0.0f && stopped.gait_phase.value == 0.0f);
+
+    // Watchdog: a silent client zeroes the velocities after 200 ms; phase resets, mode is kept.
+    rig.send(Mode::Walk, 250, 0, 300);
+    for (int i = 0; i < 5; ++i)
+        assert(rig.step(controller, false).gait_frequency_hz > 0.0f); // 100 ms since the command
+    ControlResult expired;
+    for (int i = 0; i < 10; ++i)
+        expired = rig.step(controller, false);
+    assert(expired.gait_frequency_hz == 0.0f && expired.gait_phase.value == 0.0f);
+    assert(expired.telemetry.mode == BNY_MODE_WALK);
+    for (int i = 0; i < 3; ++i)
+        assert(controller.observation()[cfg::kObservationVelocityCommandIndex + i] == 0.0f);
+
+    // Estop zeroes velocities immediately and reports ESTOP.
+    walk_for_two_seconds(rig, controller, 250, 0, 0.92f);
+    rig.send(Mode::Estop, 250, 0, 300);
+    const ControlResult estop = rig.step(controller);
+    assert(estop.gait_frequency_hz == 0.0f && estop.gait_phase.value == 0.0f && estop.telemetry.mode == BNY_MODE_ESTOP);
+    for (int i = 0; i < 3; ++i)
+        assert(controller.observation()[cfg::kObservationVelocityCommandIndex + i] == 0.0f);
+
+    // Sit and Squat never drive the gait; Squat lowers the height command and ignores velocities.
+    rig.send(Mode::Sit, 250, 0, 0);
+    assert(rig.step(controller).gait_frequency_hz == 0.0f);
+    rig.send(Mode::Squat, 250, 0, 0);
+    const ControlResult squat = rig.step(controller);
+    assert(squat.gait_frequency_hz == 0.0f && squat.telemetry.mode == BNY_MODE_SQUAT);
+    assert(near(controller.observation()[cfg::kObservationCommandHeightOffsetIndex], cfg::kSquatHeightMetres));
+    assert(controller.observation()[cfg::kObservationVelocityCommandIndex] == 0.0f);
+
+    // Bounce: fixed bounce frequency, amplitude command, zero velocities; a silent client drops it to Stand.
+    rig.send(Mode::Bounce, 250, 0, 300);
+    const ControlResult bounce = rig.step(controller);
+    assert(near(bounce.gait_frequency_hz, cfg::kGaitBounceFrequencyHz) && bounce.telemetry.mode == BNY_MODE_BOUNCE);
+    assert(near(controller.observation()[kObservationCommandBounceIndex], cfg::kBounceAmplitudeMetres));
+    for (int i = 0; i < 3; ++i)
+        assert(controller.observation()[cfg::kObservationVelocityCommandIndex + i] == 0.0f);
+    ControlResult silent;
+    for (int i = 0; i < 15; ++i)
+        silent = rig.step(controller, false);
+    assert(silent.gait_frequency_hz == 0.0f && silent.telemetry.mode == BNY_MODE_STAND);
+
+    // Joint limits: saturated actions would push the ankles past +-45 deg; the controller clamps them.
+    std::array<float, 10> push{};
+    for (std::size_t j = 0; j < push.size(); ++j)
+        push[j] = (j % 5 == 4) ? -8.0f : 8.0f;
+    const TestNet extreme(0.0f, push);
+    Controller saturated(&extreme.net, cfg::kNeutralPose);
+    Rig rig2;
+    rig2.send(Mode::Stand, 0, 0, 0);
+    ControlResult pushed;
+    for (int i = 0; i < 30; ++i)
+        pushed = rig2.step(saturated);
+    assert_within_limits(pushed);
+    const float ankle_unclamped = cfg::kNeutralPose[4].value - cfg::kActionScaleRad[4];
+    assert(ankle_unclamped < cfg::kJointLimitRad[4][0]); // the clamp is actually exercised
+    assert(pushed.q_target[4].value == cfg::kJointLimitRad[4][0] &&
+           pushed.q_target[9].value == cfg::kJointLimitRad[9][0]);
+
+    // No weights: neutral pose, flagged, telemetry still produced.
+    Controller no_policy(nullptr, cfg::kNeutralPose);
+    const ControlResult idle = rig2.step(no_policy);
+    assert(!idle.policy_ran && idle.q_target == cfg::kNeutralPose);
+
+    // Telemetry from the estimate: 30 degrees nose-down pitch, 30 degrees roll, fall flag, uninitialized IMU.
+    Rig tilted;
+    tilted.send(Mode::Stand, 0, 0, 0);
+    tilted.estimate = {.gravity_direction = GravityDirection{{-0.5f, 0.0f, -0.8660254f}},
+                       .angular_velocity = AngularVelocity{{0.0f, 0.0f, 0.25f}},
+                       .initialized = true};
+    ControlResult t = tilted.step(no_policy);
+    assert(t.telemetry.pitch.value == 3000 && t.telemetry.roll.value == 0 && t.telemetry.yaw_rate.value == 250);
+    assert(!t.telemetry.fallen);
+    tilted.estimate.gravity_direction = GravityDirection{{0.0f, 0.5f, -0.8660254f}};
+    t = tilted.step(no_policy);
+    assert(t.telemetry.roll.value == 3000);
+    tilted.estimate.gravity_direction = GravityDirection{{0.0f, 0.0f, 1.0f}}; // upside down
+    assert(tilted.step(no_policy).telemetry.fallen);
+    tilted.estimate.initialized = false; // no IMU sample yet: never report a fall
+    assert(!tilted.step(no_policy).telemetry.fallen);
+
+    std::printf("test_controller: all passed\n");
+    return 0;
+}

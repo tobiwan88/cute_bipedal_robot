@@ -5,7 +5,7 @@
 /* ELU negative branch without libm expm1f (~260 cycles/call on S31, bench row):
  * LUT over y in [-16, 0] at step 1/32 with linear interpolation (max abs err
  * 1.2e-4, well under the next layer's INT8 step), saturating to -1 below -16.
- * Table entries are expm1(-i/32), i = 0..512. Same alpha=1 ELU as bny_policy.c. */
+ * Table entries are expm1(-i/32), i = 0..512. Same alpha=1 ELU as bny_policy.cpp. */
 static float sEluNegLut[513];
 static bool sEluNegLutReady;
 
@@ -33,7 +33,7 @@ static inline __attribute__((always_inline)) float elu_fast(float y) {
     return a + (sEluNegLut[idx + 1] - a) * frac;
 }
 
-/* Same float activation as bny_policy.c (ELU hidden, tanh output). */
+/* Same float activation as bny_policy.cpp (ELU hidden, tanh output). */
 static inline __attribute__((always_inline)) float act_fn_pie(float y, bool is_last) {
     if (is_last) {
         return tanhf(y);
@@ -242,13 +242,6 @@ bool bny_policy_step_pie(const bny_policy_i8_t* net,
     const float* obs = bny_obs_stack_push(&ctrl->stack, raw_obs);
     float act_raw[BNY_ACT_DIM];
     if (!bny_policy_eval_pie(net, ctx, obs, act_raw)) return false;
-    for (uint8_t j = 0; j < BNY_ACT_DIM; j++) {
-        float a = act_raw[j];
-        if (a > 1.0f) a = 1.0f;
-        if (a < -1.0f) a = -1.0f;
-        float filt = 0.75f * a + 0.25f * ctrl->last_act[j];
-        ctrl->last_act[j] = filt;
-        out_q_target[j] = q0[j] + BNY_ACTION_SCALE[j] * filt;
-    }
+    bny_action_to_target(ctrl, act_raw, q0, out_q_target);
     return true;
 }

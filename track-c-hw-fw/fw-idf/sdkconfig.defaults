@@ -6,19 +6,17 @@ CONFIG_COMPILER_CXX_RTTI=n
 # esptool feature string says 300 MHz - discrepancy noted, IDF clock tree is authoritative),
 # 16 MB flash + 16 MB octal PSRAM (N16R16V).
 CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
-# 1 kHz tick: the IMU task period is 1 ms (at the 100 Hz default it silently becomes 10 ms).
+# 1 kHz tick: the IMU poll period is 1 ms (imu_task.cpp static_asserts this).
 CONFIG_FREERTOS_HZ=1000
-# Run-time stats (ESP-timer clock, SMP-safe): bench_task logs per-core/per-task
-# CPU % over a 20 s window at boot; overhead is one timer read per context switch.
+# Run-time stats for the boot bench's per-task CPU load (CONFIG_BNY_BOOT_BENCH).
 CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y
-# 2 MB factory app slot (TFLM + model exceed the default 1 MB partition).
+# Custom partition table with a 2 MB factory app slot.
 CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
-# Framebuffer lives in PSRAM (boot-time single alloc in main.cpp). PSRAM type on DevKitC-3 UNVERIFIED.
+# Framebuffer lives in PSRAM. PSRAM type on DevKitC-3 UNVERIFIED.
 CONFIG_SPIRAM=y
 CONFIG_SPIRAM_USE_MALLOC=y
-# BLE command service (NimBLE). Log level INFO (default). TEMP-DEBUG during the
-# 2026-12-19 discovery diagnosis was reverted after the fix (init-order bug, D69).
+# BLE command service (NimBLE).
 CONFIG_BT_ENABLED=y
 CONFIG_BT_NIMBLE_ENABLED=y
 CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL=y

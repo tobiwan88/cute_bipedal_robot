@@ -1,3 +1,5 @@
+default_install_hook_types: [pre-commit, pre-push]
+default_stages: [pre-commit]
 repos:
   - repo: local
     hooks:
@@ -16,3 +18,28 @@ repos:
         entry: sh -c 'PATH=".venv/bin:$PATH" exec ty check "$@"' --
         language: system
         types: [python]
+      - id: clang-format
+        name: clang-format
+        entry: clang-format --style=file:track-c-hw-fw/.clang-format --dry-run --Werror
+        language: system
+        files: ^track-c-hw-fw/.*\.(c|cpp|h|hpp)$
+      - id: codechecker
+        name: codechecker (host + idf)
+        entry: bash track-c-hw-fw/tools/codecheck.sh
+        language: system
+        files: ^track-c-hw-fw/.*\.(c|cpp|h|hpp)$|^track-c-hw-fw/codechecker\.yaml$
+        pass_filenames: false
+      - id: privacy
+        name: privacy check
+        entry: scripts/privacy-check.sh
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit, pre-push]
+      - id: fw-host-tests
+        name: firmware host tests
+        entry: scripts/check.sh --fw-only
+        language: system
+        files: ^(track-c-hw-fw/|config/)
+        pass_filenames: false
+        stages: [pre-push]

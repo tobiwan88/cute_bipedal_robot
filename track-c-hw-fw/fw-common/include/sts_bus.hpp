@@ -5,9 +5,8 @@
 // 16-bit values little-endian; speed/load are sign-magnitude on the wire.
 // Register addresses follow Feetech's SMS/STS memory table: VERIFY them
 // against the table for your servo firmware before writing EEPROM.
-// Bring it up on the USB bus adapter first (bus = PC serial), then on the
-// ESP32 (bus = UART + TX_EN_N pin; the write() flush is the driver's cue to
-// switch direction).
+// The mainboard RX buffer is always enabled, so every transmitted packet is received back first;
+// send_packet() consumes and verifies that echo.
 #include "bny_bus.hpp"
 #include "bny_bytes.hpp"
 #include "bny_units.hpp"
@@ -249,7 +248,15 @@ template <UartBus Bus> class StsBus {
         std::array<std::byte, 6 + 1 + kMaxData> pkt{}; // header+chk + addr + max write data
         const std::size_t n = sts_build_packet(id, instr, params, pkt);
         if (n == 0) return std::unexpected(bus_failure(BusError::InvalidArgument));
-        return bus_.write(std::span<const std::byte>(pkt).subspan(0, n));
+        const auto request = std::span<const std::byte>(pkt).first(n);
+        if (auto rc = bus_.write(request); !rc) return rc;
+        std::array<std::byte, 6 + 1 + kMaxData> echo{};
+        const auto echoed = std::span<std::byte>(echo).first(n);
+        auto got = bus_.read(echoed, kStsReplyTimeout);
+        if (!got) return std::unexpected(got.error());
+        if (*got != n) return std::unexpected(bus_failure(BusError::ShortTransfer));
+        if (!std::ranges::equal(echoed, request)) return std::unexpected(bus_failure(BusError::BadEcho));
+        return {};
     }
 
     // Send a request and read its status packet (FF FF ID LEN ERR PARAMS CHK);

@@ -7,23 +7,24 @@ firmware on ESP32, RL that runs on a Mac.
 ## Start
 - Skills (submodule `.agents/skills`, symlinked in `.claude/skills`): `solidcraft-cad`, `kicad-review`, `esp32-firmware`, `mujoco-rl`.
   Use the product tools first (SolidCraft MCP/CLI, `kicad-cli`, `kcr`, `idf.py`); scripts only add what they lack. After a clone: `git submodule update --init`.
-- Single source of truth: `config/bunny.json` (targets: `config/requirements.json`); CAD and MJCF are generated from it.
+- Single source of truth: `config/bunny.json` (targets: `config/requirements.json`); CAD and MJCF are generated from it. The policy contract (action scale, action filter, gait schedule) is `bunny.json` `policy`; sim reads it via `track-b-sim/walk_gen.py`.
   Generated output is never hand-edited and not in git. Vendor files (`references/`, `docs/ST3125/`) stay local.
 - KiCad files are the electrical design source; structs in `fw-common/include/bny_link.h` are the wire format.
 
 ## Commands
 - Venv: `uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements.txt`
-- Gate: `scripts/check.sh` (`--full` adds SolidCraft build, STL check, assembly view, stand test).
+- Gate: `scripts/check.sh` (`--full` adds SolidCraft build, STL check, assembly view).
+- Hooks: `.venv/bin/pre-commit install` once; commit runs ruff, ty, clang-format, codechecker, privacy; push adds fw host tests.
 - CAD: `.venv/bin/python .agents/skills/solidcraft-cad/scripts/sc_build.py [part]`; plates: `tools/cad/print_plates.py`.
 - ECAD: `python3 .agents/skills/kicad-review/scripts/review.py --doctor`; mainboard check: same script on
   `track-c-hw-fw/mainboard/kicad/bunny_mainboard.kicad_sch --expect track-c-hw-fw/mainboard/kicad/bunny_mainboard.expected.json`.
-- Numbers: every number in a reply comes from a script run in this turn (`tools/calc/`, `stand_test.py`, `make test`).
+- Numbers: every number in a reply comes from a script run in this turn (`tools/calc/`, `stand_test.py`, `scripts/check.sh`; firmware tests run as CMake/ctest inside it).
 
 ## Open (not in code/config)
 - Servo #1 unmeasured: STS3215 body, axes, M2 grids, spline, rear boss (idler MF105ZZ vs printed hub); DM-S0020 ear servo
   size and 5 V rating (runs 4.0 V until verified). Print P13 first, pick fits, set `print.*` keys, then P05+P06 fit print.
 - Bench gates before motion: actuator kp/kv/deadband/latency, load-switch P-FET pick (measure servo input capacitance),
-  mainboard power path verified before IMU/servo readback. STS register addresses UNVERIFIED; servo RX only behind the
+  mainboard power path verified before IMU/servo readback. STS register addresses UNVERIFIED; first servo-bus test confirms the driver's TX-echo handling (ping must return OK); servo RX only behind the
   10 k / 20 k divider (pins not 5 V tolerant).
 - S31 gate (O37): IMU 1 kHz, dual bus 1 Mbps, display + BLE, policy 50 Hz pass criteria before ordering more servos.
 - Later phases, not now: mjlab GPU training, foot FSR/ToF/camera, hardware over-current cut.
@@ -38,4 +39,4 @@ firmware on ESP32, RL that runs on a Mac.
   obvious from source files. Facts go to config/code, one place per fact; stale prose docs are deleted (git keeps history).
 - Work on a branch; commit per finished step after `scripts/check.sh` is OK. No version in file names.
 - Public repo: no company data, credentials, serial ports, Wi-Fi data, tokens, MACs, host names, LAN IPs, home paths,
-  order or account data, photos of people or the home. Run `scripts/privacy-check.sh` before every push.
+  order or account data, photos of people or the home. The privacy hook must pass.

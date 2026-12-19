@@ -5,10 +5,8 @@
 // data follows from the second byte, address auto-increments per byte.
 // CS (and SPI mode/clock) is the bus's job. No FIFO, interrupts or filtering.
 //
-// UNVERIFIED: every register address, bit pattern and scale below except
-// WHO_AM_I (0x0F = 0x70) awaits a live board answer — the mainboard power
-// path is dead and the probe currently reads 0x00. Verify against the
-// datasheet before trusting init.
+// UNVERIFIED: every register address, bit pattern and scale below except WHO_AM_I (0x0F = 0x70) awaits a live
+// board answer. Verify against the datasheet before trusting init.
 #include "bny_bus.hpp"
 #include "bny_bytes.hpp"
 #include "bny_units.hpp"

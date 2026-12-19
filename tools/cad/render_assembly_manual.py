@@ -1,13 +1,5 @@
 #!/usr/bin/env python3
-"""Render 26 LEGO/IKEA-style TRMK-branded 3D assembly step illustrations & part thumbnails via Blender 5.x.
-
-Reflects Claude Opus mechanical review:
-- P02 bolted empty to P01 yaw horns (Step 15) BEFORE roll servo + P03 leg marriage (Step 16)
-- Staggered non-overlapping insert arrows on P01 (Step 02)
-- Accurate -Y cheek cable routing on P05/P04/P15 (Steps 05, 07, 08)
-- Accurate cable_pass routing at (x=+30 mm, y=+-56 mm) with P01c caps visible (Step 16)
-- Clean display PH2.0 routing over front edge of P07 (Step 19)
-- Visible shell-closure arrows (Step 24)
+"""Render the 26 assembly step illustrations and part thumbnails for docs/assembly-manual via Blender 5.x.
 
 Usage:
     blender --background --python tools/cad/render_assembly_manual.py
@@ -28,7 +20,6 @@ MESH_NEUT = Path("/tmp/bunny_manual_meshes/neutral")
 OUT_IMG = ROOT / "docs" / "assembly-manual" / "img"
 OUT_IMG.mkdir(parents=True, exist_ok=True)
 
-# TRMK Alpine Signal Pop palette
 C_BG = "#F7F6F2"
 C_INK = "#22182C"
 C_PETG = "#D5D2CA"

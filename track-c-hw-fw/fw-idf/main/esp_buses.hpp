@@ -1,11 +1,6 @@
 #pragma once
-// ESP-IDF bus adapters implementing the fw-common bus concepts (bny_bus.hpp):
-//   EspSpiBus   — SPI device handle, full-duplex transfer per call
-//   EspI2cBus   — I2C master device bound to one address (INA226)
-//   EspUartBus  — UART + active-low TX_EN_N for the STS half-duplex buses
-// These are plain value objects (handles + pins, no self-referential
-// state): freely movable, no void* ctx, no function pointers. The
-// device/bus handles are borrowed — Board owns their lifetime.
+// ESP-IDF adapters for the fw-common bus concepts (bny_bus.hpp): SPI device (IMU), I2C device (INA226), and UART
+// with the active-low TX_EN_N direction pin (STS half-duplex buses). Handles are borrowed; Board owns them.
 #include "bny_bus.hpp"
 #include "driver/gpio.h"
 #include "driver/i2c_master.h"
@@ -57,9 +52,6 @@ class EspUartBus {
     gpio_num_t tx_en_n_ = GPIO_NUM_NC;
 };
 
-// The adapters are used as buses by construction (Board); assert it here so a
-// signature drift against the fw-common concepts fails at this boundary with
-// a readable message instead of a deep template backtrace.
 static_assert(bny::SpiBus<EspSpiBus>);
 static_assert(bny::I2cBus<EspI2cBus>);
 static_assert(bny::UartBus<EspUartBus>);

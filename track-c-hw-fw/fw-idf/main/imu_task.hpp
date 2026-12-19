@@ -1,9 +1,6 @@
 #pragma once
-// IMU task: LSM6DSV16X over SPI3 (bus/driver owned by Board) plus the gravity
-// Estimator (sole owner, updated per consumed sample, published as an
-// EstSnapshot seqlock to CtrlTask). Wakes on IMU_INT1 (GPIO8) and falls back
-// to timed polling when the interrupt never fires (1 tick); an ISR install
-// failure degrades to polling only, never blocks boot.
+// IMU task: reads the LSM6DSV16X (driver owned by Board), runs the gravity estimator per sample and publishes
+// the estimate to CtrlTask. Wakes on IMU_INT1 and polls at the IMU rate when the interrupt never fires.
 #include "bny_estimator.hpp"
 #include "board.hpp"
 #include "freertos/FreeRTOS.h"
@@ -20,8 +17,8 @@ class ImuTask {
     ImuTask& operator=(const ImuTask&) = delete;
     ImuTask& operator=(ImuTask&&) = delete;
 
-    void start(); // pinned core1, prio 6, stack 4096 (R2 pinning)
-    void run();   // event wake + 1-tick poll fallback loop
+    void start(); // core 1, priority 6
+    void run();
 
    private:
     static void IRAM_ATTR int1_isr(void* arg);
@@ -29,8 +26,8 @@ class ImuTask {
 
     SharedState& shared_;
     Board& board_;
-    bny::Estimator est_{};               // updated per consumed sample, never in ctrl
-    TaskHandle_t task_handle_ = nullptr; // set at run() start; target of xTaskNotifyFromISR
+    bny::Estimator estimator_{};
+    TaskHandle_t task_handle_ = nullptr; // target of xTaskNotifyFromISR
 };
 
 } // namespace bnyfw
