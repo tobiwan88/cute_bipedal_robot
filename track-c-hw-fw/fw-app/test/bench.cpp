@@ -2,8 +2,10 @@
 // Policy nets use the production shape 135-128-128-64-10 with synthetic weights:
 // dense-MAC latency is value-independent, quality numbers need the trained export.
 #include "bny_config.hpp"
+#include "bny_estimator.hpp"
 #include "bny_face.hpp"
 #include "bny_link.h"
+#include "bny_obs.hpp"
 #include "bny_policy_iface.hpp"
 #include <algorithm>
 #include <array>
@@ -122,6 +124,38 @@ int main() {
         fsz += bny_link_encode(BNY_PKT_CMD, (uint8_t)i, payload, sizeof(payload), frame);
     const double cobs_us = us_per(t0, clk::now(), NC);
 
+    Estimator est;
+    const float acc_b[3] = {0.1f, -0.2f, 9.8f};
+    const float gyro_b[3] = {0.3f, -0.1f, 0.05f};
+    est_init(est, acc_b);
+    t0 = clk::now();
+    for (int i = 0; i < NC; ++i) {
+        est_update(est, acc_b, gyro_b, 0.001f);
+        sink += est.gravity[2];
+    }
+    const double est_us = us_per(t0, clk::now(), NC);
+
+    ObsInputs oin;
+    oin.gravity[0] = 0.01f;
+    oin.gravity[1] = 0.0f;
+    oin.gravity[2] = -1.0f;
+    oin.gyro[1] = 0.05f;
+    oin.vel_cmd[0] = 0.2f;
+    for (int i = 0; i < cfg::kAct; ++i) {
+        oin.q[i] = 0.01f * (float)i;
+        oin.qd[i] = 0.1f * (float)i;
+        oin.last_act[i] = 0.05f * (float)i;
+    }
+    oin.gait_phase = 0.7f;
+    oin.cmd_dh = -0.035f;
+    float obs45[cfg::kObsBase];
+    t0 = clk::now();
+    for (int i = 0; i < NC; ++i) {
+        assemble_obs(oin, obs45);
+        sink += obs45[0];
+    }
+    const double asm_us = us_per(t0, clk::now(), NC);
+
     Policy stub;
     int stub_ctx = 0;
     (void)make_tflm_stub_policy(stub, &stub_ctx);
@@ -131,6 +165,8 @@ int main() {
     std::printf("obs stack push (45 floats)      : %8.2f us\n", push_us);
     std::printf("face render 320x240 RGB565      : %8.2f us  (%zu B frame)\n", face_us, fb.size() * 2);
     std::printf("cobs encode 16 B payload        : %8.2f us\n", cobs_us);
+    std::printf("estimator update (1 kHz step)   : %8.2f us\n", est_us);
+    std::printf("assemble obs (45 floats)        : %8.2f us\n", asm_us);
     std::printf("tflm backend                    : stub step returns false=%d — target bench pending O37\n",
                 stub.step && !stub.step(stub.ctx, obs, q0t, out10) ? 1 : 0);
     std::printf("bench: done (sink=%g frame=%zu)\n", (double)sink, (size_t)fsz);

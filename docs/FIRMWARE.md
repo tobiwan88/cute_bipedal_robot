@@ -35,7 +35,7 @@ Motion stays disabled until mainboard power path is verified and the engineer gi
 
 - [x] **S1 IMU driver** (`fw-common`, C11, HAL callbacks): LSM6DSV16X over SPI — who-am-I, config, accel/gyro decode. Host tests with fake SPI register file. Register map beyond WHO_AM_I `0x0F=0x70` marked UNVERIFIED until the board answers.
 - [x] **S2 INA226 driver** (`fw-common`, C11, HAL callbacks): IDs (`0xFE=0x5449`, `0xFF=0x2260`), bus/shunt voltage, current/power scaling (2 mOhm shunt, D26). Host tests with fake I2C.
-- [ ] **S3 Estimator + obs assembly** (`fw-app`, C++): attitude from IMU, 45-dim obs per `bunny_env.py` layout; parity fixtures generated from the sim; host bench µs.
+- [x] **S3 Estimator + obs assembly** (`fw-app`, C++): attitude from IMU, 45-dim obs per `bunny_env.py` layout; parity fixtures generated from the sim; host bench µs.
 - [ ] **S4 TFLM recalibration**: representative dataset from sim rollouts (like `export_esp32.py` samples) → reconvert → target parity + speed re-bench (closes the D72 0.51 rad caveat).
 - [ ] **S5 fw-idf bindings**: IMU task (1 kHz), INA slow task, dual servo-bus UART+DMA driver (log-only, no torque), ear LEDC (log-only), 50 Hz control loop (policy step, targets logged, watchdog-fed), telemetry filled with real state.
 - [ ] **S6 Face partial flush**: stripe flush via `esp_lcd` + on-target render bench (µs/frame).
