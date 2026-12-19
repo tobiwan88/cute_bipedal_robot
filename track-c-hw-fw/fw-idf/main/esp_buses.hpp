@@ -57,4 +57,11 @@ class EspUartBus {
     gpio_num_t tx_en_n_ = GPIO_NUM_NC;
 };
 
+// The adapters are used as buses by construction (Board); assert it here so a
+// signature drift against the fw-common concepts fails at this boundary with
+// a readable message instead of a deep template backtrace.
+static_assert(bny::SpiBus<EspSpiBus>);
+static_assert(bny::I2cBus<EspI2cBus>);
+static_assert(bny::UartBus<EspUartBus>);
+
 } // namespace bnyfw
