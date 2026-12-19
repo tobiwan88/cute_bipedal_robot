@@ -28,7 +28,8 @@ idf_component_register(
          "bus_service.cpp"
          "control_task.cpp"
          "face_service.cpp"
-         "sensor_tasks.cpp"
+         "imu_task.cpp"
+         "ina_task.cpp"
          "shared_state.cpp"
          ${BNY_APP_DIR}/fw-app/src/bny_cmd.cpp
          ${BNY_APP_DIR}/fw-app/src/bny_estimator.cpp
