@@ -4,6 +4,7 @@ all: test
 build/test_link: test/test_link.c src/bny_link.c ; @mkdir -p build && $(CC) $(CFLAGS) $^ -o $@
 build/test_sts: test/test_sts.c src/sts_bus.c ; @mkdir -p build && $(CC) $(CFLAGS) $^ -o $@
 build/test_policy: test/test_policy.c src/bny_policy.c ; @mkdir -p build && $(CC) $(CFLAGS) $^ -o $@ -lm
-test: build/test_link build/test_sts build/test_policy ; ./build/test_link && ./build/test_sts && ./build/test_policy
+build/test_imu: test/test_imu.c src/lsm6dsv16x.c ; @mkdir -p build && $(CC) $(CFLAGS) $^ -o $@
+test: build/test_link build/test_sts build/test_policy build/test_imu ; ./build/test_link && ./build/test_sts && ./build/test_policy && ./build/test_imu
 clean: ; rm -rf build
 .PHONY: all test clean
