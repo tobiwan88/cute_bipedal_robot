@@ -46,9 +46,10 @@ Motion stays disabled until mainboard power path is verified and the engineer gi
 
 | Item | Measured | Budget |
 |---|---|---|
-| Policy INT8 C runner (target) | 2571 µs/call (822.6k cycles) | 20 ms period |
-| Policy TFLite Micro (target) | 806 µs/call int8-IO / 875 µs float-IO (arena 6.8–7.1 KB) | 20 ms period |
-| Control step total (est+assemble+policy) | ~2.7–3.0 ms EMA | 20 ms period |
+| Policy INT8 C runner (target, reference) | 2651 µs/call (848k cycles) | 20 ms period |
+| Policy PIE kernel (target, control backend) | 430 µs/call (137.6k cycles, 3.2 cyc/MAC) | 20 ms period |
+| Policy TFLite Micro (target) | 828 µs/call float-IO (arena 7.1 KB) | 20 ms period |
+| Control step total (snapshot+assemble+policy) | ~0.53 ms EMA (R2/R3) | 20 ms period |
 | Estimator update / obs assemble (host) | 0.02 / 0.01 µs | — |
 | Face render 320×240 (target, PSRAM fb) | ~3.0 ms | 200 ms tick |
 | Face flush per 320×40 stripe | ~5 ms SPI; idle EMA ~4.4 ms (0–1 stripes) | full frame ~31 ms |
@@ -62,6 +63,6 @@ Measured starting point (2026-12-19): `main.cpp` 839 lines / 11 feature-ifdefs, 
 
 - [x] **R1 Modular split, behavior-preserving**: `main.cpp` → composition root + owner classes (`BleService`, `FaceDisplay`, `ImuTask`/`InaTask`, `BusService`, `CtrlTask`, `BenchTask`, `SharedState` mailboxes, `pins.hpp` constexpr map). Same priorities/stacks/log strings. Bench/TFLM presence moves to a CMake-generated `bny_caps.hpp` (`constexpr bool`, no `#ifdef` in production TUs). `gen_compile_db_idf.py` covers all `fw-idf/main/*.cpp`.
 - [x] **R2 Event-driven + core pinning**: Estimator moves into `imu_task` (consumes every sample; INT1 GPIO8 event + FIFO/timer fallback), publishes snapshot to `ctrl_task` pinned core1 (seqlock/double-buffer, no mux copy); core0 = BLE/face/INA/bus. `CmdState` gets a seqlock snapshot (fixes the unlocked cross-task read). Face renders on change-events (blink/look/expr), INA on ALERT/timer events.
-- [ ] **R3 PIE policy kernel**: own INT8 dot with `esp.vmulas.s8.xacc` (128-bit, hw-loop, software-pipelined; technique as in the linked ESP-NN PIE FC kernel), per-layer activation quantization once (455 converts vs 42.5k), float bias/ELU/tanh only on activations. Parity vs C runner measured on sim obs; target <300 µs/call. Manual 2-core row split only if single-core PIE misses budget (ESP-NN dual-core claim is S3/P4-only: `ESP_NN_DUAL_CORE_SUPPORTED=0` on S31).
+- [x] **R3 PIE policy kernel**: own INT8 dot with `esp.vmulas.s8.xacc` (128-bit, hw-loop, software-pipelined; technique as in the linked ESP-NN PIE FC kernel), per-layer activation quantization once (455 converts vs 42.5k), float bias/ELU/tanh only on activations. Parity vs C runner measured on sim obs; target <300 µs/call. Manual 2-core row split only if single-core PIE misses budget (ESP-NN dual-core claim is S3/P4-only: `ESP_NN_DUAL_CORE_SUPPORTED=0` on S31).
 - [ ] **R4 consteval hardening**: `consteval` span/CRC/scale tables (face disc/ellipse, `bny_link` CRC16), single-source action-scale table, `static_assert` pin-uniqueness and obs/policy dimension chains (135→128→128→64→10); estimator small-angle/rsqrt approximations (also candidate for R2).
 - [ ] **R5 Bench isolation**: bench becomes a separate component added by CMake only when generated weight headers exist; production TUs carry zero `BNY_BENCH_*`/`__has_include` conditionals.

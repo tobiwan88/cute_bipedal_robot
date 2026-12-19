@@ -63,7 +63,13 @@ const float* generated_q0_rad() {
 }
 
 void BenchTask::start() {
-    if (xTaskCreatePinnedToCore(&BenchTask::task_entry, "bench", 16384, this, 3, nullptr, bny_pins::kCoreIo) != pdPASS)
+    // Boot one-shot: pin to the control core at prio 6 so core0 BLE/face/INA work
+    // cannot preempt the timed loops (R2's core0/prio3 placement inflated the
+    // TFLM row to 1493 us/call from preemption, target-verified). Prio 6 also
+    // sits above the 50 Hz control task (prio 5), so the bench is not waited on;
+    // it self-deletes after one pass and nothing depends on its timing.
+    if (xTaskCreatePinnedToCore(&BenchTask::task_entry, "bench", 16384, this, 6, nullptr, bny_pins::kCoreControl) !=
+        pdPASS)
         ESP_LOGE(TAG, "bench: task create failed");
 }
 
@@ -72,7 +78,7 @@ void BenchTask::task_entry(void* arg) {
     if (self) self->run();
 }
 
-// Policy bench (D66/O37): INT8 runner vs TFLite Micro on the real S31, compute-only.
+// Policy bench (D66/O37, R3): C INT8 runner vs PIE INT8 vs TFLite Micro on the real S31, compute-only.
 // Backend blocks are selected with bny_caps constexprs; the generated arrays
 // themselves are reached only through the accessors above (this TU only).
 void BenchTask::run() {
@@ -117,10 +123,12 @@ void BenchTask::run() {
         ESP_LOGI(TAG, "bench run: ok=%d/%d sink=%.4f", ok, kIters, (double)sink);
         return esp_timer_get_time() - t0;
     };
+    bool i8_ran = false;
     if constexpr (bny_caps::kHasI8Weights) {
         static bny::I8Ctx ictx;
         bny::Policy ip;
         if (bny::make_i8_policy(ip, ictx, generated_i8_net(), 3, obs_seq)) {
+            i8_ran = true;
             uint64_t cyc = 0;
             float sink = 0.0f;
             const long long us = run_timed(ip, out_i8, cyc, sink);
@@ -133,6 +141,33 @@ void BenchTask::run() {
         } else {
             ESP_LOGE(TAG, "bench i8: make failed");
             memset(out_i8, 0, sizeof(float) * kIters * 10);
+        }
+    }
+    if constexpr (bny_caps::kHasI8Weights) {
+        static bny::PieCtx pctx;
+        bny::Policy pp;
+        float* out_p = (float*)heap_caps_malloc(sizeof(float) * kIters * 10, MALLOC_CAP_SPIRAM);
+        if (out_p && bny::make_i8_pie_policy(pp, pctx, generated_i8_net(), 3, obs_seq)) {
+            uint64_t cyc = 0;
+            float sink = 0.0f;
+            const long long us = run_timed(pp, out_p, cyc, sink);
+            ESP_LOGI(TAG,
+                     "bench i8-pie: %lld us/call, %llu cycles/call (sink %.4f, scratch %u B)",
+                     us / kIters,
+                     (unsigned long long)(cyc / (uint64_t)kIters),
+                     (double)sink,
+                     pp.scratch_bytes);
+            if (i8_ran) {
+                float md = 0.0f;
+                for (int i = 0; i < kIters * 10; ++i) {
+                    const float d = out_p[i] > out_i8[i] ? out_p[i] - out_i8[i] : out_i8[i] - out_p[i];
+                    if (d > md) md = d;
+                }
+                ESP_LOGI(
+                    TAG, "bench parity pie-vs-i8: max |q_pie - q_i8| = %.4f rad over %d steps", (double)md, kIters);
+            }
+        } else {
+            ESP_LOGE(TAG, "bench i8-pie: make failed (out=%p)", out_p);
         }
     }
     if constexpr (bny_caps::kHasTflmModel) {

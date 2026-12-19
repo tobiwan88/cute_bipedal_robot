@@ -29,8 +29,9 @@ class CtrlTask {
     BleService& ble_;
     float gait_phase_ = 0.0f;
     float step_avg_us_ = 0.0f;
-    // Policy context lives here (not on the task stack): I8Ctx holds the obs stack.
+    // Policy context lives here (not on the task stack): I8Ctx/PieCtx hold the obs stack.
     bny::I8Ctx ictx_{};
+    bny::PieCtx piectx_{}; // used when bny_caps::kHasPie (R3); both ctxs are small statics here
     bny::Policy policy_{};
     bool policy_ok_ = false;
     float q0_[bny::cfg::kAct] = {};

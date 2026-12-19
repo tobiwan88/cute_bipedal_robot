@@ -15,10 +15,19 @@ if(EXISTS ${BNY_APP_DIR}/../track-b-sim/runs/bunny/bny_policy_weights.h)
 else()
     set(BNY_HAS_I8 0)
 endif()
+# PIE capability (R3): CONFIG_SOC_CPU_HAS_PIE=y on S31 (sdkconfig). esp-nn compiles
+# its riscv_pie sources for CONFIG_IDF_TARGET_ESP32P4/S31; the SOC_PIE config is the
+# same gate expressed as a capability, and also sets BNY_POLICY_HAS_PIE for the
+# fw-common asm dot (host builds never define it and use the portable dot).
+if(CONFIG_SOC_CPU_HAS_PIE)
+    set(BNY_HAS_PIE 1)
+else()
+    set(BNY_HAS_PIE 0)
+endif()
 set(BNY_CAPS_DIR ${CMAKE_CURRENT_BINARY_DIR}/generated)
 file(MAKE_DIRECTORY ${BNY_CAPS_DIR})
 configure_file(${CMAKE_CURRENT_LIST_DIR}/bny_caps.hpp.in ${BNY_CAPS_DIR}/bny_caps.hpp @ONLY)
-message(STATUS "bny_caps: I8=${BNY_HAS_I8} TFLM=${BNY_HAS_TFLM} (${BNY_CAPS_DIR}/bny_caps.hpp)")
+message(STATUS "bny_caps: I8=${BNY_HAS_I8} TFLM=${BNY_HAS_TFLM} PIE=${BNY_HAS_PIE} (${BNY_CAPS_DIR}/bny_caps.hpp)")
 
 idf_component_register(
     SRCS "app_main.cpp"
@@ -38,6 +47,7 @@ idf_component_register(
          ${BNY_APP_DIR}/fw-app/src/bny_policy_iface.cpp
          ${BNY_APP_DIR}/fw-app/src/bny_policy_tflm.cpp
          ${BNY_APP_DIR}/fw-common/src/bny_policy.c
+         ${BNY_APP_DIR}/fw-common/src/bny_policy_pie.c
          ${BNY_APP_DIR}/fw-common/src/bny_link.c
          ${BNY_APP_DIR}/fw-common/src/ina226.c
          ${BNY_APP_DIR}/fw-common/src/lsm6dsv16x.c
@@ -46,3 +56,6 @@ idf_component_register(
                  ${BNY_APP_DIR}/../track-b-sim/runs/bunny
     PRIV_REQUIRES esp_lcd driver bt nvs_flash heap esp_hw_support esp_driver_i2c esp_driver_ledc esp_driver_uart espressif__esp-tflite-micro)
 target_compile_definitions(${COMPONENT_LIB} PRIVATE BNY_HAS_TFLM=1)
+if(BNY_HAS_PIE)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE BNY_POLICY_HAS_PIE=1)
+endif()

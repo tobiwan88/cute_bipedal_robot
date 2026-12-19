@@ -5,8 +5,8 @@ CXXFLAGS ?= -std=c++23 -O2 -Wall -Wextra -Werror -Iinclude -I../fw-common/includ
 CFLAGS ?= -std=c11 -O2 -Wall -Wextra -Werror -I../fw-common/include
 CORE_INC := include/bny_config_gen.hpp
 CPP_SRC := src/bny_policy_iface.cpp src/bny_face.cpp src/bny_cmd.cpp src/bny_estimator.cpp src/bny_obs.cpp
-C_SRC := ../fw-common/src/bny_policy.c ../fw-common/src/bny_link.c
-HDRS := include/bny_config.hpp include/bny_cmd.hpp include/bny_face.hpp include/bny_policy_iface.hpp include/bny_estimator.hpp include/bny_obs.hpp
+C_SRC := ../fw-common/src/bny_policy.c ../fw-common/src/bny_policy_pie.c ../fw-common/src/bny_link.c
+HDRS := include/bny_config.hpp include/bny_cmd.hpp include/bny_face.hpp include/bny_policy_iface.hpp include/bny_estimator.hpp include/bny_obs.hpp ../fw-common/include/bny_policy.h ../fw-common/include/bny_policy_pie.h
 CPP_OBJ := $(CPP_SRC:src/%.cpp=build/%.o)
 C_OBJ := $(C_SRC:../fw-common/src/%.c=build/%.o)
 

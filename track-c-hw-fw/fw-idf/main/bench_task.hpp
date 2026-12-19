@@ -1,5 +1,5 @@
 #pragma once
-// Policy bench task (R1/D75, was bench_task in main.cpp): INT8 runner vs
+// Policy bench task (R1/D75, was bench_task in main.cpp): C INT8 vs PIE INT8 vs
 // TFLite Micro on the real S31, compute-only. bench_task.cpp is the ONLY TU
 // allowed to include the gitignored generated weight/model headers (R5 will
 // isolate the bench further); production TUs select via bny_caps constexprs.
@@ -16,7 +16,7 @@ class BenchTask {
     BenchTask& operator=(const BenchTask&) = delete;
     BenchTask& operator=(BenchTask&&) = delete;
 
-    void start(); // pinned core0, prio 3, stack 16384 (R2 pinning)
+    void start(); // pinned core1 (control core), prio 6, stack 16384 (R3: clean bench timing)
     void run();   // bench_task body (300 timed steps per backend, then self-delete)
     static void task_entry(void* arg);
 };

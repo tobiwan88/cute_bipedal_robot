@@ -5,5 +5,6 @@ namespace bny_caps {
 
 inline constexpr bool kHasI8Weights = @BNY_HAS_I8@;
 inline constexpr bool kHasTflmModel = @BNY_HAS_TFLM@;
+inline constexpr bool kHasPie = @BNY_HAS_PIE@; // CONFIG_SOC_CPU_HAS_PIE (R3)
 
 } // namespace bny_caps

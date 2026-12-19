@@ -3,6 +3,7 @@
 // Backends: i8 = existing fw-common INT8 MLP runner; tflm = TFLite Micro (IDF only, stub on host).
 // step() contract matches bny_policy_step_i8: raw 45-dim obs -> joint targets (rad), EMA inside backend.
 #include "bny_policy.h"
+#include "bny_policy_pie.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -21,9 +22,20 @@ struct I8Ctx {
     bny_ctrl_state_t ctrl{}; // obs stack (<=180 floats) + last_act
 };
 
+struct PieCtx {
+    const bny_policy_i8_t* net = nullptr;
+    bny_ctrl_state_t ctrl{};    // obs stack + last_act (same step contract as I8Ctx)
+    bny_policy_pie_ctx_t pie{}; // float act ping-pong + int8 activation buffer
+};
+
 // Bind the INT8 backend to caller-owned ctx (no allocation).
 [[nodiscard]] bool
 make_i8_policy(Policy& p, I8Ctx& ctx, const bny_policy_i8_t* net, uint8_t history, const float* raw_obs45);
+
+// PIE backend (R3): same net/weights, per-layer int8 activation quantization +
+// PIE s8 dot on target (portable dot on host). Caller-owned ctx, no allocation.
+[[nodiscard]] bool
+make_i8_pie_policy(Policy& p, PieCtx& ctx, const bny_policy_i8_t* net, uint8_t history, const float* raw_obs45);
 
 #if defined(BNY_HAS_TFLM)
 // TFLite Micro backend (fw-idf builds only). Caller owns ctx storage + arena (no heap):

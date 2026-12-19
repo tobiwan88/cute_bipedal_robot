@@ -1,8 +1,10 @@
 #include "bny_policy.h"
+#include "bny_policy_pie.h"
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static void quantize_row(const float* w_f32, size_t out_dim, size_t in_dim, int8_t* w_i8, float* scale) {
     for (size_t r = 0; r < out_dim; r++) {
@@ -105,6 +107,140 @@ int main(void) {
         float expected_ema = 0.75f * out_i8[j];
         assert(fabsf(ctrl.last_act[j] - expected_ema) < 1e-6f);
         assert(fabsf(qt[j] - (q0[j] + BNY_ACTION_SCALE[j] * expected_ema)) < 1e-6f);
+    }
+
+    /* 4. PIE dot identity vs naive scalar (host portable dot; target asm dot is
+     * exact-int32, so identical by construction for the same quantized inputs). */
+    {
+        static const uint32_t lens[] = {0, 1, 15, 16, 17, 31, 32, 33, 63, 64, 65, 127, 128, 135, 180};
+        uint32_t lrng = 987654321u;
+        for (size_t li = 0; li < sizeof(lens) / sizeof(lens[0]); li++) {
+            int8_t va[180], vb[180];
+            for (uint32_t i = 0; i < 180u; i++) {
+                lrng = lrng * 1664525u + 1013904223u;
+                va[i] = (int8_t)((int32_t)(lrng >> 24) % 255 - 127);
+                lrng = lrng * 1664525u + 1013904223u;
+                vb[i] = (int8_t)((int32_t)(lrng >> 24) % 255 - 127);
+            }
+            int32_t naive = 0;
+            for (uint32_t i = 0; i < lens[li]; i++) {
+                naive += (int32_t)va[i] * (int32_t)vb[i];
+            }
+            assert(bny_policy_pie_dot_s8(va, vb, lens[li]) == naive);
+        }
+    }
+
+    /* 5. PIE eval vs C eval parity on the synthetic net (section 2):
+     * (a) sim fixture obs — 45-dim stand fixture from fw-app tests, tiled x3 as
+     *     the post-reset stack (values copied from test/fixtures_obs.h);
+     * (b) 1000 deterministic pseudo-random 135-dim obs in [-1, 1].
+     * Gate: fixture step-q max|dq| <= 0.10 rad (R3 acceptance). */
+    {
+        static const float kFix45[BNY_OBS_BASE_DIM] = {-0.010163635f,
+                                                       -1.59622728e-18f,
+                                                       -0.999948323f,
+                                                       6.82191932e-17f,
+                                                       -0.0749693066f,
+                                                       -1.42494384e-17f,
+                                                       0.0f,
+                                                       0.0f,
+                                                       0.0f,
+                                                       1.17971308e-06f,
+                                                       -2.49397054e-08f,
+                                                       -1.10162273e-05f,
+                                                       0.0134533169f,
+                                                       -0.00357069797f,
+                                                       -1.17971308e-06f,
+                                                       2.49397054e-08f,
+                                                       -1.10162273e-05f,
+                                                       0.0134533169f,
+                                                       -0.00357069797f,
+                                                       -1.18666867e-05f,
+                                                       2.89915761e-07f,
+                                                       0.0015846676f,
+                                                       0.00674481643f,
+                                                       0.0590805262f,
+                                                       1.18666867e-05f,
+                                                       -2.89915761e-07f,
+                                                       0.0015846676f,
+                                                       0.00674481643f,
+                                                       0.0590805262f,
+                                                       0.0f,
+                                                       0.0f,
+                                                       0.0f,
+                                                       0.0f,
+                                                       0.0f,
+                                                       0.0f,
+                                                       0.0f,
+                                                       0.0f,
+                                                       0.0f,
+                                                       0.0f,
+                                                       1.0f,
+                                                       0.0f,
+                                                       0.0f,
+                                                       0.0f,
+                                                       0.0f,
+                                                       0.0f};
+        float fix135[135];
+        for (size_t h = 0; h < 3; h++) {
+            memcpy(fix135 + h * BNY_OBS_BASE_DIM, kFix45, sizeof(kFix45));
+        }
+        float fa_i8[10], fa_pie[10];
+        static bny_policy_pie_ctx_t pctx;
+        assert(bny_policy_eval_i8(&pi8, fix135, fa_i8));
+        assert(bny_policy_eval_pie(&pi8, &pctx, fix135, fa_pie));
+        float fix_da = 0.0f, fix_da_joint[10] = {0};
+        for (size_t j = 0; j < 10; j++) {
+            float d = fabsf(fa_i8[j] - fa_pie[j]);
+            if (d > fix_da) fix_da = d;
+            if (d > fix_da_joint[j]) fix_da_joint[j] = d;
+        }
+        bny_ctrl_state_t c1, c2;
+        bny_ctrl_init(&c1, 3, kFix45);
+        bny_ctrl_init(&c2, 3, kFix45);
+        float fix_dq = 0.0f, fix_dq_joint[10] = {0};
+        for (int t = 0; t < 5; t++) {
+            float qi[10], qp[10];
+            assert(bny_policy_step_i8(&pi8, &c1, kFix45, q0, qi));
+            assert(bny_policy_step_pie(&pi8, &pctx, &c2, kFix45, q0, qp));
+            for (size_t j = 0; j < 10; j++) {
+                float d = fabsf(qi[j] - qp[j]);
+                if (d > fix_dq) fix_dq = d;
+                if (d > fix_dq_joint[j]) fix_dq_joint[j] = d;
+            }
+        }
+        printf("pie fixture: eval max|da|=%.5f step max|dq|=%.5f rad (per-joint dq:", (double)fix_da, (double)fix_dq);
+        for (size_t j = 0; j < 10; j++) {
+            printf(" %.4f", (double)fix_dq_joint[j]);
+        }
+        printf(")\n");
+        /* random: LCG, uniform [-1,1]; slot 39 (stand flag) kept >= 0 as in sim */
+        uint32_t rrng = 12345u;
+        float rnd_da = 0.0f, rnd_da_joint[10] = {0};
+        for (int t = 0; t < 1000; t++) {
+            float obs[135];
+            for (size_t i = 0; i < 135; i++) {
+                rrng = rrng * 1664525u + 1013904223u;
+                obs[i] = (float)(rrng >> 8) / 16777216.0f * 2.0f - 1.0f;
+            }
+            for (size_t h = 0; h < 3; h++) {
+                obs[h * BNY_OBS_BASE_DIM + 39] = fabsf(obs[h * BNY_OBS_BASE_DIM + 39]);
+            }
+            assert(bny_policy_eval_i8(&pi8, obs, fa_i8));
+            assert(bny_policy_eval_pie(&pi8, &pctx, obs, fa_pie));
+            for (size_t j = 0; j < 10; j++) {
+                float d = fabsf(fa_i8[j] - fa_pie[j]);
+                assert(isfinite(fa_pie[j]) && fabsf(fa_pie[j]) <= 1.0f);
+                if (d > rnd_da) rnd_da = d;
+                if (d > rnd_da_joint[j]) rnd_da_joint[j] = d;
+            }
+        }
+        printf("pie random1000: eval max|da|=%.5f (per-joint:", (double)rnd_da);
+        for (size_t j = 0; j < 10; j++) {
+            printf(" %.4f", (double)rnd_da_joint[j]);
+        }
+        printf(")\n");
+        assert(fix_dq <= 0.10f); /* R3 acceptance gate (sim fixture, step-q rad) */
     }
 
     printf("test_policy: all passed (max FP32 vs INT8 diff = %.5f)\n", (double)max_diff);

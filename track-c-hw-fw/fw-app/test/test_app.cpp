@@ -86,6 +86,27 @@ int main() {
     for (int i = 0; i < cfg::kAct; ++i)
         assert(via_iface[i] == via_c[i]);
 
+    // 2b. PIE iface wiring == direct C pie step (R3; host portable dot), parity vs i8 printed.
+    {
+        PieCtx pctx;
+        Policy ppol;
+        assert(make_i8_pie_policy(ppol, pctx, &net, 1, obs));
+        float via_pie_iface[cfg::kAct];
+        assert(ppol.step(ppol.ctx, obs, q0t, via_pie_iface));
+        bny_policy_pie_ctx_t raw{};
+        bny_ctrl_state_t pref{};
+        bny_ctrl_init(&pref, 1, obs);
+        float via_pie_c[cfg::kAct];
+        assert(bny_policy_step_pie(&net, &raw, &pref, obs, q0t, via_pie_c));
+        float pai_i8 = 0.0f;
+        for (int i = 0; i < cfg::kAct; ++i) {
+            assert(via_pie_iface[i] == via_pie_c[i]);
+            pai_i8 = std::max(pai_i8, std::fabs(via_pie_iface[i] - via_c[i]));
+        }
+        std::printf("pie-iface: max|q_pie-q_i8|=%.5f rad (scratch %u B)\n", (double)pai_i8, ppol.scratch_bytes);
+        assert(ppol.scratch_bytes == sizeof(PieCtx));
+    }
+
     // 3. CmdState watchdog/estop with fake clock.
     CmdState cs;
     assert(cs.expired(0)); // never set -> expired

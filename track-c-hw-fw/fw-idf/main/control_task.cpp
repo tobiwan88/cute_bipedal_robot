@@ -60,7 +60,12 @@ void CtrlTask::run() {
             for (int i = 0; i < bny::cfg::kAct; ++i)
                 q0_[i] = gen_q0[i];
         }
-        policy_ok_ = bny::make_i8_policy(policy_, ictx_, generated_i8_net(), bny::cfg::kHistoryDefault, nullptr);
+        if constexpr (bny_caps::kHasPie) {
+            policy_ok_ =
+                bny::make_i8_pie_policy(policy_, piectx_, generated_i8_net(), bny::cfg::kHistoryDefault, nullptr);
+        } else {
+            policy_ok_ = bny::make_i8_policy(policy_, ictx_, generated_i8_net(), bny::cfg::kHistoryDefault, nullptr);
+        }
         if (!policy_ok_) {
             ESP_LOGW(TAG, "ctrl: i8 policy init failed (step will stub)");
         }
@@ -119,7 +124,11 @@ void CtrlTask::run() {
             in.q0[i] = q0_[i];
             in.qd[i] = 0.0f;
             if constexpr (bny_caps::kHasI8Weights) {
-                in.last_act[i] = ictx_.ctrl.last_act[i]; // previous step's filtered action
+                if constexpr (bny_caps::kHasPie) {
+                    in.last_act[i] = piectx_.ctrl.last_act[i]; // previous step's filtered action
+                } else {
+                    in.last_act[i] = ictx_.ctrl.last_act[i];
+                }
             }
         }
         in.gait_phase = gait_phase_;
