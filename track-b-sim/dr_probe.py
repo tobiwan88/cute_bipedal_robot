@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import onnxruntime as ort
-from bunny_env import DR_AXES, OBS_DIM, TASKS, BunnyEnv, ObsStack
+from bunny_env import CONTROL_DT, DR_AXES, OBS_DIM, TASKS, BunnyEnv, ObsStack
 
 HERE = Path(__file__).resolve().parent
 
@@ -48,7 +48,7 @@ def probe_axis(sess, axis_name, dr_mask, dr_scale, task, episodes, seed):
         )
         steps_list.append(ep_steps)
 
-    total_min = (sum(steps_list) * 0.02) / 60.0
+    total_min = (sum(steps_list) * CONTROL_DT) / 60.0
     return {
         "axis": axis_name,
         "surv_pct": 100.0 * (episodes - falls) / episodes,

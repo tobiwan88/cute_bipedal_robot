@@ -19,7 +19,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import onnxruntime as ort
-from bunny_env import ACT_DIM, OBS_DIM, BunnyEnv, ObsStack
+from bunny_env import ACT_DIM, CONTROL_DT, CONTROL_HZ, OBS_DIM, BunnyEnv, ObsStack
 from record_policy import _schedule
 from walk_gen import FOOT_LEN
 
@@ -159,7 +159,7 @@ def _extract_segment_metrics(ts_rows, mode):
     flight_pct = 100.0 * float(np.mean((~contacts[:, 0]) & (~contacts[:, 1])))
 
     # Half-cycle phase-shifted L/R symmetry
-    shift = max(1, round(0.5 / max(freq, 0.5) / 0.02))
+    shift = max(1, round(0.5 / max(freq, 0.5) / CONTROL_DT))
     if n > shift + 10:
         corrs = []
         syms = []
@@ -179,7 +179,7 @@ def _extract_segment_metrics(ts_rows, mode):
     # Velocity / pivot smoothness
     vx = vb[:, 0]
     surge_index = float(np.std(vx) / max(abs(float(np.mean(vx))), 0.05))
-    ax_rms = float(np.sqrt(np.mean((np.diff(vx) / 0.02) ** 2))) if n > 2 else 0.0
+    ax_rms = float(np.sqrt(np.mean((np.diff(vx) / CONTROL_DT) ** 2))) if n > 2 else 0.0
     xy0 = xy[0]
     max_drift_m = (
         float(np.max(np.hypot(xy[:, 0] - xy0[0], xy[:, 1] - xy0[1]))) if n > 0 else 0.0
@@ -404,7 +404,7 @@ def _plot_diagnostic(ts, summary, mode, out_png, label):
         if any(r["freq"] > 0 for r in ts)
         else 0.90
     )
-    shift = max(1, round(0.5 / freq / 0.02))
+    shift = max(1, round(0.5 / freq / CONTROL_DT))
     if len(t) > shift + 5:
         t_s = t[:-shift]
         ax.plot(
@@ -530,13 +530,13 @@ def audit_policy(policy_path, mode, out_dir, label=None, seed=7, dr_scale=0.0):
     obs = stack.reset(env.reset())
 
     total_s = 12.0 if mode == "walk" else 8.0
-    total_steps = int(total_s * 50)
+    total_steps = int(total_s * CONTROL_HZ)
     ts = []
     seg_rows = {}
     prev_seg = None
 
     for step_idx in range(total_steps):
-        t = step_idx * 0.02
+        t = step_idx * CONTROL_DT
         seg, cmd = _schedule(t, mode=mode)
         changed = seg != prev_seg
         if changed:
@@ -754,7 +754,7 @@ def selftest():
             v_body = env._rot().T @ env.d.qvel[0:3]
             ts.append(
                 {
-                    "t": i * 0.02,
+                    "t": i * CONTROL_DT,
                     "seg": "SELFTEST",
                     "freq": float(env.gait_freq),
                     "cmd": [0.20, 0.0, 0.0],

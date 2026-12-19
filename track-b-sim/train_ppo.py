@@ -368,31 +368,120 @@ def _git_hash():
         return "unknown"
 
 
-def train(args):
-    torch.set_num_threads(min(4, args.num_envs))
-    np.random.seed(args.seed)
-    torch.manual_seed(args.seed)
+GAMMA, GAE_LAMBDA, CLIP_EPS = 0.99, 0.95, 0.2
+CURRICULUM_MIN_LEVEL = 0.30
 
-    out_dir = Path(args.out)
-    out_dir.mkdir(parents=True, exist_ok=True)
+
+class Mirror:
+    """L/R reflection tables (numpy + torch) for the symmetry loss."""
+
+    def __init__(self, history):
+        self.history = history
+        self.obs_perm, self.obs_sign, act_perm, act_sign = _build_mirror_tables(history)
+        self.obs_perm_t = torch.from_numpy(self.obs_perm)
+        self.obs_sign_t = torch.from_numpy(self.obs_sign)
+        self.act_perm_t = torch.from_numpy(act_perm)
+        self.act_sign_t = torch.from_numpy(act_sign)
+
+    def obs(self, raw):
+        return _mirror_obs_np(raw, self.obs_perm, self.obs_sign, self.history)
+
+    def symmetrize_rms(self, rms):
+        rms.mean = 0.5 * (rms.mean + self.obs(rms.mean[None, :])[0])
+        rms.var = 0.5 * (rms.var + rms.var[self.obs_perm])
+
+
+class Rollout:
+    """T x N transition buffers plus running episode statistics."""
+
+    def __init__(self, T, N, obs_dim, priv_dim):
+        self.T, self.N = T, N
+        self.obs = np.zeros((T, N, obs_dim), dtype=np.float32)
+        self.priv = np.zeros((T, N, priv_dim), dtype=np.float32)
+        self.act = np.zeros((T, N, ACT_DIM), dtype=np.float32)
+        self.logp = np.zeros((T, N), dtype=np.float32)
+        self.rew = np.zeros((T, N), dtype=np.float32)
+        self.val = np.zeros((T, N), dtype=np.float32)
+        self.term = np.zeros((T, N), dtype=np.float32)
+        self.ep_ret = np.zeros(N, dtype=np.float64)
+        self.ep_len = np.zeros(N, dtype=np.int32)
+        self.recent_rets, self.recent_lens, self.recent_terms = [], [], []
+
+    def collect(self, vec, ac, obs_rms, priv_rms, obs, priv, mirror):
+        """Run T steps; returns (obs, priv, per-step metrics). Observation RMS updates include mirrored obs."""
+        step_metrics = []
+        for t in range(self.T):
+            obs_rms.update(
+                obs
+                if mirror is None
+                else np.concatenate([obs, mirror.obs(obs)], axis=0)
+            )
+            priv_rms.update(priv)
+            o_n = obs_rms.normalize(obs)
+            p_n = priv_rms.normalize(priv)
+            self.obs[t], self.priv[t] = o_n, p_n
+
+            with torch.no_grad():
+                a_t, lp_t, v_t = ac.act(torch.from_numpy(o_n), torch.from_numpy(p_n))
+            a_np = a_t.numpy()
+            self.act[t] = a_np
+            self.logp[t] = lp_t.numpy()
+            self.val[t] = v_t.numpy()
+
+            next_obs, next_priv, rew, done, term, trunc_priv, metrics = vec.step(
+                np.clip(a_np, -1.0, 1.0)
+            )
+            step_metrics.append(metrics)
+
+            rew_boot = rew.copy()
+            for i in range(self.N):
+                if trunc_priv[i] is not None:
+                    with torch.no_grad():
+                        tp_n = priv_rms.normalize(trunc_priv[i][None, :])
+                        v_trunc = float(ac.critic(torch.from_numpy(tp_n)).item())
+                    rew_boot[i] += GAMMA * v_trunc
+            self.rew[t] = rew_boot
+            self.term[t] = term.astype(np.float32)
+
+            self.ep_ret += rew
+            self.ep_len += 1
+            for i in range(self.N):
+                if done[i]:
+                    self.recent_rets.append(float(self.ep_ret[i]))
+                    self.recent_lens.append(int(self.ep_len[i]))
+                    self.recent_terms.append(1.0 if term[i] else 0.0)
+                    self.ep_ret[i] = 0.0
+                    self.ep_len[i] = 0
+            obs, priv = next_obs, next_priv
+        return obs, priv, step_metrics
+
+    def advantages(self, last_v):
+        adv = np.zeros((self.T, self.N), dtype=np.float32)
+        gae = np.zeros(self.N, dtype=np.float32)
+        for t in reversed(range(self.T)):
+            nxt_v = last_v if t == self.T - 1 else self.val[t + 1]
+            non_term = 1.0 - self.term[t]
+            delta = self.rew[t] + GAMMA * nxt_v * non_term - self.val[t]
+            gae = delta + GAMMA * GAE_LAMBDA * non_term * gae
+            adv[t] = gae
+        return adv, adv + self.val
+
+
+def _init_terrain_level(args):
+    if args.terrain == "flat":
+        return 0.0
+    return CURRICULUM_MIN_LEVEL if args.terrain_curriculum else args.terrain_level
+
+
+def _write_run_meta(args, out_dir, obs_dim, priv_dim, terrain_level, reward_cfg):
     cfg = json.loads((HERE.parent / "config" / "bunny.json").read_text())
-
-    obs_dim = OBS_DIM * args.history
-    priv_dim = PRIV_DIM + (args.history - 1) * OBS_DIM
-
-    reward_cfg = load_reward_config(args.reward_config)
-    init_t_level = (
-        0.30
-        if (args.terrain != "flat" and args.terrain_curriculum)
-        else (0.0 if args.terrain == "flat" else args.terrain_level)
-    )
     meta = {
         "git_hash": _git_hash(),
         "config_revision": cfg["revision"],
         "seed": args.seed,
         "task": args.task,
         "terrain": args.terrain,
-        "terrain_level": init_t_level,
+        "terrain_level": terrain_level,
         "terrain_curriculum": args.terrain_curriculum,
         "dr_scale": args.dr_scale,
         "dr_mask": args.dr_mask,
@@ -409,54 +498,154 @@ def train(args):
     }
     (out_dir / "run_meta.json").write_text(json.dumps(meta, indent=2) + "\n")
 
-    actor_hidden = (
-        tuple(int(x) for x in args.actor_hidden.split(","))
-        if args.actor_hidden
-        else ((128, 96, 64) if args.history >= 5 else (128, 128, 64))
-    )
+
+def _actor_hidden(args):
+    if args.actor_hidden:
+        return tuple(int(x) for x in args.actor_hidden.split(","))
+    return (128, 96, 64) if args.history >= 5 else (128, 128, 64)
+
+
+def _build_model(args, obs_dim, priv_dim, actor_hidden):
+    """Policy plus observation normalizers; warm-starts from --resume (actor only if the critic shape changed)."""
     ac = AsymmetricAC(obs_dim=obs_dim, priv_dim=priv_dim, actor_hidden=actor_hidden)
     obs_rms = RunningRMS(obs_dim)
     priv_rms = RunningRMS(priv_dim)
-    if args.resume:
-        ckpt = torch.load(args.resume, map_location="cpu", weights_only=False)
-        sd = ckpt["model"]
-        critic_match = (
-            sd["critic.0.weight"].shape == ac.state_dict()["critic.0.weight"].shape
-        )
-        if critic_match:
-            ac.load_state_dict(sd)
-            priv_rms = ckpt["priv_rms"]
+    if not args.resume:
+        return ac, obs_rms, priv_rms
+    ckpt = torch.load(args.resume, map_location="cpu", weights_only=False)
+    sd = ckpt["model"]
+    if sd["critic.0.weight"].shape == ac.state_dict()["critic.0.weight"].shape:
+        ac.load_state_dict(sd)
+        priv_rms = ckpt["priv_rms"]
+    else:
+        actor_sd = {k: v for k, v in sd.items() if not k.startswith("critic.")}
+        ac.load_state_dict(actor_sd, strict=False)
+        print(f"warm-started actor from {args.resume} (fresh {priv_dim}-D critic)")
+    with torch.no_grad():
+        if args.init_std is not None:
+            ac.log_std.fill_(math.log(args.init_std))
         else:
-            actor_sd = {k: v for k, v in sd.items() if not k.startswith("critic.")}
-            ac.load_state_dict(actor_sd, strict=False)
-            print(f"warm-started actor from {args.resume} (fresh {priv_dim}-D critic)")
-        with torch.no_grad():
-            if args.init_std is not None:
-                ac.log_std.fill_(math.log(args.init_std))
-            else:
-                ac.log_std.clamp_(
-                    min=math.log(0.08 if args.terrain != "flat" else 0.06)
-                )
-        obs_rms = ckpt["obs_rms"]
-        print(
-            f"resumed weights from {args.resume} (std {ac.log_std.exp().mean().item():.3f})"
-        )
-
-    obs_perm_np, obs_sign_np, act_perm_np, act_sign_np = _build_mirror_tables(
-        args.history
+            ac.log_std.clamp_(min=math.log(0.08 if args.terrain != "flat" else 0.06))
+    print(
+        f"resumed weights from {args.resume} (std {ac.log_std.exp().mean().item():.3f})"
     )
-    obs_perm_t = torch.from_numpy(obs_perm_np)
-    obs_sign_t = torch.from_numpy(obs_sign_np)
-    act_perm_t = torch.from_numpy(act_perm_np)
-    act_sign_t = torch.from_numpy(act_sign_np)
-    if args.resume and args.sym_coef > 0.0:
-        obs_rms.mean = 0.5 * (
-            obs_rms.mean
-            + _mirror_obs_np(
-                obs_rms.mean[None, :], obs_perm_np, obs_sign_np, args.history
-            )[0]
+    return ac, ckpt["obs_rms"], priv_rms
+
+
+def _ppo_update(args, ac, opt, roll, adv, ret, obs_rms, mirror, ent_coef):
+    batch = roll.T * roll.N
+    b_obs = torch.from_numpy(roll.obs.reshape(batch, -1))
+    b_priv = torch.from_numpy(roll.priv.reshape(batch, -1))
+    b_act = torch.from_numpy(roll.act.reshape(batch, ACT_DIM))
+    b_logp = torch.from_numpy(roll.logp.reshape(batch))
+    b_adv = torch.from_numpy(adv.reshape(batch))
+    b_ret = torch.from_numpy(ret.reshape(batch))
+    b_val = torch.from_numpy(roll.val.reshape(batch))
+    b_adv = (b_adv - b_adv.mean()) / (b_adv.std() + 1e-8)
+
+    idx = np.arange(batch)
+    rms_m_np, rms_s_np = obs_rms.params()
+    mean_t = torch.from_numpy(rms_m_np)
+    inv_std_t = torch.from_numpy(rms_s_np)
+    for _ in range(args.epochs):
+        np.random.shuffle(idx)
+        for s in range(0, batch, args.minibatch):
+            mb = idx[s : s + args.minibatch]
+            new_lp, ent, v_pred = ac.evaluate(b_obs[mb], b_priv[mb], b_act[mb])
+            ratio = torch.exp(new_lp - b_logp[mb])
+            pg1 = -b_adv[mb] * ratio
+            pg2 = -b_adv[mb] * torch.clamp(ratio, 1.0 - CLIP_EPS, 1.0 + CLIP_EPS)
+            pg_loss = torch.max(pg1, pg2).mean()
+            v_clip = b_val[mb] + torch.clamp(v_pred - b_val[mb], -CLIP_EPS, CLIP_EPS)
+            v_loss = (
+                0.5
+                * torch.max((v_pred - b_ret[mb]) ** 2, (v_clip - b_ret[mb]) ** 2).mean()
+            )
+            loss = pg_loss + 0.5 * v_loss - ent_coef * ent.mean()
+            if mirror is not None:
+                mu_orig = torch.tanh(ac.actor(b_obs[mb]))
+                obs_m = _mirror_obs_norm_torch(
+                    b_obs[mb],
+                    mirror.obs_perm_t,
+                    mirror.obs_sign_t,
+                    mean_t,
+                    inv_std_t,
+                    mirror.history,
+                )
+                mu_mirr = torch.tanh(ac.actor(obs_m))
+                mu_mirr_back = mu_mirr[:, mirror.act_perm_t] * mirror.act_sign_t
+                loss = loss + args.sym_coef * ((mu_orig - mu_mirr_back) ** 2).mean()
+
+            opt.zero_grad()
+            loss.backward()
+            nn.utils.clip_grad_norm_(ac.parameters(), 0.5)
+            opt.step()
+
+
+def _terrain_curriculum_step(args, vec, roll, level, mean_len):
+    """Raise the terrain level on high survival, lower it on collapse; returns the new level."""
+    surv = 1.0 - float(np.mean(roll.recent_terms[-24:]))
+    new_lvl = level
+    if (surv >= 0.65 or mean_len >= 550.0) and level < 1.0:
+        new_lvl = min(1.0, round(level + 0.15, 2))
+    elif surv < 0.20 and mean_len < 200.0 and level > CURRICULUM_MIN_LEVEL:
+        new_lvl = max(CURRICULUM_MIN_LEVEL, round(level - 0.05, 2))
+    if new_lvl != level:
+        vec.set_terrain(args.terrain, new_lvl, spread=True)
+        roll.recent_terms.clear()
+        print(
+            f"  [curriculum] terrain={args.terrain} level -> {new_lvl:.2f} (surv {surv * 100:.0f}%, len {mean_len:.0f})"
         )
-        obs_rms.var = 0.5 * (obs_rms.var + obs_rms.var[obs_perm_np])
+    return new_lvl
+
+
+def _save_checkpoint(path, ac, obs_rms, priv_rms):
+    torch.save(
+        {"model": ac.state_dict(), "obs_rms": obs_rms, "priv_rms": priv_rms}, path
+    )
+
+
+def _export_policies(out_dir, ac, obs_rms, obs_dim, priv_dim, actor_hidden):
+    size_kb, diff = export_actor_onnx(
+        ac, obs_rms, out_dir / "policy.onnx", obs_dim=obs_dim
+    )
+    if (out_dir / "best.pt").exists():
+        best_ckpt = torch.load(
+            out_dir / "best.pt", map_location="cpu", weights_only=False
+        )
+        best_ac = AsymmetricAC(
+            obs_dim=obs_dim, priv_dim=priv_dim, actor_hidden=actor_hidden
+        )
+        best_ac.load_state_dict(best_ckpt["model"])
+        export_actor_onnx(
+            best_ac,
+            best_ckpt["obs_rms"],
+            out_dir / "best_policy.onnx",
+            obs_dim=obs_dim,
+        )
+    print(
+        f"saved {out_dir / 'policy.onnx'} ({size_kb:.1f} KB, ORT max diff {diff:.2e})"
+    )
+
+
+def train(args):
+    torch.set_num_threads(min(4, args.num_envs))
+    np.random.seed(args.seed)
+    torch.manual_seed(args.seed)
+
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    obs_dim = OBS_DIM * args.history
+    priv_dim = PRIV_DIM + (args.history - 1) * OBS_DIM
+    init_t_level = _init_terrain_level(args)
+    reward_cfg = load_reward_config(args.reward_config)
+    _write_run_meta(args, out_dir, obs_dim, priv_dim, init_t_level, reward_cfg)
+
+    actor_hidden = _actor_hidden(args)
+    ac, obs_rms, priv_rms = _build_model(args, obs_dim, priv_dim, actor_hidden)
+    mirror = Mirror(args.history) if args.sym_coef > 0.0 else None
+    if mirror is not None and args.resume:
+        mirror.symmetrize_rms(obs_rms)
 
     dr_mask = (
         [s.strip() for s in args.dr_mask.split(",") if s.strip()]
@@ -479,25 +668,11 @@ def train(args):
     if args.terrain != "flat" and args.num_envs > 1:
         vec.set_terrain(args.terrain, init_t_level, spread=True)
 
-    T, N = args.n_steps, args.num_envs
-    batch = T * N
+    roll = Rollout(args.n_steps, args.num_envs, obs_dim, priv_dim)
+    batch = roll.T * roll.N
     iters = max(1, (args.total_steps + batch - 1) // batch)
-    gamma, lam, clip_eps = 0.99, 0.95, 0.2
-
-    obs_buf = np.zeros((T, N, obs_dim), dtype=np.float32)
-    priv_buf = np.zeros((T, N, priv_dim), dtype=np.float32)
-    act_buf = np.zeros((T, N, ACT_DIM), dtype=np.float32)
-    logp_buf = np.zeros((T, N), dtype=np.float32)
-    rew_buf = np.zeros((T, N), dtype=np.float32)
-    val_buf = np.zeros((T, N), dtype=np.float32)
-    term_buf = np.zeros((T, N), dtype=np.float32)
-
     obs, priv = vec.reset()
-    ep_ret = np.zeros(N, dtype=np.float64)
-    ep_len = np.zeros(N, dtype=np.int32)
-    recent_rets, recent_lens, recent_terms = [], [], []
-    curr_t_level = init_t_level
-    best_t_level = init_t_level
+    level = best_level = init_t_level
     best_ret = -1e9
     t0 = time.time()
 
@@ -507,159 +682,43 @@ def train(args):
             for g in opt.param_groups:
                 g["lr"] = max(3e-5, args.lr * frac)
 
-            step_metrics = []
-            for t in range(T):
-                if args.sym_coef > 0.0:
-                    obs_mir = _mirror_obs_np(
-                        obs, obs_perm_np, obs_sign_np, args.history
-                    )
-                    obs_rms.update(np.concatenate([obs, obs_mir], axis=0))
-                else:
-                    obs_rms.update(obs)
-                priv_rms.update(priv)
-                o_n = obs_rms.normalize(obs)
-                p_n = priv_rms.normalize(priv)
-                obs_buf[t], priv_buf[t] = o_n, p_n
-
-                with torch.no_grad():
-                    a_t, lp_t, v_t = ac.act(
-                        torch.from_numpy(o_n), torch.from_numpy(p_n)
-                    )
-                a_np = a_t.numpy()
-                act_buf[t] = a_np
-                logp_buf[t] = lp_t.numpy()
-                val_buf[t] = v_t.numpy()
-
-                next_obs, next_priv, rew, done, term, trunc_priv, metrics = vec.step(
-                    np.clip(a_np, -1.0, 1.0)
-                )
-                step_metrics.append(metrics)
-
-                rew_boot = rew.copy()
-                for i in range(N):
-                    if trunc_priv[i] is not None:
-                        with torch.no_grad():
-                            tp_n = priv_rms.normalize(trunc_priv[i][None, :])
-                            v_trunc = float(ac.critic(torch.from_numpy(tp_n)).item())
-                        rew_boot[i] += gamma * v_trunc
-                rew_buf[t] = rew_boot
-                term_buf[t] = term.astype(np.float32)
-
-                ep_ret += rew
-                ep_len += 1
-                for i in range(N):
-                    if done[i]:
-                        recent_rets.append(float(ep_ret[i]))
-                        recent_lens.append(int(ep_len[i]))
-                        recent_terms.append(1.0 if term[i] else 0.0)
-                        ep_ret[i] = 0.0
-                        ep_len[i] = 0
-                obs, priv = next_obs, next_priv
-
+            obs, priv, step_metrics = roll.collect(
+                vec, ac, obs_rms, priv_rms, obs, priv, mirror
+            )
             with torch.no_grad():
                 last_v = (
                     ac.critic(torch.from_numpy(priv_rms.normalize(priv)))
                     .squeeze(-1)
                     .numpy()
                 )
-
-            adv = np.zeros((T, N), dtype=np.float32)
-            gae = np.zeros(N, dtype=np.float32)
-            for t in reversed(range(T)):
-                nxt_v = last_v if t == T - 1 else val_buf[t + 1]
-                non_term = 1.0 - term_buf[t]
-                delta = rew_buf[t] + gamma * nxt_v * non_term - val_buf[t]
-                gae = delta + gamma * lam * non_term * gae
-                adv[t] = gae
-            ret = adv + val_buf
-
-            b_obs = torch.from_numpy(obs_buf.reshape(batch, obs_dim))
-            b_priv = torch.from_numpy(priv_buf.reshape(batch, priv_dim))
-            b_act = torch.from_numpy(act_buf.reshape(batch, ACT_DIM))
-            b_logp = torch.from_numpy(logp_buf.reshape(batch))
-            b_adv = torch.from_numpy(adv.reshape(batch))
-            b_ret = torch.from_numpy(ret.reshape(batch))
-            b_val = torch.from_numpy(val_buf.reshape(batch))
-            b_adv = (b_adv - b_adv.mean()) / (b_adv.std() + 1e-8)
-
-            idx = np.arange(batch)
-            rms_m_np, rms_s_np = obs_rms.params()
-            mean_t = torch.from_numpy(rms_m_np)
-            inv_std_t = torch.from_numpy(rms_s_np)
-            for _ in range(args.epochs):
-                np.random.shuffle(idx)
-                for s in range(0, batch, args.minibatch):
-                    mb = idx[s : s + args.minibatch]
-                    new_lp, ent, v_pred = ac.evaluate(b_obs[mb], b_priv[mb], b_act[mb])
-                    ratio = torch.exp(new_lp - b_logp[mb])
-                    pg1 = -b_adv[mb] * ratio
-                    pg2 = -b_adv[mb] * torch.clamp(
-                        ratio, 1.0 - clip_eps, 1.0 + clip_eps
-                    )
-                    pg_loss = torch.max(pg1, pg2).mean()
-                    v_clip = b_val[mb] + torch.clamp(
-                        v_pred - b_val[mb], -clip_eps, clip_eps
-                    )
-                    v_loss = (
-                        0.5
-                        * torch.max(
-                            (v_pred - b_ret[mb]) ** 2, (v_clip - b_ret[mb]) ** 2
-                        ).mean()
-                    )
-                    ent_coef = 0.002 * (1.0 - 0.75 * (it - 1) / iters)
-                    loss = pg_loss + 0.5 * v_loss - ent_coef * ent.mean()
-                    if args.sym_coef > 0.0:
-                        mu_orig = torch.tanh(ac.actor(b_obs[mb]))
-                        obs_m = _mirror_obs_norm_torch(
-                            b_obs[mb],
-                            obs_perm_t,
-                            obs_sign_t,
-                            mean_t,
-                            inv_std_t,
-                            args.history,
-                        )
-                        mu_mirr = torch.tanh(ac.actor(obs_m))
-                        mu_mirr_back = mu_mirr[:, act_perm_t] * act_sign_t
-                        sym_loss = ((mu_orig - mu_mirr_back) ** 2).mean()
-                        loss = loss + args.sym_coef * sym_loss
-
-                    opt.zero_grad()
-                    loss.backward()
-                    nn.utils.clip_grad_norm_(ac.parameters(), 0.5)
-                    opt.step()
+            adv, ret = roll.advantages(last_v)
+            ent_coef = 0.002 * (1.0 - 0.75 * (it - 1) / iters)
+            _ppo_update(args, ac, opt, roll, adv, ret, obs_rms, mirror, ent_coef)
 
             total_done = it * batch
             m_arr = np.concatenate(step_metrics, axis=0)
             mean_ret = (
-                float(np.mean(recent_rets[-40:]))
-                if recent_rets
-                else float(rew_buf.mean() * T)
+                float(np.mean(roll.recent_rets[-40:]))
+                if roll.recent_rets
+                else float(roll.rew.mean() * roll.T)
             )
-            mean_len = float(np.mean(recent_lens[-40:])) if recent_lens else float(T)
+            mean_len = (
+                float(np.mean(roll.recent_lens[-40:]))
+                if roll.recent_lens
+                else float(roll.T)
+            )
             sps = total_done / max(1e-6, time.time() - t0)
 
             if (
                 args.terrain != "flat"
                 and args.terrain_curriculum
-                and len(recent_terms) >= 8
+                and len(roll.recent_terms) >= 8
                 and it % 3 == 0
             ):
-                surv = 1.0 - float(np.mean(recent_terms[-24:]))
-                new_lvl = curr_t_level
-                if (surv >= 0.65 or mean_len >= 550.0) and curr_t_level < 1.0:
-                    new_lvl = min(1.0, round(curr_t_level + 0.15, 2))
-                elif surv < 0.20 and mean_len < 200.0 and curr_t_level > 0.30:
-                    new_lvl = max(0.30, round(curr_t_level - 0.05, 2))
-                if new_lvl != curr_t_level:
-                    curr_t_level = new_lvl
-                    vec.set_terrain(args.terrain, curr_t_level, spread=True)
-                    recent_terms.clear()
-                    print(
-                        f"  [curriculum] terrain={args.terrain} level -> {curr_t_level:.2f} (surv {surv * 100:.0f}%, len {mean_len:.0f})"
-                    )
+                level = _terrain_curriculum_step(args, vec, roll, level, mean_len)
 
             if it == 1 or it % 5 == 0 or it == iters:
-                lvl_str = f" | lvl {curr_t_level:.2f}" if args.terrain != "flat" else ""
+                lvl_str = f" | lvl {level:.2f}" if args.terrain != "flat" else ""
                 print(
                     f"it {it:3d}/{iters} | steps {total_done:7d} | sps {sps:5.0f} | "
                     f"ret {mean_ret:7.1f} | len {mean_len:5.0f} | "
@@ -668,44 +727,13 @@ def train(args):
                 )
 
             if it >= 3 and (
-                curr_t_level > best_t_level
-                or (curr_t_level == best_t_level and mean_ret > best_ret)
+                level > best_level or (level == best_level and mean_ret > best_ret)
             ):
-                best_t_level = curr_t_level
-                best_ret = mean_ret
-                torch.save(
-                    {
-                        "model": ac.state_dict(),
-                        "obs_rms": obs_rms,
-                        "priv_rms": priv_rms,
-                    },
-                    out_dir / "best.pt",
-                )
+                best_level, best_ret = level, mean_ret
+                _save_checkpoint(out_dir / "best.pt", ac, obs_rms, priv_rms)
 
-        torch.save(
-            {"model": ac.state_dict(), "obs_rms": obs_rms, "priv_rms": priv_rms},
-            out_dir / "checkpoint.pt",
-        )
-        size_kb, diff = export_actor_onnx(
-            ac, obs_rms, out_dir / "policy.onnx", obs_dim=obs_dim
-        )
-        if (out_dir / "best.pt").exists():
-            best_ckpt = torch.load(
-                out_dir / "best.pt", map_location="cpu", weights_only=False
-            )
-            best_ac = AsymmetricAC(
-                obs_dim=obs_dim, priv_dim=priv_dim, actor_hidden=actor_hidden
-            )
-            best_ac.load_state_dict(best_ckpt["model"])
-            export_actor_onnx(
-                best_ac,
-                best_ckpt["obs_rms"],
-                out_dir / "best_policy.onnx",
-                obs_dim=obs_dim,
-            )
-        print(
-            f"saved {out_dir / 'policy.onnx'} ({size_kb:.1f} KB, ORT max diff {diff:.2e})"
-        )
+        _save_checkpoint(out_dir / "checkpoint.pt", ac, obs_rms, priv_rms)
+        _export_policies(out_dir, ac, obs_rms, obs_dim, priv_dim, actor_hidden)
     finally:
         vec.close()
 

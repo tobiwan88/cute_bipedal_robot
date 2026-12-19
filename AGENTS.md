@@ -7,7 +7,7 @@ firmware on ESP32, RL that runs on a Mac.
 ## Start
 - Skills (submodule `.agents/skills`, symlinked in `.claude/skills`): `solidcraft-cad`, `kicad-review`, `esp32-firmware`, `mujoco-rl`.
   Use the product tools first (SolidCraft MCP/CLI, `kicad-cli`, `kcr`, `idf.py`); scripts only add what they lack. After a clone: `git submodule update --init`.
-- Single source of truth: `config/bunny.json` (targets: `config/requirements.json`); CAD and MJCF are generated from it.
+- Single source of truth: `config/bunny.json` (targets: `config/requirements.json`); CAD and MJCF are generated from it. The policy contract (action scale, action filter, gait schedule) is `bunny.json` `policy`; sim reads it via `track-b-sim/walk_gen.py`.
   Generated output is never hand-edited and not in git. Vendor files (`references/`, `docs/ST3125/`) stay local.
 - KiCad files are the electrical design source; structs in `fw-common/include/bny_link.h` are the wire format.
 
@@ -17,7 +17,7 @@ firmware on ESP32, RL that runs on a Mac.
 - CAD: `.venv/bin/python .agents/skills/solidcraft-cad/scripts/sc_build.py [part]`; plates: `tools/cad/print_plates.py`.
 - ECAD: `python3 .agents/skills/kicad-review/scripts/review.py --doctor`; mainboard check: same script on
   `track-c-hw-fw/mainboard/kicad/bunny_mainboard.kicad_sch --expect track-c-hw-fw/mainboard/kicad/bunny_mainboard.expected.json`.
-- Numbers: every number in a reply comes from a script run in this turn (`tools/calc/`, `stand_test.py`, `make test`).
+- Numbers: every number in a reply comes from a script run in this turn (`tools/calc/`, `stand_test.py`, `scripts/check.sh`; firmware tests run as CMake/ctest inside it).
 
 ## Open (not in code/config)
 - Servo #1 unmeasured: STS3215 body, axes, M2 grids, spline, rear boss (idler MF105ZZ vs printed hub); DM-S0020 ear servo

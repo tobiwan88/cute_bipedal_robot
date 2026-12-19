@@ -14,10 +14,19 @@ from typing import Any, cast
 import mujoco as _mujoco_mod
 import numpy as np
 import onnxruntime as ort
-from bunny_env import NOMINAL_Z, OBS_DIM, BunnyEnv, ObsStack, _wrap_angle
+from bunny_env import (
+    CONTROL_DT,
+    CONTROL_HZ,
+    NOMINAL_Z,
+    OBS_DIM,
+    BunnyEnv,
+    ObsStack,
+    _wrap_angle,
+)
 from PIL import Image, ImageDraw
 from terrain import TERRAIN_MODES
 from walk_gen import (
+    BOUNCE_FREQ_HZ,
     Z_RUN,
     Z_TURN,
     Z_WALK,
@@ -293,9 +302,9 @@ def record_goal(out_dir, label=None, also_demo_dir=None, mode="all"):
 
     x, y, yaw, phase = 0.0, 0.0, 0.0, 0.0
     total_s = 12.0 if mode == "walk" else (18.0 if mode == "all" else 8.0)
-    total_steps = int(total_s * 50)
+    total_steps = int(total_s * CONTROL_HZ)
     for step_idx in range(total_steps):
-        t = step_idx * 0.02
+        t = step_idx * CONTROL_DT
         seg, cmd = _schedule(t, mode=mode)
         if seg != prev_label:
             seg_stats[seg]["start_xy"] = (x, y)
@@ -315,31 +324,33 @@ def record_goal(out_dir, label=None, also_demo_dir=None, mode="all"):
         elif base == "WALK":
             ref = walk_reference(phase, cmd[0], cmd[1], cmd[2])
             q_ref = ref["q_ref"]
-            phase = (phase + 2.0 * math.pi * ref["freq"] * 0.02) % (2.0 * math.pi)
+            phase = (phase + 2.0 * math.pi * ref["freq"] * CONTROL_DT) % (2.0 * math.pi)
             z_torso = Z_WALK
             roll = ref["roll_ref"]
         elif base == "TURN":
             ref = turn_reference(phase, cmd[2])
             q_ref = ref["q_ref"]
-            phase = (phase + 2.0 * math.pi * ref["freq"] * 0.02) % (2.0 * math.pi)
+            phase = (phase + 2.0 * math.pi * ref["freq"] * CONTROL_DT) % (2.0 * math.pi)
             z_torso = Z_TURN
             roll = ref["roll_ref"]
         elif base == "BOUNCE":
-            phase = (phase + 2.0 * math.pi * 1.5 * 0.02) % (2.0 * math.pi)
+            phase = (phase + 2.0 * math.pi * BOUNCE_FREQ_HZ * CONTROL_DT) % (
+                2.0 * math.pi
+            )
             dz = -0.024 + min(cmd[4], 0.029) * math.sin(phase)
             q_ref = squat_reference(dz, lean_scale=0.0)["q_ref"]
             z_torso = NOMINAL_Z + dz
         else:  # RUN
             ref = run_reference(phase, cmd[0], cmd[1], cmd[2])
             q_ref = ref["q_ref"]
-            phase = (phase + 2.0 * math.pi * ref["freq"] * 0.02) % (2.0 * math.pi)
+            phase = (phase + 2.0 * math.pi * ref["freq"] * CONTROL_DT) % (2.0 * math.pi)
             z_torso = Z_RUN
             roll = ref["roll_ref"]
             pitch = 0.11
 
-        yaw = _wrap_angle(yaw + cmd[2] * 0.02)
-        x += (cmd[0] * math.cos(yaw) - cmd[1] * math.sin(yaw)) * 0.02
-        y += (cmd[0] * math.sin(yaw) + cmd[1] * math.cos(yaw)) * 0.02
+        yaw = _wrap_angle(yaw + cmd[2] * CONTROL_DT)
+        x += (cmd[0] * math.cos(yaw) - cmd[1] * math.sin(yaw)) * CONTROL_DT
+        y += (cmd[0] * math.sin(yaw) + cmd[1] * math.cos(yaw)) * CONTROL_DT
 
         env.d.qpos[0:3] = [x, y, z_torso]
         env.d.qpos[3:7] = _euler_to_quat(roll, pitch, yaw)
@@ -451,9 +462,9 @@ def record(
     prev_label = None
 
     total_s = 12.0 if mode == "walk" else (18.0 if mode == "all" else 8.0)
-    total_steps = int(total_s * 50)
+    total_steps = int(total_s * CONTROL_HZ)
     for step_idx in range(total_steps):
-        t = step_idx * 0.02
+        t = step_idx * CONTROL_DT
         seg, cmd = _schedule(t, mode=mode)
         changed = seg != prev_label
         if changed:

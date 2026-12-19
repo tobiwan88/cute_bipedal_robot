@@ -8,7 +8,7 @@ from typing import cast
 
 import numpy as np
 import onnxruntime as ort
-from bunny_env import OBS_DIM, TASKS, BunnyEnv, ObsStack
+from bunny_env import CONTROL_DT, OBS_DIM, TASKS, BunnyEnv, ObsStack
 from terrain import TERRAIN_MODES
 
 HERE = Path(__file__).resolve().parent
@@ -94,7 +94,7 @@ def evaluate(
                         peak_z_legs[leg].append(float(info["step_peak_z_mm"]))
             if viewer:
                 viewer.sync()
-                time.sleep(0.02)
+                time.sleep(CONTROL_DT)
             if done:
                 if info.get("terminated", False):
                     falls += 1
@@ -104,7 +104,7 @@ def evaluate(
         rets.append(ep_ret)
         steps_list.append(ep_steps)
 
-    total_min = (sum(steps_list) * 0.02) / 60.0
+    total_min = (sum(steps_list) * CONTROL_DT) / 60.0
     falls_per_min = falls / max(1e-6, total_min)
     surv_rate = 100.0 * (episodes - falls) / episodes
     rms_torque = float(np.sqrt(np.mean(sq_torques)))

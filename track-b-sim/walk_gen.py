@@ -7,8 +7,16 @@ from pathlib import Path
 
 import numpy as np
 
-HERE = Path(__file__).resolve().parent
-FOOT_LEN = 0.096  # m (config/bunny.json foot.length)
+CFG = json.loads(
+    (Path(__file__).resolve().parents[1] / "config" / "bunny.json").read_text()
+)
+POLICY = CFG["policy"]
+GAIT = POLICY["gait"]
+ACTION_SCALE = np.tile(np.array(POLICY["action_scale_rad"], dtype=np.float64), 2)
+ACTION_FILTER_NEW = float(POLICY["action_filter_new"])
+TURN_FREQ_HZ = float(GAIT["turn_freq_hz"])
+BOUNCE_FREQ_HZ = float(GAIT["bounce_freq_hz"])
+FOOT_LEN = CFG["foot"]["length"] / 1000.0  # m
 THIGH = 0.095  # m
 SHIN = 0.095  # m
 Z_WALK = 0.242  # m (bent-knee stance avoids knee=0 singularity & caps swing speed)
@@ -21,22 +29,27 @@ Z_RUN = 0.244  # m nominal pelvis height during run
 DZ_RUN = 0.168  # m
 
 
-def walk_schedule(vx, vy=0.0):
-    """Return coupled (step_len_m, gait_freq_hz) enforcing ~1.0-1.38 FL steps under v = 2 * f * L_step."""
+def _schedule(gait, vx, vy):
+    """(step_len_m, gait_freq_hz) coupled by v = 2 * f * step_len."""
     v_mag = math.hypot(float(vx), float(vy))
+    base = gait["step_len_base_m"]
     step_len = float(
-        np.clip(FOOT_LEN + 0.42 * (v_mag - 0.16), FOOT_LEN, 1.38 * FOOT_LEN)
+        np.clip(
+            base + gait["step_len_gain"] * (v_mag - gait["speed_ref_m_s"]),
+            base,
+            gait["step_len_max_m"],
+        )
     )
-    freq = float(np.clip(v_mag / max(2.0 * step_len, 1e-6), 0.82, 0.92))
-    return step_len, freq
+    f_lo, f_hi = gait["freq_hz"]
+    return step_len, float(np.clip(v_mag / max(2.0 * step_len, 1e-6), f_lo, f_hi))
+
+
+def walk_schedule(vx, vy=0.0):
+    return _schedule(GAIT["walk"], vx, vy)
 
 
 def run_schedule(vx, vy=0.0):
-    """Return coupled (step_len_m, gait_freq_hz) for dynamic running strides (1.35-1.61 FL)."""
-    v_mag = math.hypot(float(vx), float(vy))
-    step_len = float(np.clip(0.130 + 0.20 * (v_mag - 0.30), 0.130, 0.155))
-    freq = float(np.clip(v_mag / max(2.0 * step_len, 1e-6), 1.05, 1.25))
-    return step_len, freq
+    return _schedule(GAIT["run"], vx, vy)
 
 
 def _leg_foot_xz(p, step_len, z_clear=Z_CLEAR):
@@ -122,7 +135,7 @@ def squat_reference(cmd_dh, lean_scale=0.14):
 
 def turn_reference(phase, wz):
     """Generate alternating in-place pivot stepping reference with exact L/R mirror symmetry."""
-    freq = 0.90
+    freq = TURN_FREQ_HZ
     roll_ref = 0.05 * math.sin(phase + 0.30)
     p_l = (phase % (2.0 * math.pi)) / (2.0 * math.pi)
     p_r = ((phase + math.pi) % (2.0 * math.pi)) / (2.0 * math.pi)
@@ -199,8 +212,7 @@ def run_reference(phase, vx, vy=0.0, wz=0.0):
 
 
 def selftest():
-    cfg = json.loads((HERE.parent / "config" / "bunny.json").read_text())
-    lim = cfg["joint_limits_deg"]
+    lim = CFG["joint_limits_deg"]
     bounds = [
         (
             math.radians(lim["hip_yaw"]["toe_in"]),
@@ -211,9 +223,8 @@ def selftest():
         (math.radians(lim["knee"][0]), math.radians(lim["knee"][1])),
         (math.radians(lim["ankle"][0]), math.radians(lim["ankle"][1])),
     ] * 2
-    pose = cfg["legs"]["neutral_pose_deg"]
+    pose = CFG["legs"]["neutral_pose_deg"]
     q0 = np.radians([0.0, 0.0, pose["hip_pitch"], pose["knee"], pose["ankle"]] * 2)
-    action_scale = np.array([0.25, 0.25, 0.72, 1.12, 0.62] * 2)
 
     dt = 0.02
     for vx in (0.16, 0.20, 0.22, 0.24):
@@ -229,7 +240,7 @@ def selftest():
                 assert lo <= q[j] <= hi, (
                     f"joint {j} out of limit at vx={vx}: {q[j]:.3f} not in [{lo:.3f}, {hi:.3f}]"
                 )
-            ratio = np.max(np.abs(q - q0) / action_scale)
+            ratio = np.max(np.abs(q - q0) / ACTION_SCALE)
             assert ratio < 0.97, (
                 f"ACTION_SCALE headroom exceeded at vx={vx}: ratio={ratio:.3f}"
             )
@@ -243,7 +254,7 @@ def selftest():
             )
         qs = np.array(qs)
         max_qd = float(np.max(np.abs(np.diff(qs, axis=0)) / dt))
-        max_ratio = float(np.max(np.abs(qs - q0) / action_scale))
+        max_ratio = float(np.max(np.abs(qs - q0) / ACTION_SCALE))
         assert max_qd < 4.95, f"joint speed {max_qd:.2f} >= 4.95 rad/s at vx={vx}"
         print(
             f"walk_gen vx={vx:.2f} m/s -> step={step_len * 1000:.1f} mm ({step_len / FOOT_LEN:.2f} FL), "
@@ -255,7 +266,7 @@ def selftest():
         q = squat_reference(dh)["q_ref"]
         for j, (lo, hi) in enumerate(bounds):
             assert lo <= q[j] <= hi
-        assert np.max(np.abs(q - q0) / action_scale) <= 0.98
+        assert np.max(np.abs(q - q0) / ACTION_SCALE) <= 0.98
         assert np.max(np.abs(q - np.concatenate([s_lr * q[5:], s_lr * q[:5]]))) < 1e-9
 
     for wz in (-1.0, 0.75, 1.0):
@@ -264,7 +275,7 @@ def selftest():
             q = turn_reference(ph, wz)["q_ref"]
             for j, (lo, hi) in enumerate(bounds):
                 assert lo <= q[j] <= hi
-            assert np.max(np.abs(q - q0) / action_scale) <= 0.98
+            assert np.max(np.abs(q - q0) / ACTION_SCALE) <= 0.98
             q_mir = turn_reference((ph + math.pi) % (2.0 * math.pi), -wz)["q_ref"]
             assert (
                 np.max(np.abs(q_mir - np.concatenate([s_lr * q[5:], s_lr * q[:5]])))
@@ -280,7 +291,7 @@ def selftest():
             q = run_reference(ph, vx, 0.0, 0.20)["q_ref"]
             for j, (lo, hi) in enumerate(bounds):
                 assert lo <= q[j] <= hi
-            max_ratio = max(max_ratio, float(np.max(np.abs(q - q0) / action_scale)))
+            max_ratio = max(max_ratio, float(np.max(np.abs(q - q0) / ACTION_SCALE)))
             q_mir = run_reference((ph + math.pi) % (2.0 * math.pi), vx, 0.0, -0.20)[
                 "q_ref"
             ]
