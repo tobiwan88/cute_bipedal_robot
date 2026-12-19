@@ -284,6 +284,7 @@ static void ble_host_task(void*) {
 }
 
 // ---- Display + face loop ----
+static uint16_t* g_prev = nullptr; // PSRAM copy of last flushed frame (dirty-stripe compare); null = full flush
 static void init_display() {
     spi_bus_config_t bus{};
     bus.mosi_io_num = PIN_DISP_MOSI;
@@ -317,6 +318,12 @@ static void init_display() {
 
     g_fb = (uint16_t*)heap_caps_malloc((size_t)bny::kFaceW * bny::kFaceH * 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA);
     ESP_ERROR_CHECK(g_fb ? ESP_OK : ESP_ERR_NO_MEM);
+    g_prev = (uint16_t*)heap_caps_malloc((size_t)bny::kFaceW * bny::kFaceH * 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA);
+    if (!g_prev) {
+        ESP_LOGE(TAG,
+                 "face: prev frame alloc failed (%d B), falling back to full-frame flush",
+                 bny::kFaceW * bny::kFaceH * 2);
+    }
     ESP_LOGI(TAG,
              "display up (ST7789, PSRAM fb %d B, psram total %u B, cpu %u MHz)",
              bny::kFaceW * bny::kFaceH * 2,
@@ -616,17 +623,52 @@ static void bench_task(void*) {
 #endif
 
 static void face_task(void*) {
+    constexpr int kStripeH = 40; // 6 stripes over 240 rows; one dirty stripe is ~5 ms SPI at 40 MHz
     uint32_t tick = 0;
+    bool prev_valid = false; // first frame: every stripe is dirty
+    float render_ema_us = 0.0f;
+    float flush_ema_us = 0.0f;
+    float stripes_ema = 0.0f;
     for (;;) {
         const uint32_t t = now_ms();
         bny::FaceParams p;
         p.expr = bny::expr_for_mode(g_cmd.effective(t).mode);
         p.blink = (t % 3000) > 2880 ? 100 : 0;
         p.look_x = (int8_t)((tick / 40) % 3 - 1);
+        const int64_t render_t0 = esp_timer_get_time();
         bny::render_face({g_fb, (size_t)bny::kFaceW * bny::kFaceH}, bny::kFaceW, bny::kFaceH, p);
-        ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(g_panel, 0, 0, bny::kFaceW, bny::kFaceH, g_fb));
+        const int64_t render_us = esp_timer_get_time() - render_t0;
+        const int64_t flush_t0 = esp_timer_get_time();
+        int stripes = 0;
+        if (g_prev) {
+            for (int y0 = 0; y0 < bny::kFaceH; y0 += kStripeH) {
+                const int y1 = y0 + kStripeH < bny::kFaceH ? y0 + kStripeH : bny::kFaceH;
+                const size_t off = (size_t)y0 * (size_t)bny::kFaceW;
+                const size_t bytes = (size_t)(y1 - y0) * (size_t)bny::kFaceW * 2;
+                if (!prev_valid || memcmp(g_fb + off, g_prev + off, bytes) != 0) {
+                    ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(g_panel, 0, y0, bny::kFaceW, y1, g_fb + off));
+                    memcpy(g_prev + off, g_fb + off, bytes);
+                    ++stripes;
+                }
+            }
+            prev_valid = true;
+        } else { // g_prev alloc failed at boot: full-frame flush as before
+            ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(g_panel, 0, 0, bny::kFaceW, bny::kFaceH, g_fb));
+            stripes = bny::kFaceH / kStripeH;
+        }
+        const int64_t flush_us = esp_timer_get_time() - flush_t0;
+        render_ema_us = tick == 0 ? (float)render_us : render_ema_us + 0.1f * ((float)render_us - render_ema_us);
+        flush_ema_us = tick == 0 ? (float)flush_us : flush_ema_us + 0.1f * ((float)flush_us - flush_ema_us);
+        stripes_ema = tick == 0 ? (float)stripes : stripes_ema + 0.1f * ((float)stripes - stripes_ema);
+        if ((tick + 1) % 5 == 0) { // 1 Hz at the 200 ms tick
+            ESP_LOGI(TAG,
+                     "face: render %lld us, flush %lld us (%d stripes)",
+                     (long long)render_ema_us,
+                     (long long)flush_ema_us,
+                     (int)(stripes_ema + 0.5f));
+        }
         ++tick;
-        vTaskDelay(pdMS_TO_TICKS(200)); // full-frame SPI flush ~31 ms at 40 MHz; partial flush later
+        vTaskDelay(pdMS_TO_TICKS(200));
     }
 }
 
