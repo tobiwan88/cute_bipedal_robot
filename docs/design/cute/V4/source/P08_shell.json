@@ -265,13 +265,13 @@
   ],
   [
    "sa0",
-   "1.0051",
+   "1.0398",
    "slope factor (gen_shell.py)",
    ""
   ],
   [
    "sb0",
-   "1.0034",
+   "1.0469",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -287,13 +287,13 @@
   ],
   [
    "sa1",
-   "1.0023",
+   "1.0179",
    "slope factor (gen_shell.py)",
    ""
   ],
   [
    "sb1",
-   "1.0015",
+   "1.0211",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -309,13 +309,13 @@
   ],
   [
    "sa2",
-   "1.0000",
+   "1.0003",
    "slope factor (gen_shell.py)",
    ""
   ],
   [
    "sb2",
-   "1.0001",
+   "1.0003",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -331,13 +331,13 @@
   ],
   [
    "sa3",
-   "1.0116",
+   "1.0051",
    "slope factor (gen_shell.py)",
    ""
   ],
   [
    "sb3",
-   "1.0184",
+   "1.0082",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -353,13 +353,13 @@
   ],
   [
    "sa4",
-   "1.0720",
+   "1.0451",
    "slope factor (gen_shell.py)",
    ""
   ],
   [
    "sb4",
-   "1.1124",
+   "1.0712",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -375,13 +375,13 @@
   ],
   [
    "sa5",
-   "1.2799",
+   "1.2048",
    "slope factor (gen_shell.py)",
    ""
   ],
   [
    "sb5",
-   "1.4197",
+   "1.3124",
    "slope factor (gen_shell.py)",
    ""
   ],
