@@ -40,14 +40,17 @@ extern "C" void app_main(void) {
 
     g_face.init_display();
     bnyfw::Board::init_ears();
+    // R2 core pinning (in each service's start()): core1 = imu (prio 6) + ctrl
+    // (prio 5); core0 = face (4), ina/bus/bench (3). NimBLE host stays core0
+    // (pinned by nimble_port_freertos_init), as does the main task.
     if constexpr (bny_caps::kHasI8Weights || bny_caps::kHasTflmModel) {
-        xTaskCreate(&bnyfw::BenchTask::task_entry, "bench", 16384, &g_bench, 5, nullptr);
+        g_bench.start();
     }
-    xTaskCreate(&bnyfw::FaceDisplay::task_entry, "face", 4096, &g_face, 5, nullptr);
-    xTaskCreate(&bnyfw::ImuTask::task_entry, "imu", 4096, &g_imu, 5, nullptr);
-    xTaskCreate(&bnyfw::InaTask::task_entry, "ina", 4096, &g_ina, 3, nullptr);
-    xTaskCreate(&bnyfw::BusService::task_entry, "bus", 4096, &g_bus, 3, nullptr);
-    xTaskCreate(&bnyfw::CtrlTask::task_entry, "ctrl", 8192, &g_ctrl, 5, nullptr);
+    g_face.start();
+    g_imu.start();
+    g_ina.start();
+    g_bus.start();
+    g_ctrl.start();
 
     esp_err_t nv = nvs_flash_init();
     if (nv == ESP_ERR_NVS_NO_FREE_PAGES || nv == ESP_ERR_NVS_NEW_VERSION_FOUND) {

@@ -32,6 +32,45 @@ ina_state_t SharedState::copy_ina() const {
     return s;
 }
 
+void SharedState::init_est_snapshot(const float gravity[3], bool initialized) {
+    est_version_.fetch_add(1, std::memory_order_acq_rel); // -> odd: write in progress
+    for (int i = 0; i < 3; ++i) {
+        est_.gravity[i] = gravity[i]; // seq stays 0: no sample consumed yet
+        est_.gyro[i] = 0.0f;
+        est_.acc[i] = 0.0f;
+    }
+    est_.seq = 0;
+    est_.initialized = initialized;
+    est_version_.fetch_add(1, std::memory_order_release); // -> even: snapshot visible
+}
+
+void SharedState::publish_est_snapshot(const float gravity[3],
+                                       const float gyro[3],
+                                       const float acc[3],
+                                       bool initialized) {
+    est_version_.fetch_add(1, std::memory_order_acq_rel); // -> odd: write in progress
+    for (int i = 0; i < 3; ++i) {
+        est_.gravity[i] = gravity[i];
+        est_.gyro[i] = gyro[i];
+        est_.acc[i] = acc[i];
+    }
+    est_.seq += 1;
+    est_.initialized = initialized;
+    est_version_.fetch_add(1, std::memory_order_release); // -> even: snapshot visible
+}
+
+EstSnapshot SharedState::copy_est_snapshot() const {
+    EstSnapshot snap{};
+    uint32_t version = 0;
+    do {
+        version = est_version_.load(std::memory_order_acquire);
+        if (version & 1u) continue; // writer mid-publish: spin (writes are brief, 1 kHz max)
+        snap = est_;
+        std::atomic_thread_fence(std::memory_order_acquire); // field loads stay before the recheck
+    } while (est_version_.load(std::memory_order_acquire) != version);
+    return snap;
+}
+
 bny_telem_t SharedState::build_telem() {
     bny_telem_t t{};
     t.pitch_cdeg = telem_pitch_cdeg;

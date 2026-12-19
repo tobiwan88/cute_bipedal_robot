@@ -16,7 +16,8 @@ class BusService {
     BusService& operator=(const BusService&) = delete;
     BusService& operator=(BusService&&) = delete;
 
-    void run(); // bus_task loop body (1 s ping cycle)
+    void start(); // pinned core0, prio 3, stack 4096 (R2 pinning)
+    void run();   // bus_task loop body (1 s ping cycle)
     static void task_entry(void* arg);
 
    private:

@@ -16,7 +16,8 @@ class BenchTask {
     BenchTask& operator=(const BenchTask&) = delete;
     BenchTask& operator=(BenchTask&&) = delete;
 
-    void run(); // bench_task body (300 timed steps per backend, then self-delete)
+    void start(); // pinned core0, prio 3, stack 16384 (R2 pinning)
+    void run();   // bench_task body (300 timed steps per backend, then self-delete)
     static void task_entry(void* arg);
 };
 

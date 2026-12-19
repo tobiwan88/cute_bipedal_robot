@@ -16,6 +16,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "pins.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -59,6 +60,11 @@ const float* generated_q0_rad() {
 #else
     return nullptr;
 #endif
+}
+
+void BenchTask::start() {
+    if (xTaskCreatePinnedToCore(&BenchTask::task_entry, "bench", 16384, this, 3, nullptr, bny_pins::kCoreIo) != pdPASS)
+        ESP_LOGE(TAG, "bench: task create failed");
 }
 
 void BenchTask::task_entry(void* arg) {

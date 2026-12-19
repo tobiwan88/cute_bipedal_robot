@@ -12,6 +12,11 @@ namespace bnyfw {
 
 BusService::BusService(SharedState& shared) : shared_(shared) {}
 
+void BusService::start() {
+    if (xTaskCreatePinnedToCore(&BusService::task_entry, "bus", 4096, this, 3, nullptr, bny_pins::kCoreIo) != pdPASS)
+        ESP_LOGE(TAG, "bus: task create failed");
+}
+
 void BusService::task_entry(void* arg) {
     auto* self = static_cast<BusService*>(arg);
     if (self) self->run();

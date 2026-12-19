@@ -14,9 +14,20 @@
 #include "host/ble_hs.h"
 #include "ina226.h"
 #include "lsm6dsv16x.h"
+#include <atomic>
 #include <cstdint>
 
 namespace bnyfw {
+
+// Estimator output snapshot (R2): written only by ImuTask after every consumed
+// IMU sample, read by CtrlTask. Carried under a seqlock (see SharedState docs).
+struct EstSnapshot {
+    float gravity[3] = {0.0f, 0.0f, -1.0f}; // unit sim-convention gravity (est_init placeholder until seq > 0)
+    float gyro[3] = {};
+    float acc[3] = {};
+    uint32_t seq = 0; // publish count; 0 = no sample consumed yet (IMU never answered)
+    bool initialized = false;
+};
 
 // Small helpers shared by the fw-idf tasks (were file-static in main.cpp).
 inline uint32_t now_ms() {
@@ -43,6 +54,19 @@ class SharedState {
     void publish_ina(const ina_state_t& s);
     [[nodiscard]] ina_state_t copy_ina() const;
 
+    // Estimator snapshot seqlock (R2; single writer = ImuTask only):
+    // writer marks est_version_ odd with fetch_add(acq_rel) — the acquire half
+    // keeps earlier stores from moving after it, the release half keeps the
+    // field stores below from moving before it — then stores the fields, then
+    // fetch_add(release) back to even, publishing the whole snapshot. Readers
+    // load the version with acquire, spin while odd, copy the fields, fence
+    // (acquire), and re-load: unchanged + even means a consistent snapshot.
+    // init_est_snapshot stores the seq=0 placeholder fields (no seq bump);
+    // publish_est_snapshot bumps seq by one per consumed IMU sample.
+    void init_est_snapshot(const float gravity[3], bool initialized);
+    void publish_est_snapshot(const float gravity[3], const float gyro[3], const float acc[3], bool initialized);
+    [[nodiscard]] EstSnapshot copy_est_snapshot() const;
+
     // Telemetry frame from the scalar fields + INA mailbox (same fields as pre-split).
     [[nodiscard]] bny_telem_t build_telem();
 
@@ -59,8 +83,10 @@ class SharedState {
 
    private:
     mutable portMUX_TYPE mux_ = portMUX_INITIALIZER_UNLOCKED;
-    lsm_state_t imu_{}; // writer: imu task only; ok=false until the first good SPI read
-    ina_state_t ina_{}; // writer: ina task only; ok=false until the first good I2C read
+    lsm_state_t imu_{};                            // writer: imu task only; ok=false until the first good SPI read
+    ina_state_t ina_{};                            // writer: ina task only; ok=false until the first good I2C read
+    mutable std::atomic<uint32_t> est_version_{0}; // seqlock: odd = snapshot write in progress
+    EstSnapshot est_{};                            // writer: imu task only (via the seqlock above)
 };
 
 } // namespace bnyfw

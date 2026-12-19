@@ -70,6 +70,11 @@ void FaceDisplay::init_display() {
              (unsigned)(esp_clk_cpu_freq() / 1000000));
 }
 
+void FaceDisplay::start() {
+    if (xTaskCreatePinnedToCore(&FaceDisplay::task_entry, "face", 4096, this, 4, nullptr, bny_pins::kCoreIo) != pdPASS)
+        ESP_LOGE(TAG, "face: task create failed");
+}
+
 void FaceDisplay::task_entry(void* arg) {
     auto* self = static_cast<FaceDisplay*>(arg);
     if (self) self->run();
@@ -78,7 +83,9 @@ void FaceDisplay::task_entry(void* arg) {
 void FaceDisplay::run() {
     constexpr int kStripeH = 40; // 6 stripes over 240 rows; one dirty stripe is ~5 ms SPI at 40 MHz
     uint32_t tick = 0;
-    bool prev_valid = false; // first frame: every stripe is dirty
+    uint32_t rendered = 0;    // frames actually rendered (change-only skip below)
+    bool prev_valid = false;  // first frame: every stripe is dirty
+    bny::FaceParams prev_p{}; // params of the last rendered frame (skip when unchanged)
     float render_ema_us = 0.0f;
     float flush_ema_us = 0.0f;
     float stripes_ema = 0.0f;
@@ -88,6 +95,18 @@ void FaceDisplay::run() {
         p.expr = bny::expr_for_mode(cmd_.effective(t).mode);
         p.blink = (t % 3000) > 2880 ? 100 : 0;
         p.look_x = (int8_t)((tick / 40) % 3 - 1);
+        p.look_y = 0;
+        // R2 change-only render: same (expr, blink, look) as the last rendered
+        // frame -> panel already shows it; skip render+flush (and the EMA/log
+        // updates) entirely. prev_valid also gates the prev_-alloc-failed path,
+        // which keeps rendering every tick as before.
+        if (prev_valid && p.expr == prev_p.expr && p.blink == prev_p.blink && p.look_x == prev_p.look_x &&
+            p.look_y == prev_p.look_y) {
+            ++tick;
+            vTaskDelay(pdMS_TO_TICKS(200));
+            continue;
+        }
+        prev_p = p;
         const int64_t render_t0 = esp_timer_get_time();
         bny::render_face({fb_, (size_t)bny::kFaceW * bny::kFaceH}, bny::kFaceW, bny::kFaceH, p);
         const int64_t render_us = esp_timer_get_time() - render_t0;
@@ -110,10 +129,11 @@ void FaceDisplay::run() {
             stripes = bny::kFaceH / kStripeH;
         }
         const int64_t flush_us = esp_timer_get_time() - flush_t0;
-        render_ema_us = tick == 0 ? (float)render_us : render_ema_us + 0.1f * ((float)render_us - render_ema_us);
-        flush_ema_us = tick == 0 ? (float)flush_us : flush_ema_us + 0.1f * ((float)flush_us - flush_ema_us);
-        stripes_ema = tick == 0 ? (float)stripes : stripes_ema + 0.1f * ((float)stripes - stripes_ema);
-        if ((tick + 1) % 5 == 0) { // 1 Hz at the 200 ms tick
+        render_ema_us = rendered == 0 ? (float)render_us : render_ema_us + 0.1f * ((float)render_us - render_ema_us);
+        flush_ema_us = rendered == 0 ? (float)flush_us : flush_ema_us + 0.1f * ((float)flush_us - flush_ema_us);
+        stripes_ema = rendered == 0 ? (float)stripes : stripes_ema + 0.1f * ((float)stripes - stripes_ema);
+        ++rendered;
+        if (rendered % 5 == 0) { // every 5th rendered frame (was 1 Hz at the 200 ms tick)
             ESP_LOGI(TAG,
                      "face: render %lld us, flush %lld us (%d stripes)",
                      (long long)render_ema_us,

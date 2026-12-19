@@ -1,9 +1,12 @@
 #include "sensor_tasks.hpp"
 
+#include "driver/gpio.h"
 #include "driver/i2c_master.h"
 #include "driver/spi_master.h"
+#include "esp_attr.h"
 #include "esp_err.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "pins.hpp"
@@ -12,16 +15,55 @@
 static const char* TAG = "bunny";
 
 namespace bnyfw {
+namespace {
+
+// Configure one interrupt-input GPIO and attach its ISR. The ISR service is
+// installed once per process: a second install reports ESP_ERR_INVALID_STATE,
+// which here means "already installed by the other sensor task" and is fine.
+// Any failure returns false; callers log once and keep polling (never blocks boot).
+bool install_gpio_event_isr(gpio_num_t pin, gpio_int_type_t intr_type, gpio_isr_t handler, void* arg, bool pull_up) {
+    gpio_config_t cfg{};
+    cfg.pin_bit_mask = 1ULL << (unsigned)pin;
+    cfg.mode = GPIO_MODE_INPUT;
+    cfg.pull_up_en = pull_up ? GPIO_PULLUP_ENABLE : GPIO_PULLUP_DISABLE;
+    cfg.pull_down_en = GPIO_PULLDOWN_DISABLE;
+    cfg.intr_type = intr_type;
+    if (gpio_config(&cfg) != ESP_OK) return false;
+    const esp_err_t rc = gpio_install_isr_service(0);
+    if (rc != ESP_OK && rc != ESP_ERR_INVALID_STATE) return false;
+    return gpio_isr_handler_add(pin, handler, arg) == ESP_OK;
+}
+
+} // namespace
 
 ImuTask::ImuTask(SharedState& shared) : shared_(shared) {}
+
+void ImuTask::start() {
+    if (xTaskCreatePinnedToCore(&ImuTask::task_entry, "imu", 4096, this, 6, nullptr, bny_pins::kCoreControl) != pdPASS)
+        ESP_LOGE(TAG, "imu: task create failed");
+}
 
 void ImuTask::task_entry(void* arg) {
     auto* self = static_cast<ImuTask*>(arg);
     if (self) self->run();
 }
 
-// Period note: pdMS_TO_TICKS(1) is 0 at the configured 100 Hz tick, so the
-// period is clamped to 1 tick (10 ms actual) until the tick rate is raised.
+void ImuTask::int1_isr(void* arg) {
+    auto* self = static_cast<ImuTask*>(arg);
+    if (!self || !self->task_handle_) return;
+    BaseType_t woken = pdFALSE;
+    xTaskNotifyFromISR(self->task_handle_, 0, eNoAction, &woken);
+    if (woken == pdTRUE) portYIELD_FROM_ISR();
+}
+
+bool ImuTask::install_int1_isr() {
+    task_handle_ = xTaskGetCurrentTaskHandle();
+    // INT1 data-ready routing in the LSM registers is still UNVERIFIED (R2 adds
+    // no register writes): if the pin never pulses, the loop below times out
+    // and polls exactly as before.
+    return install_gpio_event_isr(bny_pins::PIN_IMU_INT1, GPIO_INTR_POSEDGE, &ImuTask::int1_isr, this, false);
+}
+
 void ImuTask::run() {
     spi_bus_config_t bus{};
     bus.mosi_io_num = bny_pins::PIN_IMU_MOSI;
@@ -63,23 +105,64 @@ void ImuTask::run() {
         ESP_LOGI(TAG, "imu: lsm_init ok");
     }
 
-    TickType_t period = pdMS_TO_TICKS(1);
-    if (period == 0) period = 1; // 100 Hz tick: 1 ms is below one tick
-    TickType_t last_wake = xTaskGetTickCount();
+    // Estimator snapshot starts at the seq=0 placeholder; it only advances on
+    // consumed samples (CtrlTask substitutes the same placeholder while seq==0).
+    shared_.init_est_snapshot(est_.gravity, est_.initialized);
+    if (install_int1_isr()) {
+        ESP_LOGI(TAG, "imu: INT1 GPIO8 ISR installed (event wake, poll fallback)");
+    } else {
+        ESP_LOGW(TAG, "imu: INT1 GPIO8 ISR install failed, polling fallback");
+    }
+
+    // Wait timeout: pdMS_TO_TICKS(1) is 0 at the configured 100 Hz tick, so clamp
+    // to 1 tick (10 ms actual) — identical polling to the pre-R2 DelayUntil loop
+    // when INT1 never fires. The estimator dt below uses esp_timer instead, so it
+    // is the real sample interval, not the clamped tick.
+    TickType_t timeout = pdMS_TO_TICKS(1);
+    if (timeout == 0) timeout = 1;
+    int64_t prev_sample_us = esp_timer_get_time();
     for (;;) {
         lsm_state_t s{};
         if (lsm_read(&hal_, &s) == 0 && s.ok) {
             shared_.publish_imu(s);
+            const int64_t now_us = esp_timer_get_time();
+            float dt_s = (float)(now_us - prev_sample_us) / 1.0e6f;
+            prev_sample_us = now_us;
+            if (!(dt_s > 0.0f)) dt_s = 0.001f; // first sample / clock hiccup: nominal 1 ms step
+            const float acc[3] = {s.acc_m_s2[0], s.acc_m_s2[1], s.acc_m_s2[2]};
+            const float gyro[3] = {s.gyro_rad_s[0], s.gyro_rad_s[1], s.gyro_rad_s[2]};
+            bny::est_update(est_, acc, gyro, dt_s);
+            shared_.publish_est_snapshot(est_.gravity, gyro, acc, est_.initialized);
         }
-        (void)xTaskDelayUntil(&last_wake, period);
+        (void)ulTaskNotifyTake(pdTRUE, timeout); // INT1 wake, or timeout poll (unchanged cadence)
     }
 }
 
 InaTask::InaTask(SharedState& shared) : shared_(shared) {}
 
+void InaTask::start() {
+    if (xTaskCreatePinnedToCore(&InaTask::task_entry, "ina", 4096, this, 3, nullptr, bny_pins::kCoreIo) != pdPASS)
+        ESP_LOGE(TAG, "ina226: task create failed");
+}
+
 void InaTask::task_entry(void* arg) {
     auto* self = static_cast<InaTask*>(arg);
     if (self) self->run();
+}
+
+void InaTask::alert_isr(void* arg) {
+    auto* self = static_cast<InaTask*>(arg);
+    if (!self || !self->task_handle_) return;
+    BaseType_t woken = pdFALSE;
+    xTaskNotifyFromISR(self->task_handle_, 0, eNoAction, &woken);
+    if (woken == pdTRUE) portYIELD_FROM_ISR();
+}
+
+bool InaTask::install_alert_isr() {
+    task_handle_ = xTaskGetCurrentTaskHandle();
+    // ALERT is active-low (board pull-up on the net; internal pull-up enabled too
+    // so the line idles high while the board is unpowered). No register writes.
+    return install_gpio_event_isr(bny_pins::PIN_INA_ALERT, GPIO_INTR_NEGEDGE, &InaTask::alert_isr, this, true);
 }
 
 void InaTask::run() {
@@ -122,13 +205,18 @@ void InaTask::run() {
         ESP_LOGI(TAG, "ina226: ina_init ok");
     }
 
-    TickType_t last_wake = xTaskGetTickCount();
+    if (install_alert_isr()) {
+        ESP_LOGI(TAG, "ina226: ALERT GPIO3 ISR installed (event wake, 100 ms poll fallback)");
+    } else {
+        ESP_LOGW(TAG, "ina226: ALERT GPIO3 ISR install failed, polling fallback");
+    }
+
     for (;;) {
         ina_state_t s{};
         if (ina_read(&hal_, &ina_cfg, &s) == 0 && s.ok) {
             shared_.publish_ina(s);
         }
-        (void)xTaskDelayUntil(&last_wake, pdMS_TO_TICKS(100));
+        (void)ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(100)); // ALERT wake, or 100 ms poll (unchanged cadence)
     }
 }
 

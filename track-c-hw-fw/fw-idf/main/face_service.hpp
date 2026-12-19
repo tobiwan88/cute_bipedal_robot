@@ -17,7 +17,8 @@ class FaceDisplay {
     FaceDisplay& operator=(FaceDisplay&&) = delete;
 
     void init_display();
-    void run(); // face_task loop body (200 ms tick)
+    void start(); // pinned core0, prio 4, stack 4096 (R2 pinning)
+    void run();   // face_task loop body (200 ms tick, renders on param change only)
     static void task_entry(void* arg);
 
    private:

@@ -7,6 +7,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "pins.hpp"
 #include <cmath>
 #include <cstdint>
 
@@ -33,6 +34,12 @@ uint8_t telem_mode_of(bny::Mode m) {
 } // namespace
 
 CtrlTask::CtrlTask(bny::CmdState& cmd, SharedState& shared, BleService& ble) : cmd_(cmd), shared_(shared), ble_(ble) {}
+
+void CtrlTask::start() {
+    if (xTaskCreatePinnedToCore(&CtrlTask::task_entry, "ctrl", 8192, this, 5, nullptr, bny_pins::kCoreControl) !=
+        pdPASS)
+        ESP_LOGE(TAG, "ctrl: task create failed");
+}
 
 void CtrlTask::task_entry(void* arg) {
     auto* self = static_cast<CtrlTask*>(arg);
@@ -82,10 +89,18 @@ void CtrlTask::run() {
         prev_us = iter_us;
         const uint32_t t_ms = now_ms();
 
-        const lsm_state_t imu = shared_.copy_imu(); // zeros if the IMU never answered
-        const float acc[3] = {imu.acc_m_s2[0], imu.acc_m_s2[1], imu.acc_m_s2[2]};
-        const float gyro[3] = {imu.gyro_rad_s[0], imu.gyro_rad_s[1], imu.gyro_rad_s[2]};
-        bny::est_update(est_, acc, gyro, dt_s);
+        // Estimator snapshot from ImuTask (R2). seq==0 = IMU never answered:
+        // substitute the est_init placeholder gravity, same degrade-gracefully
+        // behavior as the pre-R2 zero-sample est_update path (gyro stays zero).
+        const EstSnapshot snap = shared_.copy_est_snapshot();
+        float gravity[3] = {0.0f, 0.0f, -1.0f};
+        float gyro[3] = {0.0f, 0.0f, 0.0f};
+        if (snap.seq != 0) {
+            for (int i = 0; i < 3; ++i) {
+                gravity[i] = snap.gravity[i];
+                gyro[i] = snap.gyro[i];
+            }
+        }
 
         // Gait phase: fixed 2 Hz while walking with nonzero vx/vy, else held.
         const bny::Cmd eff = cmd_.effective(t_ms);
@@ -96,7 +111,7 @@ void CtrlTask::run() {
 
         bny::ObsInputs in{};
         for (int i = 0; i < 3; ++i) {
-            in.gravity[i] = est_.gravity[i];
+            in.gravity[i] = gravity[i];
             in.gyro[i] = gyro[i];
         }
         for (int i = 0; i < bny::cfg::kAct; ++i) {
@@ -126,14 +141,14 @@ void CtrlTask::run() {
         const float step_us = (float)(esp_timer_get_time() - step_t0);
         step_avg_us_ = tick == 0 ? step_us : step_avg_us_ + 0.1f * (step_us - step_avg_us_);
 
-        // Telem fields from this tick.
+        // Telem fields from this tick (snapshot gravity/gyro, placeholder at seq==0).
         shared_.telem_mode = telem_mode_of(mode);
-        const float gnorm_xz = std::sqrt(est_.gravity[0] * est_.gravity[0] + est_.gravity[2] * est_.gravity[2]);
-        const float gnorm_yz = std::sqrt(est_.gravity[1] * est_.gravity[1] + est_.gravity[2] * est_.gravity[2]);
-        shared_.telem_pitch_cdeg = clamp_i16(std::atan2(-est_.gravity[0], gnorm_yz) * 5729.578f); // rad -> cdeg
-        shared_.telem_roll_cdeg = clamp_i16(std::atan2(est_.gravity[1], gnorm_xz) * 5729.578f);
+        const float gnorm_xz = std::sqrt(gravity[0] * gravity[0] + gravity[2] * gravity[2]);
+        const float gnorm_yz = std::sqrt(gravity[1] * gravity[1] + gravity[2] * gravity[2]);
+        shared_.telem_pitch_cdeg = clamp_i16(std::atan2(-gravity[0], gnorm_yz) * 5729.578f); // rad -> cdeg
+        shared_.telem_roll_cdeg = clamp_i16(std::atan2(gravity[1], gnorm_xz) * 5729.578f);
         shared_.telem_yaw_rate_mrad_s = clamp_i16(gyro[2] * 1000.0f);
-        shared_.telem_fall_flag = (est_.initialized && est_.gravity[2] > -0.5f) ? 1 : 0;
+        shared_.telem_fall_flag = (snap.initialized && gravity[2] > -0.5f) ? 1 : 0;
 
         ++tick;
         if (tick % 50 == 0) { // 1 Hz at 50 Hz
