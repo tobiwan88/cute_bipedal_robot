@@ -1,5 +1,6 @@
 #include "bny_face.hpp"
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace bny {
@@ -9,10 +10,68 @@ inline void px(std::span<uint16_t> fb, int w, int h, int x, int y, uint16_t c) {
     if (x >= 0 && x < w && y >= 0 && y < h) fb[(size_t)y * (size_t)w + (size_t)x] = c;
 }
 
+// Row-span fill: clip once per row, then std::fill (no per-pixel bounds checks).
+void fill_span(std::span<uint16_t> fb, int w, int h, int y, int x0, int x1, uint16_t c) {
+    if (y < 0 || y >= h) return;
+    x0 = std::max(x0, 0);
+    x1 = std::min(x1, w - 1);
+    if (x0 > x1) return;
+    uint16_t* row = fb.data() + (size_t)y * (size_t)w;
+    std::fill(row + x0, row + x1 + 1, c);
+}
+
+// Disc half-width table: kDiscHalf[r][|dy|] = floor(sqrt(r*r - dy*dy)), r <= 64
+// (max radius used is 4: thick arcs/lines; headroom to 64). Integer sqrt only.
+// Indexed by |dy|, so spans are symmetric in dy by construction.
+inline constexpr int kDiscMaxR = 64;
+
+consteval int isqrt_int(int n) {
+    int r = 0;
+    while ((r + 1) * (r + 1) <= n)
+        ++r;
+    return r;
+}
+
+consteval auto make_disc_table() {
+    std::array<std::array<short, kDiscMaxR + 1>, kDiscMaxR + 1> t{};
+    for (int r = 0; r <= kDiscMaxR; ++r)
+        for (int dy = 0; dy <= kDiscMaxR; ++dy)
+            t[r][dy] = (dy <= r) ? (short)isqrt_int(r * r - dy * dy) : (short)-1;
+    return t;
+}
+
+inline constexpr auto kDiscHalf = make_disc_table();
+
+consteval bool disc_table_sane() {
+    for (int r = 0; r <= kDiscMaxR; ++r) {
+        if (kDiscHalf[r][0] != r) return false;
+        for (int dy = 0; dy <= r; ++dy) {
+            const int hw = kDiscHalf[r][dy];
+            if (hw < 0 || hw * hw + dy * dy > r * r || (hw + 1) * (hw + 1) + dy * dy <= r * r) return false;
+            if (dy > 0 && hw > kDiscHalf[r][dy - 1]) return false;
+        }
+    }
+    return true;
+}
+static_assert(disc_table_sane());
+
+// Runtime integer sqrt for r > kDiscMaxR (span fill unchanged).
+int isqrt_rt(int n) {
+    int r = (int)std::sqrt((double)n);
+    while ((r + 1) * (r + 1) <= n)
+        ++r;
+    while (r * r > n)
+        --r;
+    return r;
+}
+
 void disc(std::span<uint16_t> fb, int w, int h, int cx, int cy, int r, uint16_t c) {
-    for (int y = cy - r; y <= cy + r; ++y)
-        for (int x = cx - r; x <= cx + r; ++x)
-            if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r) px(fb, w, h, x, y, c);
+    if (r < 0) return;
+    for (int y = cy - r; y <= cy + r; ++y) {
+        const int ady = std::abs(y - cy);
+        const int hw = (r <= kDiscMaxR) ? (int)kDiscHalf[r][ady] : isqrt_rt(r * r - ady * ady);
+        fill_span(fb, w, h, y, cx - hw, cx + hw, c);
+    }
 }
 
 void ellipse(std::span<uint16_t> fb, int w, int h, int cx, int cy, int rx, int ry, uint16_t c) {
@@ -20,9 +79,8 @@ void ellipse(std::span<uint16_t> fb, int w, int h, int cx, int cy, int rx, int r
     for (int y = cy - ry; y <= cy + ry; ++y) {
         const float t = 1.0f - (float)((y - cy) * (y - cy)) / (float)(ry * ry);
         if (t < 0.0f) continue;
-        const int dx = (int)(rx * std::sqrt(t));
-        for (int x = cx - dx; x <= cx + dx; ++x)
-            px(fb, w, h, x, y, c);
+        const int dx = (int)(rx * std::sqrt(t)); // same float formula as before: pixel-identical spans
+        fill_span(fb, w, h, y, cx - dx, cx + dx, c);
     }
 }
 

@@ -2,18 +2,7 @@
 #include <math.h>
 #include <string.h>
 
-const float BNY_ACTION_SCALE[BNY_ACT_DIM] = {
-    0.25f,
-    0.25f,
-    0.72f,
-    1.12f,
-    0.62f,
-    0.25f,
-    0.25f,
-    0.72f,
-    1.12f,
-    0.62f,
-};
+/* BNY_ACTION_SCALE is defined in bny_policy.h (single source, R4). */
 
 static inline float act_fn(float y, bool is_last) {
     if (is_last) {

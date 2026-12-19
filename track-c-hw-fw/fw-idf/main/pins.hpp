@@ -1,6 +1,8 @@
 #pragma once
 // Pinmap (U6/U8 headers on DevKitC-3), from track-c-hw-fw/mainboard/pinmap_s31.md (D30).
 #include "driver/gpio.h"
+#include <array>
+#include <cstddef>
 
 namespace bny_pins {
 
@@ -32,5 +34,19 @@ inline constexpr gpio_num_t PIN_EAR_R_PWM = GPIO_NUM_45;     // LEDC 50 Hz
 // tasks (estimator/IMU + policy control) run pinned on core1.
 inline constexpr int kCoreIo = 0;
 inline constexpr int kCoreControl = 1;
+
+// R4: every assigned GPIO exactly once (incl. IMU_INT1=8, INA_ALERT=3).
+consteval bool all_pins_unique() {
+    constexpr std::array<gpio_num_t, 23> pins = {
+        PIN_SERVO_EN, PIN_DISP_SCK, PIN_DISP_MOSI,     PIN_DISP_CS,   PIN_DISP_DC,  PIN_DISP_RST,
+        PIN_DISP_BL,  PIN_IMU_SCK,  PIN_IMU_MOSI,      PIN_IMU_MISO,  PIN_IMU_CS,   PIN_IMU_INT1,
+        PIN_I2C_SDA,  PIN_I2C_SCL,  PIN_INA_ALERT,     PIN_BUS_L_TX,  PIN_BUS_L_RX, PIN_BUS_L_TX_EN_N,
+        PIN_BUS_R_TX, PIN_BUS_R_RX, PIN_BUS_R_TX_EN_N, PIN_EAR_L_PWM, PIN_EAR_R_PWM};
+    for (size_t i = 0; i < pins.size(); ++i)
+        for (size_t j = i + 1; j < pins.size(); ++j)
+            if (pins[i] == pins[j]) return false;
+    return true;
+}
+static_assert(all_pins_unique());
 
 } // namespace bny_pins

@@ -8,10 +8,6 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 #define BNY_OBS_BASE_DIM 45u
 #define BNY_ACT_DIM 10u
 #define BNY_MAX_HISTORY 4u
@@ -19,8 +15,27 @@ extern "C" {
 #define BNY_MAX_LAYERS 4u
 #define BNY_MAX_WIDTH 180u
 
-/* Default joint standing pose (rad) and action scale (rad) matching track-b-sim/bunny_env.py */
-extern const float BNY_ACTION_SCALE[BNY_ACT_DIM];
+/* Dimension chain (hand-owned constants only; the real 135-128-128-64-10 layer
+ * dims live in the generated weights header and keep runtime validation). */
+_Static_assert(BNY_MAX_OBS_DIM == 45u * 4u, "max stacked obs = base 45 x history 4 = 180");
+_Static_assert(BNY_MAX_WIDTH == BNY_MAX_OBS_DIM, "scratch width covers max stacked obs (180)");
+
+/* Canonical action scale (rad), matching track-b-sim/bunny_env.py: single source for the
+ * C11 static const table and the C++ inline constexpr table (usable in constant
+ * expressions, e.g. cfg::kActionScale). The attribute silences -Wunused-const-variable
+ * in C11 TUs that include this header without using the table. */
+#define BNY_ACTION_SCALE_VALUES 0.25f, 0.25f, 0.72f, 1.12f, 0.62f, 0.25f, 0.25f, 0.72f, 1.12f, 0.62f
+#ifdef __cplusplus
+inline constexpr float BNY_ACTION_SCALE[BNY_ACT_DIM] = {BNY_ACTION_SCALE_VALUES};
+#else
+static const float BNY_ACTION_SCALE[BNY_ACT_DIM] __attribute__((unused)) = {BNY_ACTION_SCALE_VALUES};
+#endif
+#undef BNY_ACTION_SCALE_VALUES
+_Static_assert(sizeof(BNY_ACTION_SCALE) / sizeof(BNY_ACTION_SCALE[0]) == BNY_ACT_DIM, "action scale size");
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 typedef struct {
     uint16_t in_dim;
