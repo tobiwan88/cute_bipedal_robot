@@ -4,14 +4,19 @@ set(BNY_APP_DIR ${CMAKE_CURRENT_LIST_DIR}/../..)
 
 idf_component_register(
     SRCS "main.cpp"
+         "bny_drivers.cpp"
          ${BNY_APP_DIR}/fw-app/src/bny_cmd.cpp
+         ${BNY_APP_DIR}/fw-app/src/bny_estimator.cpp
          ${BNY_APP_DIR}/fw-app/src/bny_face.cpp
+         ${BNY_APP_DIR}/fw-app/src/bny_obs.cpp
          ${BNY_APP_DIR}/fw-app/src/bny_policy_iface.cpp
          ${BNY_APP_DIR}/fw-app/src/bny_policy_tflm.cpp
          ${BNY_APP_DIR}/fw-common/src/bny_policy.c
          ${BNY_APP_DIR}/fw-common/src/bny_link.c
+         ${BNY_APP_DIR}/fw-common/src/ina226.c
+         ${BNY_APP_DIR}/fw-common/src/lsm6dsv16x.c
          ${BNY_APP_DIR}/fw-common/src/sts_bus.c
     INCLUDE_DIRS "." ${BNY_APP_DIR}/fw-app/include ${BNY_APP_DIR}/fw-common/include
                  ${BNY_APP_DIR}/../track-b-sim/runs/bunny
-    PRIV_REQUIRES esp_lcd driver bt nvs_flash heap esp_hw_support esp_driver_i2c espressif__esp-tflite-micro)
+    PRIV_REQUIRES esp_lcd driver bt nvs_flash heap esp_hw_support esp_driver_i2c esp_driver_ledc esp_driver_uart espressif__esp-tflite-micro)
 target_compile_definitions(${COMPONENT_LIB} PRIVATE BNY_HAS_TFLM=1)

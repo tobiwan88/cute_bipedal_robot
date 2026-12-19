@@ -37,7 +37,7 @@ Motion stays disabled until mainboard power path is verified and the engineer gi
 - [x] **S2 INA226 driver** (`fw-common`, C11, HAL callbacks): IDs (`0xFE=0x5449`, `0xFF=0x2260`), bus/shunt voltage, current/power scaling (2 mOhm shunt, D26). Host tests with fake I2C.
 - [x] **S3 Estimator + obs assembly** (`fw-app`, C++): attitude from IMU, 45-dim obs per `bunny_env.py` layout; parity fixtures generated from the sim; host bench µs.
 - [x] **S4 TFLM recalibration**: representative dataset from sim rollouts (like `export_esp32.py` samples) → reconvert → target parity + speed re-bench (closes the D72 0.51 rad caveat).
-- [ ] **S5 fw-idf bindings**: IMU task (1 kHz), INA slow task, dual servo-bus UART+DMA driver (log-only, no torque), ear LEDC (log-only), 50 Hz control loop (policy step, targets logged, watchdog-fed), telemetry filled with real state.
+- [x] **S5 fw-idf bindings**: IMU task (1 kHz), INA slow task, dual servo-bus UART+DMA driver (log-only, no torque), ear LEDC (log-only), 50 Hz control loop (policy step, targets logged, watchdog-fed), telemetry filled with real state.
 - [ ] **S6 Face partial flush**: stripe flush via `esp_lcd` + on-target render bench (µs/frame).
 - [ ] **S7 CodeChecker cross-DB**: analyze `fw-idf` TUs from the IDF compile DB; fix or document findings.
 - [ ] **S8 Close-out**: bench table + driver status in `DECISIONS.md`, this file's status line updated.
