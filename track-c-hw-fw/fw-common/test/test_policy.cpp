@@ -148,11 +148,8 @@ int main(void) {
         }
     }
 
-    /* 5. PIE eval vs C eval parity on the synthetic net (section 2):
-     * (a) sim fixture obs — 45-dim stand fixture from fw-app tests, tiled x3 as
-     *     the post-reset stack (values copied from test/fixtures_obs.h);
-     * (b) 1000 deterministic pseudo-random 135-dim obs in [-1, 1].
-     * Gate: fixture step-q max|dq| <= 0.10 rad. */
+    /* 5. PIE vs C eval parity: a sim stand obs tiled x3, then 1000 pseudo-random obs in [-1, 1].
+     * Gate: max|dq| <= 0.10 rad. */
     {
         static const float kFix45[BNY_OBS_BASE_DIM] = {-0.010163635f,
                                                        -1.59622728e-18f,
