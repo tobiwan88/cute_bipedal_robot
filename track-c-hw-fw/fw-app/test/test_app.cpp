@@ -1,6 +1,7 @@
 #include "bny_cmd.hpp"
 #include "bny_config.hpp"
 #include "bny_face.hpp"
+#include "bny_face_assets_gen.hpp"
 #include "bny_policy_iface.hpp"
 #include <algorithm>
 #include <array>
@@ -134,20 +135,36 @@ int main() {
     assert(o45[cfg::kObsCmdDh] == cfg::kSquatDh);
 
     // 4. Face renderer pixel checks + PPM dump for visual review.
+    // All expressions compose generated parts (head + eyes/nose/mouth/blush);
+    // blink swaps only the eyes, look shifts eyes most. Error/LowBatt add
+    // procedural marks (red X eyes / battery icon) on the head.
     const FaceParams fp;
     std::array<uint16_t, kFaceW * kFaceH> fb{};
-    auto ex = kFaceW * 32 / 100, ey = kFaceH * 42 / 100;
+    const int hox = (kFaceW - kHeadW) / 2, hoy = (kFaceH - kHeadH) / 2;
+    const int head_top_x = hox + kHeadW / 2, head_top_y = hoy + 4;
+    const int eye_cx = hox + kPartEyeOpenLX + kPartEyeOpenLW / 2, eye_cy = hoy + kPartEyeOpenLY + kPartEyeOpenLH / 2;
+    const int nose_cx = hox + kPartNoseX + kPartNoseW / 2, nose_cy = hoy + kPartNoseY + kPartNoseH / 2;
     render_face(fb, kFaceW, kFaceH, fp);
-    assert(pix(fb, ex, ey) == fp.fg);
-    assert(pix(fb, 2, 2) == fp.bg);
+    assert(pix(fb, 2, 2) == fp.bg); // outside the head
+    assert(pix(fb, head_top_x, head_top_y) == kHead[(size_t)4 * (size_t)kHeadW + (size_t)(kHeadW / 2)]);
+    assert(pix(fb, eye_cx, eye_cy) != pix(fb, head_top_x, head_top_y)); // iris, not bare head
+    const auto idle_fb = fb;
+    const uint16_t idle_eye = pix(fb, eye_cx, eye_cy), idle_nose = pix(fb, nose_cx, nose_cy);
     FaceParams happy = fp;
     happy.expr = Expr::Happy;
     render_face(fb, kFaceW, kFaceH, happy);
-    assert(pix(fb, ex, ey) == fp.bg); // arc eyes: center stays bg
+    assert(fb != idle_fb);
+    assert(pix(fb, head_top_x, head_top_y) == pix(idle_fb, head_top_x, head_top_y)); // same head
+    FaceParams focus = fp;
+    focus.expr = Expr::Focus;
+    render_face(fb, kFaceW, kFaceH, focus);
+    assert(fb != idle_fb);
+    assert(pix(fb, nose_cx, nose_cy) == idle_nose); // only eyes differ
     FaceParams err = fp;
     err.expr = Expr::Error;
     render_face(fb, kFaceW, kFaceH, err);
-    assert(pix(fb, ex, ey) == err.accent);
+    assert(pix(fb, eye_cx, eye_cy) == err.accent); // red X centered on the open-eye spot
+    assert(pix(fb, head_top_x, head_top_y) == pix(idle_fb, head_top_x, head_top_y)); // still the same head
     FaceParams low = fp;
     low.expr = Expr::LowBatt;
     render_face(fb, kFaceW, kFaceH, low);
@@ -155,7 +172,16 @@ int main() {
     FaceParams blink = fp;
     blink.blink = 100;
     render_face(fb, kFaceW, kFaceH, blink);
-    assert(pix(fb, ex, ey - 10) == fp.bg && pix(fb, ex, ey) == fp.fg); // closed = thin line
+    assert(fb != idle_fb); // blink swaps in the closed eyes...
+    assert(pix(fb, eye_cx, eye_cy) != idle_eye);
+    assert(pix(fb, nose_cx, nose_cy) == idle_nose); // ...and nothing else
+    assert(pix(fb, head_top_x, head_top_y) == pix(idle_fb, head_top_x, head_top_y));
+    FaceParams look = fp;
+    look.look_x = 1; // eyes +3 px, features +1 px, head stays
+    render_face(fb, kFaceW, kFaceH, look);
+    assert(fb != idle_fb);
+    assert(pix(fb, eye_cx + 3, eye_cy) == idle_eye);
+    assert(pix(fb, head_top_x, head_top_y) == pix(idle_fb, head_top_x, head_top_y));
 
     // 3x2 sheet (Idle, Happy, Sleep / Focus, Error, LowBatt) as P6 PPM.
     const Expr sheet[6] = {Expr::Idle, Expr::Happy, Expr::Sleep, Expr::Focus, Expr::Error, Expr::LowBatt};

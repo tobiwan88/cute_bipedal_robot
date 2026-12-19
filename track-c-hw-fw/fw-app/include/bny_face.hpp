@@ -2,6 +2,12 @@
 // Lean face renderer: pure function over an RGB565 framebuffer (span), no heap/OS.
 // Logical frame 320x240 (panel mounted rotated, swap-XY in the esp_lcd binding).
 // Host-testable: same code renders test frames on PC and flushes via DMA on target.
+// All expressions compose generated parts (gen_face_assets.py: one head +
+// eyes/nose/mouth/blush) over the bg; blink>=50 swaps in the closed eyes,
+// look offsets shift eyes most, other features less. Error adds red X eyes
+// and LowBatt a battery icon procedurally on the head. The no-assets build
+// stays fully procedural. Head bbox corners carry the sheet bg, so bg must
+// stay at the default 0x1082.
 #include "bny_cmd.hpp"
 #include <cstdint>
 #include <span>

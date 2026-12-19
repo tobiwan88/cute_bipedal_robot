@@ -28,7 +28,7 @@ step "fw-app make test"
 run .agents/skills/esp32-firmware/scripts/host_test.sh track-c-hw-fw/fw-app
 
 step "clang-format"
-fmt_files=$(find track-c-hw-fw/fw-common track-c-hw-fw/fw-app track-c-hw-fw/fw-idf/main track-c-hw-fw/fw-idf/components \( -name '*.c' -o -name '*.cpp' -o -name '*.h' -o -name '*.hpp' \) | grep -v -E "bny_config_gen|bny_model_tflm")
+fmt_files=$(find track-c-hw-fw/fw-common track-c-hw-fw/fw-app track-c-hw-fw/fw-idf/main track-c-hw-fw/fw-idf/components \( -name '*.c' -o -name '*.cpp' -o -name '*.h' -o -name '*.hpp' \) | grep -v -E "bny_config_gen|bny_face_assets_gen|bny_model_tflm")
 if command -v clang-format >/dev/null; then
   run clang-format --style=file:track-c-hw-fw/.clang-format --dry-run --Werror $fmt_files
 else skipped "clang-format (brew install clang-format)"; fi
