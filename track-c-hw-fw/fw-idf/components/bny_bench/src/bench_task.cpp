@@ -14,6 +14,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "pins.hpp"
+#include "sdkconfig.h"
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -402,6 +403,52 @@ void BenchTask::run() {
             sink += bny_obs_stack_push(&st, obs_seq)[0];
         report("obs_stack_push", kEstIters, t0, c0, (double)sink);
     }
+#ifdef CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS
+    { // Per-task CPU % over a steady-state 20 s window (bench task blocked in the delay).
+        // SMP TaskStatus_t has no xCoreID, so tasks are bucketed by name via the pinning
+        // table in pins.hpp; per-core busy comes from the IDLE task deltas.
+        const UBaseType_t n = uxTaskGetNumberOfTasks();
+        TaskStatus_t* st1 = (TaskStatus_t*)heap_caps_malloc(n * sizeof(TaskStatus_t), MALLOC_CAP_INTERNAL);
+        TaskStatus_t* st2 = (TaskStatus_t*)heap_caps_malloc(n * sizeof(TaskStatus_t), MALLOC_CAP_INTERNAL);
+        if (st1 && st2) {
+            uint32_t tot = 0;
+            uxTaskGetSystemState(st1, n, &tot);
+            const long long w0 = esp_timer_get_time();
+            vTaskDelay(pdMS_TO_TICKS(20000));
+            uxTaskGetSystemState(st2, n, &tot);
+            const double window_us = (double)(esp_timer_get_time() - w0); // stats clock is esp_timer (1 MHz)
+            auto delta_of = [&](const TaskStatus_t& t2) -> double {       // match by handle (order may shift)
+                for (UBaseType_t i = 0; i < n; ++i)
+                    if (st1[i].xHandle == t2.xHandle)
+                        return (double)(uint32_t)(t2.ulRunTimeCounter - st1[i].ulRunTimeCounter);
+                return 0.0;
+            };
+            auto core_of = [](const char* nm) -> int {
+                if (strncmp(nm, "IDLE", 4) == 0 && nm[4] >= '0' && nm[4] <= '1') return nm[4] - '0';
+                if (!strcmp(nm, "face") || !strcmp(nm, "ina") || !strcmp(nm, "bus")) return 0;
+                if (!strcmp(nm, "imu") || !strcmp(nm, "ctrl") || !strcmp(nm, "bench")) return 1;
+                return 2; // system/unpinned: printed for identification, not in core totals
+            };
+            const char* core_name[3] = {"core0", "core1", "any"};
+            double idle_us[2] = {0.0, 0.0};
+            for (UBaseType_t i = 0; i < n; ++i) {
+                const int c = core_of(st2[i].pcTaskName);
+                const double d = delta_of(st2[i]);
+                if (c < 2 && strncmp(st2[i].pcTaskName, "IDLE", 4) == 0) idle_us[c] = d;
+                const double pct = 100.0 * d / window_us;
+                if (pct >= 0.05) ESP_LOGI(TAG, "bench cpu %s %s %.2f%%", core_name[c], st2[i].pcTaskName, pct);
+            }
+            for (int c = 0; c < 2; ++c)
+                ESP_LOGI(TAG,
+                         "bench cpu %s: busy %.2f%% (idle %.2f%%, 20 s window)",
+                         core_name[c],
+                         100.0 - 100.0 * idle_us[c] / window_us,
+                         100.0 * idle_us[c] / window_us);
+        }
+        heap_caps_free(st1);
+        heap_caps_free(st2);
+    }
+#endif
     ESP_LOGI(TAG, "bench: done");
     vTaskDelete(nullptr);
 }

@@ -8,6 +8,9 @@ CONFIG_COMPILER_CXX_RTTI=n
 CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
 # 1 kHz tick: the IMU task period is 1 ms (at the 100 Hz default it silently becomes 10 ms).
 CONFIG_FREERTOS_HZ=1000
+# Run-time stats (ESP-timer clock, SMP-safe): bench_task logs per-core/per-task
+# CPU % over a 20 s window at boot; overhead is one timer read per context switch.
+CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y
 # 2 MB factory app slot (TFLM + model exceed the default 1 MB partition).
 CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"

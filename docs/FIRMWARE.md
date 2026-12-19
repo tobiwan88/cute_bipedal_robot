@@ -52,6 +52,7 @@ Motion stays disabled until mainboard power path is verified and the engineer gi
 | Policy TFLite Micro (target) | 880 µs/call float-IO (arena 7.1 KB) | 20 ms period |
 | Control step total (snapshot+assemble+policy) | ~0.31 ms EMA | 20 ms period |
 | Estimator update / obs assemble / stack push (target) | 896 / 744 / 652 cycles (2.8 / 2.3 / 2.0 µs) | — |
+| CPU busy, 20 s boot window (run-time stats, DevKit only: no IMU/BLE conn) | core0 1.38% (face 0.41, ina 0.22, bus 0.15, btdm ~0.6), core1 9.77% (imu 8.18 SPI polling fallback, ctrl 1.59) | — |
 | Face render 320×240 parts (target bench, PSRAM sprites+fb) | 3.8–4.8 ms/call by expression (was 12.2 ms flash sprites, ~3.0 ms procedural) | 200 ms tick |
 | Face flush per 320×40 stripe | ~5 ms SPI; idle EMA ~4.4 ms (0–1 stripes) | full frame ~31 ms |
 | Servo bus cycle (5 servos, 1 Mbps) | 1160 µs calc (host test) | 4000 µs @250 Hz |
