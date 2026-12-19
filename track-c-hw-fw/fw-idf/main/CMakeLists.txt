@@ -12,5 +12,6 @@ idf_component_register(
          ${BNY_APP_DIR}/fw-common/src/bny_link.c
          ${BNY_APP_DIR}/fw-common/src/sts_bus.c
     INCLUDE_DIRS "." ${BNY_APP_DIR}/fw-app/include ${BNY_APP_DIR}/fw-common/include
-    PRIV_REQUIRES esp_lcd driver bt nvs_flash heap esp_hw_support espressif__esp-tflite-micro)
+                 ${BNY_APP_DIR}/../track-b-sim/runs/bunny
+    PRIV_REQUIRES esp_lcd driver bt nvs_flash heap esp_hw_support esp_driver_i2c espressif__esp-tflite-micro)
 target_compile_definitions(${COMPONENT_LIB} PRIVATE BNY_HAS_TFLM=1)

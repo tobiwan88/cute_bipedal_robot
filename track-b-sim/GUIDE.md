@@ -77,7 +77,7 @@ Always train cleanly first (`dr_scale=0.0`), ramp full DR (`0.5 -> 1.0`), then a
 
 The runtime in `track-c-hw-fw/fw-common/` (`bny_policy.h`, `bny_policy.c`) targets the ESP32-S31's 320 MHz RISC-V HP core (runtime-confirmed on rev v0.0 silicon via cpu_start log; 512 KB internal HP SRAM, SP FPU, 128-bit SIMD) with zero `malloc`:
 - Column-factored per-row INT8 quantization (`BNY_IN_SCALE_F32` + `int8_t` weights + per-row scales/biases) compresses the `135-128-128-64-10` actor (`42,826` params, `42,496` MACs) from `167.3 KB` (FP32) to **`44.6 KB` (`+ 1.4 KB` stack scratch)** inside internal HP SRAM, avoiding PSRAM cache misses.
-- Worst-case scalar inference budget is `~1.33 ms` (estimate, cycle model at the runtime-confirmed 320 MHz; on-target measurement pending, gate O37) inside the `20.0 ms` (50 Hz) control period.
+- Measured inference time on the S31 (D72): INT8 C runner 2571 µs/call, TFLite Micro 806 µs/call, inside the `20.0 ms` (50 Hz) control period.
 
 Export weights and verify MuJoCo closed-loop INT8 parity + host C11 unit tests:
 

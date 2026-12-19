@@ -118,7 +118,12 @@ def _fmt_array(name, dtype, arr):
         vals = [f"{int(v)}" for v in flat]
         per_line = 24
     else:
-        vals = [f"{float(v):.8g}f" for v in flat]
+        vals = []
+        for v in flat:
+            s = f"{float(v):.8g}"
+            if "." not in s and "e" not in s and "inf" not in s and "nan" not in s:
+                s += ".0"  # bare "0f"/"1f" is not a valid float literal
+            vals.append(f"{s}f")
         per_line = 10
     lines = [f"static const {dtype} {name}[{len(vals)}] = {{"]
     for i in range(0, len(vals), per_line):

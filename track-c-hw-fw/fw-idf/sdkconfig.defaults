@@ -6,6 +6,9 @@ CONFIG_COMPILER_CXX_RTTI=n
 # esptool feature string says 300 MHz - discrepancy noted, IDF clock tree is authoritative),
 # 16 MB flash + 16 MB octal PSRAM (N16R16V).
 CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+# 2 MB factory app slot (TFLM + model exceed the default 1 MB partition).
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
 # Framebuffer lives in PSRAM (boot-time single alloc in main.cpp). PSRAM type on DevKitC-3 UNVERIFIED.
 CONFIG_SPIRAM=y
 CONFIG_SPIRAM_USE_MALLOC=y

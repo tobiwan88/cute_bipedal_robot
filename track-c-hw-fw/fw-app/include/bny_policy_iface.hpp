@@ -26,10 +26,19 @@ struct I8Ctx {
 make_i8_policy(Policy& p, I8Ctx& ctx, const bny_policy_i8_t* net, uint8_t history, const float* raw_obs45);
 
 #if defined(BNY_HAS_TFLM)
-// TFLite Micro backend (fw-idf builds only). arena must outlive the policy.
-struct TflmCtx;
-[[nodiscard]] bool make_tflm_policy(
-    Policy& p, TflmCtx& ctx, const uint8_t* model, size_t model_len, uint8_t* arena, size_t arena_len, uint8_t history);
+// TFLite Micro backend (fw-idf builds only). Caller owns ctx storage + arena (no heap):
+// allocate tflm_ctx_bytes() for ctx_storage; arena must outlive the policy.
+[[nodiscard]] size_t tflm_ctx_bytes();
+[[nodiscard]] bool make_tflm_policy(Policy& p,
+                                    void* ctx_storage,
+                                    size_t ctx_bytes,
+                                    const uint8_t* model,
+                                    size_t model_len,
+                                    uint8_t* arena,
+                                    size_t arena_len,
+                                    uint8_t history,
+                                    const float* raw_obs45); // nullptr = zeroed stack (same as i8 make)
+[[nodiscard]] size_t tflm_arena_used_bytes(const Policy& p);
 #endif
 
 // Always available: reports "not built" so benches/devices print an explicit row instead of silence.

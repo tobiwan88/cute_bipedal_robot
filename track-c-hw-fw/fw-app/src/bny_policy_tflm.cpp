@@ -30,6 +30,8 @@ tflite::MicroInterpreter* new_interp(TflmCtx& c, const uint8_t* model, size_t le
     c.resolver.AddTanh();
     c.resolver.AddElu();
     c.resolver.AddReshape();
+    c.resolver.AddQuantize(); // int8-edge models carry QUANTIZE/DEQUANTIZE ops (TF converter)
+    c.resolver.AddDequantize();
     new (c.interp_storage) tflite::MicroInterpreter(m, c.resolver, arena, arena_len);
     return reinterpret_cast<tflite::MicroInterpreter*>(c.interp_storage);
 }
@@ -98,17 +100,30 @@ bool tflm_step(void* p, const float* obs45, const float* q0, float* q_target) {
 
 } // namespace
 
+size_t tflm_ctx_bytes() {
+    return sizeof(TflmCtx);
+}
+
+size_t tflm_arena_used_bytes(const Policy& p) {
+    const auto* c = static_cast<const TflmCtx*>(p.ctx);
+    return (c && c->interp) ? c->interp->arena_used_bytes() : 0;
+}
+
 bool make_tflm_policy(Policy& p,
-                      TflmCtx& ctx,
+                      void* ctx_storage,
+                      size_t ctx_bytes,
                       const uint8_t* model,
                       size_t model_len,
                       uint8_t* arena,
                       size_t arena_len,
-                      uint8_t history) {
+                      uint8_t history,
+                      const float* raw_obs45) {
     if (!model || model_len == 0 || !arena || arena_len == 0 || history == 0) return false;
-    new (&ctx) TflmCtx(); // resolver ctor is explicit: reconstruct in place, no assignment
+    if (!ctx_storage || ctx_bytes < sizeof(TflmCtx)) return false;
+    TflmCtx& ctx = *new (ctx_storage) TflmCtx(); // resolver ctor is explicit: construct in place
     ctx.model = model;
     bny_obs_stack_init(&ctx.stack, history);
+    if (raw_obs45) (void)bny_obs_stack_reset(&ctx.stack, raw_obs45);
     ctx.interp = new_interp(ctx, model, model_len, arena, arena_len);
     if (!ctx.interp) return false;
     if (ctx.interp->AllocateTensors() != kTfLiteOk) return false;
