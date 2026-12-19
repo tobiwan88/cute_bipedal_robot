@@ -1,6 +1,6 @@
 #include "imu_task.hpp"
 
-#include "esp_log.h"
+#include "bny_log.hpp"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -8,7 +8,7 @@
 #include "sensor_isr.hpp"
 #include "task_util.hpp"
 
-static const char* TAG = "bunny";
+static const char* TAG = "imu"; // log module tag
 
 namespace bnyfw {
 
@@ -16,7 +16,7 @@ ImuTask::ImuTask(SharedState& shared, Board& board) : shared_(shared), board_(bo
 
 void ImuTask::start() {
     if (!detail::start_pinned_task("imu", &detail::task_trampoline<ImuTask>, this, 4096, 6, bny_pins::kCoreControl))
-        ESP_LOGE(TAG, "imu: task create failed");
+        BNY_LOGE(TAG, "task create failed");
 }
 
 void ImuTask::int1_isr(void* arg) {
@@ -37,30 +37,29 @@ bool ImuTask::install_int1_isr() {
 
 void ImuTask::run() {
     if (auto rc = board_.init_imu(); !rc) {
-        ESP_LOGE(TAG, "imu: SPI3 init failed (kind %d)", (int)rc.error().kind);
+        BNY_LOGE(TAG, "SPI3 init failed (kind %d)", (int)rc.error().kind);
         vTaskDelete(nullptr);
         return;
     }
     auto& imu = board_.imu();
     if (auto id = imu.who_am_i()) {
-        ESP_LOGI(TAG, "imu: WHO_AM_I=0x%02X (expect 0x70 LSM6DSV16X)", *id);
+        BNY_LOGI(TAG, "WHO_AM_I=0x%02X (expect 0x70 LSM6DSV16X)", *id);
     } else {
-        ESP_LOGW(TAG, "imu: WHO_AM_I read failed (expected while mainboard unpowered)");
+        BNY_LOGW(TAG, "WHO_AM_I read failed (expected while mainboard unpowered)");
     }
     if (auto rc = imu.init()) {
-        ESP_LOGI(TAG, "imu: lsm_init ok");
+        BNY_LOGI(TAG, "lsm_init ok");
     } else {
-        ESP_LOGW(
-            TAG, "imu: lsm_init failed kind=%d (expected while mainboard unpowered, continuing)", (int)rc.error().kind);
+        BNY_LOGW(TAG, "lsm_init failed kind=%d (expected while mainboard unpowered, continuing)", (int)rc.error().kind);
     }
 
     // Estimator snapshot starts at the seq=0 placeholder; it only advances on
     // consumed samples (CtrlTask substitutes the same placeholder while seq==0).
     shared_.init_est_snapshot();
     if (install_int1_isr()) {
-        ESP_LOGI(TAG, "imu: INT1 GPIO8 ISR installed (event wake, poll fallback)");
+        BNY_LOGI(TAG, "INT1 GPIO8 ISR installed (event wake, poll fallback)");
     } else {
-        ESP_LOGW(TAG, "imu: INT1 GPIO8 ISR install failed, polling fallback");
+        BNY_LOGW(TAG, "INT1 GPIO8 ISR install failed, polling fallback");
     }
 
     // Wait timeout: pdMS_TO_TICKS(1) is 0 at the configured 100 Hz tick, so clamp

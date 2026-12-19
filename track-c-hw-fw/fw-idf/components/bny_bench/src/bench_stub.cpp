@@ -1,11 +1,11 @@
 #include "bny_bench.hpp"
 
-#include "esp_log.h"
+#include "bny_log.hpp"
 
 namespace bnyfw {
 
 void bny_bench_start() {
-    ESP_LOGI("bunny", "bench: disabled (no generated weights)");
+    BNY_LOGI("bench", "disabled (no generated weights)");
 }
 
 } // namespace bnyfw

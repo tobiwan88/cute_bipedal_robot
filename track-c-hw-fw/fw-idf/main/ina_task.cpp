@@ -1,13 +1,13 @@
 #include "ina_task.hpp"
 
-#include "esp_log.h"
+#include "bny_log.hpp"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "pins.hpp"
 #include "sensor_isr.hpp"
 #include "task_util.hpp"
 
-static const char* TAG = "bunny";
+static const char* TAG = "ina226"; // log module tag
 
 namespace bnyfw {
 
@@ -15,7 +15,7 @@ InaTask::InaTask(SharedState& shared, Board& board) : shared_(shared), board_(bo
 
 void InaTask::start() {
     if (!detail::start_pinned_task("ina", &detail::task_trampoline<InaTask>, this, 4096, 3, bny_pins::kCoreIo))
-        ESP_LOGE(TAG, "ina226: task create failed");
+        BNY_LOGE(TAG, "task create failed");
 }
 
 void InaTask::alert_isr(void* arg) {
@@ -35,23 +35,21 @@ bool InaTask::install_alert_isr() {
 
 void InaTask::run() {
     if (auto rc = board_.init_ina(); !rc) {
-        ESP_LOGE(TAG, "ina226: I2C init failed (kind %d)", (int)rc.error().kind);
+        BNY_LOGE(TAG, "I2C init failed (kind %d)", (int)rc.error().kind);
         vTaskDelete(nullptr);
         return;
     }
     auto& ina = board_.ina();
     if (auto rc = ina.init()) { // checks mfr/die IDs, writes cal + config
-        ESP_LOGI(TAG, "ina226: ina_init ok");
+        BNY_LOGI(TAG, "ina_init ok");
     } else {
-        ESP_LOGW(TAG,
-                 "ina226: ina_init failed kind=%d (expected until mainboard powered, continuing)",
-                 (int)rc.error().kind);
+        BNY_LOGW(TAG, "ina_init failed kind=%d (expected until mainboard powered, continuing)", (int)rc.error().kind);
     }
 
     if (install_alert_isr()) {
-        ESP_LOGI(TAG, "ina226: ALERT GPIO3 ISR installed (event wake, 100 ms poll fallback)");
+        BNY_LOGI(TAG, "ALERT GPIO3 ISR installed (event wake, 100 ms poll fallback)");
     } else {
-        ESP_LOGW(TAG, "ina226: ALERT GPIO3 ISR install failed, polling fallback");
+        BNY_LOGW(TAG, "ALERT GPIO3 ISR install failed, polling fallback");
     }
 
     for (;;) {

@@ -30,6 +30,8 @@ idf_component_register(
          "face_service.cpp"
          "imu_task.cpp"
          "ina_task.cpp"
+         "esp_log_backend.cpp"
+         "log_service.cpp"
          "shared_state.cpp"
          ${BNY_APP_DIR}/fw-app/src/bny_cmd.cpp
          ${BNY_APP_DIR}/fw-app/src/bny_estimator.cpp

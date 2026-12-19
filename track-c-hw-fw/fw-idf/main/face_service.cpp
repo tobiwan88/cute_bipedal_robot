@@ -1,13 +1,13 @@
 #include "face_service.hpp"
 
 #include "bny_face.hpp"
+#include "bny_log.hpp"
 #include "driver/gpio.h"
 #include "driver/spi_master.h"
 #include "esp_err.h"
 #include "esp_heap_caps.h"
 #include "esp_lcd_panel_ops.h"
 #include "esp_lcd_panel_st7789.h"
-#include "esp_log.h"
 #include "esp_private/esp_clk.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -19,7 +19,7 @@
 #include <cstdint>
 #include <cstring>
 
-static const char* TAG = "bunny";
+static const char* TAG = "face"; // log module tag
 
 namespace bnyfw {
 
@@ -60,9 +60,9 @@ void FaceDisplay::init_display() {
     const size_t sprite_bytes = bny::face_sprite_storage_bytes();
     sprite_blob_.reset(static_cast<std::byte*>(heap_caps_malloc(sprite_bytes, MALLOC_CAP_SPIRAM)));
     if (sprite_blob_ && bny::face_sprites_to_ram(std::span<std::byte>(sprite_blob_.get(), sprite_bytes))) {
-        ESP_LOGI(TAG, "face: sprites %u B copied to PSRAM", (unsigned)sprite_bytes);
+        BNY_LOGI(TAG, "sprites %u B copied to PSRAM", (unsigned)sprite_bytes);
     } else {
-        ESP_LOGW(TAG, "face: sprites stay in flash (%u B)", (unsigned)sprite_bytes);
+        BNY_LOGW(TAG, "sprites stay in flash (%u B)", (unsigned)sprite_bytes);
     }
 
     fb_.reset(static_cast<uint16_t*>(
@@ -71,11 +71,10 @@ void FaceDisplay::init_display() {
     prev_.reset(static_cast<uint16_t*>(
         heap_caps_malloc((size_t)bny::kFaceW * bny::kFaceH * 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA)));
     if (!prev_) {
-        ESP_LOGE(TAG,
-                 "face: prev frame alloc failed (%d B), falling back to full-frame flush",
-                 bny::kFaceW * bny::kFaceH * 2);
+        BNY_LOGE(
+            TAG, "prev frame alloc failed (%d B), falling back to full-frame flush", bny::kFaceW * bny::kFaceH * 2);
     }
-    ESP_LOGI(TAG,
+    BNY_LOGI(TAG,
              "display up (ST7789, PSRAM fb %d B, psram total %u B, cpu %u MHz)",
              bny::kFaceW * bny::kFaceH * 2,
              (unsigned)heap_caps_get_total_size(MALLOC_CAP_SPIRAM),
@@ -84,7 +83,7 @@ void FaceDisplay::init_display() {
 
 void FaceDisplay::start() {
     if (!detail::start_pinned_task("face", &detail::task_trampoline<FaceDisplay>, this, 4096, 4, bny_pins::kCoreIo))
-        ESP_LOGE(TAG, "face: task create failed");
+        BNY_LOGE(TAG, "task create failed");
 }
 
 void FaceDisplay::run() {
@@ -140,8 +139,8 @@ void FaceDisplay::run() {
         stripes_ema = rendered == 0 ? (float)stripes : stripes_ema + 0.1f * ((float)stripes - stripes_ema);
         ++rendered;
         if (rendered % 5 == 0) { // every 5th rendered frame (was 1 Hz at the 200 ms tick)
-            ESP_LOGI(TAG,
-                     "face: render %lld us, flush %lld us (%d stripes)",
+            BNY_LOGI(TAG,
+                     "render %lld us, flush %lld us (%d stripes)",
                      (long long)render_ema_us,
                      (long long)flush_ema_us,
                      (int)(stripes_ema + 0.5f));

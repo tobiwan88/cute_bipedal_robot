@@ -4,12 +4,12 @@
 #include "bny_estimator.hpp"
 #include "bny_face.hpp"
 #include "bny_face_assets_gen.hpp"
+#include "bny_log.hpp"
 #include "bny_obs.hpp"
 #include "bny_policy_iface.hpp"
 #include "bny_weights.hpp"
 #include "esp_cpu.h"
 #include "esp_heap_caps.h"
-#include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -24,7 +24,7 @@
 #include <math.h>
 #include <memory>
 
-static const char* TAG = "bunny";
+static const char* TAG = "bench"; // log module tag
 
 namespace bnyfw {
 namespace {
@@ -44,7 +44,7 @@ void BenchTask::start() {
     // it self-deletes after one pass and nothing depends on its timing.
     if (!detail::start_pinned_task(
             "bench", &detail::task_trampoline<BenchTask>, this, 16384, 6, bny_pins::kCoreControl))
-        ESP_LOGE(TAG, "bench: task create failed");
+        BNY_LOGE(TAG, "task create failed");
 }
 
 void BenchTask::run() {
@@ -64,7 +64,7 @@ void BenchTask::run_once() {
     CapsPtr<float> out_i8(
         static_cast<float*>(heap_caps_malloc(sizeof(float) * kIters * bny::cfg::kActionCount, MALLOC_CAP_SPIRAM)));
     if (!obs_seq || !out_i8) {
-        ESP_LOGE(TAG, "bench: alloc failed");
+        BNY_LOGE(TAG, "alloc failed");
         return;
     }
     uint32_t rng = 42;
@@ -105,7 +105,7 @@ void BenchTask::run_once() {
         }
         cycles_out = esp_cpu_get_cycle_count() - c0;
         sink_out = sink;
-        ESP_LOGI(TAG, "bench run: ok=%d/%d sink=%.4f", ok, kIters, (double)sink);
+        BNY_LOGI(TAG, "bench run: ok=%d/%d sink=%.4f", ok, kIters, (double)sink);
         return esp_timer_get_time() - t0;
     };
     bool i8_ran = false;
@@ -117,14 +117,14 @@ void BenchTask::run_once() {
             uint64_t cyc = 0;
             float sink = 0.0f;
             const long long us = run_timed(ip, out_i8.get(), cyc, sink);
-            ESP_LOGI(TAG,
+            BNY_LOGI(TAG,
                      "bench i8: %lld us/call, %llu cycles/call (sink %.4f, scratch %u B)",
                      us / kIters,
                      (unsigned long long)(cyc / (uint64_t)kIters),
                      (double)sink,
                      ip.scratch_bytes);
         } else {
-            ESP_LOGE(TAG, "bench i8: make failed");
+            BNY_LOGE(TAG, "bench i8: make failed");
             std::fill_n(out_i8.get(), (size_t)kIters * bny::cfg::kActionCount, 0.0f);
         }
     }
@@ -137,7 +137,7 @@ void BenchTask::run_once() {
             uint64_t cyc = 0;
             float sink = 0.0f;
             const long long us = run_timed(pp, out_p.get(), cyc, sink);
-            ESP_LOGI(TAG,
+            BNY_LOGI(TAG,
                      "bench i8-pie: %lld us/call, %llu cycles/call (sink %.4f, scratch %u B)",
                      us / kIters,
                      (unsigned long long)(cyc / (uint64_t)kIters),
@@ -149,11 +149,11 @@ void BenchTask::run_once() {
                     const float d = out_p[i] > out_i8[i] ? out_p[i] - out_i8[i] : out_i8[i] - out_p[i];
                     if (d > md) md = d;
                 }
-                ESP_LOGI(
+                BNY_LOGI(
                     TAG, "bench parity pie-vs-i8: max |q_pie - q_i8| = %.4f rad over %d steps", (double)md, kIters);
             }
         } else {
-            ESP_LOGE(TAG, "bench i8-pie: make failed (out=%p)", (void*)out_p.get());
+            BNY_LOGE(TAG, "bench i8-pie: make failed (out=%p)", (void*)out_p.get());
         }
     }
     size_t model_len = 0;
@@ -170,7 +170,7 @@ void BenchTask::run_once() {
             uint64_t cyc = 0;
             float sink = 0.0f;
             const long long us = run_timed(tp, out_t.get(), cyc, sink);
-            ESP_LOGI(TAG,
+            BNY_LOGI(TAG,
                      "bench tflm: %lld us/call, %llu cycles/call (sink %.4f, arena used %u B, model %u B)",
                      us / kIters,
                      (unsigned long long)(cyc / (uint64_t)kIters),
@@ -183,18 +183,18 @@ void BenchTask::run_once() {
                     const float d = out_i8[i] > out_t[i] ? out_i8[i] - out_t[i] : out_t[i] - out_i8[i];
                     if (d > md) md = d;
                 }
-                ESP_LOGI(TAG, "bench parity: max |q_tflm - q_i8| = %.4f rad over %d steps", (double)md, kIters);
+                BNY_LOGI(TAG, "bench parity: max |q_tflm - q_i8| = %.4f rad over %d steps", (double)md, kIters);
             }
             bny::tflm_policy_destroy(tp); // ctx/arena storage is freed by the CapsPtr guards below
         } else {
-            ESP_LOGE(TAG, "bench tflm: make failed (ctx=%p arena=%p)", ctxs.get(), (void*)arena.get());
+            BNY_LOGE(TAG, "bench tflm: make failed (ctx=%p arena=%p)", ctxs.get(), (void*)arena.get());
         }
     }
     // Sub-benches: isolate where the PIE eval / face / estimator time goes.
     auto report = [&](const char* what, long long iters, long long t0, uint64_t c0, double sink) {
         const long long us = esp_timer_get_time() - t0;
         const uint64_t cyc = esp_cpu_get_cycle_count() - c0;
-        ESP_LOGI(TAG,
+        BNY_LOGI(TAG,
                  "bench %s: %.1f us/call, %llu cycles/call (sink %.4f)",
                  what,
                  (double)us / (double)iters,
@@ -207,7 +207,6 @@ void BenchTask::run_once() {
             rng = rng * 1664525u + 1013904223u;
             qbuf[i] = (int8_t)(uint8_t)(rng >> 8);
         }
-        char what[24];
         for (uint8_t li = 0; li < net->num_layers; ++li) {
             const int32_t n = net->layers[li].stride ? net->layers[li].stride : net->layers[li].in_dim;
             const uint32_t rows = net->layers[li].out_dim;
@@ -219,8 +218,19 @@ void BenchTask::run_once() {
                 const int8_t* wr = net->layers[li].w + (size_t)(i % (int)rows) * (size_t)n;
                 sink += bny_policy_pie_dot_s8(qbuf, wr, (uint32_t)n) >> 8;
             }
-            snprintf(what, sizeof(what), "pie-dot n=%d", (int)n);
-            report(what, kDotIters, t0, c0, (double)sink);
+            // Deferred logging stores format+args by value: the layer name
+            // goes through %d instead of a transient %s stack buffer (a
+            // pointer into `what` would dangle by drain time).
+            {
+                const long long us = esp_timer_get_time() - t0;
+                const uint64_t cyc = esp_cpu_get_cycle_count() - c0;
+                BNY_LOGI(TAG,
+                         "pie-dot n=%d: %.1f us/call, %llu cycles/call (sink %.4f)",
+                         (int)n,
+                         (double)us / (double)kDotIters,
+                         (unsigned long long)(cyc / (uint64_t)kDotIters),
+                         (double)sink);
+            }
         }
         { // diagnostic: layer-0 row read as n=144 (9 B past the row) — isolates the scalar-tail cost of n=135
             int32_t sink = 0;
@@ -386,7 +396,7 @@ void BenchTask::run_once() {
                         bny::render_face({ifb.get(), (size_t)bny::kFaceW * bny::kFaceH}, bny::kFaceW, bny::kFaceH, p);
                     report("face idle intfb", kDiagIters, t0, c0, (double)sink);
                 } else {
-                    ESP_LOGI(TAG, "bench face idle intfb: internal fb alloc failed");
+                    BNY_LOGI(TAG, "bench face idle intfb: internal fb alloc failed");
                 }
             }
         }
@@ -462,10 +472,10 @@ void BenchTask::run_once() {
                 const double d = delta_of(st2[i]);
                 if (c < 2 && strncmp(st2[i].pcTaskName, "IDLE", 4) == 0) idle_us[c] = d;
                 const double pct = 100.0 * d / window_us;
-                if (pct >= 0.05) ESP_LOGI(TAG, "bench cpu %s %s %.2f%%", core_name[c], st2[i].pcTaskName, pct);
+                if (pct >= 0.05) BNY_LOGI(TAG, "bench cpu %s %s %.2f%%", core_name[c], st2[i].pcTaskName, pct);
             }
             for (int c = 0; c < 2; ++c)
-                ESP_LOGI(TAG,
+                BNY_LOGI(TAG,
                          "bench cpu %s: busy %.2f%% (idle %.2f%%, 20 s window)",
                          core_name[c],
                          100.0 - 100.0 * idle_us[c] / window_us,
@@ -473,7 +483,7 @@ void BenchTask::run_once() {
         }
     }
 #endif
-    ESP_LOGI(TAG, "bench: done");
+    BNY_LOGI(TAG, "done");
 }
 
 void bny_bench_start() {

@@ -1,9 +1,9 @@
 #include "control_task.hpp"
 
 #include "bny_caps.hpp"
+#include "bny_log.hpp"
 #include "bny_obs.hpp"
 #include "bny_weights.hpp" // bny_weights_i8()/bny_weights_q0() (nullptr when no generated weights)
-#include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -14,7 +14,7 @@
 #include <cstdint>
 #include <numbers>
 
-static const char* TAG = "bunny";
+static const char* TAG = "ctrl"; // log module tag
 
 namespace bnyfw {
 namespace {
@@ -30,7 +30,7 @@ CtrlTask::CtrlTask(bny::CmdState& cmd, SharedState& shared, TelemetrySink& telem
 
 void CtrlTask::start() {
     if (!detail::start_pinned_task("ctrl", &detail::task_trampoline<CtrlTask>, this, 8192, 5, bny_pins::kCoreControl))
-        ESP_LOGE(TAG, "ctrl: task create failed");
+        BNY_LOGE(TAG, "task create failed");
 }
 
 // The policy output is computed and discarded: NO torque enable, NO servo
@@ -46,7 +46,7 @@ void CtrlTask::run() {
         if (const float* gen_q0 = bny_weights_q0()) std::copy_n(gen_q0, bny::cfg::kActionCount, q0_.begin());
         policy_ok_ = bny::make_policy(policy_, pctx_, net, bny::cfg::kDefaultHistoryLength, nullptr);
         if (!policy_ok_) {
-            ESP_LOGW(TAG, "ctrl: i8 policy init failed (step will stub)");
+            BNY_LOGW(TAG, "i8 policy init failed (step will stub)");
         }
     } else {
         for (int leg = 0; leg < 2; ++leg) {
@@ -55,7 +55,7 @@ void CtrlTask::run() {
             q0_[(size_t)base + 3] = bny::cfg::kNeutralDeg[1];
             q0_[(size_t)base + 4] = bny::cfg::kNeutralDeg[2];
         }
-        ESP_LOGW(TAG, "ctrl: no generated weights, policy stub-log only");
+        BNY_LOGW(TAG, "no generated weights, policy stub-log only");
     }
 
     uint32_t tick = 0;
@@ -120,7 +120,7 @@ void CtrlTask::run() {
 
         ++tick;
         if (tick % (uint32_t)bny::cfg::kPolicyHz == 0) { // 1 Hz log at the policy rate
-            ESP_LOGI(TAG, "ctrl step avg %u us, mode=%d", (unsigned)step_avg_us_, (int)mode);
+            BNY_LOGI(TAG, "ctrl step avg %u us, mode=%d", (unsigned)step_avg_us_, (int)mode);
         }
         if (tick % (uint32_t)(bny::cfg::kPolicyHz / 10) == 0) { // 10 Hz telemetry notify (conn check in BleService)
             telem_.notify_telem();

@@ -20,7 +20,7 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
-    foreach(test_name IN ITEMS link sts policy imu ina226)
+    foreach(test_name IN ITEMS link sts policy imu ina226 log)
         add_executable(test_${test_name} test/test_${test_name}.cpp)
         target_link_libraries(test_${test_name} PRIVATE bny_common)
         if(NOT MSVC)

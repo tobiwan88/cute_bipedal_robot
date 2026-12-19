@@ -24,7 +24,7 @@ message(STATUS "bny_bench: enabled=${BNY_BENCH_ON} (${BNY_BENCH_SRC})")
 idf_component_register(
     SRCS ${BNY_BENCH_SRC}
     INCLUDE_DIRS "include"
-    PRIV_INCLUDE_DIRS ${BNY_MAIN_DIR} ${BNY_FW_DIR}/fw-app/include
+    PRIV_INCLUDE_DIRS ${BNY_MAIN_DIR} ${BNY_FW_DIR}/fw-app/include ${BNY_FW_DIR}/fw-common/include
     PRIV_REQUIRES bny_weights heap esp_hw_support esp_timer esp_driver_gpio main)
 # BNY_HAS_TFLM exposes the TFLM backend declarations in bny_policy_iface.hpp
 # (same define main passes for its fw-app TUs; the impl lives there). The

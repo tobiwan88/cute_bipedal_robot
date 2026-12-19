@@ -1,13 +1,13 @@
 #include "board.hpp"
 
+#include "bny_log.hpp"
 #include "driver/gpio.h"
 #include "driver/ledc.h"
 #include "esp_err.h"
-#include "esp_log.h"
 #include "pins.hpp"
 #include <utility>
 
-static const char* TAG = "bunny";
+static const char* TAG = "board"; // log module tag
 
 namespace bnyfw {
 namespace {
@@ -49,7 +49,7 @@ void Board::init_ears() {
         ch.hpoint = 0;
         ESP_ERROR_CHECK(ledc_channel_config(&ch));
     }
-    ESP_LOGI(TAG, "ears idle (duty 0)");
+    BNY_LOGI(TAG, "ears idle (duty 0)");
 }
 
 bny::BusResult<void> Board::init_imu() {
@@ -90,7 +90,7 @@ bny::BusResult<void> Board::init_ina() {
         return std::unexpected(failure_from(rc));
     }
     const esp_err_t ack = i2c_master_probe(ina_i2c_bus_, bny::kInaAddress.value, 100);
-    ESP_LOGI(TAG, "ina226: addr 0x%02X %s", bny::kInaAddress.value, ack == ESP_OK ? "ACK" : "no ACK");
+    BNY_LOGI(TAG, "ina226: addr 0x%02X %s", bny::kInaAddress.value, ack == ESP_OK ? "ACK" : "no ACK");
 
     i2c_device_config_t dev{};
     dev.dev_addr_length = I2C_ADDR_BIT_LEN_7;

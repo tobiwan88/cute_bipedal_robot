@@ -1,12 +1,12 @@
 #include "ble_service.hpp"
 
 #include "bny_link.h"
-#include "esp_log.h"
+#include "bny_log.hpp"
 #include "freertos/task.h"
 #include "nimble/nimble_port.h"
 #include "services/gap/ble_svc_gap.h"
 
-static const char* TAG = "bunny";
+static const char* TAG = "ble"; // log module tag
 
 // BLE_UUID16_DECLARE takes the address of a compound literal (invalid in C++);
 // BLE_UUID16_INIT + a named object is the C++-safe form.
@@ -82,14 +82,14 @@ int BleService::access(uint16_t conn_handle, uint16_t /*attr_handle*/, struct bl
             c.ear_angles = {bny::Degrees{wire.ear_deg[0]}, bny::Degrees{wire.ear_deg[1]}};
             c.received_at = now_milliseconds();
             cmd_.set(c);
-            ESP_LOGI(TAG,
+            BNY_LOGI(TAG,
                      "cmd mode=%d vx=%d vy=%d yaw=%d",
                      (int)c.mode,
                      c.forward_speed.value,
                      c.lateral_speed.value,
                      c.yaw_rate.value);
         } else {
-            ESP_LOGW(TAG, "cmd write too short (%d B, need %u)", rc, (unsigned)sizeof(wire));
+            BNY_LOGW(TAG, "cmd write too short (%d B, need %u)", rc, (unsigned)sizeof(wire));
         }
     }
     return 0;
@@ -119,10 +119,10 @@ int BleService::gap_event_cb(struct ble_gap_event* ev, void* arg) {
 int BleService::gap_event(struct ble_gap_event* ev) {
     if (ev->type == BLE_GAP_EVENT_CONNECT) {
         conn_handle_.store(ev->connect.conn_handle, std::memory_order_relaxed);
-        ESP_LOGI(TAG, "BLE connected (handle %u)", ev->connect.conn_handle);
+        BNY_LOGI(TAG, "BLE connected (handle %u)", ev->connect.conn_handle);
     } else if (ev->type == BLE_GAP_EVENT_DISCONNECT) {
         conn_handle_.store(BLE_HS_CONN_HANDLE_NONE, std::memory_order_relaxed);
-        ESP_LOGI(TAG, "BLE disconnected, restarting advertising");
+        BNY_LOGI(TAG, "BLE disconnected, restarting advertising");
         start_adv();
     }
     return 0;
@@ -137,7 +137,7 @@ void BleService::on_sync() {
     // NimBLE runs ble_gatts_start() before ble_hs_sync(), so anything queued here
     // would never enter the database (empty discovery, found 2026-12-19 on target).
     ESP_ERROR_CHECK(ble_hs_id_infer_auto(0, &addr_type_));
-    ESP_LOGI(TAG, "telem val_handle=%u (nonzero = GATT registered)", telem_val_handle_);
+    BNY_LOGI(TAG, "telem val_handle=%u (nonzero = GATT registered)", telem_val_handle_);
     ble_gatts_show_local(); // attribute table evidence in the boot log
     start_adv();
 }
@@ -158,7 +158,7 @@ void BleService::start_adv() {
     params.itvl_min = 100; // 62.5 ms: default (0) adv interval makes macOS scans flaky
     params.itvl_max = 100;
     ESP_ERROR_CHECK(ble_gap_adv_start(addr_type_, nullptr, BLE_HS_FOREVER, &params, &BleService::gap_event_cb, this));
-    ESP_LOGI(TAG, "BLE advertising as BUNNY");
+    BNY_LOGI(TAG, "BLE advertising as BUNNY");
 }
 
 void BleService::notify_telem() {

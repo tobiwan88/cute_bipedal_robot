@@ -5,16 +5,17 @@
 #include "ble_service.hpp"
 #include "bny_bench.hpp"
 #include "bny_cmd.hpp"
+#include "bny_log.hpp"
 #include "board.hpp"
 #include "bus_service.hpp"
 #include "control_task.hpp"
 #include "esp_err.h"
-#include "esp_log.h"
 #include "face_service.hpp"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "imu_task.hpp"
 #include "ina_task.hpp"
+#include "log_service.hpp"
 #include "nimble/nimble_port.h"
 #include "nimble/nimble_port_freertos.h"
 #include "nvs_flash.h"
@@ -22,7 +23,7 @@
 #include "services/gatt/ble_svc_gatt.h"
 #include "shared_state.hpp"
 
-static const char* TAG = "bunny";
+static const char* TAG = "main"; // log module tag
 
 static bny::CmdState g_cmd;
 static bnyfw::SharedState g_shared;
@@ -32,11 +33,13 @@ static bnyfw::FaceDisplay g_face(g_cmd);
 static bnyfw::ImuTask g_imu(g_shared, g_board);
 static bnyfw::InaTask g_ina(g_shared, g_board);
 static bnyfw::BusService g_bus(g_shared, g_board);
+static bnyfw::LogService g_logsvc; // drains bny::g_logger to the ESP console
 static bnyfw::CtrlTask g_ctrl(g_cmd, g_shared, g_ble);
 
 extern "C" void app_main(void) {
     // SERVO_EN low before anything else: rail stays off through boot.
     g_board.init_servo_en();
+    g_logsvc.start(); // first: every later boot log drains through here
 
     g_face.init_display();
     g_board.init_ears();
@@ -61,5 +64,5 @@ extern "C" void app_main(void) {
     ble_svc_gatt_init();
     g_ble.register_gatt(); // GATT registered before nimble_port_freertos_init, as before
     nimble_port_freertos_init(&bnyfw::BleService::host_task);
-    ESP_LOGI(TAG, "boot done (motion disabled, hardware gate)");
+    BNY_LOGI(TAG, "boot done (motion disabled, hardware gate)");
 }
