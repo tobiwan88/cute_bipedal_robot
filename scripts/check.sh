@@ -44,7 +44,7 @@ if $PY -c "import mujoco" 2>/dev/null; then
   step "sim"
   (cd track-b-sim && run $PY gen_mjcf.py >/dev/null)
   (cd track-b-sim && $PY stand_test.py | tail -1 | grep -q "RESULT: PASS") && echo "stand_test: PASS" || { echo "FAIL: stand_test"; fail=1; }
-else skipped "sim (no MuJoCo; create .venv, see README)"; fi
+else skipped "sim (no MuJoCo; create .venv, see AGENTS.md)"; fi
 
 if [ $full = 1 ]; then
   if command -v solidcraft-cli >/dev/null 2>&1 || [ -x /Applications/SolidCraft.app/Contents/MacOS/solidcraft-cli ]; then
