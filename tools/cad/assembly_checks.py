@@ -10,10 +10,10 @@ Checks:
 Usage:
     .venv/bin/python tools/cad/assembly_checks.py --selftest
 """
+
 from __future__ import annotations
 
 import json
-import math
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "track-a-cad" / "out"
 
 sys.path.insert(0, str(ROOT / ".agents/skills/solidcraft-cad/scripts"))
-import verdict as V  # noqa: E402
+import verdict as V
 
 OVERLAP_MAX_MM3 = 1.0
 WARN_OVERLAPS: dict[tuple[str, str], str] = {}
@@ -37,6 +37,7 @@ def cfg_get(cfg: dict, key: str):
     cur = cfg
     for part in key.split("."):
         match = re.fullmatch(r"([A-Za-z0-9_]+)((?:\[\d+\])*)", part)
+        assert match is not None, part
         cur = cur[match.group(1)]
         for idx in re.findall(r"\[(\d+)\]", match.group(2)):
             cur = cur[int(idx)]
@@ -91,13 +92,17 @@ def stale_params(cfg: dict, parts: list[str]) -> list[tuple[str, str, str]]:
                 want = float(cfg_get(cfg, match.group(1)))
             except (KeyError, TypeError, ValueError, IndexError):
                 continue
-            got = float(re.match(r"\s*(-?[\d.eE+-]+)", pr["expression"]).group(1))
+            expr_match = re.match(r"\s*(-?[\d.eE+-]+)", pr["expression"])
+            assert expr_match is not None, pr["expression"]
+            got = float(expr_match.group(1))
             if abs(got - want) > 1e-6:
                 mismatches.append(f"{match.group(1)} built {got:g} config {want:g}")
         stl = OUT / f"{part}.stl"
         older = stl.exists() and stl.stat().st_mtime + 1 < script_path.stat().st_mtime
         if mismatches or older:
-            detail = "; ".join(mismatches) + (" STL older than its script" if older else "")
+            detail = "; ".join(mismatches) + (
+                " STL older than its script" if older else ""
+            )
             rows.append((part, "WARN", detail))
         else:
             rows.append((part, "OK", "STL params = config"))
@@ -110,17 +115,28 @@ def urdf_rows(cfg: dict) -> list[tuple[str, str, str]]:
     if not urdf_path.exists():
         return [("leg_assembly URDF", "MISSING", str(urdf_path.relative_to(ROOT)))]
     root = ET.parse(urdf_path).getroot()
-    joints = {
-        el.get("name"): [float(v) * 1000 for v in el.find("origin").get("xyz").split()]
-        for el in root.findall("joint")
-    }
+    joints = {}
+    for el in root.findall("joint"):
+        origin = el.find("origin")
+        assert origin is not None, el.get("name")
+        xyz = origin.get("xyz")
+        assert xyz is not None, el.get("name")
+        joints[el.get("name")] = [float(v) * 1000 for v in xyz.split()]
     legs = cfg["legs"]
     checks = (
         ("URDF knee-ankle vs legs.shin", joints["ankle"][0], legs["shin"]),
-        ("URDF sole-knee vs ankle_height + shin", joints["P04_thigh_fixed"][2], legs["ankle_height"] + legs["shin"]),
+        (
+            "URDF sole-knee vs ankle_height + shin",
+            joints["P04_thigh_fixed"][2],
+            legs["ankle_height"] + legs["shin"],
+        ),
     )
     return [
-        (name, "OK" if abs(got - want) < 0.01 else "WARN", f"{got:.2f} vs {want:.2f} mm")
+        (
+            name,
+            "OK" if abs(got - want) < 0.01 else "WARN",
+            f"{got:.2f} vs {want:.2f} mm",
+        )
         for name, got, want in checks
     ]
 
@@ -143,11 +159,17 @@ def _columns(tris: np.ndarray, gx: np.ndarray, gy: np.ndarray) -> dict[int, np.n
     iy = iy0[ti] + k % np.maximum(nys[ti], 1)
     px, py = gx[ix], gy[iy]
     a, b, c = tris[ti, 0], tris[ti, 1], tris[ti, 2]
-    den = (b[:, 1] - c[:, 1]) * (a[:, 0] - c[:, 0]) + (c[:, 0] - b[:, 0]) * (a[:, 1] - c[:, 1])
+    den = (b[:, 1] - c[:, 1]) * (a[:, 0] - c[:, 0]) + (c[:, 0] - b[:, 0]) * (
+        a[:, 1] - c[:, 1]
+    )
     ok = np.abs(den) > 1e-12
     den = np.where(ok, den, 1.0)
-    w0 = ((b[:, 1] - c[:, 1]) * (px - c[:, 0]) + (c[:, 0] - b[:, 0]) * (py - c[:, 1])) / den
-    w1 = ((c[:, 1] - a[:, 1]) * (px - c[:, 0]) + (a[:, 0] - c[:, 0]) * (py - c[:, 1])) / den
+    w0 = (
+        (b[:, 1] - c[:, 1]) * (px - c[:, 0]) + (c[:, 0] - b[:, 0]) * (py - c[:, 1])
+    ) / den
+    w1 = (
+        (c[:, 1] - a[:, 1]) * (px - c[:, 0]) + (a[:, 0] - c[:, 0]) * (py - c[:, 1])
+    ) / den
     w2 = 1.0 - w0 - w1
     hit = ok & (w0 >= 0) & (w1 >= 0) & (w2 >= 0)
     z = (w0 * a[:, 2] + w1 * b[:, 2] + w2 * c[:, 2])[hit]
@@ -183,7 +205,9 @@ def overlap_volume(mesh_a, mesh_b, pitch: float) -> tuple[float, int]:
             odd += 1
             continue
         ia, ib = za.reshape(-1, 2), zb.reshape(-1, 2)
-        ov = np.minimum(ia[:, None, 1], ib[None, :, 1]) - np.maximum(ia[:, None, 0], ib[None, :, 0])
+        ov = np.minimum(ia[:, None, 1], ib[None, :, 1]) - np.maximum(
+            ia[:, None, 0], ib[None, :, 0]
+        )
         vol += ov[ov > 0].sum()
     return float(vol * pitch * pitch), odd
 
@@ -206,13 +230,21 @@ def run_all_checks(
     print(f"\n== STL build parameters vs config (pose {pose})")
     for name, status, detail in stale_params(cfg, loaded_cad_parts) + urdf_rows(cfg):
         ok = status == "OK"
-        gate.append(V.verdict(f"stl/urdf {name}", V.PASS if ok else V.FAIL, detail=f"{status} {detail}",
-                              method="assembly_checks parameters vs config"))
+        gate.append(
+            V.verdict(
+                f"stl/urdf {name}",
+                V.PASS if ok else V.FAIL,
+                detail=f"{status} {detail}",
+                method="assembly_checks parameters vs config",
+            )
+        )
         print(f"{'OK' if ok else 'FAIL':7s} {name:40s} {detail}")
 
     print("\n== placement (world mm): CAD part feature vs MJCF")
     bid = lambda n: mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, n)
-    anchor = lambda n: data.xanchor[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, n)] * 1000
+    anchor = lambda n: (
+        data.xanchor[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, n)] * 1000
+    )
 
     def feat(geom: str, local_mm: list[float]) -> np.ndarray:
         body, pos_mm, mirror = placements[geom]
@@ -222,35 +254,88 @@ def run_all_checks(
     legs, pelvis = cfg["legs"], cfg["pelvis"]
     placement_rows = []
     if "P01_pelvis_base" in placements:
-        placement_rows.append(("P01 plate top", feat("P01_pelvis_base", [0, 0, pelvis["thickness"]]),
-                               data.xpos[bid("torso")] * 1000, "torso origin"))
+        placement_rows.append(
+            (
+                "P01 plate top",
+                feat("P01_pelvis_base", [0, 0, pelvis["thickness"]]),
+                data.xpos[bid("torso")] * 1000,
+                "torso origin",
+            )
+        )
     for side, sign in (("l", 1), ("r", -1)):
         if "P01_pelvis_base" in placements:
-            placement_rows.append((f"P01 yaw axis {side}",
-                                   feat("P01_pelvis_base", [0, sign * legs["hip_spacing"] / 2, pelvis["thickness"]]),
-                                   anchor(f"{side}_hip_yaw"), f"{side}_hip_yaw anchor"))
+            placement_rows.append(
+                (
+                    f"P01 yaw axis {side}",
+                    feat(
+                        "P01_pelvis_base",
+                        [0, sign * legs["hip_spacing"] / 2, pelvis["thickness"]],
+                    ),
+                    anchor(f"{side}_hip_yaw"),
+                    f"{side}_hip_yaw anchor",
+                )
+            )
         if f"{side}_P04_thigh" in placements:
-            placement_rows.append((f"P04 {side} upper axis", feat(f"{side}_P04_thigh", [0, 0, legs["thigh"]]),
-                                   anchor(f"{side}_hip_pitch"), f"{side}_hip_pitch anchor"))
-            placement_rows.append((f"P04 {side} lower axis", feat(f"{side}_P04_thigh", [0, 0, 0]),
-                                   anchor(f"{side}_knee"), f"{side}_knee anchor"))
+            placement_rows.append(
+                (
+                    f"P04 {side} upper axis",
+                    feat(f"{side}_P04_thigh", [0, 0, legs["thigh"]]),
+                    anchor(f"{side}_hip_pitch"),
+                    f"{side}_hip_pitch anchor",
+                )
+            )
+            placement_rows.append(
+                (
+                    f"P04 {side} lower axis",
+                    feat(f"{side}_P04_thigh", [0, 0, 0]),
+                    anchor(f"{side}_knee"),
+                    f"{side}_knee anchor",
+                )
+            )
         if f"{side}_P05_shin" in placements:
-            placement_rows.append((f"P05 {side} upper axis", feat(f"{side}_P05_shin", [0, 0, legs["shin"]]),
-                                   anchor(f"{side}_knee"), f"{side}_knee anchor"))
-            placement_rows.append((f"P05 {side} lower axis", feat(f"{side}_P05_shin", [0, 0, 0]),
-                                   anchor(f"{side}_ankle"), f"{side}_ankle anchor"))
+            placement_rows.append(
+                (
+                    f"P05 {side} upper axis",
+                    feat(f"{side}_P05_shin", [0, 0, legs["shin"]]),
+                    anchor(f"{side}_knee"),
+                    f"{side}_knee anchor",
+                )
+            )
+            placement_rows.append(
+                (
+                    f"P05 {side} lower axis",
+                    feat(f"{side}_P05_shin", [0, 0, 0]),
+                    anchor(f"{side}_ankle"),
+                    f"{side}_ankle anchor",
+                )
+            )
         if f"{side}_P06_foot" in placements:
-            placement_rows.append((f"P06 {side} ankle axis", feat(f"{side}_P06_foot", [0, 0, legs["ankle_height"]]),
-                                   anchor(f"{side}_ankle"), f"{side}_ankle anchor"))
+            placement_rows.append(
+                (
+                    f"P06 {side} ankle axis",
+                    feat(f"{side}_P06_foot", [0, 0, legs["ankle_height"]]),
+                    anchor(f"{side}_ankle"),
+                    f"{side}_ankle anchor",
+                )
+            )
 
     for label, got, want, target in placement_rows:
         dist = float(np.linalg.norm(got - want))
         ok = dist < 0.01
-        gate.append(V.verdict(f"placement {label}", V.PASS if ok else V.FAIL, round(dist, 3), "< 0.01 mm",
-                              "assembly_checks feature vs MJCF anchor"))
+        gate.append(
+            V.verdict(
+                f"placement {label}",
+                V.PASS if ok else V.FAIL,
+                round(dist, 3),
+                "< 0.01 mm",
+                "assembly_checks feature vs MJCF anchor",
+            )
+        )
         print(f"{'OK' if ok else 'FAIL':5s} {label:24s} d {dist:.3f} mm ({target})")
 
-    print(f"\n== interpenetration, pose {pose} (column ray parity, pitch {pitch} mm; mm3)")
+    print(
+        f"\n== interpenetration, pose {pose} (column ray parity, pitch {pitch} mm; mm3)"
+    )
     cad_names = [n for n in world_meshes if n in placements]
     other_names = [n for n in world_meshes if n not in placements]
     PRESS_FITS.clear()
@@ -260,20 +345,28 @@ def run_all_checks(
     part_group = lambda n: re.sub(r"_(plate|cheek[fb]|bridge|rear)$", "", n)
     all_names = cad_names + other_names
     for i, name_a in enumerate(all_names):
-        for name_b in all_names[i + 1:]:
+        for name_b in all_names[i + 1 :]:
             if part_group(name_a) == part_group(name_b):
                 continue
-            if name_a.startswith("standoff") and name_b in ("P07_deck", "P01_pelvis_base"):
+            if name_a.startswith("standoff") and name_b in (
+                "P07_deck",
+                "P01_pelvis_base",
+            ):
                 continue
             mesh_a, mesh_b = meshes_mm[name_a], meshes_mm[name_b]
-            if not (np.all(mesh_a.bounds[1] > mesh_b.bounds[0]) and np.all(mesh_b.bounds[1] > mesh_a.bounds[0])):
+            if not (
+                np.all(mesh_a.bounds[1] > mesh_b.bounds[0])
+                and np.all(mesh_b.bounds[1] > mesh_a.bounds[0])
+            ):
                 continue
             vol, odd = overlap_volume(mesh_a, mesh_b, pitch)
             both_cad = name_a in cad_names and name_b in cad_names
             if both_cad:
                 verdict = judge_overlap(name_a, name_b, vol)
                 if odd and verdict["status"] == V.PASS:
-                    verdict = dict(verdict, status=V.WARN, detail=f"{odd} odd columns skipped")
+                    verdict = dict(
+                        verdict, status=V.WARN, detail=f"{odd} odd columns skipped"
+                    )
                 gate.append(verdict)
                 status = "OK" if verdict["status"] == V.PASS else verdict["status"]
                 note = f"  {verdict['detail']}" if verdict["detail"] else ""
@@ -305,7 +398,9 @@ def selftest() -> int:
         vol, odd = overlap_volume(mesh_a, mesh_b, 0.25)
         good = abs(vol - want) <= tol * max(want, 1.0) and odd == 0
         ok &= good
-        print(f"{'OK' if good else 'FAIL':4s} {label:20s} {vol:9.1f} mm3 (want {want:.1f})")
+        print(
+            f"{'OK' if good else 'FAIL':4s} {label:20s} {vol:9.1f} mm3 (want {want:.1f})"
+        )
 
     WARN_OVERLAPS[("ta", "tb")] = "Oxx"
     for args, want in (
@@ -316,14 +411,18 @@ def selftest() -> int:
     ):
         got = judge_overlap(*args)["status"]
         ok &= got == want
-        print(f"{'OK' if got == want else 'FAIL':4s} overlap verdict {args} -> {got} (want {want})")
+        print(
+            f"{'OK' if got == want else 'FAIL':4s} overlap verdict {args} -> {got} (want {want})"
+        )
     del WARN_OVERLAPS[("ta", "tb")]
 
     PRESS_FITS[("pa", "pb")] = 5.0
     for args, want in ((("pb", "pa", 5.9), V.PASS), (("pa", "pb", 6.1), V.FAIL)):
         got = judge_overlap(*args)["status"]
         ok &= got == want
-        print(f"{'OK' if got == want else 'FAIL':4s} press-fit verdict {args} -> {got} (want {want})")
+        print(
+            f"{'OK' if got == want else 'FAIL':4s} press-fit verdict {args} -> {got} (want {want})"
+        )
     del PRESS_FITS[("pa", "pb")]
 
     print(f"assembly_checks selftest: {'OK' if ok else 'FAILED'}")

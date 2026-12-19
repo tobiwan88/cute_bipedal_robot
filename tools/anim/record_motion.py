@@ -11,6 +11,7 @@ clipped frames is printed). The robot has no ankle roll, so the lateral weight s
 Output: per visual geom the compiled mesh (vertices, faces; box geoms as 8-vertex meshes) and per frame the world pose,
 so Blender needs neither MuJoCo nor the STL files. Standard library + numpy + mujoco. No servo is involved.
 """
+
 import argparse
 import sys
 from pathlib import Path
@@ -19,10 +20,13 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 MODEL = ROOT / "track-b-sim/bunny_assembly.xml"
-HIDE = ("nucleo", "shield")      # D24 removed the Nucleo and the shield: their placeholders are stale (review R11, O46)
+HIDE = (
+    "nucleo",
+    "shield",
+)  # D24 removed the Nucleo and the shield: their placeholders are stale (review R11, O46)
 
 # neutral pose (project vocabulary): hip -15, knee +30, ankle -15 deg; feet flat when hip + knee + ankle = 0
-NEUTRAL = dict(hip=-15.0, knee=30.0)
+NEUTRAL = {"hip": -15.0, "knee": 30.0}
 
 
 def smooth(t):
@@ -33,8 +37,8 @@ def smooth(t):
 def pose_at(t):
     """Joint targets in degrees at time t (s): (left, right) dicts with yaw, roll, pitch, knee, ankle."""
     hip, knee = NEUTRAL["hip"], NEUTRAL["knee"]
-    L = dict(yaw=0.0, roll=0.0, hip=hip, knee=knee)
-    R = dict(yaw=0.0, roll=0.0, hip=hip, knee=knee)
+    L = {"yaw": 0.0, "roll": 0.0, "hip": hip, "knee": knee}
+    R = {"yaw": 0.0, "roll": 0.0, "hip": hip, "knee": knee}
     # 1.0-5.0 s: two squats, each 2 s (down 0.8, hold 0.4, up 0.8)
     for t0 in (1.0, 3.0):
         u = t - t0
@@ -64,25 +68,63 @@ def main(argv):
     ap.add_argument("--seconds", type=float, default=11.5)
     a = ap.parse_args(argv)
     import mujoco
+
     m = mujoco.MjModel.from_xml_path(str(MODEL))
     d = mujoco.MjData(m)
-    jid = {n: mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, n) for n in
-           [f"{s}_{j}" for s in "lr" for j in ("hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle")]}
+    jid = {
+        n: mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, n)
+        for n in [
+            f"{s}_{j}"
+            for s in "lr"
+            for j in ("hip_yaw", "hip_roll", "hip_pitch", "knee", "ankle")
+        ]
+    }
     adr = {n: m.jnt_qposadr[j] for n, j in jid.items()}
     lim = {n: m.jnt_range[j] for n, j in jid.items()}
-    gid = lambda n: mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, n)  # noqa: E731
+    gid = lambda n: mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, n)
     feet = {s: gid(f"{s}_P06_foot") for s in "lr"}
-    vis = [g for g in range(m.ngeom) if m.geom_group[g] == 1 and not any(h in (mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, g) or "") for h in HIDE)]
+    vis = [
+        g
+        for g in range(m.ngeom)
+        if m.geom_group[g] == 1
+        and not any(
+            h in (mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, g) or "") for h in HIDE
+        )
+    ]
 
     def mesh_of(g):
         if m.geom_type[g] == mujoco.mjtGeom.mjGEOM_MESH:
             i = m.geom_dataid[g]
-            v0, vn, f0, fn = m.mesh_vertadr[i], m.mesh_vertnum[i], m.mesh_faceadr[i], m.mesh_facenum[i]
-            return m.mesh_vert[v0:v0 + vn].copy(), m.mesh_face[f0:f0 + fn].copy()
+            v0, vn, f0, fn = (
+                m.mesh_vertadr[i],
+                m.mesh_vertnum[i],
+                m.mesh_faceadr[i],
+                m.mesh_facenum[i],
+            )
+            return m.mesh_vert[v0 : v0 + vn].copy(), m.mesh_face[f0 : f0 + fn].copy()
         s = m.geom_size[g]
-        v = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], float) * s
-        f = np.array([[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1],
-                      [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3]])
+        v = (
+            np.array(
+                [[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], float
+            )
+            * s
+        )
+        f = np.array(
+            [
+                [0, 1, 3],
+                [0, 3, 2],
+                [4, 6, 7],
+                [4, 7, 5],
+                [0, 4, 5],
+                [0, 5, 1],
+                [2, 3, 7],
+                [2, 7, 6],
+                [0, 2, 6],
+                [0, 6, 4],
+                [1, 5, 7],
+                [1, 7, 3],
+            ]
+        )
         return v, f
 
     meshes = [mesh_of(g) for g in vis]
@@ -95,7 +137,9 @@ def main(argv):
 
     def lowest(s):
         g = feet[s]
-        return (d.geom_xpos[g] + (d.geom_xmat[g].reshape(3, 3) @ foot_v[s].T).T)[:, 2].min()
+        return (d.geom_xpos[g] + (d.geom_xmat[g].reshape(3, 3) @ foot_v[s].T).T)[
+            :, 2
+        ].min()
 
     n = int(a.seconds * a.fps)
     pos = np.zeros((n, len(vis), 3), np.float32)
@@ -106,14 +150,20 @@ def main(argv):
         t = k / a.fps
         L, R = pose_at(t)
         for s, leg in (("l", L), ("r", R)):
-            for key, jn in (("yaw", "hip_yaw"), ("roll", "hip_roll"), ("hip", "hip_pitch"), ("knee", "knee"), ("ankle", "ankle")):
+            for key, jn in (
+                ("yaw", "hip_yaw"),
+                ("roll", "hip_roll"),
+                ("hip", "hip_pitch"),
+                ("knee", "knee"),
+                ("ankle", "ankle"),
+            ):
                 q = np.radians(leg[key])
                 lo, hi = lim[f"{s}_{jn}"]
                 clipped += not (lo <= q <= hi)
                 d.qpos[adr[f"{s}_{jn}"]] = np.clip(q, lo, hi)
         d.qpos[:7] = root_q0
         mujoco.mj_forward(m, d)
-        d.qpos[2] += -min(lowest("l"), lowest("r"))                 # lowest sole point on the ground
+        d.qpos[2] += -min(lowest("l"), lowest("r"))  # lowest sole point on the ground
         mujoco.mj_forward(m, d)
         # pin the foot that stays down: the one with the lower sole centre (both when equal)
         zl, zr = d.geom_xpos[feet["l"]][2], d.geom_xpos[feet["r"]][2]
@@ -128,19 +178,37 @@ def main(argv):
     faces = np.concatenate([f for _, f in meshes]).astype(np.int32)
     vcount = np.array([len(v) for v, _ in meshes])
     fcount = np.array([len(f) for _, f in meshes])
-    np.savez_compressed(a.out, names=np.array(names), rgba=rgba, verts=verts, faces=faces, vcount=vcount,
-                        fcount=fcount, pos=pos, mat=mat, fps=a.fps)
-    print(f"record_motion: {n} frames at {a.fps} fps, {len(vis)} visual geoms, {clipped} joint targets clipped to limits")
-    print("record_motion: OK" if clipped == 0 else "record_motion: WARN (clipped joint targets)")
+    np.savez_compressed(
+        a.out,
+        names=np.array(names),
+        rgba=rgba,
+        verts=verts,
+        faces=faces,
+        vcount=vcount,
+        fcount=fcount,
+        pos=pos,
+        mat=mat,
+        fps=a.fps,
+    )
+    print(
+        f"record_motion: {n} frames at {a.fps} fps, {len(vis)} visual geoms, {clipped} joint targets clipped to limits"
+    )
+    print(
+        "record_motion: OK"
+        if clipped == 0
+        else "record_motion: WARN (clipped joint targets)"
+    )
     return 0
 
 
 def selftest():
     L, R = pose_at(0.0)
-    assert abs(L["ankle"] + 15.0) < 1e-9 and L["hip"] == -15.0 and L["knee"] == 30.0   # neutral: feet flat
-    L, R = pose_at(2.2)                                                         # squat bottom
+    assert (
+        abs(L["ankle"] + 15.0) < 1e-9 and L["hip"] == -15.0 and L["knee"] == 30.0
+    )  # neutral: feet flat
+    L, R = pose_at(2.2)  # squat bottom
     assert L["knee"] > 70.0 and abs(L["hip"] + L["knee"] + L["ankle"]) < 1e-9
-    L, R = pose_at(6.1)                                                         # left step apex
+    L, R = pose_at(6.1)  # left step apex
     assert L["knee"] > R["knee"]
     print("record_motion selftest: OK")
 

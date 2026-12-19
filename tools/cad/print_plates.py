@@ -15,7 +15,7 @@ sys.path.insert(
     0,
     str(Path(__file__).resolve().parents[2] / ".agents/skills/solidcraft-cad/scripts"),
 )
-import slice_mass as bs  # ty: ignore[import-not-found] # Loaded from the CAD skill above.
+import slice_mass as bs  # Loaded from the CAD skill above.
 
 PRINT = json.loads(bs.CFG.read_text())["print"]
 PLAN = PRINT["p1s"]

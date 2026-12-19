@@ -7,6 +7,7 @@
 Phases: 2 s hold neutral -> 2 s squat to crouch (hip -30/knee 60/ankle -30) -> 2 s back -> 2 s hold.
 Checks: torso stays up and level, no joint torque saturates, reports peak torque per joint.
 """
+
 import math
 import sys
 import time
@@ -52,23 +53,27 @@ def main(view=False):
     viewer = None
     if view:
         import importlib
-        viewer = importlib.import_module('mujoco.viewer').launch_passive(m, d)
+
+        viewer = importlib.import_module("mujoco.viewer").launch_passive(m, d)
     while d.time < T:
         d.ctrl[:] = target(d.time)
         mujoco.mj_step(m, d)
         peak = np.maximum(peak, np.abs(d.actuator_force))
         zs.append(d.qpos[2])
-        w, x, y, z = d.qpos[3:7]
-        up = 1 - 2 * (x * x + y * y)                      # cos(tilt)
+        _, x, y, _ = d.qpos[3:7]
+        up = 1 - 2 * (x * x + y * y)  # cos(tilt)
         tilts.append(math.degrees(math.acos(max(-1, min(1, up)))))
         if viewer:
-            viewer.sync(); time.sleep(m.opt.timestep)
-    print(f"model mass           : {total*1000:.0f} g")
-    print(f"pelvis floor height  : start {zs[0]*1000:.1f} mm, min {min(zs)*1000:.1f} mm, end {zs[-1]*1000:.1f} mm")
+            viewer.sync()
+            time.sleep(m.opt.timestep)
+    print(f"model mass           : {total * 1000:.0f} g")
+    print(
+        f"pelvis floor height  : start {zs[0] * 1000:.1f} mm, min {min(zs) * 1000:.1f} mm, end {zs[-1] * 1000:.1f} mm"
+    )
     print(f"max torso tilt       : {max(tilts):.2f} deg")
     print("peak actuator torque (N·m, stall 2.94):")
     for n, p in zip(names, peak):
-        print(f"  {n:12s} {p:5.2f}  {'#'*int(p/2.94*40)}")
+        print(f"  {n:12s} {p:5.2f}  {'#' * int(p / 2.94 * 40)}")
     ok = min(zs) > 0.18 and max(tilts) < 10 and peak.max() < 2.9
     print("RESULT:", "PASS" if ok else "FAIL")
     return 0 if ok else 1

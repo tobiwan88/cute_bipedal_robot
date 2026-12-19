@@ -11,6 +11,7 @@ Look: pastel shell, ASA-grey structure, dark servos, soft floor, key + fill ligh
 Colours are a first guess for rating the proportions and the motion; they are not a material decision (print material: ASA).
 Needs Blender 4.2 or newer (tested 5.3). Standard library + numpy + bpy only.
 """
+
 import math
 import sys
 from pathlib import Path
@@ -19,9 +20,11 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
-argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
 if len(argv) < 2:
-    sys.exit("usage: blender -b -P blender_scene.py -- motion.npz out_dir [--still N] [--res WxH] [--samples S] [--save f.blend]")
+    sys.exit(
+        "usage: blender -b -P blender_scene.py -- motion.npz out_dir [--still N] [--res WxH] [--samples S] [--save f.blend]"
+    )
 npz, out_dir = Path(argv[0]), Path(argv[1])
 
 
@@ -89,7 +92,7 @@ def pick(name):
 objs, v0, f0 = [], 0, 0
 for i, nm in enumerate(names):
     me = bpy.data.meshes.new(nm)
-    me.from_pydata(verts[v0:v0 + vc[i]].tolist(), [], faces[f0:f0 + fc[i]].tolist())
+    me.from_pydata(verts[v0 : v0 + vc[i]].tolist(), [], faces[f0 : f0 + fc[i]].tolist())
     me.update()
     v0 += vc[i]
     f0 += fc[i]
@@ -103,7 +106,8 @@ for i, nm in enumerate(names):
     objs.append(ob)
 
 # consistent outward normals (mirrored meshes arrive with flipped winding)
-import bmesh  # noqa: E402
+import bmesh
+
 for ob in objs:
     bm = bmesh.new()
     bm.from_mesh(ob.data)
@@ -114,7 +118,10 @@ for ob in objs:
 # animation: one keyframe per frame per object, linear
 for k in range(n_frames):
     for i, ob in enumerate(objs):
-        M = Matrix.Translation(Vector(pos[k, i].tolist())) @ Matrix(mat[k, i].reshape(3, 3).tolist()).to_4x4()
+        M = (
+            Matrix.Translation(Vector(pos[k, i].tolist()))
+            @ Matrix(mat[k, i].reshape(3, 3).tolist()).to_4x4()
+        )
         ob.location = M.to_translation()
         ob.rotation_quaternion = M.to_quaternion()
         ob.keyframe_insert("location", frame=k + 1)
@@ -162,7 +169,9 @@ tr.target, tr.track_axis, tr.up_axis = target, "TRACK_NEGATIVE_Z", "UP_Y"
 scene.camera = cam
 R, H = 1.35, 0.26
 for k in range(n_frames):
-    ang = math.radians(-35 + 100 * k / max(n_frames - 1, 1))      # front three-quarter view sweeping to the side
+    ang = math.radians(
+        -35 + 100 * k / max(n_frames - 1, 1)
+    )  # front three-quarter view sweeping to the side
     cam.location = (R * math.cos(ang), R * math.sin(ang), H)
     cam.keyframe_insert("location", frame=k + 1)
 
@@ -175,7 +184,17 @@ try:
     scene.eevee.taa_render_samples = samples
 except AttributeError:
     pass
-scene.view_settings.view_transform = "AgX" if "AgX" in [e.identifier for e in bpy.types.ColorManagedViewSettings.bl_rna.properties["view_transform"].enum_items] else "Standard"
+scene.view_settings.view_transform = (
+    "AgX"
+    if "AgX"
+    in [
+        e.identifier
+        for e in bpy.types.ColorManagedViewSettings.bl_rna.properties[
+            "view_transform"
+        ].enum_items
+    ]
+    else "Standard"
+)
 scene.view_settings.exposure = -0.4
 out_dir.mkdir(parents=True, exist_ok=True)
 if save:

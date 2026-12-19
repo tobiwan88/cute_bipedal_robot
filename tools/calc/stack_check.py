@@ -13,6 +13,7 @@ Formulas (source: spec v1.3 section 1, kinematic sketch):
 
 Usage: python3 tools/calc/stack_check.py [--root .] [--selftest]
 """
+
 import argparse
 import json
 import math
@@ -31,7 +32,12 @@ def row(status, name, detail):
 
 def near(name, got, want, tol, known=None):
     st = "OK" if abs(got - want) <= tol else ("WARN" if known else "FAIL")
-    row(st, name, f"{got:.1f} vs {want:.1f} (tol {tol})" + (f"  known: {known}" if st == "WARN" else ""))
+    row(
+        st,
+        name,
+        f"{got:.1f} vs {want:.1f} (tol {tol})"
+        + (f"  known: {known}" if st == "WARN" else ""),
+    )
 
 
 def stack(legs):
@@ -41,39 +47,82 @@ def stack(legs):
     hip = knee + legs["thigh"] * math.cos(h)
     hip_x = legs["shin"] * math.sin(-a) - legs["thigh"] * math.sin(-h)
     roll = hip + legs["roll_above_pitch"]
-    return {"ankle_axis": legs["ankle_height"], "knee_axis": knee, "hip_pitch_axis": hip,
-            "hip_roll_axis": roll, "pelvis_floor": roll + legs["yaw_horn_above_roll"], "hip_x": hip_x}
+    return {
+        "ankle_axis": legs["ankle_height"],
+        "knee_axis": knee,
+        "hip_pitch_axis": hip,
+        "hip_roll_axis": roll,
+        "pelvis_floor": roll + legs["yaw_horn_above_roll"],
+        "hip_x": hip_x,
+    }
 
 
 def mjcf_mass_g(path):
     root = ET.parse(path).getroot()
-    return 1000 * sum(float(e.get("mass", 0)) for e in root.iter() if e.tag in ("inertial", "geom") and e.get("mass"))
+    return 1000 * sum(
+        float(e.get("mass", 0))
+        for e in root.iter()
+        if e.tag in ("inertial", "geom") and e.get("mass")
+    )
 
 
 def check(cfg, req, mjcf=None):
     vs = req["vertical_stack_mm"]
     s = stack(cfg["legs"])
-    for k in ("ankle_axis", "knee_axis", "hip_pitch_axis", "hip_roll_axis", "pelvis_floor"):
+    for k in (
+        "ankle_axis",
+        "knee_axis",
+        "hip_pitch_axis",
+        "hip_roll_axis",
+        "pelvis_floor",
+    ):
         near(f"stack.{k}", s[k], vs[k], vs["tolerance"])
     near("stack.hip_over_ankle_x", abs(s["hip_x"]), 0.0, vs["hip_over_ankle_x_max"])
     off = cfg.get("shell", {}).get("bottom_below_pelvis_floor")
     if off is None:
-        row("MISSING", "stack.shell_crown", "config shell.bottom_below_pelvis_floor is absent (spec table: 6.0)")
+        row(
+            "MISSING",
+            "stack.shell_crown",
+            "config shell.bottom_below_pelvis_floor is absent (spec table: 6.0)",
+        )
     else:
-        near("stack.shell_bottom", s["pelvis_floor"] - off, vs["shell_bottom"], vs["tolerance"])
-        near("stack.shell_crown", s["pelvis_floor"] - off + cfg["shell"]["height"], vs["shell_crown"],
-             vs["shell_crown_tolerance"], vs.get("shell_crown_known"))
+        near(
+            "stack.shell_bottom",
+            s["pelvis_floor"] - off,
+            vs["shell_bottom"],
+            vs["tolerance"],
+        )
+        near(
+            "stack.shell_crown",
+            s["pelvis_floor"] - off + cfg["shell"]["height"],
+            vs["shell_crown"],
+            vs["shell_crown_tolerance"],
+            vs.get("shell_crown_known"),
+        )
 
     m = req["mass_g"]
     # itemised list and its sum: tools/calc/mass_budget.py
     mb, sv = cfg["mass_budget_g"], cfg["servo_sts3215"]["mass_g"]
-    cfg_total = (mb["torso_without_legs"] + 2 * (sum(mb["per_leg"].values()) + 5 * mb.get("per_body_extra", 10.0))
-                 + 10 * sv)   # same sum as gen_mjcf.py and mass_budget.py
-    near("mass.config_budget_total", cfg_total, m["total"], m["model_tolerance"], m.get("known"))
+    cfg_total = (
+        mb["torso_without_legs"]
+        + 2 * (sum(mb["per_leg"].values()) + 5 * mb.get("per_body_extra", 10.0))
+        + 10 * sv
+    )  # same sum as gen_mjcf.py and mass_budget.py
+    near(
+        "mass.config_budget_total",
+        cfg_total,
+        m["total"],
+        m["model_tolerance"],
+        m.get("known"),
+    )
     if mjcf is not None:
         near("mass.mjcf_model", mjcf, m["total"], m["model_tolerance"], m.get("known"))
     else:
-        row("MISSING", "mass.mjcf_model", "track-b-sim/bunny.xml not found (run gen_mjcf.py)")
+        row(
+            "MISSING",
+            "mass.mjcf_model",
+            "track-b-sim/bunny.xml not found (run gen_mjcf.py)",
+        )
 
     r, cr = req["rates_hz"], cfg["rates_hz"]
     for k in r:
@@ -87,8 +136,14 @@ def check(cfg, req, mjcf=None):
 
 
 def selftest():
-    legs = {"ankle_height": 22.0, "shin": 95.0, "thigh": 95.0, "roll_above_pitch": 26.0,
-            "yaw_horn_above_roll": 24.0, "neutral_pose_deg": {"hip_pitch": -15.0, "knee": 30.0, "ankle": -15.0}}
+    legs = {
+        "ankle_height": 22.0,
+        "shin": 95.0,
+        "thigh": 95.0,
+        "roll_above_pitch": 26.0,
+        "yaw_horn_above_roll": 24.0,
+        "neutral_pose_deg": {"hip_pitch": -15.0, "knee": 30.0, "ankle": -15.0},
+    }
     s = stack(legs)
     # known answer: spec v1.3 table, 22 + 2 * 95 * cos(15 deg) = 205.53 mm
     assert abs(s["hip_pitch_axis"] - 205.53) < 0.01, s
