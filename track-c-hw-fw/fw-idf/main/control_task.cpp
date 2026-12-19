@@ -1,8 +1,8 @@
 #include "control_task.hpp"
 
-#include "bench_task.hpp" // generated_i8_net()/generated_q0_rad() (sole generated-header TU is bench_task.cpp)
 #include "bny_caps.hpp"
 #include "bny_obs.hpp"
+#include "bny_weights.hpp" // bny_weights_i8()/bny_weights_q0() (nullptr when no generated weights)
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -50,21 +50,21 @@ void CtrlTask::task_entry(void* arg) {
 // writes of any kind (hardware gate, SERVO_EN stays low). Telem fields in
 // SharedState are updated here; the BLE notify (10 Hz) is the only sender.
 void CtrlTask::run() {
-    // Neutral q0: generated bench header when present, else cfg neutral
-    // (hip_pitch/knee/ankle from kNeutralDeg, yaw/roll zero), per leg.
-    // Selection is by bny_caps constexpr; the generated arrays come from
-    // bench_task.cpp accessors (the only TU including the generated header).
-    if constexpr (bny_caps::kHasI8Weights) {
-        const float* gen_q0 = generated_q0_rad();
+    // Neutral q0: generated weights when present (bny_weights accessors,
+    // nullptr when the generated header was absent at build time), else cfg
+    // neutral (hip_pitch/knee/ankle from kNeutralDeg, yaw/roll zero), per leg.
+    // PIE-vs-C backend selection stays the bny_caps constexpr (R3).
+    const bny_policy_i8_t* net = bny_weights_i8();
+    if (net) {
+        const float* gen_q0 = bny_weights_q0();
         if (gen_q0) {
             for (int i = 0; i < bny::cfg::kAct; ++i)
                 q0_[i] = gen_q0[i];
         }
         if constexpr (bny_caps::kHasPie) {
-            policy_ok_ =
-                bny::make_i8_pie_policy(policy_, piectx_, generated_i8_net(), bny::cfg::kHistoryDefault, nullptr);
+            policy_ok_ = bny::make_i8_pie_policy(policy_, piectx_, net, bny::cfg::kHistoryDefault, nullptr);
         } else {
-            policy_ok_ = bny::make_i8_policy(policy_, ictx_, generated_i8_net(), bny::cfg::kHistoryDefault, nullptr);
+            policy_ok_ = bny::make_i8_policy(policy_, ictx_, net, bny::cfg::kHistoryDefault, nullptr);
         }
         if (!policy_ok_) {
             ESP_LOGW(TAG, "ctrl: i8 policy init failed (step will stub)");
@@ -82,7 +82,7 @@ void CtrlTask::run() {
                                       bny::cfg::kNeutralDeg[2]};
         for (int i = 0; i < bny::cfg::kAct; ++i)
             q0_[i] = kQ0[i];
-        ESP_LOGW(TAG, "ctrl: no bench weights header, policy stub-log only");
+        ESP_LOGW(TAG, "ctrl: no generated weights, policy stub-log only");
     }
 
     uint32_t tick = 0;
@@ -123,7 +123,7 @@ void CtrlTask::run() {
             in.q[i] = q0_[i]; // no servo feedback yet: q == q0 neutral
             in.q0[i] = q0_[i];
             in.qd[i] = 0.0f;
-            if constexpr (bny_caps::kHasI8Weights) {
+            if (net) {
                 if constexpr (bny_caps::kHasPie) {
                     in.last_act[i] = piectx_.ctrl.last_act[i]; // previous step's filtered action
                 } else {
@@ -140,11 +140,9 @@ void CtrlTask::run() {
         const bny::Mode mode = cmd_.fill_vel_cmd(t_ms, obs);
         float q_target[bny::cfg::kAct] = {};
         bool step_ok = false;
-        if constexpr (bny_caps::kHasI8Weights) {
-            if (policy_ok_) {
-                step_ok = policy_.step(policy_.ctx, obs, q0_, q_target);
-            }
-        } // without the bench header the step is a stub (logged once at startup)
+        if (policy_ok_) {
+            step_ok = policy_.step(policy_.ctx, obs, q0_, q_target);
+        } // without generated weights policy_ok_ stays false: step is a stub (logged once at startup)
         (void)q_target; // computed only, never sent to the servo buses
         (void)step_ok;
         const float step_us = (float)(esp_timer_get_time() - step_t0);

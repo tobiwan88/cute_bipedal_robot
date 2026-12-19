@@ -18,8 +18,12 @@ DB = BUILD / "compile_commands.json"
 OUT = BUILD / "compile_commands_codecheck.json"
 CLANG = Path("/opt/homebrew/opt/llvm/bin/clang++")
 MAIN_DIR = ROOT / "track-c-hw-fw/fw-idf/main"
-# All own TUs in fw-idf/main (R1/D75 split: app_main + owner modules + bny_drivers).
-TARGETS = {p.resolve() for p in MAIN_DIR.glob("*.cpp")}
+COMPONENTS_DIR = ROOT / "track-c-hw-fw/fw-idf/components"
+# Own TUs: fw-idf/main (R1/D75 split) + fw-idf/components/bny_*/src (R5:
+# bny_weights gen/stub TUs, bny_bench bench/stub TU). Managed components excluded.
+TARGETS = {p.resolve() for p in MAIN_DIR.glob("*.cpp")} | {
+    p.resolve() for comp in COMPONENTS_DIR.glob("bny_*") for p in comp.glob("src/*.cpp")
+}
 
 
 def find_sysroot(compiler: str) -> Path:
