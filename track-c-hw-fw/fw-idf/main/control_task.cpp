@@ -8,42 +8,28 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "pins.hpp"
+#include "task_util.hpp"
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <numbers>
 
 static const char* TAG = "bunny";
 
 namespace bnyfw {
 namespace {
 
-uint8_t telem_mode_of(bny::Mode m) {
-    switch (m) {
-    case bny::Mode::Walk:
-        return BNY_MODE_WALK;
-    case bny::Mode::Sit:
-        return BNY_MODE_SIT;
-    case bny::Mode::Estop:
-        return BNY_MODE_ESTOP;
-    case bny::Mode::Stand:
-    case bny::Mode::Squat: // squat is a stance variant, bny_mode has no squat
-        return BNY_MODE_STAND;
-    }
-    return BNY_MODE_STAND;
-}
+constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
+constexpr float kRadToCdeg = 18000.0f / std::numbers::pi_v<float>;        // rad -> centidegrees
+constexpr uint32_t kCtrlPeriodMs = 1000u / (uint32_t)bny::cfg::kPolicyHz; // 50 Hz loop = 20 ms
 
 } // namespace
 
 CtrlTask::CtrlTask(bny::CmdState& cmd, SharedState& shared, BleService& ble) : cmd_(cmd), shared_(shared), ble_(ble) {}
 
 void CtrlTask::start() {
-    if (xTaskCreatePinnedToCore(&CtrlTask::task_entry, "ctrl", 8192, this, 5, nullptr, bny_pins::kCoreControl) !=
-        pdPASS)
+    if (!detail::start_pinned_task("ctrl", &detail::task_trampoline<CtrlTask>, this, 8192, 5, bny_pins::kCoreControl))
         ESP_LOGE(TAG, "ctrl: task create failed");
-}
-
-void CtrlTask::task_entry(void* arg) {
-    auto* self = static_cast<CtrlTask*>(arg);
-    if (self) self->run();
 }
 
 // The policy output is computed and discarded: NO torque enable, NO servo
@@ -53,35 +39,21 @@ void CtrlTask::run() {
     // Neutral q0: generated weights when present (bny_weights accessors,
     // nullptr when the generated header was absent at build time), else cfg
     // neutral (hip_pitch/knee/ankle from kNeutralDeg, yaw/roll zero), per leg.
-    // PIE-vs-C backend selection stays the bny_caps constexpr (R3).
+    // PIE-vs-C backend selection is the single ActiveCtx type (kHasPie, R3).
     const bny_policy_i8_t* net = bny_weights_i8();
     if (net) {
-        const float* gen_q0 = bny_weights_q0();
-        if (gen_q0) {
-            for (int i = 0; i < bny::cfg::kAct; ++i)
-                q0_[i] = gen_q0[i];
-        }
-        if constexpr (bny_caps::kHasPie) {
-            policy_ok_ = bny::make_i8_pie_policy(policy_, piectx_, net, bny::cfg::kHistoryDefault, nullptr);
-        } else {
-            policy_ok_ = bny::make_i8_policy(policy_, ictx_, net, bny::cfg::kHistoryDefault, nullptr);
-        }
+        if (const float* gen_q0 = bny_weights_q0()) std::copy_n(gen_q0, bny::cfg::kAct, q0_.begin());
+        policy_ok_ = bny::make_policy(policy_, pctx_, net, bny::cfg::kHistoryDefault, nullptr);
         if (!policy_ok_) {
             ESP_LOGW(TAG, "ctrl: i8 policy init failed (step will stub)");
         }
     } else {
-        static const float kQ0[10] = {0.0f,
-                                      0.0f,
-                                      bny::cfg::kNeutralDeg[0],
-                                      bny::cfg::kNeutralDeg[1],
-                                      bny::cfg::kNeutralDeg[2],
-                                      0.0f,
-                                      0.0f,
-                                      bny::cfg::kNeutralDeg[0],
-                                      bny::cfg::kNeutralDeg[1],
-                                      bny::cfg::kNeutralDeg[2]};
-        for (int i = 0; i < bny::cfg::kAct; ++i)
-            q0_[i] = kQ0[i];
+        for (int leg = 0; leg < 2; ++leg) {
+            const int base = leg * 5; // hip_yaw, hip_roll, hip_pitch, knee, ankle
+            q0_[(size_t)base + 2] = bny::cfg::kNeutralDeg[0];
+            q0_[(size_t)base + 3] = bny::cfg::kNeutralDeg[1];
+            q0_[(size_t)base + 4] = bny::cfg::kNeutralDeg[2];
+        }
         ESP_LOGW(TAG, "ctrl: no generated weights, policy stub-log only");
     }
 
@@ -94,54 +66,41 @@ void CtrlTask::run() {
         prev_us = iter_us;
         const uint32_t t_ms = now_ms();
 
-        // Estimator snapshot from ImuTask (R2). seq==0 = IMU never answered:
-        // substitute the est_init placeholder gravity, same degrade-gracefully
-        // behavior as the pre-R2 zero-sample est_update path (gyro stays zero).
+        // Estimator snapshot from ImuTask (R2). seq==0 = IMU never answered;
+        // the snapshot then still carries the est_init placeholder gravity and
+        // zero gyro, so it is used as-is (same degrade-gracefully behavior as
+        // the pre-R2 zero-sample est_update path).
         const EstSnapshot snap = shared_.copy_est_snapshot();
-        float gravity[3] = {0.0f, 0.0f, -1.0f};
-        float gyro[3] = {0.0f, 0.0f, 0.0f};
-        if (snap.seq != 0) {
-            for (int i = 0; i < 3; ++i) {
-                gravity[i] = snap.gravity[i];
-                gyro[i] = snap.gyro[i];
-            }
-        }
 
-        // Gait phase: fixed 2 Hz while walking with nonzero vx/vy, else held.
+        // One effective-command snapshot per tick: gait phase, obs vel slots
+        // and telem mode all derive from this same Cmd.
         const bny::Cmd eff = cmd_.effective(t_ms);
+        // Gait phase: fixed 2 Hz while walking with nonzero vx/vy, else held.
         if (eff.mode == bny::Mode::Walk && (eff.vx_mm_s != 0 || eff.vy_mm_s != 0)) {
-            gait_phase_ += 6.28318531f * 2.0f * dt_s;
-            if (gait_phase_ > 6.28318531f) gait_phase_ -= 6.28318531f;
+            gait_phase_ += kTwoPi * 2.0f * dt_s;
+            if (gait_phase_ > kTwoPi) gait_phase_ -= kTwoPi;
         }
 
         bny::ObsInputs in{};
-        for (int i = 0; i < 3; ++i) {
-            in.gravity[i] = gravity[i];
-            in.gyro[i] = gyro[i];
-        }
+        in.gravity = snap.gravity;
+        in.gyro = snap.gyro;
         for (int i = 0; i < bny::cfg::kAct; ++i) {
-            in.q[i] = q0_[i]; // no servo feedback yet: q == q0 neutral
-            in.q0[i] = q0_[i];
-            in.qd[i] = 0.0f;
-            if (net) {
-                if constexpr (bny_caps::kHasPie) {
-                    in.last_act[i] = piectx_.ctrl.last_act[i]; // previous step's filtered action
-                } else {
-                    in.last_act[i] = ictx_.ctrl.last_act[i];
-                }
-            }
+            in.q[(size_t)i] = q0_[(size_t)i]; // no servo feedback yet: q == q0 neutral
+            in.q0[(size_t)i] = q0_[(size_t)i];
+            in.qd[(size_t)i] = 0.0f;
+            in.last_act[(size_t)i] = pctx_.ctrl.last_act[i]; // previous step's filtered action (0 until net binds)
         }
         in.gait_phase = gait_phase_;
 
         const int64_t step_t0 = esp_timer_get_time();
-        float obs[bny::cfg::kObsBase] = {};
+        std::array<float, bny::cfg::kObsBase> obs{};
         bny::assemble_obs(in, obs);
-        // Assemble first, then let CmdState overwrite vel-cmd + dh slots.
-        const bny::Mode mode = cmd_.fill_vel_cmd(t_ms, obs);
-        float q_target[bny::cfg::kAct] = {};
+        // Assemble first, then overwrite vel-cmd + dh slots from the same snapshot.
+        const bny::Mode mode = bny::CmdState::fill_vel_cmd(eff, obs);
+        std::array<float, bny::cfg::kAct> q_target{};
         bool step_ok = false;
         if (policy_ok_) {
-            step_ok = policy_.step(policy_.ctx, obs, q0_, q_target);
+            step_ok = policy_.step(obs, q0_, q_target);
         } // without generated weights policy_ok_ stays false: step is a stub (logged once at startup)
         (void)q_target; // computed only, never sent to the servo buses
         (void)step_ok;
@@ -149,23 +108,24 @@ void CtrlTask::run() {
         step_avg_us_ = tick == 0 ? step_us : step_avg_us_ + 0.1f * (step_us - step_avg_us_);
 
         // Telem fields from this tick (snapshot gravity/gyro, placeholder at seq==0).
-        shared_.telem_mode = telem_mode_of(mode);
+        const bny::Vec3& gravity = snap.gravity;
         const float gnorm_xz = std::sqrt(gravity[0] * gravity[0] + gravity[2] * gravity[2]);
         const float gnorm_yz = std::sqrt(gravity[1] * gravity[1] + gravity[2] * gravity[2]);
-        shared_.telem_pitch_cdeg = clamp_i16(std::atan2(-gravity[0], gnorm_yz) * 5729.578f); // rad -> cdeg
-        shared_.telem_roll_cdeg = clamp_i16(std::atan2(gravity[1], gnorm_xz) * 5729.578f);
-        shared_.telem_yaw_rate_mrad_s = clamp_i16(gyro[2] * 1000.0f);
-        shared_.telem_fall_flag = (snap.initialized && gravity[2] > -0.5f) ? 1 : 0;
+        shared_.set_ctrl_telem(bny::mode_to_wire(mode),
+                               clamp_i16(std::atan2(-gravity[0], gnorm_yz) * kRadToCdeg),
+                               clamp_i16(std::atan2(gravity[1], gnorm_xz) * kRadToCdeg),
+                               clamp_i16(snap.gyro[2] * 1000.0f),
+                               (snap.initialized && gravity[2] > -0.5f) ? 1 : 0);
 
         ++tick;
-        if (tick % 50 == 0) { // 1 Hz at 50 Hz
+        if (tick % (uint32_t)bny::cfg::kPolicyHz == 0) { // 1 Hz log at the policy rate
             ESP_LOGI(TAG, "ctrl step avg %u us, mode=%d", (unsigned)step_avg_us_, (int)mode);
         }
-        if (tick % 5 == 0) { // 10 Hz telemetry notify (BLE conn check inside BleService)
+        if (tick % (uint32_t)(bny::cfg::kPolicyHz / 10) == 0) { // 10 Hz telemetry notify (conn check in BleService)
             ble_.notify_telem();
         }
-        if (xTaskDelayUntil(&last_wake, pdMS_TO_TICKS(20)) == pdFALSE) {
-            if (shared_.loop_overruns < 0xFFFF) shared_.loop_overruns = (uint16_t)(shared_.loop_overruns + 1);
+        if (xTaskDelayUntil(&last_wake, pdMS_TO_TICKS(kCtrlPeriodMs)) == pdFALSE) {
+            shared_.inc_loop_overrun();
         }
     }
 }

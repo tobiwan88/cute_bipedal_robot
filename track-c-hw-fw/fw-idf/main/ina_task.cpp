@@ -9,6 +9,7 @@
 #include "freertos/task.h"
 #include "pins.hpp"
 #include "sensor_isr.hpp"
+#include "task_util.hpp"
 
 static const char* TAG = "bunny";
 
@@ -17,13 +18,8 @@ namespace bnyfw {
 InaTask::InaTask(SharedState& shared) : shared_(shared) {}
 
 void InaTask::start() {
-    if (xTaskCreatePinnedToCore(&InaTask::task_entry, "ina", 4096, this, 3, nullptr, bny_pins::kCoreIo) != pdPASS)
+    if (!detail::start_pinned_task("ina", &detail::task_trampoline<InaTask>, this, 4096, 3, bny_pins::kCoreIo))
         ESP_LOGE(TAG, "ina226: task create failed");
-}
-
-void InaTask::task_entry(void* arg) {
-    auto* self = static_cast<InaTask*>(arg);
-    if (self) self->run();
 }
 
 void InaTask::alert_isr(void* arg) {
@@ -67,14 +63,14 @@ void InaTask::run() {
         vTaskDelete(nullptr);
         return;
     }
-    if (bnyhw::ina_i2c_hal_init(&hal_, &ctx_, h, INA_ADDR_DEFAULT) != 0) {
+    if (!bnyhw::ina_i2c_hal_init(ina_, h, INA_ADDR_DEFAULT)) {
         ESP_LOGE(TAG, "ina226: hal bind failed");
         vTaskDelete(nullptr);
         return;
     }
     // Mainboard shunt 2 mOhm, full-scale 16 A (cfg values as in fw-common test).
     static const ina_cfg_t ina_cfg = {INA_ADDR_DEFAULT, 16.0f, 0.002f, 0.0f};
-    const int rc = ina_init(&hal_, &ina_cfg); // checks mfr/die IDs, writes cal + config
+    const int rc = ina_init(&ina_.hal, &ina_cfg); // checks mfr/die IDs, writes cal + config
     if (rc != 0) {
         ESP_LOGW(TAG, "ina226: ina_init rc=%d (expected until mainboard powered, continuing)", rc);
     } else {
@@ -89,7 +85,7 @@ void InaTask::run() {
 
     for (;;) {
         ina_state_t s{};
-        if (ina_read(&hal_, &ina_cfg, &s) == 0 && s.ok) {
+        if (ina_read(&ina_.hal, &ina_cfg, &s) == 0 && s.ok) {
             shared_.publish_ina(s);
         }
         (void)ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(100)); // ALERT wake, or 100 ms poll (unchanged cadence)

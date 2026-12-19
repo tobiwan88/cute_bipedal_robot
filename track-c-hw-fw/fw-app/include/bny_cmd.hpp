@@ -1,17 +1,15 @@
 #pragma once
 // Transport-agnostic command state (BLE/WiFi bind to this; control loop reads effective()).
 // Safety rule (requirements timing_ms.cmd_watchdog): no fresh command -> zero velocity, hold mode stance.
-// Cross-task access goes through a seqlock (R2): a single writer (the BLE host
-// task's access callback) marks seq_ odd with fetch_add(acq_rel), stores the
-// cmd fields, then fetch_add(release) back to even — a nonzero even seq_
-// therefore also encodes "a command was seen". Readers load seq_ with acquire,
-// spin while odd, copy the fields, fence (acquire), and re-load; commit to the
-// copy only when the version is unchanged. Concurrent writers are NOT safe
-// (parity would corrupt); set() has exactly one caller task by design.
-// The std::atomic member deletes copy/move: hold one instance, pass by ref.
+// Cross-task access goes through the shared Seqlock (bny_seqlock.hpp): a single
+// writer (the BLE host task's access callback) publishes whole Cmd values; a
+// nonzero publish version also encodes "a command was seen". Readers always get
+// one consistent snapshot (cmd + seen from the same publish).
 #include "bny_config.hpp"
-#include <atomic>
+#include "bny_link.h"
+#include "bny_seqlock.hpp"
 #include <cstdint>
+#include <span>
 
 namespace bny {
 
@@ -24,66 +22,84 @@ struct Cmd {
     Mode mode = Mode::Stand;
     int8_t ear_deg[2] = {0, 0};
     uint32_t stamp_ms = 0;
+    bool operator==(const Cmd&) const = default;
 };
+
+// Wire mode (bny_mode in bny_link.h) -> app Mode. Unknown wire values -> Estop
+// (safe). The wire has no Squat: wire SIT is app Sit, app Squat is a stance
+// variant sent as STAND and recovered from the app side only.
+inline Mode mode_from_wire(uint8_t wire) {
+    switch (wire) {
+    case BNY_MODE_STAND:
+        return Mode::Stand;
+    case BNY_MODE_WALK:
+        return Mode::Walk;
+    case BNY_MODE_SIT:
+        return Mode::Sit;
+    default:
+        return Mode::Estop;
+    }
+}
+
+inline uint8_t mode_to_wire(Mode m) {
+    switch (m) {
+    case Mode::Walk:
+        return BNY_MODE_WALK;
+    case Mode::Sit:
+        return BNY_MODE_SIT;
+    case Mode::Estop:
+        return BNY_MODE_ESTOP;
+    case Mode::Stand:
+    case Mode::Squat: // squat is a stance variant, bny_mode has no squat
+        return BNY_MODE_STAND;
+    }
+    return BNY_MODE_STAND;
+}
 
 class CmdState {
    public:
     void set(const Cmd& c) {
-        seq_.fetch_add(1, std::memory_order_acq_rel); // -> odd: write in progress
-        cmd_ = c;
-        seq_.fetch_add(1, std::memory_order_release); // -> even (nonzero): seen + visible
+        slot_.publish(c);
     }
     [[nodiscard]] bool seen() const {
-        uint32_t seq = seq_.load(std::memory_order_acquire);
-        while (seq & 1u)
-            seq = seq_.load(std::memory_order_acquire);
-        return seq != 0;
+        return slot_.version() != 0;
     }
     // Consistent copy of the stored command (zero Cmd until the first set()).
     [[nodiscard]] Cmd snapshot() const {
-        return load().cmd;
+        return slot_.load();
     }
     [[nodiscard]] bool expired(uint32_t now_ms) const {
-        const Snapshot s = load();
-        return expired(s, now_ms);
+        const auto s = slot_.load_snapshot();
+        return expired(s.value, s.version != 0, now_ms);
     }
     // Effective command for the control loop: expired or Estop -> zero velocities.
     [[nodiscard]] Cmd effective(uint32_t now_ms) const {
-        const Snapshot s = load();
-        Cmd c = s.cmd;
-        if (expired(s, now_ms) || c.mode == Mode::Estop) {
-            c.vx_mm_s = 0;
-            c.vy_mm_s = 0;
-            c.yaw_mrad_s = 0;
-        }
-        return c;
+        const auto s = slot_.load_snapshot();
+        return effective_of(s.value, s.version != 0, now_ms);
     }
-    // Write vel cmd (m/s, rad/s) + squat dh into a 45-dim base obs. Returns effective mode.
-    Mode fill_vel_cmd(uint32_t now_ms, float* obs45) const;
+    // Write vel cmd (m/s, rad/s) + squat dh into a 45-dim base obs from an
+    // already-effective command (one snapshot per control tick). Returns its mode.
+    static Mode fill_vel_cmd(const Cmd& eff, std::span<float, cfg::kObsBase> obs45);
+    // Same, taking the current snapshot internally (standalone callers/tests).
+    Mode fill_vel_cmd(uint32_t now_ms, std::span<float, cfg::kObsBase> obs45) const {
+        return fill_vel_cmd(effective(now_ms), obs45);
+    }
 
    private:
-    struct Snapshot {
-        Cmd cmd;
-        bool seen = false;
-    };
-    [[nodiscard]] Snapshot load() const {
-        Snapshot s{};
-        uint32_t seq = 0;
-        do {
-            seq = seq_.load(std::memory_order_acquire);
-            if (seq & 1u) continue; // writer mid-publish: spin
-            s.cmd = cmd_;
-            s.seen = seq != 0;
-            std::atomic_thread_fence(std::memory_order_acquire); // field loads stay before the recheck
-        } while (seq_.load(std::memory_order_acquire) != seq);
-        return s;
+    static bool expired(const Cmd& c, bool seen, uint32_t now_ms) {
+        return !seen || (uint32_t)(now_ms - c.stamp_ms) > cfg::kCmdWatchdogMs;
     }
-    static bool expired(const Snapshot& s, uint32_t now_ms) {
-        return !s.seen || (uint32_t)(now_ms - s.cmd.stamp_ms) > cfg::kCmdWatchdogMs;
+    static Cmd effective_of(const Cmd& c, bool seen, uint32_t now_ms) {
+        Cmd out = c;
+        if (expired(c, seen, now_ms) || out.mode == Mode::Estop) {
+            out.vx_mm_s = 0;
+            out.vy_mm_s = 0;
+            out.yaw_mrad_s = 0;
+        }
+        return out;
     }
 
-    mutable std::atomic<uint32_t> seq_{0}; // seqlock version; odd = write in progress, nonzero even = seen
-    Cmd cmd_{};                            // writer: sole set() caller only
+    Seqlock<Cmd> slot_; // writer: sole set() caller only
 };
 
 } // namespace bny

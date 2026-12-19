@@ -10,6 +10,7 @@
 #include "freertos/task.h"
 #include "pins.hpp"
 #include "sensor_isr.hpp"
+#include "task_util.hpp"
 #include <cstdint>
 
 static const char* TAG = "bunny";
@@ -19,13 +20,8 @@ namespace bnyfw {
 ImuTask::ImuTask(SharedState& shared) : shared_(shared) {}
 
 void ImuTask::start() {
-    if (xTaskCreatePinnedToCore(&ImuTask::task_entry, "imu", 4096, this, 6, nullptr, bny_pins::kCoreControl) != pdPASS)
+    if (!detail::start_pinned_task("imu", &detail::task_trampoline<ImuTask>, this, 4096, 6, bny_pins::kCoreControl))
         ESP_LOGE(TAG, "imu: task create failed");
-}
-
-void ImuTask::task_entry(void* arg) {
-    auto* self = static_cast<ImuTask*>(arg);
-    if (self) self->run();
 }
 
 void ImuTask::int1_isr(void* arg) {
@@ -67,18 +63,18 @@ void ImuTask::run() {
         vTaskDelete(nullptr);
         return;
     }
-    if (bnyhw::lsm_spi_hal_init(&hal_, &ctx_, h) != 0) {
+    if (!bnyhw::lsm_spi_hal_init(lsm_, h)) {
         ESP_LOGE(TAG, "imu: hal bind failed");
         vTaskDelete(nullptr);
         return;
     }
     uint8_t id = 0;
-    if (lsm_whoami(&hal_, &id) == 0) {
+    if (lsm_whoami(&lsm_.hal, &id) == 0) {
         ESP_LOGI(TAG, "imu: WHO_AM_I=0x%02X (expect 0x70 LSM6DSV16X)", id);
     } else {
         ESP_LOGW(TAG, "imu: WHO_AM_I read failed (expected while mainboard unpowered)");
     }
-    const int rc = lsm_init(&hal_);
+    const int rc = lsm_init(&lsm_.hal);
     if (rc != 0) {
         ESP_LOGW(TAG, "imu: lsm_init rc=%d (expected while mainboard unpowered, continuing)", rc);
     } else {
@@ -103,14 +99,14 @@ void ImuTask::run() {
     int64_t prev_sample_us = esp_timer_get_time();
     for (;;) {
         lsm_state_t s{};
-        if (lsm_read(&hal_, &s) == 0 && s.ok) {
+        if (lsm_read(&lsm_.hal, &s) == 0 && s.ok) {
             shared_.publish_imu(s);
             const int64_t now_us = esp_timer_get_time();
             float dt_s = (float)(now_us - prev_sample_us) / 1.0e6f;
             prev_sample_us = now_us;
             if (!(dt_s > 0.0f)) dt_s = 0.001f; // first sample / clock hiccup: nominal 1 ms step
-            const float acc[3] = {s.acc_m_s2[0], s.acc_m_s2[1], s.acc_m_s2[2]};
-            const float gyro[3] = {s.gyro_rad_s[0], s.gyro_rad_s[1], s.gyro_rad_s[2]};
+            const bny::Vec3 acc = {s.acc_m_s2[0], s.acc_m_s2[1], s.acc_m_s2[2]};
+            const bny::Vec3 gyro = {s.gyro_rad_s[0], s.gyro_rad_s[1], s.gyro_rad_s[2]};
             bny::est_update(est_, acc, gyro, dt_s);
             shared_.publish_est_snapshot(est_.gravity, gyro, acc, est_.initialized);
         }

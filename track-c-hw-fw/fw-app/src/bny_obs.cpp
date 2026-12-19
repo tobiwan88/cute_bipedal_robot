@@ -3,16 +3,16 @@
 
 namespace bny {
 
-void assemble_obs(const ObsInputs& in, float obs45[cfg::kObsBase]) {
+void assemble_obs(const ObsInputs& in, std::span<float, cfg::kObsBase> obs45) {
     for (int i = 0; i < 3; ++i) {
-        obs45[kObsGravity + i] = in.gravity[i];
-        obs45[kObsGyro + i] = in.gyro[i];
-        obs45[cfg::kObsVelCmd + i] = in.vel_cmd[i];
+        obs45[kObsGravity + i] = in.gravity[(size_t)i];
+        obs45[kObsGyro + i] = in.gyro[(size_t)i];
+        obs45[cfg::kObsVelCmd + i] = in.vel_cmd[(size_t)i];
     }
     for (int i = 0; i < cfg::kAct; ++i) {
-        obs45[cfg::kObsQ + i] = in.q[i] - in.q0[i];
-        obs45[cfg::kObsQd + i] = in.qd[i];
-        obs45[cfg::kObsLastAct + i] = in.last_act[i];
+        obs45[cfg::kObsQ + i] = in.q[(size_t)i] - in.q0[(size_t)i];
+        obs45[cfg::kObsQd + i] = in.qd[(size_t)i];
+        obs45[cfg::kObsLastAct + i] = in.last_act[(size_t)i];
     }
     obs45[kObsGaitSin] = std::sin(in.gait_phase);
     obs45[kObsGaitCos] = std::cos(in.gait_phase);

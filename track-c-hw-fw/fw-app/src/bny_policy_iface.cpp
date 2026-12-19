@@ -38,8 +38,8 @@ bool make_i8_policy(Policy& p, I8Ctx& ctx, const bny_policy_i8_t* net, uint8_t h
     ctx.net = net;
     bny_ctrl_init(&ctx.ctrl, history, raw_obs45);
     p.ctx = &ctx;
-    p.reset = i8_reset;
-    p.step = i8_step;
+    p.reset_fn = i8_reset;
+    p.step_fn = i8_step;
     p.name = "i8-mlp (fw-common)";
     p.scratch_bytes = (uint32_t)sizeof(I8Ctx);
     return true;
@@ -50,8 +50,8 @@ bool make_i8_pie_policy(Policy& p, PieCtx& ctx, const bny_policy_i8_t* net, uint
     ctx.net = net;
     bny_ctrl_init(&ctx.ctrl, history, raw_obs45);
     p.ctx = &ctx;
-    p.reset = pie_reset;
-    p.step = pie_step;
+    p.reset_fn = pie_reset;
+    p.step_fn = pie_step;
     p.name = "i8-pie-mlp (fw-common)";
     p.scratch_bytes = (uint32_t)sizeof(PieCtx);
     return true;
@@ -59,8 +59,8 @@ bool make_i8_pie_policy(Policy& p, PieCtx& ctx, const bny_policy_i8_t* net, uint
 
 bool make_tflm_stub_policy(Policy& p, void* stub_ctx) {
     p.ctx = stub_ctx;
-    p.reset = nullptr;
-    p.step = stub_step;
+    p.reset_fn = nullptr;
+    p.step_fn = stub_step;
     p.name = "tflm (not built)";
     p.scratch_bytes = 0;
     return false;

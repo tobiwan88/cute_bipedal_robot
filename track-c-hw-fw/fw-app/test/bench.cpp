@@ -93,7 +93,7 @@ int main() {
     constexpr int N = 3000;
     auto t0 = clk::now();
     for (int i = 0; i < N; ++i)
-        sink += pol.step(pol.ctx, obs, q0t, out10) ? out10[0] : 0.0f;
+        sink += pol.step(obs, q0t, out10) ? out10[0] : 0.0f;
     const double i8_us = us_per(t0, clk::now(), N);
 
     t0 = clk::now();
@@ -168,7 +168,7 @@ int main() {
     std::printf("estimator update (1 kHz step)   : %8.2f us\n", est_us);
     std::printf("assemble obs (45 floats)        : %8.2f us\n", asm_us);
     std::printf("tflm backend                    : stub step returns false=%d — target bench pending O37\n",
-                stub.step && !stub.step(stub.ctx, obs, q0t, out10) ? 1 : 0);
+                !stub.step(obs, q0t, out10) ? 1 : 0);
     std::printf("bench: done (sink=%g frame=%zu)\n", (double)sink, (size_t)fsz);
     return 0;
 }

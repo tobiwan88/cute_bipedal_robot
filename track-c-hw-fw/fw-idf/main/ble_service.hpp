@@ -9,6 +9,7 @@
 #include "host/ble_gatt.h"
 #include "host/ble_hs.h"
 #include "shared_state.hpp"
+#include <atomic>
 #include <cstdint>
 
 namespace bnyfw {
@@ -47,8 +48,13 @@ class BleService {
     bny::CmdState& cmd_;
     SharedState& shared_;
     uint8_t addr_type_ = 0;
+    // Connection state owned here (was SharedState): conn_handle_ is written by
+    // NimBLE-host-task callbacks and read by CtrlTask via notify_telem();
+    // telem_val_handle_ is assigned by NimBLE at GATT registration through the
+    // & taken by chrs_[1] and only read afterwards.
+    std::atomic<uint16_t> conn_handle_{BLE_HS_CONN_HANDLE_NONE};
+    uint16_t telem_val_handle_ = 0;
     ble_gatt_chr_def chrs_[3] = {};
-    ble_gatt_svc_def svc_ = {};
     ble_gatt_svc_def svcs_[2] = {};
 };
 

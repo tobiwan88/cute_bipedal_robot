@@ -14,6 +14,7 @@
 #include "freertos/task.h"
 #include "pins.hpp"
 #include "shared_state.hpp" // bnyfw::now_ms()
+#include "task_util.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -41,13 +42,12 @@ void FaceDisplay::init_display() {
     io.trans_queue_depth = 10;
     io.lcd_cmd_bits = 8;
     io.lcd_param_bits = 8;
-    esp_lcd_panel_io_handle_t io_handle = nullptr;
-    ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)SPI2_HOST, &io, &io_handle));
+    ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)SPI2_HOST, &io, &io_));
     esp_lcd_panel_dev_config_t dev{};
     dev.reset_gpio_num = bny_pins::PIN_DISP_RST;
     dev.rgb_ele_order = LCD_RGB_ELEMENT_ORDER_RGB;
     dev.bits_per_pixel = 16;
-    ESP_ERROR_CHECK(esp_lcd_new_panel_st7789(io_handle, &dev, &panel_));
+    ESP_ERROR_CHECK(esp_lcd_new_panel_st7789(io_, &dev, &panel_));
     ESP_ERROR_CHECK(esp_lcd_panel_reset(panel_));
     ESP_ERROR_CHECK(esp_lcd_panel_init(panel_));
     ESP_ERROR_CHECK(esp_lcd_panel_swap_xy(panel_, true)); // logical 320x240 landscape (visor)
@@ -58,16 +58,18 @@ void FaceDisplay::init_display() {
     // Sprites flash->PSRAM once at boot (render streams them every frame;
     // flash reads ~15 MB/s vs PSRAM ~93 MB/s measured on target).
     const size_t sprite_bytes = bny::face_sprite_storage_bytes();
-    void* sprite_blob = heap_caps_malloc(sprite_bytes, MALLOC_CAP_SPIRAM);
-    if (sprite_blob && bny::face_sprites_to_ram(sprite_blob)) {
+    sprite_blob_.reset(static_cast<std::byte*>(heap_caps_malloc(sprite_bytes, MALLOC_CAP_SPIRAM)));
+    if (sprite_blob_ && bny::face_sprites_to_ram(std::span<std::byte>(sprite_blob_.get(), sprite_bytes))) {
         ESP_LOGI(TAG, "face: sprites %u B copied to PSRAM", (unsigned)sprite_bytes);
     } else {
         ESP_LOGW(TAG, "face: sprites stay in flash (%u B)", (unsigned)sprite_bytes);
     }
 
-    fb_ = (uint16_t*)heap_caps_malloc((size_t)bny::kFaceW * bny::kFaceH * 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA);
+    fb_.reset(static_cast<uint16_t*>(
+        heap_caps_malloc((size_t)bny::kFaceW * bny::kFaceH * 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA)));
     ESP_ERROR_CHECK(fb_ ? ESP_OK : ESP_ERR_NO_MEM);
-    prev_ = (uint16_t*)heap_caps_malloc((size_t)bny::kFaceW * bny::kFaceH * 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA);
+    prev_.reset(static_cast<uint16_t*>(
+        heap_caps_malloc((size_t)bny::kFaceW * bny::kFaceH * 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA)));
     if (!prev_) {
         ESP_LOGE(TAG,
                  "face: prev frame alloc failed (%d B), falling back to full-frame flush",
@@ -81,13 +83,8 @@ void FaceDisplay::init_display() {
 }
 
 void FaceDisplay::start() {
-    if (xTaskCreatePinnedToCore(&FaceDisplay::task_entry, "face", 4096, this, 4, nullptr, bny_pins::kCoreIo) != pdPASS)
+    if (!detail::start_pinned_task("face", &detail::task_trampoline<FaceDisplay>, this, 4096, 4, bny_pins::kCoreIo))
         ESP_LOGE(TAG, "face: task create failed");
-}
-
-void FaceDisplay::task_entry(void* arg) {
-    auto* self = static_cast<FaceDisplay*>(arg);
-    if (self) self->run();
 }
 
 void FaceDisplay::run() {
@@ -110,15 +107,14 @@ void FaceDisplay::run() {
         // frame -> panel already shows it; skip render+flush (and the EMA/log
         // updates) entirely. prev_valid also gates the prev_-alloc-failed path,
         // which keeps rendering every tick as before.
-        if (prev_valid && p.expr == prev_p.expr && p.blink == prev_p.blink && p.look_x == prev_p.look_x &&
-            p.look_y == prev_p.look_y) {
+        if (prev_valid && p == prev_p) {
             ++tick;
             vTaskDelay(pdMS_TO_TICKS(200));
             continue;
         }
         prev_p = p;
         const int64_t render_t0 = esp_timer_get_time();
-        bny::render_face({fb_, (size_t)bny::kFaceW * bny::kFaceH}, bny::kFaceW, bny::kFaceH, p);
+        bny::render_face({fb_.get(), (size_t)bny::kFaceW * bny::kFaceH}, bny::kFaceW, bny::kFaceH, p);
         const int64_t render_us = esp_timer_get_time() - render_t0;
         const int64_t flush_t0 = esp_timer_get_time();
         int stripes = 0;
@@ -127,15 +123,15 @@ void FaceDisplay::run() {
                 const int y1 = y0 + kStripeH < bny::kFaceH ? y0 + kStripeH : bny::kFaceH;
                 const size_t off = (size_t)y0 * (size_t)bny::kFaceW;
                 const size_t bytes = (size_t)(y1 - y0) * (size_t)bny::kFaceW * 2;
-                if (!prev_valid || memcmp(fb_ + off, prev_ + off, bytes) != 0) {
-                    ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(panel_, 0, y0, bny::kFaceW, y1, fb_ + off));
-                    memcpy(prev_ + off, fb_ + off, bytes);
+                if (!prev_valid || memcmp(fb_.get() + off, prev_.get() + off, bytes) != 0) {
+                    ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(panel_, 0, y0, bny::kFaceW, y1, fb_.get() + off));
+                    memcpy(prev_.get() + off, fb_.get() + off, bytes);
                     ++stripes;
                 }
             }
             prev_valid = true;
         } else { // prev_ alloc failed at boot: full-frame flush as before
-            ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(panel_, 0, 0, bny::kFaceW, bny::kFaceH, fb_));
+            ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(panel_, 0, 0, bny::kFaceW, bny::kFaceH, fb_.get()));
             stripes = bny::kFaceH / kStripeH;
         }
         const int64_t flush_us = esp_timer_get_time() - flush_t0;

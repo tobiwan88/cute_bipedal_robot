@@ -19,7 +19,6 @@ namespace bnyfw {
 BleService* BleService::self_ = nullptr;
 
 BleService::BleService(bny::CmdState& cmd, SharedState& shared) : cmd_(cmd), shared_(shared) {
-    self_ = this;
     chrs_[0] = {.uuid = reinterpret_cast<const ble_uuid_t*>(&kUuidCmd),
                 .access_cb = &BleService::ble_access_cb,
                 .arg = this,
@@ -34,7 +33,7 @@ BleService::BleService(bny::CmdState& cmd, SharedState& shared) : cmd_(cmd), sha
                 .descriptors = nullptr,
                 .flags = (ble_gatt_chr_flags)(BLE_GATT_CHR_PROP_READ | BLE_GATT_CHR_PROP_NOTIFY),
                 .min_key_size = 0,
-                .val_handle = &shared_.telem_val_handle,
+                .val_handle = &telem_val_handle_,
                 .cpfd = nullptr};
     chrs_[2] = {.uuid = nullptr,
                 .access_cb = nullptr,
@@ -44,12 +43,12 @@ BleService::BleService(bny::CmdState& cmd, SharedState& shared) : cmd_(cmd), sha
                 .min_key_size = 0,
                 .val_handle = nullptr,
                 .cpfd = nullptr};
-    svc_ = {.type = BLE_GATT_SVC_TYPE_PRIMARY,
-            .uuid = reinterpret_cast<const ble_uuid_t*>(&kUuidSvc),
-            .includes = nullptr,
-            .characteristics = chrs_};
-    // count_cfg/add_svcs walk a NULL-type-terminated array — a lone &svc_ reads out of bounds (rc=3, boot loop).
-    svcs_[0] = svc_;
+    // count_cfg/add_svcs walk a NULL-type-terminated array: svcs_[0] is the
+    // service, svcs_[1] the terminator (a lone &svc reads out of bounds, rc=3).
+    svcs_[0] = {.type = BLE_GATT_SVC_TYPE_PRIMARY,
+                .uuid = reinterpret_cast<const ble_uuid_t*>(&kUuidSvc),
+                .includes = nullptr,
+                .characteristics = chrs_};
     svcs_[1] = {.type = 0, .uuid = nullptr, .includes = nullptr, .characteristics = nullptr};
 }
 
@@ -57,6 +56,7 @@ void BleService::register_gatt() {
     ESP_ERROR_CHECK(ble_gatts_count_cfg(svcs_));
     ESP_ERROR_CHECK(ble_gatts_add_svcs(svcs_));
     ESP_ERROR_CHECK(ble_svc_gap_device_name_set("BUNNY"));
+    self_ = this; // sync_cb takes no arg; bound here, fired later by the host task
     ble_hs_cfg.sync_cb = &BleService::on_sync_cb;
 }
 
@@ -69,7 +69,7 @@ int BleService::ble_access_cb(uint16_t conn_handle,
 }
 
 int BleService::access(uint16_t conn_handle, uint16_t /*attr_handle*/, struct ble_gatt_access_ctxt* ctxt) {
-    shared_.conn_handle = conn_handle;
+    conn_handle_.store(conn_handle, std::memory_order_relaxed);
     if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
         bny_cmd_t wire{};
         const int rc = os_mbuf_copydata(ctxt->om, 0, (int)sizeof(wire), &wire); // 0 = ok, -1 = short
@@ -78,15 +78,14 @@ int BleService::access(uint16_t conn_handle, uint16_t /*attr_handle*/, struct bl
             c.vx_mm_s = wire.vx_mm_s;
             c.vy_mm_s = wire.vy_mm_s;
             c.yaw_mrad_s = wire.yaw_mrad_s;
-            c.mode = (wire.mode == BNY_MODE_STAND)  ? bny::Mode::Stand
-                     : (wire.mode == BNY_MODE_WALK) ? bny::Mode::Walk
-                     : (wire.mode == BNY_MODE_SIT)  ? bny::Mode::Sit
-                                                    : bny::Mode::Estop; // unknown -> safe
+            c.mode = bny::mode_from_wire(wire.mode); // unknown -> Estop (safe)
             c.ear_deg[0] = wire.ear_deg[0];
             c.ear_deg[1] = wire.ear_deg[1];
             c.stamp_ms = now_ms();
             cmd_.set(c);
             ESP_LOGI(TAG, "cmd mode=%d vx=%d vy=%d yaw=%d", (int)c.mode, c.vx_mm_s, c.vy_mm_s, c.yaw_mrad_s);
+        } else {
+            ESP_LOGW(TAG, "cmd write too short (%d B, need %u)", rc, (unsigned)sizeof(wire));
         }
     }
     return 0;
@@ -115,10 +114,10 @@ int BleService::gap_event_cb(struct ble_gap_event* ev, void* arg) {
 
 int BleService::gap_event(struct ble_gap_event* ev) {
     if (ev->type == BLE_GAP_EVENT_CONNECT) {
-        shared_.conn_handle = ev->connect.conn_handle;
-        ESP_LOGI(TAG, "BLE connected (handle %u)", shared_.conn_handle);
+        conn_handle_.store(ev->connect.conn_handle, std::memory_order_relaxed);
+        ESP_LOGI(TAG, "BLE connected (handle %u)", ev->connect.conn_handle);
     } else if (ev->type == BLE_GAP_EVENT_DISCONNECT) {
-        shared_.conn_handle = BLE_HS_CONN_HANDLE_NONE;
+        conn_handle_.store(BLE_HS_CONN_HANDLE_NONE, std::memory_order_relaxed);
         ESP_LOGI(TAG, "BLE disconnected, restarting advertising");
         start_adv();
     }
@@ -134,7 +133,7 @@ void BleService::on_sync() {
     // NimBLE runs ble_gatts_start() before ble_hs_sync(), so anything queued here
     // would never enter the database (empty discovery, found 2026-12-19 on target).
     ESP_ERROR_CHECK(ble_hs_id_infer_auto(0, &addr_type_));
-    ESP_LOGI(TAG, "telem val_handle=%u (nonzero = GATT registered)", shared_.telem_val_handle);
+    ESP_LOGI(TAG, "telem val_handle=%u (nonzero = GATT registered)", telem_val_handle_);
     ble_gatts_show_local(); // attribute table evidence in the boot log
     start_adv();
 }
@@ -159,12 +158,13 @@ void BleService::start_adv() {
 }
 
 void BleService::notify_telem() {
-    if (shared_.conn_handle != BLE_HS_CONN_HANDLE_NONE && shared_.telem_val_handle != 0) { // 10 Hz, called by ctrl_task
+    const uint16_t conn = conn_handle_.load(std::memory_order_relaxed);
+    if (conn != BLE_HS_CONN_HANDLE_NONE && telem_val_handle_ != 0) { // 10 Hz, called by ctrl_task
         const bny_telem_t t = shared_.build_telem();
         struct os_mbuf* om = ble_hs_mbuf_from_flat(&t, (uint16_t)sizeof(t));
         if (om) {
             // ble_gatts_notify_custom consumes om regardless of outcome: do not free.
-            (void)ble_gatts_notify_custom(shared_.conn_handle, shared_.telem_val_handle, om);
+            (void)ble_gatts_notify_custom(conn, telem_val_handle_, om);
         }
     }
 }

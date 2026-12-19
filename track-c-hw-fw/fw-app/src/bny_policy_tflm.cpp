@@ -128,11 +128,22 @@ bool make_tflm_policy(Policy& p,
     if (!ctx.interp) return false;
     if (ctx.interp->AllocateTensors() != kTfLiteOk) return false;
     p.ctx = &ctx;
-    p.reset = tflm_reset;
-    p.step = tflm_step;
+    p.reset_fn = tflm_reset;
+    p.step_fn = tflm_step;
     p.name = "tflm-mlp (esp-tflite-micro)";
     p.scratch_bytes = (uint32_t)(sizeof(TflmCtx) + arena_len);
     return true;
+}
+
+void tflm_policy_destroy(Policy& p) {
+    auto* c = static_cast<TflmCtx*>(p.ctx);
+    if (c) {
+        if (c->interp) c->interp->~MicroInterpreter();
+        c->~TflmCtx();
+    }
+    p.ctx = nullptr;
+    p.reset_fn = nullptr;
+    p.step_fn = nullptr;
 }
 
 } // namespace bny

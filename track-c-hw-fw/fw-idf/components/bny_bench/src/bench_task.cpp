@@ -15,14 +15,26 @@
 #include "freertos/task.h"
 #include "pins.hpp"
 #include "sdkconfig.h"
+#include "task_util.hpp"
+#include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <math.h>
+#include <memory>
 
 static const char* TAG = "bunny";
 
 namespace bnyfw {
+namespace {
+
+// Boot-time PSRAM/internal buffers with RAII free (the bench is one-shot:
+// anything not freed here is lost for the rest of the boot).
+template <typename T> using CapsPtr = std::unique_ptr<T[], decltype([](T* ptr) { heap_caps_free(ptr); })>;
+using CapsObjPtr = std::unique_ptr<void, decltype([](void* ptr) { heap_caps_free(ptr); })>;
+
+} // namespace
 
 void BenchTask::start() {
     // Boot one-shot: pin to the control core at prio 6 so core0 BLE/face/INA work
@@ -30,54 +42,61 @@ void BenchTask::start() {
     // TFLM row to 1493 us/call from preemption, target-verified). Prio 6 also
     // sits above the 50 Hz control task (prio 5), so the bench is not waited on;
     // it self-deletes after one pass and nothing depends on its timing.
-    if (xTaskCreatePinnedToCore(&BenchTask::task_entry, "bench", 16384, this, 6, nullptr, bny_pins::kCoreControl) !=
-        pdPASS)
+    if (!detail::start_pinned_task(
+            "bench", &detail::task_trampoline<BenchTask>, this, 16384, 6, bny_pins::kCoreControl))
         ESP_LOGE(TAG, "bench: task create failed");
 }
 
-void BenchTask::task_entry(void* arg) {
-    auto* self = static_cast<BenchTask*>(arg);
-    if (self) self->run();
+void BenchTask::run() {
+    run_once(); // locals (RAII buffers) destruct here, before the self-delete below
+    vTaskDelete(nullptr);
 }
 
 // Policy bench (D66/O37, R3): C INT8 runner vs PIE INT8 vs TFLite Micro on the real S31, compute-only.
 // Backend blocks run when the corresponding bny_weights accessor is non-null
 // (generated header present at build time); log format unchanged from main/.
-void BenchTask::run() {
+void BenchTask::run_once() {
     constexpr int kIters = 300;
     constexpr int kWarm = 20;
     constexpr size_t kArenaBytes = 64 * 1024;
-    float* obs_seq = (float*)heap_caps_malloc(sizeof(float) * kIters * 45, MALLOC_CAP_SPIRAM);
-    float* out_i8 = (float*)heap_caps_malloc(sizeof(float) * kIters * 10, MALLOC_CAP_SPIRAM);
+    CapsPtr<float> obs_seq(
+        static_cast<float*>(heap_caps_malloc(sizeof(float) * kIters * bny::cfg::kObsBase, MALLOC_CAP_SPIRAM)));
+    CapsPtr<float> out_i8(
+        static_cast<float*>(heap_caps_malloc(sizeof(float) * kIters * bny::cfg::kAct, MALLOC_CAP_SPIRAM)));
     if (!obs_seq || !out_i8) {
         ESP_LOGE(TAG, "bench: alloc failed");
-        vTaskDelete(nullptr);
         return;
     }
     uint32_t rng = 42;
-    for (int i = 0; i < kIters * 45; ++i) { // deterministic pseudo-random obs, both backends see the same sequence
+    for (int i = 0; i < kIters * bny::cfg::kObsBase; ++i) { // deterministic pseudo-random obs, both backends see it
         rng = rng * 1664525u + 1013904223u;
-        obs_seq[i] = ((float)(rng >> 8) / 16777216.0f * 2.0f - 1.0f) * 0.8f;
+        obs_seq[(size_t)i] = ((float)(rng >> 8) / 16777216.0f * 2.0f - 1.0f) * 0.8f;
     }
     const bny_policy_i8_t* net = bny_weights_i8();
     const float* gen_q0 = bny_weights_q0();
-    static const float q0_zero[10] = {};
-    const float* q0 = gen_q0 ? gen_q0 : q0_zero;
+    static constexpr std::array<float, bny::cfg::kAct> q0_zero{};
+    const float* q0 = gen_q0 ? gen_q0 : q0_zero.data();
     auto run_timed = [&](bny::Policy& p, float* store, uint64_t& cycles_out, float& sink_out) -> long long {
-        float qt[10] = {};
+        std::array<float, bny::cfg::kAct> qt{};
         float sink = 0.0f; // anti-elision: forces every step to actually compute
         int ok = 0;
         for (int i = 0; i < kWarm; ++i)
-            (void)p.step(p.ctx, obs_seq + (size_t)(i % kIters) * 45, q0, qt);
+            (void)p.step(std::span<const float, bny::cfg::kObsBase>(
+                             obs_seq.get() + (size_t)(i % kIters) * bny::cfg::kObsBase, bny::cfg::kObsBase),
+                         std::span<const float, bny::cfg::kAct>(q0, bny::cfg::kAct),
+                         qt);
         const long long t0 = esp_timer_get_time();
         const uint64_t c0 = esp_cpu_get_cycle_count();
         for (int i = 0; i < kIters; ++i) {
-            if (p.step(p.ctx, obs_seq + (size_t)i * 45, q0, qt)) {
+            if (p.step(std::span<const float, bny::cfg::kObsBase>(obs_seq.get() + (size_t)i * bny::cfg::kObsBase,
+                                                                  bny::cfg::kObsBase),
+                       std::span<const float, bny::cfg::kAct>(q0, bny::cfg::kAct),
+                       qt)) {
                 ++ok;
                 sink += qt[0];
                 if (store) {
-                    for (int j = 0; j < 10; ++j)
-                        store[(size_t)i * 10 + (size_t)j] = qt[j];
+                    for (int j = 0; j < bny::cfg::kAct; ++j)
+                        store[(size_t)i * bny::cfg::kAct + (size_t)j] = qt[(size_t)j];
                 }
             }
         }
@@ -90,11 +109,11 @@ void BenchTask::run() {
     if (net) {
         static bny::I8Ctx ictx;
         bny::Policy ip;
-        if (bny::make_i8_policy(ip, ictx, net, 3, obs_seq)) {
+        if (bny::make_i8_policy(ip, ictx, net, 3, obs_seq.get())) {
             i8_ran = true;
             uint64_t cyc = 0;
             float sink = 0.0f;
-            const long long us = run_timed(ip, out_i8, cyc, sink);
+            const long long us = run_timed(ip, out_i8.get(), cyc, sink);
             ESP_LOGI(TAG,
                      "bench i8: %lld us/call, %llu cycles/call (sink %.4f, scratch %u B)",
                      us / kIters,
@@ -103,17 +122,18 @@ void BenchTask::run() {
                      ip.scratch_bytes);
         } else {
             ESP_LOGE(TAG, "bench i8: make failed");
-            memset(out_i8, 0, sizeof(float) * kIters * 10);
+            std::fill_n(out_i8.get(), (size_t)kIters * bny::cfg::kAct, 0.0f);
         }
     }
     if (net) {
         static bny::PieCtx pctx;
         bny::Policy pp;
-        float* out_p = (float*)heap_caps_malloc(sizeof(float) * kIters * 10, MALLOC_CAP_SPIRAM);
-        if (out_p && bny::make_i8_pie_policy(pp, pctx, net, 3, obs_seq)) {
+        CapsPtr<float> out_p(
+            static_cast<float*>(heap_caps_malloc(sizeof(float) * kIters * bny::cfg::kAct, MALLOC_CAP_SPIRAM)));
+        if (out_p && bny::make_i8_pie_policy(pp, pctx, net, 3, obs_seq.get())) {
             uint64_t cyc = 0;
             float sink = 0.0f;
-            const long long us = run_timed(pp, out_p, cyc, sink);
+            const long long us = run_timed(pp, out_p.get(), cyc, sink);
             ESP_LOGI(TAG,
                      "bench i8-pie: %lld us/call, %llu cycles/call (sink %.4f, scratch %u B)",
                      us / kIters,
@@ -130,21 +150,23 @@ void BenchTask::run() {
                     TAG, "bench parity pie-vs-i8: max |q_pie - q_i8| = %.4f rad over %d steps", (double)md, kIters);
             }
         } else {
-            ESP_LOGE(TAG, "bench i8-pie: make failed (out=%p)", out_p);
+            ESP_LOGE(TAG, "bench i8-pie: make failed (out=%p)", (void*)out_p.get());
         }
     }
     size_t model_len = 0;
     const uint8_t* model = bny_weights_tflm(&model_len);
     if (model) {
-        void* ctxs = heap_caps_malloc(bny::tflm_ctx_bytes(), MALLOC_CAP_INTERNAL);
-        uint8_t* arena = (uint8_t*)heap_caps_malloc(kArenaBytes, MALLOC_CAP_INTERNAL);
+        CapsObjPtr ctxs(heap_caps_malloc(bny::tflm_ctx_bytes(), MALLOC_CAP_INTERNAL));
+        CapsPtr<uint8_t> arena(static_cast<uint8_t*>(heap_caps_malloc(kArenaBytes, MALLOC_CAP_INTERNAL)));
         bny::Policy tp;
         if (ctxs && arena && model &&
-            bny::make_tflm_policy(tp, ctxs, bny::tflm_ctx_bytes(), model, model_len, arena, kArenaBytes, 3, obs_seq)) {
-            float* out_t = (float*)heap_caps_malloc(sizeof(float) * kIters * 10, MALLOC_CAP_SPIRAM);
+            bny::make_tflm_policy(
+                tp, ctxs.get(), bny::tflm_ctx_bytes(), model, model_len, arena.get(), kArenaBytes, 3, obs_seq.get())) {
+            CapsPtr<float> out_t(
+                static_cast<float*>(heap_caps_malloc(sizeof(float) * kIters * bny::cfg::kAct, MALLOC_CAP_SPIRAM)));
             uint64_t cyc = 0;
             float sink = 0.0f;
-            const long long us = run_timed(tp, out_t, cyc, sink);
+            const long long us = run_timed(tp, out_t.get(), cyc, sink);
             ESP_LOGI(TAG,
                      "bench tflm: %lld us/call, %llu cycles/call (sink %.4f, arena used %u B, model %u B)",
                      us / kIters,
@@ -160,8 +182,9 @@ void BenchTask::run() {
                 }
                 ESP_LOGI(TAG, "bench parity: max |q_tflm - q_i8| = %.4f rad over %d steps", (double)md, kIters);
             }
+            bny::tflm_policy_destroy(tp); // ctx/arena storage is freed by the CapsPtr guards below
         } else {
-            ESP_LOGE(TAG, "bench tflm: make failed (ctx=%p arena=%p)", ctxs, arena);
+            ESP_LOGE(TAG, "bench tflm: make failed (ctx=%p arena=%p)", ctxs.get(), (void*)arena.get());
         }
     }
     // Sub-benches: isolate where the PIE eval / face / estimator time goes.
@@ -310,8 +333,8 @@ void BenchTask::run() {
         }
     }
     { // face render per expression into a PSRAM fb (as in face_service)
-        uint16_t* fb =
-            (uint16_t*)heap_caps_malloc((size_t)bny::kFaceW * bny::kFaceH * 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA);
+        CapsPtr<uint16_t> fb(static_cast<uint16_t*>(
+            heap_caps_malloc((size_t)bny::kFaceW * bny::kFaceH * 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA)));
         if (fb) {
             const bny::Expr exprs[6] = {bny::Expr::Idle,
                                         bny::Expr::Happy,
@@ -329,7 +352,7 @@ void BenchTask::run() {
                 const long long t0 = esp_timer_get_time();
                 const uint64_t c0 = esp_cpu_get_cycle_count();
                 for (int i = 0; i < kFaceIters; ++i) {
-                    bny::render_face({fb, (size_t)bny::kFaceW * bny::kFaceH}, bny::kFaceW, bny::kFaceH, p);
+                    bny::render_face({fb.get(), (size_t)bny::kFaceW * bny::kFaceH}, bny::kFaceW, bny::kFaceH, p);
                     sink += fb[i * 977 % (bny::kFaceW * bny::kFaceH)];
                 }
                 report(names[e], kFaceIters, t0, c0, (double)sink);
@@ -339,32 +362,30 @@ void BenchTask::run() {
                 long long t0 = esp_timer_get_time();
                 uint64_t c0 = esp_cpu_get_cycle_count();
                 for (int i = 0; i < kDiagIters; ++i)
-                    memset(fb, 0x82, (size_t)bny::kFaceW * bny::kFaceH * 2);
+                    memset(fb.get(), 0x82, (size_t)bny::kFaceW * bny::kFaceH * 2);
                 report("face-fb-fill", kDiagIters, t0, c0, (double)sink);
                 const int ox = (bny::kFaceW - bny::kHeadW) / 2, oy = (bny::kFaceH - bny::kHeadH) / 2;
                 t0 = esp_timer_get_time();
                 c0 = esp_cpu_get_cycle_count();
                 for (int i = 0; i < kDiagIters; ++i)
                     for (int y = 0; y < bny::kHeadH; ++y)
-                        memcpy(fb + (size_t)(oy + y) * bny::kFaceW + ox,
+                        memcpy(fb.get() + (size_t)(oy + y) * bny::kFaceW + ox,
                                bny::kHead.data() + (size_t)y * bny::kHeadW,
                                (size_t)bny::kHeadW * 2);
                 report("face-head-memcpy", kDiagIters, t0, c0, (double)sink);
-                uint16_t* ifb = (uint16_t*)heap_caps_malloc((size_t)bny::kFaceW * bny::kFaceH * 2,
-                                                            MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA);
+                CapsPtr<uint16_t> ifb(static_cast<uint16_t*>(
+                    heap_caps_malloc((size_t)bny::kFaceW * bny::kFaceH * 2, MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA)));
                 if (ifb) {
                     bny::FaceParams p;
                     t0 = esp_timer_get_time();
                     c0 = esp_cpu_get_cycle_count();
                     for (int i = 0; i < kDiagIters; ++i)
-                        bny::render_face({ifb, (size_t)bny::kFaceW * bny::kFaceH}, bny::kFaceW, bny::kFaceH, p);
+                        bny::render_face({ifb.get(), (size_t)bny::kFaceW * bny::kFaceH}, bny::kFaceW, bny::kFaceH, p);
                     report("face idle intfb", kDiagIters, t0, c0, (double)sink);
-                    heap_caps_free(ifb);
                 } else {
                     ESP_LOGI(TAG, "bench face idle intfb: internal fb alloc failed");
                 }
             }
-            heap_caps_free(fb);
         }
     }
     { // estimator + obs assemble + obs stack push (control-path per-step costs)
@@ -400,7 +421,7 @@ void BenchTask::run() {
         t0 = esp_timer_get_time();
         c0 = esp_cpu_get_cycle_count();
         for (int i = 0; i < kEstIters; ++i)
-            sink += bny_obs_stack_push(&st, obs_seq)[0];
+            sink += bny_obs_stack_push(&st, obs_seq.get())[0];
         report("obs_stack_push", kEstIters, t0, c0, (double)sink);
     }
 #ifdef CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS
@@ -408,14 +429,16 @@ void BenchTask::run() {
         // SMP TaskStatus_t has no xCoreID, so tasks are bucketed by name via the pinning
         // table in pins.hpp; per-core busy comes from the IDLE task deltas.
         const UBaseType_t n = uxTaskGetNumberOfTasks();
-        TaskStatus_t* st1 = (TaskStatus_t*)heap_caps_malloc(n * sizeof(TaskStatus_t), MALLOC_CAP_INTERNAL);
-        TaskStatus_t* st2 = (TaskStatus_t*)heap_caps_malloc(n * sizeof(TaskStatus_t), MALLOC_CAP_INTERNAL);
+        CapsPtr<TaskStatus_t> st1(
+            static_cast<TaskStatus_t*>(heap_caps_malloc(n * sizeof(TaskStatus_t), MALLOC_CAP_INTERNAL)));
+        CapsPtr<TaskStatus_t> st2(
+            static_cast<TaskStatus_t*>(heap_caps_malloc(n * sizeof(TaskStatus_t), MALLOC_CAP_INTERNAL)));
         if (st1 && st2) {
             uint32_t tot = 0;
-            uxTaskGetSystemState(st1, n, &tot);
+            uxTaskGetSystemState(st1.get(), n, &tot);
             const long long w0 = esp_timer_get_time();
             vTaskDelay(pdMS_TO_TICKS(20000));
-            uxTaskGetSystemState(st2, n, &tot);
+            uxTaskGetSystemState(st2.get(), n, &tot);
             const double window_us = (double)(esp_timer_get_time() - w0); // stats clock is esp_timer (1 MHz)
             auto delta_of = [&](const TaskStatus_t& t2) -> double {       // match by handle (order may shift)
                 for (UBaseType_t i = 0; i < n; ++i)
@@ -445,12 +468,9 @@ void BenchTask::run() {
                          100.0 - 100.0 * idle_us[c] / window_us,
                          100.0 * idle_us[c] / window_us);
         }
-        heap_caps_free(st1);
-        heap_caps_free(st2);
     }
 #endif
     ESP_LOGI(TAG, "bench: done");
-    vTaskDelete(nullptr);
 }
 
 void bny_bench_start() {

@@ -29,6 +29,7 @@ struct FaceParams {
     uint16_t fg = 0xFFFF;     // white eyes
     uint16_t blush = 0xF9B2;  // pastel pink
     uint16_t accent = 0xF800; // red (error / low battery)
+    bool operator==(const FaceParams&) const = default;
 };
 
 void render_face(std::span<uint16_t> fb, int w, int h, const FaceParams& p);
@@ -36,9 +37,10 @@ void render_face(std::span<uint16_t> fb, int w, int h, const FaceParams& p);
 // Sprite storage: flash reads are ~15 MB/s on S31 vs ~93 MB/s PSRAM, and every
 // render streams the full sprite set. face_sprites_to_ram copies all arrays
 // into dst (face_sprite_storage_bytes() bytes, 4 B-aligned per array) and
-// repoints the renderer; returns false (flash pointers kept) on null/no-assets.
+// repoints the renderer at the copy; dst must outlive every later render.
+// Returns false (flash spans kept) when dst is undersized or no-assets.
 size_t face_sprite_storage_bytes();
-bool face_sprites_to_ram(void* dst);
+bool face_sprites_to_ram(std::span<std::byte> dst);
 
 // Expression for a robot mode; expired commands keep the last mode's face.
 inline Expr expr_for_mode(Mode m) {

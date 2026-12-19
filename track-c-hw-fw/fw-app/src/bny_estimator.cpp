@@ -6,54 +6,50 @@ namespace {
 
 constexpr float kEps = 1e-6f;
 
-float vec_norm(const float v[3]) {
+float vec_norm(std::span<const float, 3> v) {
     return std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
 }
 
 } // namespace
 
-void est_init(Estimator& est, const float acc_m_s2[3]) {
+void est_init(Estimator& est, std::span<const float, 3> acc_m_s2) {
     const float n = vec_norm(acc_m_s2);
     if (!(n > kEps)) { // zero, tiny, or NaN accel: keep placeholder, stay uninitialized
-        est.gravity[0] = 0.0f;
-        est.gravity[1] = 0.0f;
-        est.gravity[2] = -1.0f;
+        est.gravity = {0.0f, 0.0f, -1.0f};
         est.initialized = false;
         return;
     }
     // Sim convention is the negation of the measured specific force (see header).
     const float inv = -1.0f / n;
-    est.gravity[0] = acc_m_s2[0] * inv;
-    est.gravity[1] = acc_m_s2[1] * inv;
-    est.gravity[2] = acc_m_s2[2] * inv;
+    est.gravity = {acc_m_s2[0] * inv, acc_m_s2[1] * inv, acc_m_s2[2] * inv};
     est.initialized = true;
 }
 
-void est_update(Estimator& est, const float acc_m_s2[3], const float gyro_rad_s[3], float dt_s) {
+void est_update(Estimator& est, std::span<const float, 3> acc_m_s2, std::span<const float, 3> gyro_rad_s, float dt_s) {
     if (!(dt_s > 0.0f)) return; // dt <= 0 (or NaN): no-op
     if (!est.initialized) {
         est_init(est, acc_m_s2);
         return;
     }
 
-    float g[3] = {est.gravity[0], est.gravity[1], est.gravity[2]};
+    Vec3 g = est.gravity;
 
     // Predict: rotate g by rotation vector v = -gyro*dt (Rodrigues). Body-frame
     // gyro omega gives dg/dt = -omega x g, i.e. g_new = Exp(-omega*dt) @ g_old.
-    const float v[3] = {-gyro_rad_s[0] * dt_s, -gyro_rad_s[1] * dt_s, -gyro_rad_s[2] * dt_s};
+    const Vec3 v = {-gyro_rad_s[0] * dt_s, -gyro_rad_s[1] * dt_s, -gyro_rad_s[2] * dt_s};
     const float angle = vec_norm(v);
     if (angle > kEps) {
         const float inv = 1.0f / angle;
-        const float k[3] = {v[0] * inv, v[1] * inv, v[2] * inv};
+        const Vec3 k = {v[0] * inv, v[1] * inv, v[2] * inv};
         const float c = std::cos(angle), s = std::sin(angle);
-        const float cross[3] = {
+        const Vec3 cross = {
             k[1] * g[2] - k[2] * g[1],
             k[2] * g[0] - k[0] * g[2],
             k[0] * g[1] - k[1] * g[0],
         };
         const float dot = k[0] * g[0] + k[1] * g[1] + k[2] * g[2];
         for (int i = 0; i < 3; ++i)
-            g[i] = g[i] * c + cross[i] * s + k[i] * dot * (1.0f - c);
+            g[(size_t)i] = g[(size_t)i] * c + cross[(size_t)i] * s + k[(size_t)i] * dot * (1.0f - c);
     }
 
     // Correct toward the accelerometer direction (sim convention: negated).
@@ -64,17 +60,15 @@ void est_update(Estimator& est, const float acc_m_s2[3], const float gyro_rad_s[
         if (gain > 1.0f) gain = 1.0f;
         const float inv = -1.0f / an;
         for (int i = 0; i < 3; ++i) {
-            const float m = acc_m_s2[i] * inv;
-            g[i] += gain * (m - g[i]);
+            const float m = acc_m_s2[(size_t)i] * inv;
+            g[(size_t)i] += gain * (m - g[(size_t)i]);
         }
     }
 
     const float n = vec_norm(g);
     if (n > kEps) {
         const float inv = 1.0f / n;
-        est.gravity[0] = g[0] * inv;
-        est.gravity[1] = g[1] * inv;
-        est.gravity[2] = g[2] * inv;
+        est.gravity = {g[0] * inv, g[1] * inv, g[2] * inv};
     }
     // Degenerate norm: keep the previous estimate untouched.
 }

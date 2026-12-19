@@ -2,8 +2,7 @@
 
 namespace bny {
 
-Mode CmdState::fill_vel_cmd(uint32_t now_ms, float* obs45) const {
-    const Cmd c = effective(now_ms);
+Mode CmdState::fill_vel_cmd(const Cmd& c, std::span<float, cfg::kObsBase> obs45) {
     obs45[cfg::kObsVelCmd + 0] = (float)c.vx_mm_s / 1000.0f;
     obs45[cfg::kObsVelCmd + 1] = (float)c.vy_mm_s / 1000.0f;
     obs45[cfg::kObsVelCmd + 2] = (float)c.yaw_mrad_s / 1000.0f;

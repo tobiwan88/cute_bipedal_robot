@@ -70,30 +70,29 @@ int sts_read(void* ctx, uint8_t* d, size_t n, uint32_t timeout_us) {
 
 } // namespace
 
-int lsm_spi_hal_init(lsm_hal_t* hal, LsmSpiCtx* ctx, spi_device_handle_t dev) {
-    if (!hal || !ctx || !dev) return -1;
-    *ctx = {dev};
-    hal->ctx = ctx;
-    hal->xfer = lsm_xfer;
-    return 0;
+bool lsm_spi_hal_init(LsmHal& out, spi_device_handle_t dev) {
+    if (!dev) return false;
+    out.ctx = {dev};
+    out.hal.ctx = &out.ctx;
+    out.hal.xfer = lsm_xfer;
+    return true;
 }
 
-int ina_i2c_hal_init(ina_hal_t* hal, InaI2cCtx* ctx, i2c_master_dev_handle_t dev, uint8_t addr) {
-    if (!hal || !ctx || !dev) return -1;
-    *ctx = {dev, addr};
-    hal->ctx = ctx;
-    hal->reg_read = ina_reg_read;
-    hal->reg_write = ina_reg_write;
-    return 0;
+bool ina_i2c_hal_init(InaHal& out, i2c_master_dev_handle_t dev, uint8_t addr) {
+    if (!dev) return false;
+    out.ctx = {dev, addr};
+    out.hal.ctx = &out.ctx;
+    out.hal.reg_read = ina_reg_read;
+    out.hal.reg_write = ina_reg_write;
+    return true;
 }
 
-int sts_uart_init(
-    sts_hal_t* hal, StsUartCtx* ctx, uart_port_t uart, gpio_num_t tx_pin, gpio_num_t rx_pin, gpio_num_t tx_en_n) {
-    if (!hal || !ctx || tx_en_n == GPIO_NUM_NC) return -1;
-    *ctx = {uart, tx_en_n};
-    hal->ctx = ctx;
-    hal->write = sts_write;
-    hal->read = sts_read;
+bool sts_uart_init(StsHal& out, uart_port_t uart, gpio_num_t tx_pin, gpio_num_t rx_pin, gpio_num_t tx_en_n) {
+    if (tx_en_n == GPIO_NUM_NC) return false;
+    out.ctx = {uart, tx_en_n};
+    out.hal.ctx = &out.ctx;
+    out.hal.write = sts_write;
+    out.hal.read = sts_read;
 
     // OE# high (RX, TX buffer Hi-Z) before the UART takes the pins: the bus
     // stays in RX through install, whatever the TX line does meanwhile.
@@ -103,7 +102,7 @@ int sts_uart_init(
     en.pull_up_en = GPIO_PULLUP_DISABLE;
     en.pull_down_en = GPIO_PULLDOWN_DISABLE;
     en.intr_type = GPIO_INTR_DISABLE;
-    if (gpio_config(&en) != ESP_OK) return -1;
+    if (gpio_config(&en) != ESP_OK) return false;
     gpio_set_level(tx_en_n, 1);
 
     uart_config_t cfg{};
@@ -115,9 +114,9 @@ int sts_uart_init(
     cfg.rx_flow_ctrl_thresh = 0;
     cfg.rx_glitch_filt_thresh = 0;
     cfg.source_clk = UART_SCLK_DEFAULT;
-    if (uart_param_config(uart, &cfg) != ESP_OK) return -1;
-    if (uart_driver_install(uart, kUartRxBuf, kUartTxBuf, 0, nullptr, 0) != ESP_OK) return -1;
-    return uart_set_pin(uart, (int)tx_pin, (int)rx_pin, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE) == ESP_OK ? 0 : -1;
+    if (uart_param_config(uart, &cfg) != ESP_OK) return false;
+    if (uart_driver_install(uart, kUartRxBuf, kUartTxBuf, 0, nullptr, 0) != ESP_OK) return false;
+    return uart_set_pin(uart, (int)tx_pin, (int)rx_pin, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE) == ESP_OK;
 }
 
 } // namespace bnyhw

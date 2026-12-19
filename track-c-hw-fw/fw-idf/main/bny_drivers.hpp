@@ -5,6 +5,11 @@
 //   ina_hal_t.reg_*:     0 = ok, <0 = bus error
 //   sts_hal_t.write:     bytes written, or <0
 //   sts_hal_t.read:      bytes read (0 on driver error/timeout)
+// Each wrapper owns its ctx and the fw-common hal struct side by side;
+// hal.ctx always points at the wrapper's own ctx member. Wrappers are
+// non-copyable/non-movable (the self-pointer would dangle after a move) and
+// are bound in place by the init functions: pass a member of the long-lived
+// task object, never a temporary.
 #include "driver/gpio.h"
 #include "driver/i2c_master.h"
 #include "driver/spi_master.h"
@@ -32,16 +37,46 @@ struct StsUartCtx {
     gpio_num_t tx_en_n = GPIO_NUM_NC; // active-low 1OE#: low = TX enabled, high = RX
 };
 
-// Bind an already-added SPI3 device (1 MHz, mode 3, CS GPIO19) to hal.
-[[nodiscard]] int lsm_spi_hal_init(lsm_hal_t* hal, LsmSpiCtx* ctx, spi_device_handle_t dev);
+struct LsmHal {
+    LsmSpiCtx ctx{};
+    lsm_hal_t hal{};
+    LsmHal() = default;
+    LsmHal(const LsmHal&) = delete;
+    LsmHal(LsmHal&&) = delete;
+    LsmHal& operator=(const LsmHal&) = delete;
+    LsmHal& operator=(LsmHal&&) = delete;
+};
 
-// Bind an already-added I2C device (addr 0x40, 100 kHz) to hal. addr must match
-// the address the device handle was created with.
-[[nodiscard]] int ina_i2c_hal_init(ina_hal_t* hal, InaI2cCtx* ctx, i2c_master_dev_handle_t dev, uint8_t addr);
+struct InaHal {
+    InaI2cCtx ctx{};
+    ina_hal_t hal{};
+    InaHal() = default;
+    InaHal(const InaHal&) = delete;
+    InaHal(InaHal&&) = delete;
+    InaHal& operator=(const InaHal&) = delete;
+    InaHal& operator=(InaHal&&) = delete;
+};
+
+struct StsHal {
+    StsUartCtx ctx{};
+    sts_hal_t hal{};
+    StsHal() = default;
+    StsHal(const StsHal&) = delete;
+    StsHal(StsHal&&) = delete;
+    StsHal& operator=(const StsHal&) = delete;
+    StsHal& operator=(StsHal&&) = delete;
+};
+
+// Bind an already-added SPI3 device (1 MHz, mode 3, CS GPIO19) in place.
+[[nodiscard]] bool lsm_spi_hal_init(LsmHal& out, spi_device_handle_t dev);
+
+// Bind an already-added I2C device (addr 0x40, 100 kHz) in place. addr must
+// match the address the device handle was created with.
+[[nodiscard]] bool ina_i2c_hal_init(InaHal& out, i2c_master_dev_handle_t dev, uint8_t addr);
 
 // Install the UART driver (1 Mbaud 8N1, matrix pins tx/rx, TX_EN_N output) and
-// bind hal. write() drives tx_en_n low for the transfer, high (RX) after.
-[[nodiscard]] int sts_uart_init(
-    sts_hal_t* hal, StsUartCtx* ctx, uart_port_t uart, gpio_num_t tx_pin, gpio_num_t rx_pin, gpio_num_t tx_en_n);
+// bind in place. write() drives tx_en_n low for the transfer, high (RX) after.
+[[nodiscard]] bool
+sts_uart_init(StsHal& out, uart_port_t uart, gpio_num_t tx_pin, gpio_num_t rx_pin, gpio_num_t tx_en_n);
 
 } // namespace bnyhw

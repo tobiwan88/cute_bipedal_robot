@@ -24,15 +24,13 @@ class ImuTask {
 
     void start(); // pinned core1, prio 6, stack 4096 (R2 pinning)
     void run();   // imu_task loop body (event wake + 1-tick poll fallback)
-    static void task_entry(void* arg);
 
    private:
     static void IRAM_ATTR int1_isr(void* arg);
     bool install_int1_isr();
 
     SharedState& shared_;
-    bnyhw::LsmSpiCtx ctx_;
-    lsm_hal_t hal_{};
+    bnyhw::LsmHal lsm_;                  // owns its ctx; hal.ctx points at lsm_.ctx
     bny::Estimator est_{};               // sole owner (R2): updated per consumed sample, never in ctrl
     TaskHandle_t task_handle_ = nullptr; // set at run() start; target of xTaskNotifyFromISR
 };

@@ -1,6 +1,7 @@
 #include "bny_estimator.hpp"
 #include "bny_obs.hpp"
 #include "fixtures_obs.h"
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <cstdio>
@@ -12,7 +13,7 @@ static bool close(float a, float b, float eps) {
     return std::fabs(a - b) <= eps;
 }
 
-static float dot3(const float a[3], const float b[3]) {
+static float dot3(std::span<const float, 3> a, std::span<const float, 3> b) {
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }
 
@@ -77,7 +78,7 @@ int main() {
         const float acc[3] = {0.0f, 0.0f, kG};
         est_init(est, acc);
         float before[3];
-        std::memcpy(before, est.gravity, sizeof before);
+        std::copy(std::begin(est.gravity), std::end(est.gravity), std::begin(before));
         const float zero3[3] = {0.0f, 0.0f, 0.0f};
         const float gyro_spin[3] = {3.0f, -2.0f, 1.0f};
         for (int i = 0; i < 100; ++i)
@@ -102,13 +103,13 @@ int main() {
     // 5. assemble_obs vs sim fixture (fixtures_obs.h), tolerance 1e-5.
     {
         ObsInputs in;
-        std::memcpy(in.gravity, kFixtureGravity, sizeof in.gravity);
-        std::memcpy(in.gyro, kFixtureGyro, sizeof in.gyro);
-        std::memcpy(in.vel_cmd, kFixtureVelCmd, sizeof in.vel_cmd);
-        std::memcpy(in.q, kFixtureQ, sizeof in.q);
-        std::memcpy(in.q0, kFixtureQ0, sizeof in.q0);
-        std::memcpy(in.qd, kFixtureQd, sizeof in.qd);
-        std::memcpy(in.last_act, kFixtureLastAct, sizeof in.last_act);
+        std::copy(std::begin(kFixtureGravity), std::end(kFixtureGravity), std::begin(in.gravity));
+        std::copy(std::begin(kFixtureGyro), std::end(kFixtureGyro), std::begin(in.gyro));
+        std::copy(std::begin(kFixtureVelCmd), std::end(kFixtureVelCmd), std::begin(in.vel_cmd));
+        std::copy(std::begin(kFixtureQ), std::end(kFixtureQ), std::begin(in.q));
+        std::copy(std::begin(kFixtureQ0), std::end(kFixtureQ0), std::begin(in.q0));
+        std::copy(std::begin(kFixtureQd), std::end(kFixtureQd), std::begin(in.qd));
+        std::copy(std::begin(kFixtureLastAct), std::end(kFixtureLastAct), std::begin(in.last_act));
         in.gait_phase = kFixtureGaitPhase;
         in.cmd_dh = kFixtureCmdDh;
         in.cmd_bounce = kFixtureCmdBounce;

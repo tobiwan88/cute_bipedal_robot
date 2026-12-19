@@ -16,8 +16,10 @@ class BenchTask {
     BenchTask& operator=(BenchTask&&) = delete;
 
     void start(); // pinned core1 (control core), prio 6, stack 16384 (R3: clean bench timing)
-    void run();   // bench body (300 timed steps per backend, then self-delete)
-    static void task_entry(void* arg);
+    void run();   // task entry: run_once() (RAII frees its buffers), then self-delete
+
+   private:
+    void run_once(); // bench body (300 timed steps per backend)
 };
 
 } // namespace bnyfw

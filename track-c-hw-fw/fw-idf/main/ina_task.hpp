@@ -22,15 +22,13 @@ class InaTask {
 
     void start(); // pinned core0, prio 3, stack 4096 (R2 pinning)
     void run();   // ina_task loop body (ALERT wake + 100 ms poll fallback)
-    static void task_entry(void* arg);
 
    private:
     static void IRAM_ATTR alert_isr(void* arg);
     bool install_alert_isr();
 
     SharedState& shared_;
-    bnyhw::InaI2cCtx ctx_;
-    ina_hal_t hal_{};
+    bnyhw::InaHal ina_;                  // owns its ctx; hal.ctx points at ina_.ctx
     TaskHandle_t task_handle_ = nullptr; // set at run() start; target of xTaskNotifyFromISR
 };
 

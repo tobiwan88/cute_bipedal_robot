@@ -79,7 +79,7 @@ int main() {
     Policy pol;
     assert(make_i8_policy(pol, ctx, &net, 1, obs));
     float via_iface[cfg::kAct];
-    assert(pol.step(pol.ctx, obs, q0t, via_iface));
+    assert(pol.step(obs, q0t, via_iface));
     bny_ctrl_state_t ref{};
     bny_ctrl_init(&ref, 1, obs);
     float via_c[cfg::kAct];
@@ -93,7 +93,7 @@ int main() {
         Policy ppol;
         assert(make_i8_pie_policy(ppol, pctx, &net, 1, obs));
         float via_pie_iface[cfg::kAct];
-        assert(ppol.step(ppol.ctx, obs, q0t, via_pie_iface));
+        assert(ppol.step(obs, q0t, via_pie_iface));
         bny_policy_pie_ctx_t raw{};
         bny_ctrl_state_t pref{};
         bny_ctrl_init(&pref, 1, obs);
@@ -185,7 +185,7 @@ int main() {
     { // sprite storage copy (flash -> caller buffer) must not change a pixel
         static uint8_t blob[200 * 1024];
         assert(face_sprite_storage_bytes() <= sizeof(blob));
-        assert(face_sprites_to_ram(blob));
+        assert(face_sprites_to_ram(std::span<std::byte>(reinterpret_cast<std::byte*>(blob), sizeof(blob))));
         render_face(fb, kFaceW, kFaceH, fp);
         assert(fb == idle_fb);
     }
