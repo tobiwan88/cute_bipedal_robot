@@ -17,7 +17,9 @@ BUILD = ROOT / "track-c-hw-fw/fw-idf/build"
 DB = BUILD / "compile_commands.json"
 OUT = BUILD / "compile_commands_codecheck.json"
 CLANG = Path("/opt/homebrew/opt/llvm/bin/clang++")
-TARGETS = ("main/main.cpp", "main/bny_drivers.cpp")
+MAIN_DIR = ROOT / "track-c-hw-fw/fw-idf/main"
+# All own TUs in fw-idf/main (R1/D75 split: app_main + owner modules + bny_drivers).
+TARGETS = {p.resolve() for p in MAIN_DIR.glob("*.cpp")}
 
 
 def find_sysroot(compiler: str) -> Path:
@@ -86,7 +88,7 @@ def main() -> int:
     entries = json.loads(DB.read_text())
     out = []
     for e in entries:
-        if any(e["file"].endswith(t) for t in TARGETS):
+        if Path(e["file"]).resolve() in TARGETS:
             raw0 = (e.get("arguments") or shlex.split(e["command"]))[0]
             out.append(rewrite(e, find_sysroot(raw0), resource_inc))
     if not out:
