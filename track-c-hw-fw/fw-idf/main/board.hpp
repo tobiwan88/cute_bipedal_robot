@@ -1,9 +1,6 @@
 #pragma once
-// Board composition root for hardware: owns the bus objects and the
-// fw-common driver instances built on them. Tasks get driver references
-// from here and never touch ESP-IDF bus setup themselves; each init_* is
-// called once by its owning task (fail-soft: a failed init logs and the
-// task exits, boot continues — same behavior as the pre-split code).
+// Owns the ESP-IDF bus objects and the fw-common drivers built on them. Each init_* is called once by the task
+// that uses it; a failed init is reported to that task, which logs and exits while boot continues.
 // Non-movable: the drivers hold references to the bus members.
 #include "bny_bus.hpp"
 #include "driver/i2c_master.h"
@@ -25,9 +22,9 @@ class Board {
     Board& operator=(const Board&) = delete;
     Board& operator=(Board&&) = delete;
 
-    // SERVO_EN low first at boot: rail stays off through reset (same gpio_config as pre-split).
+    // SERVO_EN low first at boot: the servo rail stays off.
     void init_servo_en();
-    // Ears: LEDC 50 Hz, duty 0 (idle). No motion until S-ear servos are wired in / go given.
+    // Ears: LEDC 50 Hz at duty 0 (idle); no ear motion until the engineer's go.
     void init_ears();
 
     // Build SPI3 + the bound IMU driver. Call once, before imu().
@@ -49,7 +46,6 @@ class Board {
     }
 
    private:
-    // Handles owned for the board's lifetime (static in app_main, never freed).
     spi_device_handle_t imu_dev_ = nullptr;
     i2c_master_bus_handle_t ina_i2c_bus_ = nullptr;
     i2c_master_dev_handle_t ina_dev_ = nullptr;

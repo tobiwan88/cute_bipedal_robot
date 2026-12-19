@@ -7,7 +7,7 @@ ESTOP). Each step is reported as PASS/FAIL; exit 0 only if all pass.
 Expected firmware: track-c-hw-fw/fw-idf (ESP32-S31, NimBLE), advertising
 the device name "BUNNY" with GATT service 0xFFF0:
   - 0xFFF1  WRITE       packed bny_cmd_t (16 bytes, little-endian)
-  - 0xFFF2  READ/NOTIFY bny_telem_t (32 bytes; currently zeros)
+  - 0xFFF2  READ/NOTIFY bny_telem_t (32 bytes)
 
 Command wire format (bny_link.h, packed):
   int16 vx_mm_s, int16 vy_mm_s, int16 yaw_mrad_s, uint8 mode,

@@ -1,9 +1,6 @@
 #pragma once
-// Servo bus task: ping IDs 1..5 on both buses every 1 s, count replies,
-// write the fault mask to SharedState. Bus drivers are owned by Board.
-// Ping only: NO sync-write, NO torque enable, NO register writes, ever
-// (SERVO_EN stays low). 0 replies is the correct signal while servos are
-// unpowered.
+// Servo bus task: pings IDs 1..5 on both buses every second and publishes the fault mask.
+// Ping only: no sync-write, no torque enable, no register writes (hardware gate, SERVO_EN stays low).
 #include "board.hpp"
 #include "shared_state.hpp"
 
@@ -17,8 +14,8 @@ class BusService {
     BusService& operator=(const BusService&) = delete;
     BusService& operator=(BusService&&) = delete;
 
-    void start(); // pinned core0, prio 3, stack 4096 (R2 pinning)
-    void run();   // 1 s ping cycle over both buses
+    void start(); // core 0, priority 3
+    void run();
 
    private:
     SharedState& shared_;

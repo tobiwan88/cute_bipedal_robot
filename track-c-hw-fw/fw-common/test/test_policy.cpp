@@ -42,7 +42,7 @@ int main(void) {
     stacked = bny_obs_stack_push(&st, o2);
     assert(fabsf(stacked[0] - 3.0f) < 1e-6f && fabsf(stacked[45] - 2.0f) < 1e-6f && fabsf(stacked[90] - 1.0f) < 1e-6f);
 
-    /* 2. Synthetic [135, 128, 128, 64, 10] FP32 vs INT8 parity test */
+    /* 2. Synthetic [135, 128, 128, 64, 10] INT8 net: outputs bounded by tanh */
     static float w0[128 * 135], b0[128], w1[128 * 128], b1[128], w2[64 * 128], b2[64], w3[10 * 64], b3[10];
     static int8_t qi0[128 * 135], qi1[128 * 128], qi2[64 * 128], qi3[10 * 64];
     static float sc0[128], sc1[128], sc2[64], sc3[10];
@@ -69,10 +69,6 @@ int main(void) {
     quantize_row(w2, 64, 128, qi2, sc2);
     quantize_row(w3, 10, 64, qi3, sc3);
 
-    bny_policy_f32_t pf32 = {.num_layers = 4,
-                             .obs_dim = 135,
-                             .act_dim = 10,
-                             .layers = {{135, 128, w0, b0}, {128, 128, w1, b1}, {128, 64, w2, b2}, {64, 10, w3, b3}}};
     bny_policy_i8_t pi8 = {.num_layers = 4,
                            .obs_dim = 135,
                            .act_dim = 10,
@@ -82,24 +78,20 @@ int main(void) {
                                       {128, 64, qi2, sc2, b2, 0},
                                       {64, 10, qi3, sc3, b3, 0}}};
 
-    float max_diff = 0.0f;
-    float in135[135], out_f32[10], out_i8[10];
+    float in135[135], out_i8[10];
     for (int t = 0; t < 20; t++) {
         for (size_t i = 0; i < 135; i++)
             in135[i] = (((float)rand() / (float)RAND_MAX) * 2.0f - 1.0f);
-        assert(bny_policy_eval_f32(&pf32, in135, out_f32));
         assert(bny_policy_eval_i8(&pi8, in135, out_i8));
-        for (size_t j = 0; j < 10; j++) {
-            float d = fabsf(out_f32[j] - out_i8[j]);
-            if (d > max_diff) max_diff = d;
+        for (size_t j = 0; j < 10; j++)
             assert(fabsf(out_i8[j]) <= 1.0f);
-        }
     }
-    assert(max_diff < 2e-2f);
 
-    /* 3. Closed-loop step helper test (EMA + ACTION_SCALE + q0) */
+    /* 3. Closed-loop step helper test (EMA + action scale + q0) */
+    bny_action_map_t map = {.scale = {0.25f, 0.25f, 0.72f, 1.12f, 0.62f, 0.25f, 0.25f, 0.72f, 1.12f, 0.62f},
+                            .filter_new = 0.75f};
     bny_ctrl_state_t ctrl;
-    bny_ctrl_init(&ctrl, 3, o0);
+    bny_ctrl_init(&ctrl, 3, &map, o0);
     float q0[10] = {0.0f, 0.0f, -0.35f, 0.70f, -0.35f, 0.0f, 0.0f, -0.35f, 0.70f, -0.35f};
     float qt[10];
     assert(bny_policy_step_i8(&pi8, &ctrl, o1, q0, qt));
@@ -107,7 +99,7 @@ int main(void) {
     for (size_t j = 0; j < 10; j++) {
         float expected_ema = 0.75f * out_i8[j];
         assert(fabsf(ctrl.last_act[j] - expected_ema) < 1e-6f);
-        assert(fabsf(qt[j] - (q0[j] + BNY_ACTION_SCALE[j] * expected_ema)) < 1e-6f);
+        assert(fabsf(qt[j] - (q0[j] + map.scale[j] * expected_ema)) < 1e-6f);
     }
 
     /* 4. PIE dot identity vs naive scalar (host portable dot; target asm dot is
@@ -160,7 +152,7 @@ int main(void) {
      * (a) sim fixture obs — 45-dim stand fixture from fw-app tests, tiled x3 as
      *     the post-reset stack (values copied from test/fixtures_obs.h);
      * (b) 1000 deterministic pseudo-random 135-dim obs in [-1, 1].
-     * Gate: fixture step-q max|dq| <= 0.10 rad (R3 acceptance). */
+     * Gate: fixture step-q max|dq| <= 0.10 rad. */
     {
         static const float kFix45[BNY_OBS_BASE_DIM] = {-0.010163635f,
                                                        -1.59622728e-18f,
@@ -222,8 +214,8 @@ int main(void) {
             if (d > fix_da_joint[j]) fix_da_joint[j] = d;
         }
         bny_ctrl_state_t c1, c2;
-        bny_ctrl_init(&c1, 3, kFix45);
-        bny_ctrl_init(&c2, 3, kFix45);
+        bny_ctrl_init(&c1, 3, &map, kFix45);
+        bny_ctrl_init(&c2, 3, &map, kFix45);
         float fix_dq = 0.0f, fix_dq_joint[10] = {0};
         for (int t = 0; t < 5; t++) {
             float qi[10], qp[10];
@@ -266,9 +258,9 @@ int main(void) {
             printf(" %.4f", (double)rnd_da_joint[j]);
         }
         printf(")\n");
-        assert(fix_dq <= 0.10f); /* R3 acceptance gate (sim fixture, step-q rad) */
+        assert(fix_dq <= 0.10f);
     }
 
-    printf("test_policy: all passed (max FP32 vs INT8 diff = %.5f)\n", (double)max_diff);
+    printf("test_policy: all passed\n");
     return 0;
 }

@@ -1,17 +1,11 @@
 #pragma once
-// Strongly typed physical quantities, shared by fw-common (drivers) and
-// fw-app (logic): values of different quantities cannot be mixed up at
-// compile time. This header lives in fw-common (the lowest layer) so device
-// drivers can already return typed samples; the type is erased to a plain
-// number only at the two boundaries that are numbers by definition — the
-// dimensionless policy observation (assemble_obs) and the packed wire
-// structs in bny_link.h. Conversions are constexpr functions with the
-// target unit in the name.
+// Strongly typed quantities for values that cross module boundaries (driver samples, commands, joint angles),
+// so different units cannot be mixed up. Erased to plain numbers only in the policy observation and the wire
+// structs in bny_link.h.
 #include <array>
 #include <compare>
 #include <cstddef>
 #include <cstdint>
-#include <type_traits>
 
 namespace bny {
 
@@ -24,33 +18,14 @@ template <typename Tag, typename T> struct StrongValue {
     [[nodiscard]] constexpr bool is_zero() const {
         return value == T{};
     }
-    [[nodiscard]] constexpr StrongValue operator-() const
-        requires std::is_signed_v<T>
-    {
-        return StrongValue{static_cast<T>(-value)};
-    }
-    friend constexpr StrongValue operator+(StrongValue a, StrongValue b) {
-        return StrongValue{static_cast<T>(a.value + b.value)};
-    }
     friend constexpr StrongValue operator-(StrongValue a, StrongValue b) {
         return StrongValue{static_cast<T>(a.value - b.value)};
-    }
-    friend constexpr StrongValue operator*(StrongValue a, T scale)
-        requires std::is_floating_point_v<T>
-    {
-        return StrongValue{static_cast<T>(a.value * scale)};
-    }
-    friend constexpr StrongValue operator*(T scale, StrongValue a)
-        requires std::is_floating_point_v<T>
-    {
-        return a * scale;
     }
     bool operator==(const StrongValue&) const = default;
     auto operator<=>(const StrongValue&) const = default;
 };
 
-// 3-axis quantity (acceleration, angular velocity, gravity direction, ...).
-// Distinct tags make e.g. Acceleration and AngularVelocity non-interchangeable.
+// 3-axis quantity; distinct tags keep Acceleration, AngularVelocity and GravityDirection apart.
 template <typename Tag> struct Vec3Value {
     std::array<float, 3> value{};
 
@@ -62,18 +37,6 @@ template <typename Tag> struct Vec3Value {
     }
     [[nodiscard]] constexpr float operator[](std::size_t i) const {
         return value[i];
-    }
-    friend constexpr Vec3Value operator+(Vec3Value a, Vec3Value b) {
-        return Vec3Value{{a.value[0] + b.value[0], a.value[1] + b.value[1], a.value[2] + b.value[2]}};
-    }
-    friend constexpr Vec3Value operator-(Vec3Value a, Vec3Value b) {
-        return Vec3Value{{a.value[0] - b.value[0], a.value[1] - b.value[1], a.value[2] - b.value[2]}};
-    }
-    friend constexpr Vec3Value operator*(Vec3Value a, float scale) {
-        return Vec3Value{{a.value[0] * scale, a.value[1] * scale, a.value[2] * scale}};
-    }
-    friend constexpr Vec3Value operator*(float scale, Vec3Value a) {
-        return a * scale;
     }
     bool operator==(const Vec3Value&) const = default;
 };

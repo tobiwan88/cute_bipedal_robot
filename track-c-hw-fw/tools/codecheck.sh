@@ -23,14 +23,13 @@ if [ "$count" -gt 0 ]; then
 fi
 echo "codechecker(host): clean"
 
-# fw-idf TUs: cross DB retargeted to upstream LLVM clang (Apple clang cannot parse
-# the picolibc/ESP-IDF headers for riscv - see gen_compile_db_idf.py). A TU that
-# fails to analyze is a gate failure, never a silent pass (S7).
+# fw-idf TUs: cross DB retargeted to upstream LLVM clang (Apple clang cannot parse the picolibc/ESP-IDF headers
+# for riscv, see gen_compile_db_idf.py). A TU that fails to analyze is a gate failure, never a silent pass.
 if [ -x /opt/homebrew/opt/llvm/bin/clang++ ] && [ -f fw-idf/build/compile_commands.json ]; then
     "$PY" tools/gen_compile_db_idf.py || exit 1
     rm -rf build/codechecker-idf
-    # CPLUS_INCLUDE_PATH: CodeChecker drops clang-internal include dirs from the
-    # transformed command, which would lose <stddef.h> under -nostdinc (S7).
+    # CPLUS_INCLUDE_PATH: CodeChecker drops clang-internal include dirs from the transformed command,
+    # which would lose <stddef.h> under -nostdinc.
     RES_INC=$(/opt/homebrew/opt/llvm/bin/clang++ -print-resource-dir)/include
     PATH="/opt/homebrew/opt/llvm/bin:$PATH" CPLUS_INCLUDE_PATH="$RES_INC" C_INCLUDE_PATH="$RES_INC" \
         "$CC_BIN" analyze fw-idf/build/compile_commands_codecheck.json \

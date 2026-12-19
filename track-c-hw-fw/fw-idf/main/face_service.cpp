@@ -1,25 +1,23 @@
 #include "face_service.hpp"
 
 #include "bny_face.hpp"
-#include "bny_log.hpp"
 #include "driver/gpio.h"
 #include "driver/spi_master.h"
 #include "esp_err.h"
 #include "esp_heap_caps.h"
 #include "esp_lcd_panel_ops.h"
 #include "esp_lcd_panel_st7789.h"
+#include "esp_log.h"
 #include "esp_private/esp_clk.h"
-#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "pins.hpp"
-#include "shared_state.hpp" // bnyfw::now_milliseconds()
 #include "task_util.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-static const char* TAG = "face"; // log module tag
+static const char* TAG = "face";
 
 namespace bnyfw {
 
@@ -60,9 +58,9 @@ void FaceDisplay::init_display() {
     const size_t sprite_bytes = bny::face_sprite_storage_bytes();
     sprite_blob_.reset(static_cast<std::byte*>(heap_caps_malloc(sprite_bytes, MALLOC_CAP_SPIRAM)));
     if (sprite_blob_ && bny::face_sprites_to_ram(std::span<std::byte>(sprite_blob_.get(), sprite_bytes))) {
-        BNY_LOGI(TAG, "sprites %u B copied to PSRAM", (unsigned)sprite_bytes);
+        ESP_LOGI(TAG, "sprites %u B copied to PSRAM", (unsigned)sprite_bytes);
     } else {
-        BNY_LOGW(TAG, "sprites stay in flash (%u B)", (unsigned)sprite_bytes);
+        ESP_LOGW(TAG, "sprites stay in flash (%u B)", (unsigned)sprite_bytes);
     }
 
     fb_.reset(static_cast<uint16_t*>(
@@ -71,10 +69,10 @@ void FaceDisplay::init_display() {
     prev_.reset(static_cast<uint16_t*>(
         heap_caps_malloc((size_t)bny::kFaceW * bny::kFaceH * 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA)));
     if (!prev_) {
-        BNY_LOGE(
+        ESP_LOGE(
             TAG, "prev frame alloc failed (%d B), falling back to full-frame flush", bny::kFaceW * bny::kFaceH * 2);
     }
-    BNY_LOGI(TAG,
+    ESP_LOGI(TAG,
              "display up (ST7789, PSRAM fb %d B, psram total %u B, cpu %u MHz)",
              bny::kFaceW * bny::kFaceH * 2,
              (unsigned)heap_caps_get_total_size(MALLOC_CAP_SPIRAM),
@@ -83,18 +81,14 @@ void FaceDisplay::init_display() {
 
 void FaceDisplay::start() {
     if (!detail::start_pinned_task("face", &detail::task_trampoline<FaceDisplay>, this, 4096, 4, bny_pins::kCoreIo))
-        BNY_LOGE(TAG, "task create failed");
+        ESP_LOGE(TAG, "task create failed");
 }
 
 void FaceDisplay::run() {
     constexpr int kStripeH = 40; // 6 stripes over 240 rows; one dirty stripe is ~5 ms SPI at 40 MHz
     uint32_t tick = 0;
-    uint32_t rendered = 0;    // frames actually rendered (change-only skip below)
     bool prev_valid = false;  // first frame: every stripe is dirty
-    bny::FaceParams prev_p{}; // params of the last rendered frame (skip when unchanged)
-    float render_ema_us = 0.0f;
-    float flush_ema_us = 0.0f;
-    float stripes_ema = 0.0f;
+    bny::FaceParams prev_p{}; // params of the last rendered frame
     for (;;) {
         const bny::Milliseconds t = now_milliseconds();
         bny::FaceParams p;
@@ -102,21 +96,13 @@ void FaceDisplay::run() {
         p.blink = (t.value % 3000) > 2880 ? 100 : 0;
         p.look_x = (int8_t)((tick / 40) % 3 - 1);
         p.look_y = 0;
-        // R2 change-only render: same (expr, blink, look) as the last rendered
-        // frame -> panel already shows it; skip render+flush (and the EMA/log
-        // updates) entirely. prev_valid also gates the prev_-alloc-failed path,
-        // which keeps rendering every tick as before.
-        if (prev_valid && p == prev_p) {
-            ++tick;
+        ++tick;
+        if (prev_valid && p == prev_p) { // the panel already shows this frame
             vTaskDelay(pdMS_TO_TICKS(200));
             continue;
         }
         prev_p = p;
-        const int64_t render_t0 = esp_timer_get_time();
         bny::render_face({fb_.get(), (size_t)bny::kFaceW * bny::kFaceH}, bny::kFaceW, bny::kFaceH, p);
-        const int64_t render_us = esp_timer_get_time() - render_t0;
-        const int64_t flush_t0 = esp_timer_get_time();
-        int stripes = 0;
         if (prev_) {
             for (int y0 = 0; y0 < bny::kFaceH; y0 += kStripeH) {
                 const int y1 = y0 + kStripeH < bny::kFaceH ? y0 + kStripeH : bny::kFaceH;
@@ -125,27 +111,12 @@ void FaceDisplay::run() {
                 if (!prev_valid || memcmp(fb_.get() + off, prev_.get() + off, bytes) != 0) {
                     ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(panel_, 0, y0, bny::kFaceW, y1, fb_.get() + off));
                     memcpy(prev_.get() + off, fb_.get() + off, bytes);
-                    ++stripes;
                 }
             }
             prev_valid = true;
-        } else { // prev_ alloc failed at boot: full-frame flush as before
+        } else { // no previous-frame buffer: flush the whole frame
             ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(panel_, 0, 0, bny::kFaceW, bny::kFaceH, fb_.get()));
-            stripes = bny::kFaceH / kStripeH;
         }
-        const int64_t flush_us = esp_timer_get_time() - flush_t0;
-        render_ema_us = rendered == 0 ? (float)render_us : render_ema_us + 0.1f * ((float)render_us - render_ema_us);
-        flush_ema_us = rendered == 0 ? (float)flush_us : flush_ema_us + 0.1f * ((float)flush_us - flush_ema_us);
-        stripes_ema = rendered == 0 ? (float)stripes : stripes_ema + 0.1f * ((float)stripes - stripes_ema);
-        ++rendered;
-        if (rendered % 5 == 0) { // every 5th rendered frame (was 1 Hz at the 200 ms tick)
-            BNY_LOGI(TAG,
-                     "render %lld us, flush %lld us (%d stripes)",
-                     (long long)render_ema_us,
-                     (long long)flush_ema_us,
-                     (int)(stripes_ema + 0.5f));
-        }
-        ++tick;
         vTaskDelay(pdMS_TO_TICKS(200));
     }
 }

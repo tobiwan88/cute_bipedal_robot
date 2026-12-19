@@ -1,0 +1,10 @@
+menu "B.U.N.N.Y."
+
+config BNY_BOOT_BENCH
+    bool "Run the timing bench once at boot"
+    default n
+    help
+        Starts a one-shot task on the control core (priority above the control task) that logs policy, controller,
+        face and CPU-load timings, then deletes itself.
+
+endmenu

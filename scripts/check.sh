@@ -21,7 +21,7 @@ step "cad gate logic"
 run python3 -I $SK/verdict.py --selftest
 run python3 -I $SK/sc_build.py --selftest
 
-host_cmake_test() { # <source-dir> <build-dir>; macOS SDK tapi retry (as host_test.sh did)
+host_cmake_test() { # <source-dir> <build-dir>; macOS SDK tapi retry
     local src=$1 build=$2
     rm -rf "$build"
     if cmake -S "$src" -B "$build" -DCMAKE_BUILD_TYPE=Release && cmake --build "$build" && ctest --test-dir "$build" --output-on-failure; then
@@ -48,7 +48,7 @@ step "fw-app cmake test"
 run host_cmake_test track-c-hw-fw/fw-app track-c-hw-fw/fw-app/build
 
 step "clang-format"
-fmt_files=$(find track-c-hw-fw/fw-common track-c-hw-fw/fw-app track-c-hw-fw/fw-idf/main track-c-hw-fw/fw-idf/components \( -name '*.c' -o -name '*.cpp' -o -name '*.h' -o -name '*.hpp' \) | grep -v "/build/" | grep -v -E "bny_config_gen|bny_face_assets_gen|bny_model_tflm")
+fmt_files=$(find track-c-hw-fw/fw-common track-c-hw-fw/fw-app track-c-hw-fw/fw-idf/main \( -name '*.c' -o -name '*.cpp' -o -name '*.h' -o -name '*.hpp' \) | grep -v "/build/" | grep -v -E "bny_config_gen|bny_face_assets_gen")
 if command -v clang-format >/dev/null; then
   run clang-format --style=file:track-c-hw-fw/.clang-format --dry-run --Werror $fmt_files
 else skipped "clang-format (brew install clang-format)"; fi
@@ -62,8 +62,10 @@ step "sts_bench selftest"; run $PY -I track-c-hw-fw/bench/sts_bench.py --selftes
 
 if $PY -c "import mujoco" 2>/dev/null; then
   step "sim"
-  (cd track-b-sim && run $PY gen_mjcf.py >/dev/null)
+  run $PY track-b-sim/gen_mjcf.py >/dev/null
   (cd track-b-sim && $PY stand_test.py | tail -1 | grep -q "RESULT: PASS") && echo "stand_test: PASS" || { echo "FAIL: stand_test"; fail=1; }
+  run $PY track-b-sim/walk_gen.py >/dev/null
+  run $PY track-b-sim/bunny_env.py
 else skipped "sim (no MuJoCo; create .venv, see AGENTS.md)"; fi
 
 if [ $full = 1 ]; then

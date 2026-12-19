@@ -2,8 +2,7 @@
 """Generate compile_commands.json for the host code (fw-common + fw-app, all C++).
 
 Same flags as the CMake builds minus -Werror (the analyzer must not die on warnings).
-fw-idf/main.cpp is excluded: its compilation database needs the ESP-IDF cross
-toolchain; CodeChecker on the target build is a documented follow-up.
+fw-idf TUs need the ESP-IDF cross toolchain and are covered by gen_compile_db_idf.py.
 """
 
 import json

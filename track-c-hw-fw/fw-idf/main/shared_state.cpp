@@ -1,26 +1,26 @@
 #include "shared_state.hpp"
+#include "task_util.hpp"
+#include <algorithm>
 
 namespace bnyfw {
 
 bny_telem_t SharedState::build_telem() const {
     bny_telem_t t{};
-    t.pitch_cdeg = telem_pitch_cdeg_.load(std::memory_order_relaxed);
-    t.roll_cdeg = telem_roll_cdeg_.load(std::memory_order_relaxed);
-    t.yaw_rate_mrad_s = telem_yaw_rate_.load(std::memory_order_relaxed);
-    const auto ina_snap = ina_slot_.load_snapshot();
-    const bny::InaSample& ina = ina_snap.value;
-    const float mv = ina.bus_voltage.value * 1000.0f;
-    if (ina_snap.version != 0) { // battery/current stay 0 until the first INA226 sample is published
-        t.battery_mv = static_cast<uint16_t>(mv > 65535.0f ? 65535.0f : mv);
-        t.current_ma = bny::saturating_int16(ina.current.value * 1000.0f);
+    const bny::ControlTelemetry control = control_slot_.load();
+    t.pitch_cdeg = control.pitch.value;
+    t.roll_cdeg = control.roll.value;
+    t.yaw_rate_mrad_s = control.yaw_rate.value;
+    t.fall_flag = control.fallen ? 1 : 0;
+    t.robot_state = control.mode;
+    const auto ina = ina_slot_.load_snapshot();
+    if (ina.version != 0) { // battery and current stay 0 until the first INA226 sample
+        t.battery_mv = static_cast<uint16_t>(std::clamp(ina.value.bus_voltage.value * 1000.0f, 0.0f, 65535.0f));
+        t.current_ma = bny::saturating_int16(ina.value.current.value * 1000.0f);
     }
-    t.fall_flag = telem_fall_flag_.load(std::memory_order_relaxed);
-    t.robot_state = telem_mode_.load(std::memory_order_relaxed);
-    t.max_servo_temp_c = 0; // ping-only bus task: no temperature reads yet
-    t.servo_fault_mask = servo_fault_mask();
+    t.max_servo_temp_c = 0; // the bus task only pings; no temperature reads yet
+    t.servo_fault_mask = servo_fault_mask_.load(std::memory_order_relaxed);
     t.uptime_ms = now_milliseconds().value;
-    const uint32_t overruns = loop_overruns_.load(std::memory_order_relaxed);
-    t.loop_overruns = static_cast<uint16_t>(overruns > 0xFFFF ? 0xFFFF : overruns);
+    t.loop_overruns = static_cast<uint16_t>(std::min<uint32_t>(loop_overruns_.load(std::memory_order_relaxed), 0xFFFF));
     return t;
 }
 

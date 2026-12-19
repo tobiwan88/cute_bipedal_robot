@@ -1,8 +1,5 @@
 #pragma once
-// Byte-order helpers for the device wire formats (LSM little-endian, INA226
-// big-endian, STS little-endian). Explicit shifts via std::to_integer: no
-// alignment assumptions, no UB, and the compiler turns these into a single
-// load/byteswap where profitable.
+// Byte-order helpers for the device wire formats (LSM and STS little-endian, INA226 big-endian).
 #include <array>
 #include <cstddef>
 #include <cstdint>

@@ -1,13 +1,11 @@
 #pragma once
-// Transport-agnostic command state. No fresh command within the watchdog
-// window -> zero velocity, hold stance. Single writer via Seqlock.
+// Latest command from the BLE client. No fresh command within the watchdog window -> zero velocity.
 #include "bny_config.hpp"
 #include "bny_link.h"
-#include "bny_seqlock.hpp"
+#include "bny_mailbox.hpp"
 #include "bny_units.hpp"
 #include <array>
 #include <cstdint>
-#include <span>
 
 namespace bny {
 
@@ -23,8 +21,7 @@ struct Cmd {
     bool operator==(const Cmd&) const = default;
 };
 
-// Unknown wire values -> Estop (safe). The wire has no Squat: app Squat is
-// sent as STAND and recovered on the app side only.
+// Unknown wire values -> Estop. The wire has no Squat: it reports STAND.
 inline Mode mode_from_wire(uint8_t wire) {
     switch (wire) {
     case BNY_MODE_STAND:
@@ -58,12 +55,6 @@ class CmdState {
     void set(const Cmd& command) {
         slot_.publish(command);
     }
-    [[nodiscard]] bool seen() const {
-        return slot_.version() != 0;
-    }
-    [[nodiscard]] Cmd snapshot() const {
-        return slot_.load();
-    }
     [[nodiscard]] bool expired(Milliseconds now) const {
         const auto snapshot = slot_.load_snapshot();
         return expired(snapshot.value, snapshot.version != 0, now);
@@ -72,12 +63,6 @@ class CmdState {
     [[nodiscard]] Cmd effective(Milliseconds now) const {
         const auto snapshot = slot_.load_snapshot();
         return effective_of(snapshot.value, snapshot.version != 0, now);
-    }
-    // Fill velocity-command and height-offset slots from an effective command.
-    static Mode fill_velocity_command(const Cmd& effective_command,
-                                      std::span<float, cfg::kBaseObservationCount> observation);
-    Mode fill_velocity_command(Milliseconds now, std::span<float, cfg::kBaseObservationCount> observation) const {
-        return fill_velocity_command(effective(now), observation);
     }
 
    private:
@@ -95,7 +80,7 @@ class CmdState {
         return effective_command;
     }
 
-    Seqlock<Cmd> slot_;
+    Mailbox<Cmd> slot_;
 };
 
 } // namespace bny

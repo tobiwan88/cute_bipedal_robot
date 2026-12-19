@@ -1,11 +1,6 @@
 #pragma once
-// Bus error model and the static bus interfaces every fw-common driver is
-// templated on. One error type for all drivers (no per-driver int-code
-// dialects), std::expected so a failed transfer cannot be silently ignored,
-// and C++20 concepts instead of void* + function-pointer HAL tables: the
-// ESP-IDF adapters in fw-idf and the fake buses in the host tests are just
-// structurally different types satisfying the same concept. Zero cost —
-// the calls inline across the driver boundary.
+// Bus error type and the bus concepts every fw-common driver is templated on: the ESP-IDF adapters in fw-idf
+// and the fake buses in the host tests are different types satisfying the same concept.
 #include "bny_units.hpp"
 #include <concepts>
 #include <cstddef>
@@ -23,6 +18,7 @@ enum class BusError : std::uint8_t {
     BadId,           // unexpected identity register / packet id
     BadHeader,       // packet header bytes wrong
     BadChecksum,     // packet checksum mismatch
+    BadEcho,         // half-duplex bus: received bytes differ from what was sent
     ServoError,      // servo answered with error bits (see BusFailure::servo_error)
     InvalidArgument, // bad config/lengths caught before touching the bus
 };

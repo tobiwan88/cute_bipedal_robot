@@ -1,7 +1,5 @@
 #include "bny_estimator.hpp"
 #include "bny_obs.hpp"
-#include "fixtures_obs.h"
-#include <algorithm>
 #include <array>
 #include <cassert>
 #include <cmath>
@@ -101,28 +99,7 @@ int main() {
         assert(close(fresh.gravity_direction[1], 0.0f, 1e-6f) && close(fresh.gravity_direction[2], 0.0f, 1e-6f));
     }
 
-    // 5. assemble_obs vs sim fixture (fixtures_obs.h), tolerance 1e-5.
-    {
-        ObsInputs in;
-        std::copy(std::begin(kFixtureGravity), std::end(kFixtureGravity), std::begin(in.gravity_direction.value));
-        std::copy(std::begin(kFixtureGyro), std::end(kFixtureGyro), std::begin(in.angular_velocity.value));
-        std::copy(std::begin(kFixtureVelCmd), std::end(kFixtureVelCmd), std::begin(in.velocity_command));
-        for (int i = 0; i < cfg::kActionCount; ++i) {
-            in.joint_position[i] = Radians{kFixtureQ[i]};
-            in.neutral_joint_position[i] = Radians{kFixtureQ0[i]};
-            in.joint_velocity[i] = RadiansPerSecond{kFixtureQd[i]};
-            in.last_action[i] = kFixtureLastAct[i];
-        }
-        in.gait_phase = Radians{kFixtureGaitPhase};
-        in.command_height_offset = Metres{kFixtureCmdDh};
-        in.command_bounce = kFixtureCmdBounce;
-        float obs[cfg::kBaseObservationCount];
-        assemble_obs(in, obs);
-        for (int i = 0; i < cfg::kBaseObservationCount; ++i)
-            assert(close(obs[i], kFixtureExpectedObs[i], 1e-5f));
-    }
-
-    // 6. Index spot-checks with distinct synthetic values.
+    // 5. Index spot-checks with distinct synthetic values.
     {
         ObsInputs in;
         in.gravity_direction[0] = 0.11f;

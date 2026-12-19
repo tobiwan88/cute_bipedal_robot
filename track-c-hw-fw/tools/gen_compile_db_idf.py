@@ -3,7 +3,7 @@
 
 Apple's clang injects the macOS SDK even for riscv targets and cannot parse the
 picolibc/ESP-IDF headers; upstream clang (brew llvm) with -nostdinc plus explicit
-picolibc/libstdc++/resource include paths can (verified 2026-12-19, S7).
+picolibc/libstdc++/resource include paths can.
 Requires: an existing IDF build (fw-idf/build/compile_commands.json) and brew llvm.
 """
 
@@ -18,12 +18,8 @@ DB = BUILD / "compile_commands.json"
 OUT = BUILD / "compile_commands_codecheck.json"
 CLANG = Path("/opt/homebrew/opt/llvm/bin/clang++")
 MAIN_DIR = ROOT / "track-c-hw-fw/fw-idf/main"
-COMPONENTS_DIR = ROOT / "track-c-hw-fw/fw-idf/components"
-# Own TUs: fw-idf/main (R1/D75 split) + fw-idf/components/bny_*/src (R5:
-# bny_weights gen/stub TUs, bny_bench bench/stub TU). Managed components excluded.
-TARGETS = {p.resolve() for p in MAIN_DIR.glob("*.cpp")} | {
-    p.resolve() for comp in COMPONENTS_DIR.glob("bny_*") for p in comp.glob("src/*.cpp")
-}
+# Own TUs only: fw-idf/main plus the fw-app/fw-common sources it compiles in by path. Managed components excluded.
+TARGETS = {p.resolve() for p in MAIN_DIR.glob("*.cpp")}
 
 
 def find_sysroot(compiler: str) -> Path:
