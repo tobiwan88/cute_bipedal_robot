@@ -23,9 +23,19 @@
   {"command": "solid.cylinder", "params": {"diameter": "print_insert_hole_m3", "height": "10 mm", "base": ["23 mm", "40 mm", "43 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "PcbHoleFL"}},
   {"command": "solid.cylinder", "params": {"diameter": "print_insert_hole_m3", "height": "10 mm", "base": ["-27 mm", "-40 mm", "43 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "PcbHoleBR"}},
   {"command": "solid.cylinder", "params": {"diameter": "print_insert_hole_m3", "height": "10 mm", "base": ["23 mm", "-40 mm", "43 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "PcbHoleFR"}},
+  {"command": "solid.cylinder", "params": {"diameter": "print_m3_clear", "height": "8 mm", "base": ["-4 mm", "48.5 mm", "42 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "EarBridgeHoleL"}},
+  {"command": "solid.cylinder", "params": {"diameter": "print_m3_clear", "height": "8 mm", "base": ["-4 mm", "-48.5 mm", "42 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "EarBridgeHoleR"}},
+  {"command": "solid.cylinder", "params": {"diameter": "4.5 mm", "height": "8 mm", "base": ["-28 mm", "30 mm", "42 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "ToolAccessBL"}},
+  {"command": "solid.cylinder", "params": {"diameter": "4.5 mm", "height": "8 mm", "base": ["28 mm", "30 mm", "42 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "ToolAccessFL"}},
+  {"command": "solid.cylinder", "params": {"diameter": "4.5 mm", "height": "8 mm", "base": ["-28 mm", "-30 mm", "42 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "ToolAccessBR"}},
+  {"command": "solid.cylinder", "params": {"diameter": "4.5 mm", "height": "8 mm", "base": ["28 mm", "-30 mm", "42 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "ToolAccessFR"}},
   {"command": "solid.box", "params": {"length": "26 mm", "width": "6 mm", "height": "8 mm", "center": ["42 mm", "32 mm", "48 mm"], "operation": "join", "targets": ["Part"], "name": "LcdArmL"}},
   {"command": "solid.box", "params": {"length": "26 mm", "width": "6 mm", "height": "8 mm", "center": ["42 mm", "-32 mm", "48 mm"], "operation": "join", "targets": ["Part"], "name": "LcdArmR"}},
   {"command": "solid.box", "params": {"length": "4 mm", "width": "70 mm", "height": "42 mm", "center": ["53 mm", 0, "62 mm"], "operation": "join", "targets": ["Part"], "name": "LcdPlate"}},
-  {"command": "solid.box", "params": {"length": "8 mm", "width": "52 mm", "height": "32 mm", "center": ["53 mm", 0, "62 mm"], "operation": "cut", "targets": ["Part"], "name": "LcdWindow"}}
+  {"command": "solid.box", "params": {"length": "8 mm", "width": "52 mm", "height": "32 mm", "center": ["53 mm", 0, "62 mm"], "operation": "cut", "targets": ["Part"], "name": "LcdWindow"}},
+  {"command": "solid.cylinder", "params": {"diameter": "2.7 mm", "height": "8 mm", "base": ["49 mm", "30 mm", "79 mm"], "axis": [1, 0, 0], "operation": "cut", "targets": ["Part"], "name": "LcdM25TL"}},
+  {"command": "solid.cylinder", "params": {"diameter": "2.7 mm", "height": "8 mm", "base": ["49 mm", "-30 mm", "79 mm"], "axis": [1, 0, 0], "operation": "cut", "targets": ["Part"], "name": "LcdM25TR"}},
+  {"command": "solid.cylinder", "params": {"diameter": "2.7 mm", "height": "8 mm", "base": ["49 mm", "30 mm", "45 mm"], "axis": [1, 0, 0], "operation": "cut", "targets": ["Part"], "name": "LcdM25BL"}},
+  {"command": "solid.cylinder", "params": {"diameter": "2.7 mm", "height": "8 mm", "base": ["49 mm", "-30 mm", "45 mm"], "axis": [1, 0, 0], "operation": "cut", "targets": ["Part"], "name": "LcdM25BR"}}
  ]
 }

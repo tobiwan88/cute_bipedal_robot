@@ -1,0 +1,28 @@
+# Firmware Architecture & Bring-Up (`track-c-hw-fw/`)
+
+> **Status:** Portable C11 core libraries (`fw-common/`) and host unit tests are implemented; ESP-IDF board bring-up on the `ESP32-S31` will follow mainboard and servo #1 arrival.
+
+For current build/test commands and pin assignments, see [track-c-hw-fw/README.md](../track-c-hw-fw/README.md) and [pinmap_s31.md](../track-c-hw-fw/mainboard/pinmap_s31.md).
+
+## 1. Control Loop & Timing Budget
+All loop rates come from `config/bunny.json` (`rates_hz`):
+- **IMU (`1000 Hz` / `1 ms`)**: `LSM6DSV16X` on SPI3 (`INT1`-driven) for body angular rate and gravity/orientation estimation.
+- **Servo Bus (`250 Hz` / `4 ms`)**: Dual `1 Mbps` half-duplex UART chains (left leg / right leg) via `sts_bus`. One 5-servo leg cycle is `~1160 µs` inside the `4000 µs` budget.
+- **RL Policy (`50 Hz` / `20 ms`)**: `bny_policy` runs the `135-128-128-64-10` INT8 MLP (`44.6 KB` weights in internal HP SRAM, zero `malloc`, `~1.33 ms` worst-case scalar budget at 320 MHz).
+- **Watchdog & Safety**: Reset keeps `SERVO_EN` low (robot limp). Command watchdog zeros velocity and holds stance if commands stall; BLE phone link provides soft e-stop and broadcast `Torque_Enable = 0`.
+
+## 2. Implemented C11 Libraries (`track-c-hw-fw/fw-common/`)
+- **`bny_policy.h` / `bny_policy.c`**: Column-factored INT8 policy runner matching `track-b-sim/export_esp32.py` (`max FP32 vs INT8 diff = 0.00098`).
+- **`sts_bus.h` / `sts_bus.c`**: Hardware-independent `STS3215` packet encoder/decoder with callbacks (also wrapped by `track-c-hw-fw/bench/sts_bench.py` for host bench testing).
+- **`bny_link.h` / `bny_link.c`**: COBS + CRC16 binary command/telemetry framing (`22 B` cmd, `38 B` telem).
+
+Run host tests with:
+```bash
+cd track-c-hw-fw/fw-common && make test
+```
+
+## 3. Planned ESP-IDF Bring-Up (After Hardware Arrival)
+1. **Board bring-up**: Verify `3V3_BRD`, `V5_SYS`, `SERVO_EN` soft-start, and `INA226` telemetry on the mainboard.
+2. **Servo #1 bench**: Measure `STS3215` register map, `kp`/`kv`, deadband, and bus turnaround with `sts_bench.py` (with engineer's go).
+3. **Peripheral drivers**: SPI3 `LSM6DSV16X` (`1 kHz`), dual UART DMA `sts_bus` (`250 Hz`), `ST7789V` face display, and BLE control/e-stop service.
+4. **Closed-loop validation**: Run `bny_policy` at `50 Hz` on the HP core, log telemetry, and feed measured servo/IMU parameters back into `track-b-sim/`.

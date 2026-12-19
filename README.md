@@ -26,6 +26,16 @@
 - **Protected servo power & telemetry (`Q_LOAD`, `U_INA226`, `D_TVS`)**: `IPD50P04P4L-11` P-FET load switch with soft-start (`C_SS`) and a `SERVO_EN` pull-down (reset leaves the robot limp), `SMBJ15A` TVS, `2 mΩ` Kelvin shunt + `INA226` monitor, and a `470 µF` bulk cap.
 - **Clean rails, IMU & expansion (`U_BUCK5`, `U_BUCK4`, `U_IMU`, `J_EXT`)**: Dual `TPS62933` bucks (5 V logic + 4 V ears), dedicated `AP2112K-3.3` LDO for `3V3_BRD` (alive on both battery and USB-only bench power), `LSM6DSV16X` 6-axis IMU on 1 kHz SPI3, 8-pin `ST7789V` LCD header, Qwiic I2C, and a `2x8` extension header.
 
+## Documentation
+
+| Area | Document | Summary |
+|---|---|---|
+| Mechanical / CAD | [docs/CAD.md](docs/CAD.md) | Config-driven SolidCraft parts, intersecting hip axes, flat-printed PETG/PLA design |
+| Electronics / PCB | [docs/ELECTRONICS.md](docs/ELECTRONICS.md) | 4-layer `60 x 90 mm` mainboard, power protection, dual 1 Mbps `Ioff` servo bus |
+| Sim & Training Loop | [docs/SIM_TRAINING_LOOP.md](docs/SIM_TRAINING_LOOP.md) | Two-loop curriculum (Loop 1 critic + Loop 2 DrEureka DR probe) and INT8 export |
+| Firmware | [docs/FIRMWARE.md](docs/FIRMWARE.md) | C11 `fw-common` libraries (`bny_policy`, `sts_bus`, `bny_link`) and ESP-IDF bring-up plan |
+| Assembly & Decisions | [docs/ASSEMBLY.md](docs/ASSEMBLY.md), [docs/DECISIONS.md](docs/DECISIONS.md) | Step-by-step assembly guide and engineering decision log |
+
 ## Repository Layout
 
 | Path | Content |
