@@ -70,7 +70,7 @@
              "inserts": [[-48, 66], [48, 66], [-48, -66], [48, -66], [-28, 30], [28, 30], [-28, -30], [28, -30]]},
   "shell": {"width_y": 172, "depth_x": 136, "height": 120.0,
             "bottom_below_pelvis_floor": 6.0, "rim_offset": 2.3, "z_widest": 40.0,
-            "plan_n_rim": 10.0, "plan_n_low": 4.0, "plan_n_high": 2.5, "crown_exp": 2.3, "cap_d": [47.0, 37.0],
+            "plan_n_rim": 10.0, "plan_n_low": 4.0, "plan_n_high": 2.5, "crown_exp": 2.3, "cap_d": [42, 34],
             "wall": 1.6, "wall_lower_band": 2.0, "lower_band_h": 45.0,
             "face_facet": [108, 80], "face_facet_depth": 5, "face_facet_inner_margin": 3.0, "visor": [92, 66], "visor_r": 28, "face_z_frac": 0.42,
             "camera_offset_z": -24, "camera_countersink_d": 14.0,
