@@ -2,10 +2,10 @@
 // Same step contract as the INT8 backend: obs stack + EMA live in this ctx (bny_obs_stack),
 // the model only maps stacked obs -> raw action. Solver-side export must match ops below.
 #if defined(BNY_HAS_TFLM)
-#include "bny_policy_iface.hpp"
 #include "bny_config.hpp"
+#include "bny_policy_iface.hpp"
 #include "tensorflow/lite/micro/micro_interpreter.h"
-#include "tensorflow/lite/micro/micro_mutable_op_resolver.h"  // pulls in schema_generated.h
+#include "tensorflow/lite/micro/micro_mutable_op_resolver.h" // pulls in schema_generated.h
 #include <cmath>
 #include <cstring>
 
@@ -23,8 +23,7 @@ struct TflmCtx {
 
 namespace {
 
-tflite::MicroInterpreter* new_interp(TflmCtx& c, const uint8_t* model, size_t len, uint8_t* arena,
-                                     size_t arena_len) {
+tflite::MicroInterpreter* new_interp(TflmCtx& c, const uint8_t* model, size_t len, uint8_t* arena, size_t arena_len) {
     const tflite::Model* m = tflite::GetModel(model);
     if (!m || m->version() != TFLITE_SCHEMA_VERSION) return nullptr;
     c.resolver.AddFullyConnected();
@@ -65,7 +64,8 @@ bool read_output(TflmCtx& c, float* act) {
     } else if (out->type == kTfLiteInt8) {
         const float scale = out->params.scale;
         const int32_t zp = out->params.zero_point;
-        for (int i = 0; i < cfg::kAct; ++i) act[i] = (float)((int)out->data.int8[i] - zp) * scale;
+        for (int i = 0; i < cfg::kAct; ++i)
+            act[i] = (float)((int)out->data.int8[i] - zp) * scale;
     } else {
         return false;
     }
@@ -90,18 +90,23 @@ bool tflm_step(void* p, const float* obs45, const float* q0, float* q_target) {
         float a = act[i];
         if (a > 1.0f) a = 1.0f;
         if (a < -1.0f) a = -1.0f;
-        c->last_act[i] = 0.25f * c->last_act[i] + 0.75f * a;  // same EMA as bny_policy_step_i8
+        c->last_act[i] = 0.25f * c->last_act[i] + 0.75f * a; // same EMA as bny_policy_step_i8
         q_target[i] = q0[i] + cfg::kActionScale[i] * c->last_act[i];
     }
     return true;
 }
 
-}  // namespace
+} // namespace
 
-bool make_tflm_policy(Policy& p, TflmCtx& ctx, const uint8_t* model, size_t model_len, uint8_t* arena,
-                      size_t arena_len, uint8_t history) {
+bool make_tflm_policy(Policy& p,
+                      TflmCtx& ctx,
+                      const uint8_t* model,
+                      size_t model_len,
+                      uint8_t* arena,
+                      size_t arena_len,
+                      uint8_t history) {
     if (!model || model_len == 0 || !arena || arena_len == 0 || history == 0) return false;
-    new (&ctx) TflmCtx();  // resolver ctor is explicit: reconstruct in place, no assignment
+    new (&ctx) TflmCtx(); // resolver ctor is explicit: reconstruct in place, no assignment
     ctx.model = model;
     bny_obs_stack_init(&ctx.stack, history);
     ctx.interp = new_interp(ctx, model, model_len, arena, arena_len);
@@ -115,7 +120,7 @@ bool make_tflm_policy(Policy& p, TflmCtx& ctx, const uint8_t* model, size_t mode
     return true;
 }
 
-}  // namespace bny
+} // namespace bny
 #else
 // Host builds without the component: empty TU (stub factory lives in bny_policy_iface.cpp).
 namespace bny {}

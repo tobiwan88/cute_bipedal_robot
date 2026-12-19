@@ -1,8 +1,8 @@
 #pragma once
 // Transport-agnostic command state (BLE/WiFi bind to this; control loop reads effective()).
 // Safety rule (requirements timing_ms.cmd_watchdog): no fresh command -> zero velocity, hold mode stance.
-#include <cstdint>
 #include "bny_config.hpp"
+#include <cstdint>
 
 namespace bny {
 
@@ -19,8 +19,13 @@ struct Cmd {
 
 class CmdState {
    public:
-    void set(const Cmd& c) { cmd_ = c; seen_ = true; }
-    [[nodiscard]] bool seen() const { return seen_; }
+    void set(const Cmd& c) {
+        cmd_ = c;
+        seen_ = true;
+    }
+    [[nodiscard]] bool seen() const {
+        return seen_;
+    }
     [[nodiscard]] bool expired(uint32_t now_ms) const {
         return !seen_ || (uint32_t)(now_ms - cmd_.stamp_ms) > cfg::kCmdWatchdogMs;
     }
@@ -42,4 +47,4 @@ class CmdState {
     bool seen_ = false;
 };
 
-}  // namespace bny
+} // namespace bny

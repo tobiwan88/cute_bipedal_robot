@@ -27,6 +27,17 @@ run .agents/skills/esp32-firmware/scripts/host_test.sh track-c-hw-fw/fw-common
 step "fw-app make test"
 run .agents/skills/esp32-firmware/scripts/host_test.sh track-c-hw-fw/fw-app
 
+step "clang-format"
+fmt_files=$(find track-c-hw-fw/fw-common track-c-hw-fw/fw-app track-c-hw-fw/fw-idf/main \( -name '*.c' -o -name '*.cpp' -o -name '*.h' -o -name '*.hpp' \) | grep -v bny_config_gen)
+if command -v clang-format >/dev/null; then
+  run clang-format --style=file:track-c-hw-fw/.clang-format --dry-run --Werror $fmt_files
+else skipped "clang-format (brew install clang-format)"; fi
+
+step "codechecker"
+if [ -x .venv/bin/codechecker ] || command -v codechecker >/dev/null; then
+  run bash track-c-hw-fw/tools/codecheck.sh
+else skipped "codechecker (uv pip install -r requirements.txt)"; fi
+
 step "sts_bench selftest"; run $PY -I track-c-hw-fw/bench/sts_bench.py --selftest
 
 if $PY -c "import mujoco" 2>/dev/null; then

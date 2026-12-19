@@ -1,0 +1,24 @@
+# Deterministic clang-format for B.U.N.N.y firmware C/C++ (host + target share one style).
+# Mirrors the existing fw-common/fw-app style. Run: clang-format -i <files>; gate: --dry-run -Werror.
+BasedOnStyle: LLVM
+Language: Cpp
+IndentWidth: 4
+ColumnLimit: 120
+AccessModifierOffset: -1
+PointerAlignment: Left
+ReferenceAlignment: Left
+BreakBeforeBraces: Attach
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: false
+ConstructorInitializerIndentWidth: 4
+ContinuationIndentWidth: 4
+SortIncludes: CaseSensitive
+IncludeBlocks: Preserve
+NamespaceIndentation: None
+SpaceBeforeParens: ControlStatements
+AlignAfterOpenBracket: Align
+BinPackArguments: false
+BinPackParameters: false
+MaxEmptyLinesToKeep: 1
+ReflowComments: false

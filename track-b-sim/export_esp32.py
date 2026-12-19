@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Export a B.U.N.N.Y. ONNX policy to an ESP32-S31 column-factored INT8 C header & verify FP32/INT8 parity."""
+
 import argparse
 import json
 from pathlib import Path
@@ -7,17 +8,25 @@ from pathlib import Path
 import numpy as np
 import onnx
 import onnxruntime as ort
-from onnx import numpy_helper
-
 from bunny_env import OBS_DIM, BunnyEnv, ObsStack
 from eval_policy import SKILLS
+from onnx import numpy_helper
 
 HERE = Path(__file__).resolve().parent
 
 
+def _run_action(sess, obs):
+    """One FP32 action row from the ONNX session (output is dense at runtime)."""
+    return np.asarray(sess.run(["action"], {"obs": obs[None, :]})[0], dtype=np.float64)[
+        0
+    ]
+
+
 def _extract_layers(onnx_path):
     m = onnx.load(str(onnx_path))
-    inits = {t.name: numpy_helper.to_array(t).astype(np.float32) for t in m.graph.initializer}
+    inits = {
+        t.name: numpy_helper.to_array(t).astype(np.float32) for t in m.graph.initializer
+    }
     layers = []
     for node in m.graph.node:
         if node.op_type == "Gemm":
@@ -65,7 +74,14 @@ def _eval_mujoco_parity(onnx_path, in_scale, q_layers, episodes=5, dr_scale=0.0)
     for idx, sk in enumerate(SKILLS):
         row = {}
         for mode in ("f32", "i8"):
-            env = BunnyEnv(xml=HERE / "bunny.xml", seed=300 + idx * 17, max_s=10.0, randomize=dr_scale > 0, task=sk, dr_scale=dr_scale)
+            env = BunnyEnv(
+                xml=HERE / "bunny.xml",
+                seed=300 + idx * 17,
+                max_s=10.0,
+                randomize=dr_scale > 0,
+                task=sk,
+                dr_scale=dr_scale,
+            )
             stack = ObsStack(history, OBS_DIM)
             falls, rets = 0, []
             for ep in range(episodes):
@@ -74,7 +90,11 @@ def _eval_mujoco_parity(onnx_path, in_scale, q_layers, episodes=5, dr_scale=0.0)
                 while True:
                     if mode == "f32" and ep == 0 and step_i % 20 == 0:
                         sample_obs.append(obs.copy())
-                    act = sess.run(["action"], {"obs": obs[None, :]})[0][0] if mode == "f32" else eval_i8_py(in_scale, q_layers, obs)
+                    act = (
+                        _run_action(sess, obs)
+                        if mode == "f32"
+                        else eval_i8_py(in_scale, q_layers, obs)
+                    )
                     raw, rew, done, info = env.step(act)
                     obs = stack.push(raw)
                     ep_ret += rew
@@ -84,7 +104,10 @@ def _eval_mujoco_parity(onnx_path, in_scale, q_layers, episodes=5, dr_scale=0.0)
                             falls += 1
                         break
                 rets.append(ep_ret)
-            row[mode] = dict(surv_pct=round(100.0 * (episodes - falls) / episodes, 1), ret_mean=round(float(np.mean(rets)), 1))
+            row[mode] = {
+                "surv_pct": round(100.0 * (episodes - falls) / episodes, 1),
+                "ret_mean": round(float(np.mean(rets)), 1),
+            }
         results[sk] = row
     return results, np.stack(sample_obs)
 
@@ -99,7 +122,7 @@ def _fmt_array(name, dtype, arr):
         per_line = 10
     lines = [f"static const {dtype} {name}[{len(vals)}] = {{"]
     for i in range(0, len(vals), per_line):
-        lines.append("    " + ", ".join(vals[i:i + per_line]) + ",")
+        lines.append("    " + ", ".join(vals[i : i + per_line]) + ",")
     lines.append("};")
     return "\n".join(lines)
 
@@ -123,7 +146,9 @@ def write_header(out_path, in_scale, q_layers, obs_dim, act_dim, q0):
         lines.append(_fmt_array(f"BNY_B{idx}_F32", "float", b))
         lines.append("")
         out_d, in_d = W_q.shape
-        layer_structs.append(f"        {{{in_d}u, {out_d}u, BNY_W{idx}_I8, BNY_S{idx}_F32, BNY_B{idx}_F32}}")
+        layer_structs.append(
+            f"        {{{in_d}u, {out_d}u, BNY_W{idx}_I8, BNY_S{idx}_F32, BNY_B{idx}_F32}}"
+        )
 
     lines += [
         "static const bny_policy_i8_t BNY_POLICY_I8 = {",
@@ -150,8 +175,10 @@ def export_esp32(onnx_path, out_header, episodes=5, dr_scale=0.0):
     act_dim = layers[-1][0].shape[0]
     sess = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
 
-    mujoco_parity, obs_samples = _eval_mujoco_parity(onnx_path, in_scale, q_layers, episodes=episodes, dr_scale=dr_scale)
-    f32_outs = np.vstack([sess.run(["action"], {"obs": x[None, :]})[0][0] for x in obs_samples])
+    mujoco_parity, obs_samples = _eval_mujoco_parity(
+        onnx_path, in_scale, q_layers, episodes=episodes, dr_scale=dr_scale
+    )
+    f32_outs = np.vstack([_run_action(sess, x) for x in obs_samples])
     i8_outs = np.vstack([eval_i8_py(in_scale, q_layers, x) for x in obs_samples])
     max_diff = float(np.max(np.abs(f32_outs - i8_outs)))
     mean_diff = float(np.mean(np.abs(f32_outs - i8_outs)))
@@ -159,41 +186,65 @@ def export_esp32(onnx_path, out_header, episodes=5, dr_scale=0.0):
     params = sum(W.size + b.size for W, b in layers)
     macs = sum(W.size for W, _ in layers)
     f32_bytes = params * 4
-    i8_bytes = in_scale.size * 4 + sum(Wq.size + sc.size * 4 + b.size * 4 for Wq, sc, b in q_layers)
-    est_ms_scalar = (macs * 10.0) / 320.0e6 * 1000.0
+    i8_bytes = in_scale.size * 4 + sum(
+        Wq.size + sc.size * 4 + b.size * 4 for Wq, sc, b in q_layers
+    )
+    est_ms_scalar = (
+        (macs * 10.0) / 320.0e6 * 1000.0
+    )  # runtime-confirmed 320 MHz on S31 rev v0.0 (cpu_start log)
 
     env = BunnyEnv(xml=HERE / "bunny.xml", seed=0, randomize=False, task="stand")
     write_header(out_header, in_scale, q_layers, obs_dim, act_dim, env.q0)
 
     print(f"=== ESP32-S31 Policy Export ({onnx_path}) ===")
-    print(f"Dims          : obs={obs_dim} (history={obs_dim // OBS_DIM}), act={act_dim}, layers={[W.shape for W, _ in layers]}")
-    print(f"Params / MACs : {params} params, {macs} MACs")
-    print(f"SRAM Weights  : FP32 {f32_bytes/1024:.1f} KB -> INT8 {i8_bytes/1024:.1f} KB (+ 1.4 KB scratch inside 512 KB HP SRAM)")
-    print(f"320MHz Budget : ~{est_ms_scalar:.2f} ms scalar worst-case vs 20.0 ms (50 Hz) period")
-    print(f"Rollout Parity: max_abs_diff={max_diff:.5f}, mean_abs_diff={mean_diff:.5f} ({len(obs_samples)} real obs)")
-    print("MuJoCo Parity : " + ", ".join(f"{k}: {v['f32']['surv_pct']}%/{v['i8']['surv_pct']}%" for k, v in mujoco_parity.items()))
-    print(f"Wrote header  : {out_header} ({Path(out_header).stat().st_size/1024:.1f} KB source)")
-
-    summary = dict(
-        obs_dim=int(obs_dim),
-        act_dim=int(act_dim),
-        params=int(params),
-        macs=int(macs),
-        f32_kb=round(f32_bytes / 1024.0, 2),
-        i8_kb=round(i8_bytes / 1024.0, 2),
-        est_ms_scalar_320mhz=round(est_ms_scalar, 3),
-        max_abs_diff=round(max_diff, 5),
-        mean_abs_diff=round(mean_diff, 5),
-        mujoco_parity=mujoco_parity,
+    print(
+        f"Dims          : obs={obs_dim} (history={obs_dim // OBS_DIM}), act={act_dim}, layers={[W.shape for W, _ in layers]}"
     )
-    Path(out_header).with_suffix(".json").write_text(json.dumps(summary, indent=2) + "\n")
+    print(f"Params / MACs : {params} params, {macs} MACs")
+    print(
+        f"SRAM Weights  : FP32 {f32_bytes / 1024:.1f} KB -> INT8 {i8_bytes / 1024:.1f} KB (+ 1.4 KB scratch inside 512 KB HP SRAM)"
+    )
+    print(
+        f"320MHz Budget : ~{est_ms_scalar:.2f} ms scalar worst-case (estimate) vs 20.0 ms (50 Hz) period"
+    )
+    print(
+        f"Rollout Parity: max_abs_diff={max_diff:.5f}, mean_abs_diff={mean_diff:.5f} ({len(obs_samples)} real obs)"
+    )
+    print(
+        "MuJoCo Parity : "
+        + ", ".join(
+            f"{k}: {v['f32']['surv_pct']}%/{v['i8']['surv_pct']}%"
+            for k, v in mujoco_parity.items()
+        )
+    )
+    print(
+        f"Wrote header  : {out_header} ({Path(out_header).stat().st_size / 1024:.1f} KB source)"
+    )
+
+    summary = {
+        "obs_dim": int(obs_dim),
+        "act_dim": int(act_dim),
+        "params": int(params),
+        "macs": int(macs),
+        "f32_kb": round(f32_bytes / 1024.0, 2),
+        "i8_kb": round(i8_bytes / 1024.0, 2),
+        "est_ms_scalar_320mhz": round(est_ms_scalar, 3),
+        "max_abs_diff": round(max_diff, 5),
+        "mean_abs_diff": round(mean_diff, 5),
+        "mujoco_parity": mujoco_parity,
+    }
+    Path(out_header).with_suffix(".json").write_text(
+        json.dumps(summary, indent=2) + "\n"
+    )
     return summary
 
 
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("onnx", type=str)
-    p.add_argument("--out", type=str, default=str(HERE / "runs" / "bunny" / "bny_policy_weights.h"))
+    p.add_argument(
+        "--out", type=str, default=str(HERE / "runs" / "bunny" / "bny_policy_weights.h")
+    )
     p.add_argument("--episodes", type=int, default=5)
     p.add_argument("--dr-scale", type=float, default=0.0)
     args = p.parse_args()

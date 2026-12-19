@@ -2,9 +2,9 @@
 // Policy backend interface (fn-pointer table: no vtable/RTTI/heap cost).
 // Backends: i8 = existing fw-common INT8 MLP runner; tflm = TFLite Micro (IDF only, stub on host).
 // step() contract matches bny_policy_step_i8: raw 45-dim obs -> joint targets (rad), EMA inside backend.
+#include "bny_policy.h"
 #include <cstddef>
 #include <cstdint>
-#include "bny_policy.h"
 
 namespace bny {
 
@@ -13,26 +13,26 @@ struct Policy {
     bool (*reset)(void*) = nullptr;
     bool (*step)(void*, const float* obs45, const float* q0, float* q_target) = nullptr;
     const char* name = "";
-    uint32_t scratch_bytes = 0;  // ctx + working set, for the SRAM budget row
+    uint32_t scratch_bytes = 0; // ctx + working set, for the SRAM budget row
 };
 
 struct I8Ctx {
     const bny_policy_i8_t* net = nullptr;
-    bny_ctrl_state_t ctrl{};  // obs stack (<=180 floats) + last_act
+    bny_ctrl_state_t ctrl{}; // obs stack (<=180 floats) + last_act
 };
 
 // Bind the INT8 backend to caller-owned ctx (no allocation).
-[[nodiscard]] bool make_i8_policy(Policy& p, I8Ctx& ctx, const bny_policy_i8_t* net,
-                                  uint8_t history, const float* raw_obs45);
+[[nodiscard]] bool
+make_i8_policy(Policy& p, I8Ctx& ctx, const bny_policy_i8_t* net, uint8_t history, const float* raw_obs45);
 
 #if defined(BNY_HAS_TFLM)
 // TFLite Micro backend (fw-idf builds only). arena must outlive the policy.
 struct TflmCtx;
-[[nodiscard]] bool make_tflm_policy(Policy& p, TflmCtx& ctx, const uint8_t* model, size_t model_len,
-                                    uint8_t* arena, size_t arena_len, uint8_t history);
+[[nodiscard]] bool make_tflm_policy(
+    Policy& p, TflmCtx& ctx, const uint8_t* model, size_t model_len, uint8_t* arena, size_t arena_len, uint8_t history);
 #endif
 
 // Always available: reports "not built" so benches/devices print an explicit row instead of silence.
 [[nodiscard]] bool make_tflm_stub_policy(Policy& p, void* stub_ctx);
 
-}  // namespace bny
+} // namespace bny

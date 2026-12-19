@@ -1,9 +1,9 @@
 #pragma once
 // Hand tables mirroring track-b-sim/bunny_env.py + track-b-sim/README (obs layout).
 // Rates/limits/watchdog come from bny_config_gen.hpp (generated from config/*.json).
+#include "bny_config_gen.hpp"
 #include <array>
 #include <cstdint>
-#include "bny_config_gen.hpp"
 
 namespace bny::cfg {
 
@@ -18,10 +18,10 @@ inline constexpr int kObsQ = 9;
 inline constexpr int kObsQd = 19;
 inline constexpr int kObsLastAct = 29;
 inline constexpr int kObsCmdDh = 41;
-inline constexpr float kSquatDh = -0.035f;  // squat offset (m); sim range -0.052..0.0, tune on bench
+inline constexpr float kSquatDh = -0.035f; // squat offset (m); sim range -0.052..0.0, tune on bench
 
 // ACTION_SCALE rad, mirror of bunny_env.py:38 ([0.25,0.25,0.72,1.12,0.62] x2). test_app.cpp asserts == BNY_ACTION_SCALE.
-inline constexpr std::array<float, kAct> kActionScale = {0.25f, 0.25f, 0.72f, 1.12f, 0.62f,
-                                                         0.25f, 0.25f, 0.72f, 1.12f, 0.62f};
+inline constexpr std::array<float, kAct> kActionScale = {
+    0.25f, 0.25f, 0.72f, 1.12f, 0.62f, 0.25f, 0.25f, 0.72f, 1.12f, 0.62f};
 
-}  // namespace bny::cfg
+} // namespace bny::cfg

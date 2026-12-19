@@ -11,4 +11,4 @@ Mode CmdState::fill_vel_cmd(uint32_t now_ms, float* obs45) const {
     return c.mode;
 }
 
-}  // namespace bny
+} // namespace bny

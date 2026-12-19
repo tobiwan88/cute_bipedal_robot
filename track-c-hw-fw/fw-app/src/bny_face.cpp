@@ -21,13 +21,14 @@ void ellipse(std::span<uint16_t> fb, int w, int h, int cx, int cy, int rx, int r
         const float t = 1.0f - (float)((y - cy) * (y - cy)) / (float)(ry * ry);
         if (t < 0.0f) continue;
         const int dx = (int)(rx * std::sqrt(t));
-        for (int x = cx - dx; x <= cx + dx; ++x) px(fb, w, h, x, y, c);
+        for (int x = cx - dx; x <= cx + dx; ++x)
+            px(fb, w, h, x, y, c);
     }
 }
 
 // Thick polyline arc of an ellipse between angles a0..a1 (rad).
-void arc(std::span<uint16_t> fb, int w, int h, int cx, int cy, int rx, int ry,
-         float a0, float a1, int thick, uint16_t c) {
+void arc(
+    std::span<uint16_t> fb, int w, int h, int cx, int cy, int rx, int ry, float a0, float a1, int thick, uint16_t c) {
     const int n = 48;
     for (int i = 0; i <= n; ++i) {
         const float a = a0 + (a1 - a0) * (float)i / (float)n;
@@ -43,8 +44,14 @@ void line(std::span<uint16_t> fb, int w, int h, int x0, int y0, int x1, int y1, 
         disc(fb, w, h, x0, y0, thick, c);
         if (x0 == x1 && y0 == y1) break;
         const int e2 = 2 * err;
-        if (e2 >= dy) { err += dy; x0 += sx; }
-        if (e2 <= dx) { err += dx; y0 += sy; }
+        if (e2 >= dy) {
+            err += dy;
+            x0 += sx;
+        }
+        if (e2 <= dx) {
+            err += dx;
+            y0 += sy;
+        }
     }
 }
 
@@ -55,7 +62,7 @@ void rect_outline(std::span<uint16_t> fb, int w, int h, int x, int y, int rw, in
     line(fb, w, h, x, y + rh, x, y, 1, c);
 }
 
-}  // namespace
+} // namespace
 
 void render_face(std::span<uint16_t> fb, int w, int h, const FaceParams& p) {
     if (w <= 0 || h <= 0 || fb.size() < (size_t)w * (size_t)h) return;
@@ -70,49 +77,52 @@ void render_face(std::span<uint16_t> fb, int w, int h, const FaceParams& p) {
     ry = std::max(2, (int)(ry * open));
 
     switch (p.expr) {
-        case Expr::Error:
-            for (int ex : {ex_l, ex_r}) {
-                line(fb, w, h, ex - rx, ey - ry, ex + rx, ey + ry, 3, p.accent);
-                line(fb, w, h, ex + rx, ey - ry, ex - rx, ey + ry, 3, p.accent);
-            }
-            line(fb, w, h, lx - 30, mouth_y, lx - 10, mouth_y - 8, 3, p.accent);
-            line(fb, w, h, lx - 10, mouth_y - 8, lx + 10, mouth_y + 8, 3, p.accent);
-            line(fb, w, h, lx + 10, mouth_y + 8, lx + 30, mouth_y, 3, p.accent);
-            break;
-        case Expr::Happy:
-            for (int ex : {ex_l, ex_r}) arc(fb, w, h, ex, ey, rx, ry, 3.14159f, 6.28318f, 4, p.fg);
-            ellipse(fb, w, h, lx, mouth_y, 26, 16, p.fg);
-            ellipse(fb, w, h, w * 16 / 100, h * 60 / 100, 22, 12, p.blush);
-            ellipse(fb, w, h, w * 84 / 100, h * 60 / 100, 22, 12, p.blush);
-            break;
-        case Expr::Sleep:
-            for (int ex : {ex_l, ex_r}) ellipse(fb, w, h, ex, ey, rx, 3, p.fg);
-            ellipse(fb, w, h, lx, mouth_y, 8, 10, p.fg);
-            break;
-        case Expr::LowBatt:
-            ellipse(fb, w, h, ex_l, ey, rx, ry, p.fg);
-            ellipse(fb, w, h, ex_r, ey, rx, ry, p.fg);
-            arc(fb, w, h, lx, mouth_y - 6, 20, 12, 0.3f, 2.8f, 3, p.fg);
-            rect_outline(fb, w, h, w - 70, 14, 46, 20, p.fg);
-            for (int y = 18; y < 31; ++y)
-                for (int x = w - 66; x < w - 66 + 8; ++x) px(fb, w, h, x, y, p.accent);
-            break;
-        case Expr::Focus: {
-            const int fry = std::max(2, ry * 7 / 10);
-            ellipse(fb, w, h, ex_l, ey, rx, fry, p.fg);
-            ellipse(fb, w, h, ex_r, ey, rx, fry, p.fg);
-            line(fb, w, h, lx - 18, mouth_y, lx + 18, mouth_y, 3, p.fg);
-            break;
+    case Expr::Error:
+        for (int ex : {ex_l, ex_r}) {
+            line(fb, w, h, ex - rx, ey - ry, ex + rx, ey + ry, 3, p.accent);
+            line(fb, w, h, ex + rx, ey - ry, ex - rx, ey + ry, 3, p.accent);
         }
-        case Expr::Idle:
-        default:
-            ellipse(fb, w, h, ex_l, ey, rx, ry, p.fg);
-            ellipse(fb, w, h, ex_r, ey, rx, ry, p.fg);
-            arc(fb, w, h, lx, mouth_y - 8, 22, 13, 0.4f, 2.7f, 3, p.fg);
-            ellipse(fb, w, h, w * 16 / 100, h * 60 / 100, 22, 12, p.blush);
-            ellipse(fb, w, h, w * 84 / 100, h * 60 / 100, 22, 12, p.blush);
-            break;
+        line(fb, w, h, lx - 30, mouth_y, lx - 10, mouth_y - 8, 3, p.accent);
+        line(fb, w, h, lx - 10, mouth_y - 8, lx + 10, mouth_y + 8, 3, p.accent);
+        line(fb, w, h, lx + 10, mouth_y + 8, lx + 30, mouth_y, 3, p.accent);
+        break;
+    case Expr::Happy:
+        for (int ex : {ex_l, ex_r})
+            arc(fb, w, h, ex, ey, rx, ry, 3.14159f, 6.28318f, 4, p.fg);
+        ellipse(fb, w, h, lx, mouth_y, 26, 16, p.fg);
+        ellipse(fb, w, h, w * 16 / 100, h * 60 / 100, 22, 12, p.blush);
+        ellipse(fb, w, h, w * 84 / 100, h * 60 / 100, 22, 12, p.blush);
+        break;
+    case Expr::Sleep:
+        for (int ex : {ex_l, ex_r})
+            ellipse(fb, w, h, ex, ey, rx, 3, p.fg);
+        ellipse(fb, w, h, lx, mouth_y, 8, 10, p.fg);
+        break;
+    case Expr::LowBatt:
+        ellipse(fb, w, h, ex_l, ey, rx, ry, p.fg);
+        ellipse(fb, w, h, ex_r, ey, rx, ry, p.fg);
+        arc(fb, w, h, lx, mouth_y - 6, 20, 12, 0.3f, 2.8f, 3, p.fg);
+        rect_outline(fb, w, h, w - 70, 14, 46, 20, p.fg);
+        for (int y = 18; y < 31; ++y)
+            for (int x = w - 66; x < w - 66 + 8; ++x)
+                px(fb, w, h, x, y, p.accent);
+        break;
+    case Expr::Focus: {
+        const int fry = std::max(2, ry * 7 / 10);
+        ellipse(fb, w, h, ex_l, ey, rx, fry, p.fg);
+        ellipse(fb, w, h, ex_r, ey, rx, fry, p.fg);
+        line(fb, w, h, lx - 18, mouth_y, lx + 18, mouth_y, 3, p.fg);
+        break;
+    }
+    case Expr::Idle:
+    default:
+        ellipse(fb, w, h, ex_l, ey, rx, ry, p.fg);
+        ellipse(fb, w, h, ex_r, ey, rx, ry, p.fg);
+        arc(fb, w, h, lx, mouth_y - 8, 22, 13, 0.4f, 2.7f, 3, p.fg);
+        ellipse(fb, w, h, w * 16 / 100, h * 60 / 100, 22, 12, p.blush);
+        ellipse(fb, w, h, w * 84 / 100, h * 60 / 100, 22, 12, p.blush);
+        break;
     }
 }
 
-}  // namespace bny
+} // namespace bny

@@ -8,7 +8,7 @@ For current build/test commands and pin assignments, see [track-c-hw-fw/README.m
 All loop rates come from `config/bunny.json` (`rates_hz`):
 - **IMU (`1000 Hz` / `1 ms`)**: `LSM6DSV16X` on SPI3 (`INT1`-driven) for body angular rate and gravity/orientation estimation.
 - **Servo Bus (`250 Hz` / `4 ms`)**: Dual `1 Mbps` half-duplex UART chains (left leg / right leg) via `sts_bus`. One 5-servo leg cycle is `~1160 µs` inside the `4000 µs` budget.
-- **RL Policy (`50 Hz` / `20 ms`)**: `bny_policy` runs the `135-128-128-64-10` INT8 MLP (`44.6 KB` weights in internal HP SRAM, zero `malloc`, `~1.33 ms` worst-case scalar budget at 320 MHz).
+- **RL Policy (`50 Hz` / `20 ms`)**: `bny_policy` runs the `135-128-128-64-10` INT8 MLP (`44.6 KB` weights in internal HP SRAM, zero `malloc`, `~1.33 ms` worst-case scalar budget (estimate at the runtime-confirmed 320 MHz, rev v0.0; on-target bench pending O37)).
 - **Watchdog & Safety**: Reset keeps `SERVO_EN` low (robot limp). Command watchdog zeros velocity and holds stance if commands stall; BLE phone link provides soft e-stop and broadcast `Torque_Enable = 0`.
 
 ## 2. Implemented C11 Libraries (`track-c-hw-fw/fw-common/`)

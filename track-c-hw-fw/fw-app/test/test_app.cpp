@@ -1,19 +1,20 @@
-#include <algorithm>
-#include <cassert>
-#include <cmath>
-#include <cstdio>
-#include <array>
 #include "bny_cmd.hpp"
 #include "bny_config.hpp"
 #include "bny_face.hpp"
 #include "bny_policy_iface.hpp"
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <cmath>
+#include <cstdio>
 
 using namespace bny;
 
 static void quantize_row(const float* w, size_t out_dim, size_t in_dim, int8_t* qi, float* scale) {
     for (size_t r = 0; r < out_dim; ++r) {
         float amax = 0.0f;
-        for (size_t c = 0; c < in_dim; ++c) amax = std::max(amax, std::fabs(w[r * in_dim + c]));
+        for (size_t c = 0; c < in_dim; ++c)
+            amax = std::max(amax, std::fabs(w[r * in_dim + c]));
         const float s = (amax > 1e-8f) ? (amax / 127.0f) : 1.0f;
         scale[r] = s;
         for (size_t c = 0; c < in_dim; ++c) {
@@ -30,11 +31,12 @@ static uint16_t pix(const std::array<uint16_t, kFaceW * kFaceH>& fb, int x, int 
 
 int main() {
     // 1. Generated/hand config matches the C core and bunny.json spot values.
-    for (int i = 0; i < cfg::kAct; ++i) assert(cfg::kActionScale[i] == BNY_ACTION_SCALE[i]);
+    for (int i = 0; i < cfg::kAct; ++i)
+        assert(cfg::kActionScale[i] == BNY_ACTION_SCALE[i]);
     assert(cfg::kImuHz == 1000 && cfg::kServoBusHz == 250 && cfg::kPolicyHz == 50);
     assert(cfg::kCmdWatchdogMs == 200u);
-    assert(std::fabs(cfg::kJointLimitRad[3][1] - 110.0f * cfg::deg) < 1e-6f);  // knee max
-    assert(std::fabs(cfg::kJointLimitRad[0][0] + 20.0f * cfg::deg) < 1e-6f);   // hip_yaw toe-in
+    assert(std::fabs(cfg::kJointLimitRad[3][1] - 110.0f * cfg::deg) < 1e-6f); // knee max
+    assert(std::fabs(cfg::kJointLimitRad[0][0] + 20.0f * cfg::deg) < 1e-6f);  // hip_yaw toe-in
     assert(std::fabs(cfg::kNeutralDeg[1] - 30.0f * cfg::deg) < 1e-6f);        // knee neutral
 
     // 2. Policy iface wiring == direct C step (small synthetic net 45 -> 32 -> 10).
@@ -42,20 +44,36 @@ int main() {
     static int8_t q0[32 * 45], q1[10 * 32];
     static float s0[32], s1[10];
     uint32_t rng = 42;
-    auto rnd = [&]() { rng = rng * 1664525u + 1013904223u; return (float)(rng >> 8) / 16777216.0f * 2.0f - 1.0f; };
-    for (auto& v : w0) v = 0.08f * rnd();
-    for (auto& v : w1) v = 0.12f * rnd();
+    auto rnd = [&]() {
+        rng = rng * 1664525u + 1013904223u;
+        return (float)(rng >> 8) / 16777216.0f * 2.0f - 1.0f;
+    };
+    for (auto& v : w0)
+        v = 0.08f * rnd();
+    for (auto& v : w1)
+        v = 0.12f * rnd();
     quantize_row(w0, 32, 45, q0, s0);
     quantize_row(w1, 10, 32, q1, s1);
     bny_policy_i8_t net{};
-    net.num_layers = 2; net.obs_dim = 45; net.act_dim = 10; net.in_scale = nullptr;
+    net.num_layers = 2;
+    net.obs_dim = 45;
+    net.act_dim = 10;
+    net.in_scale = nullptr;
     net.layers[0] = {45, 32, q0, s0, b0};
     net.layers[1] = {32, 10, q1, s1, b1};
 
     float obs[cfg::kObsBase] = {};
     std::fill(std::begin(obs), std::end(obs), 0.05f);
-    float q0t[cfg::kAct] = {0, 0, cfg::kNeutralDeg[0], cfg::kNeutralDeg[1], cfg::kNeutralDeg[2],
-                            0, 0, cfg::kNeutralDeg[0], cfg::kNeutralDeg[1], cfg::kNeutralDeg[2]};
+    float q0t[cfg::kAct] = {0,
+                            0,
+                            cfg::kNeutralDeg[0],
+                            cfg::kNeutralDeg[1],
+                            cfg::kNeutralDeg[2],
+                            0,
+                            0,
+                            cfg::kNeutralDeg[0],
+                            cfg::kNeutralDeg[1],
+                            cfg::kNeutralDeg[2]};
     I8Ctx ctx;
     Policy pol;
     assert(make_i8_policy(pol, ctx, &net, 1, obs));
@@ -65,25 +83,30 @@ int main() {
     bny_ctrl_init(&ref, 1, obs);
     float via_c[cfg::kAct];
     assert(bny_policy_step_i8(&net, &ref, obs, q0t, via_c));
-    for (int i = 0; i < cfg::kAct; ++i) assert(via_iface[i] == via_c[i]);
+    for (int i = 0; i < cfg::kAct; ++i)
+        assert(via_iface[i] == via_c[i]);
 
     // 3. CmdState watchdog/estop with fake clock.
     CmdState cs;
-    assert(cs.expired(0));  // never set -> expired
+    assert(cs.expired(0)); // never set -> expired
     Cmd walk{200, -50, 300, Mode::Walk, {10, -10}, 1000};
     cs.set(walk);
     Cmd e = cs.effective(1150);
     assert(e.vx_mm_s == 200 && e.vy_mm_s == -50 && e.yaw_mrad_s == 300 && e.mode == Mode::Walk);
-    e = cs.effective(1201);  // 201 ms > 200 ms watchdog
+    e = cs.effective(1201); // 201 ms > 200 ms watchdog
     assert(e.vx_mm_s == 0 && e.vy_mm_s == 0 && e.yaw_mrad_s == 0 && e.mode == Mode::Walk);
-    Cmd stop = walk; stop.mode = Mode::Estop; stop.stamp_ms = 2000;
+    Cmd stop = walk;
+    stop.mode = Mode::Estop;
+    stop.stamp_ms = 2000;
     cs.set(stop);
     e = cs.effective(2050);
     assert(e.vx_mm_s == 0 && e.mode == Mode::Estop);
     float o45[cfg::kObsBase] = {};
     assert(cs.fill_vel_cmd(2100, o45) == Mode::Estop);
     assert(o45[cfg::kObsVelCmd] == 0.0f);
-    Cmd sq = walk; sq.mode = Mode::Squat; sq.stamp_ms = 3000;
+    Cmd sq = walk;
+    sq.mode = Mode::Squat;
+    sq.stamp_ms = 3000;
     cs.set(sq);
     assert(cs.fill_vel_cmd(3050, o45) == Mode::Squat);
     assert(std::fabs(o45[cfg::kObsVelCmd] - 0.2f) < 1e-6f);
@@ -96,24 +119,29 @@ int main() {
     render_face(fb, kFaceW, kFaceH, fp);
     assert(pix(fb, ex, ey) == fp.fg);
     assert(pix(fb, 2, 2) == fp.bg);
-    FaceParams happy = fp; happy.expr = Expr::Happy;
+    FaceParams happy = fp;
+    happy.expr = Expr::Happy;
     render_face(fb, kFaceW, kFaceH, happy);
-    assert(pix(fb, ex, ey) == fp.bg);  // arc eyes: center stays bg
-    FaceParams err = fp; err.expr = Expr::Error;
+    assert(pix(fb, ex, ey) == fp.bg); // arc eyes: center stays bg
+    FaceParams err = fp;
+    err.expr = Expr::Error;
     render_face(fb, kFaceW, kFaceH, err);
     assert(pix(fb, ex, ey) == err.accent);
-    FaceParams low = fp; low.expr = Expr::LowBatt;
+    FaceParams low = fp;
+    low.expr = Expr::LowBatt;
     render_face(fb, kFaceW, kFaceH, low);
     assert(pix(fb, kFaceW - 62, 24) == low.accent);
-    FaceParams blink = fp; blink.blink = 100;
+    FaceParams blink = fp;
+    blink.blink = 100;
     render_face(fb, kFaceW, kFaceH, blink);
-    assert(pix(fb, ex, ey - 10) == fp.bg && pix(fb, ex, ey) == fp.fg);  // closed = thin line
+    assert(pix(fb, ex, ey - 10) == fp.bg && pix(fb, ex, ey) == fp.fg); // closed = thin line
 
     // 3x2 sheet (Idle, Happy, Sleep / Focus, Error, LowBatt) as P6 PPM.
     const Expr sheet[6] = {Expr::Idle, Expr::Happy, Expr::Sleep, Expr::Focus, Expr::Error, Expr::LowBatt};
     static std::array<uint16_t, kFaceW * kFaceH> frames[6];
     for (int i = 0; i < 6; ++i) {
-        FaceParams p = fp; p.expr = sheet[i];
+        FaceParams p = fp;
+        p.expr = sheet[i];
         render_face(frames[i], kFaceW, kFaceH, p);
     }
     FILE* f = std::fopen("build/faces.ppm", "wb");
@@ -124,8 +152,8 @@ int main() {
             for (int col = 0; col < 3; ++col)
                 for (int x = 0; x < kFaceW; ++x) {
                     const uint16_t v = frames[row * 3 + col][(size_t)y * kFaceW + (size_t)x];
-                    const uint8_t rgb[3] = {(uint8_t)((v >> 11) << 3), (uint8_t)(((v >> 5) & 0x3F) << 2),
-                                            (uint8_t)((v & 0x1F) << 3)};
+                    const uint8_t rgb[3] = {
+                        (uint8_t)((v >> 11) << 3), (uint8_t)(((v >> 5) & 0x3F) << 2), (uint8_t)((v & 0x1F) << 3)};
                     std::fwrite(rgb, 1, 3, f);
                 }
     std::fclose(f);

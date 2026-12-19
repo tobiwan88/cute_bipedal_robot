@@ -9,6 +9,9 @@ Skills: `.agents/skills/esp32-firmware`, `.agents/skills/kicad-review`. Main boa
   (INT8 + TFLite Micro backends), face renderer, `CmdState` watchdog queue. Host tests + bench: `make -C fw-app test`.
 - `fw-idf/`: ESP-IDF project (esp32s31 preview): display + BLE command skeleton, no servo motion yet.
   Needs the IDF py3.13 env on PATH, then `idf.py --preview build` (see `docs/FIRMWARE.md`).
+  Bench-verified 2026-12-19 (D69/D70): boots on the DevKit, BLE commands from the Mac reach `CmdState`.
+- `tools/`: `ble_mac_test.py` (Mac BLE command test, bleak), `gen_compile_db.py` + `codecheck.sh` (CodeChecker gate, D71).
+  Static rules: `.clang-format` + `codechecker.yaml` (pinned), enforced by `scripts/check.sh`.
 - Loop rates from config `rates_hz`: IMU 1 kHz, servo bus 250 Hz, policy 50 Hz. Watchdog: `timing_ms.cmd_watchdog` ms without a command -> zero velocity, hold stance.
 - STS register addresses are UNVERIFIED (`sts_bus.h`). Servo bus RX pins are not 5 V tolerant: RX only behind the 10 k / 20 k divider.
 - Servo bench: `python3 -I bench/sts_bench.py --selftest`; with a servo `--port <port> scan` (engineer's go).
