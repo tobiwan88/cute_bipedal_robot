@@ -1,9 +1,5 @@
 #include "imu_task.hpp"
 
-#include "driver/gpio.h"
-#include "driver/spi_master.h"
-#include "esp_attr.h"
-#include "esp_err.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -11,13 +7,12 @@
 #include "pins.hpp"
 #include "sensor_isr.hpp"
 #include "task_util.hpp"
-#include <cstdint>
 
 static const char* TAG = "bunny";
 
 namespace bnyfw {
 
-ImuTask::ImuTask(SharedState& shared) : shared_(shared) {}
+ImuTask::ImuTask(SharedState& shared, Board& board) : shared_(shared), board_(board) {}
 
 void ImuTask::start() {
     if (!detail::start_pinned_task("imu", &detail::task_trampoline<ImuTask>, this, 4096, 6, bny_pins::kCoreControl))
@@ -41,49 +36,27 @@ bool ImuTask::install_int1_isr() {
 }
 
 void ImuTask::run() {
-    spi_bus_config_t bus{};
-    bus.mosi_io_num = bny_pins::PIN_IMU_MOSI;
-    bus.miso_io_num = bny_pins::PIN_IMU_MISO;
-    bus.sclk_io_num = bny_pins::PIN_IMU_SCK;
-    bus.quadwp_io_num = GPIO_NUM_NC;
-    bus.quadhd_io_num = GPIO_NUM_NC;
-    if (spi_bus_initialize(SPI3_HOST, &bus, SPI_DMA_CH_AUTO) != ESP_OK) {
-        ESP_LOGE(TAG, "imu: SPI3 init failed");
+    if (auto rc = board_.init_imu(); !rc) {
+        ESP_LOGE(TAG, "imu: SPI3 init failed (kind %d)", (int)rc.error().kind);
         vTaskDelete(nullptr);
         return;
     }
-    spi_device_interface_config_t dev{};
-    dev.clock_speed_hz = 1000000;
-    dev.mode = 3; // LSM6DSV16X: CPOL=1, CPHA=1
-    dev.spics_io_num = (int)bny_pins::PIN_IMU_CS;
-    dev.queue_size = 1;
-    spi_device_handle_t h = nullptr;
-    if (spi_bus_add_device(SPI3_HOST, &dev, &h) != ESP_OK) {
-        ESP_LOGE(TAG, "imu: SPI3 add device failed");
-        vTaskDelete(nullptr);
-        return;
-    }
-    if (!bnyhw::lsm_spi_hal_init(lsm_, h)) {
-        ESP_LOGE(TAG, "imu: hal bind failed");
-        vTaskDelete(nullptr);
-        return;
-    }
-    uint8_t id = 0;
-    if (lsm_whoami(&lsm_.hal, &id) == 0) {
-        ESP_LOGI(TAG, "imu: WHO_AM_I=0x%02X (expect 0x70 LSM6DSV16X)", id);
+    auto& imu = board_.imu();
+    if (auto id = imu.who_am_i()) {
+        ESP_LOGI(TAG, "imu: WHO_AM_I=0x%02X (expect 0x70 LSM6DSV16X)", *id);
     } else {
         ESP_LOGW(TAG, "imu: WHO_AM_I read failed (expected while mainboard unpowered)");
     }
-    const int rc = lsm_init(&lsm_.hal);
-    if (rc != 0) {
-        ESP_LOGW(TAG, "imu: lsm_init rc=%d (expected while mainboard unpowered, continuing)", rc);
-    } else {
+    if (auto rc = imu.init()) {
         ESP_LOGI(TAG, "imu: lsm_init ok");
+    } else {
+        ESP_LOGW(
+            TAG, "imu: lsm_init failed kind=%d (expected while mainboard unpowered, continuing)", (int)rc.error().kind);
     }
 
     // Estimator snapshot starts at the seq=0 placeholder; it only advances on
     // consumed samples (CtrlTask substitutes the same placeholder while seq==0).
-    shared_.init_est_snapshot(est_.gravity_direction, est_.initialized);
+    shared_.init_est_snapshot();
     if (install_int1_isr()) {
         ESP_LOGI(TAG, "imu: INT1 GPIO8 ISR installed (event wake, poll fallback)");
     } else {
@@ -98,17 +71,16 @@ void ImuTask::run() {
     if (timeout == 0) timeout = 1;
     int64_t prev_sample_us = esp_timer_get_time();
     for (;;) {
-        lsm_state_t s{};
-        if (lsm_read(&lsm_.hal, &s) == 0 && s.ok) {
-            shared_.publish_imu(s);
+        if (auto sample = imu.read()) {
             const int64_t now_us = esp_timer_get_time();
-            float dt_s = (float)(now_us - prev_sample_us) / 1.0e6f;
+            bny::Seconds dt_s{static_cast<float>(now_us - prev_sample_us) / 1.0e6f};
             prev_sample_us = now_us;
-            if (!(dt_s > 0.0f)) dt_s = 0.001f; // first sample / clock hiccup: nominal 1 ms step
-            const bny::Vec3 acc = {s.acc_m_s2[0], s.acc_m_s2[1], s.acc_m_s2[2]};
-            const bny::Vec3 gyro = {s.gyro_rad_s[0], s.gyro_rad_s[1], s.gyro_rad_s[2]};
-            bny::est_update(est_, acc, gyro, dt_s);
-            shared_.publish_est_snapshot(est_.gravity_direction, gyro, acc, est_.initialized);
+            if (!(dt_s.value > 0.0f)) dt_s = bny::Seconds{0.001f}; // first sample / clock hiccup: nominal 1 ms step
+            bny::est_update(est_, sample->acceleration, sample->angular_velocity, dt_s);
+            shared_.publish_est_snapshot(EstSnapshot{.gravity_direction = est_.gravity_direction,
+                                                     .angular_velocity = sample->angular_velocity,
+                                                     .acceleration = sample->acceleration,
+                                                     .initialized = est_.initialized});
         }
         (void)ulTaskNotifyTake(pdTRUE, timeout); // INT1 wake, or timeout poll (unchanged cadence)
     }

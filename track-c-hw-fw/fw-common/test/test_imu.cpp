@@ -1,87 +1,93 @@
-/* IMU test against a fake LSM6DSV16X: 128-byte register file behind SPI framing
- * (tx[0] = reg|0x80 read / reg write, rx[0] dummy, address auto-increments per byte). */
-#include "lsm6dsv16x.h"
-#include <assert.h>
-#include <stdbool.h>
-#include <stdio.h>
-#include <string.h>
+// IMU test against a fake LSM6DSV16X SpiBus: 128-byte register file behind
+// SPI framing (tx[0] = reg|0x80 read / reg write, rx[0] dummy byte,
+// address auto-increments per byte).
+#include "bny_bus.hpp"
+#include "lsm6dsv16x.hpp"
+#include <array>
+#include <cassert>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <span>
 
-typedef struct {
-    uint8_t regs[128];
-    bool short_transfer; /* when set, xfer reports one byte fewer than requested */
-} fake_imu_t;
+using namespace bny;
 
-static int fake_xfer(void* ctx, const uint8_t* tx, uint8_t* rx, size_t n) {
-    fake_imu_t* f = static_cast<fake_imu_t*>(ctx);
-    if (!f || !tx || !rx || n == 0) return -1;
-    if (f->short_transfer) return (int)(n - 1);
-    uint8_t reg = (uint8_t)(tx[0] & 0x7F);
-    bool is_read = (tx[0] & 0x80) != 0;
-    rx[0] = 0x00; /* dummy byte clocked out while the address is clocked in */
-    for (size_t i = 1; i < n; i++) {
-        uint8_t addr = (uint8_t)((reg + i - 1) & 0x7F);
-        if (is_read)
-            rx[i] = f->regs[addr];
-        else
-            f->regs[addr] = tx[i];
+struct FakeSpiBus {
+    std::array<std::uint8_t, 128> regs{};
+    bool short_transfer = false; // when set, transfer reports ShortTransfer
+
+    BusResult<void> transfer(std::span<const std::byte> tx, std::span<std::byte> rx) {
+        if (tx.empty() || tx.size() != rx.size()) return std::unexpected(bus_failure(BusError::ShortTransfer));
+        if (short_transfer) return std::unexpected(bus_failure(BusError::ShortTransfer));
+        const std::uint8_t reg = static_cast<std::uint8_t>(std::to_integer<std::uint8_t>(tx[0]) & 0x7Fu);
+        const bool is_read = std::to_integer<std::uint8_t>(tx[0]) >= 0x80u;
+        rx[0] = std::byte{0x00}; // dummy byte clocked out while the address is clocked in
+        for (std::size_t i = 1; i < tx.size(); ++i) {
+            const std::uint8_t addr = static_cast<std::uint8_t>((reg + (i - 1)) & 0x7Fu);
+            if (is_read) {
+                rx[i] = static_cast<std::byte>(regs[addr]);
+            } else {
+                regs[addr] = std::to_integer<std::uint8_t>(tx[i]);
+            }
+        }
+        return {};
     }
-    return (int)n;
-}
+};
 
-static void put16(fake_imu_t* f, uint8_t reg, int16_t v) {
-    uint16_t u = (uint16_t)v;
-    f->regs[reg] = (uint8_t)(u & 0xFF);
-    f->regs[reg + 1] = (uint8_t)(u >> 8);
+static void put16(FakeSpiBus& bus, LsmReg reg, std::int16_t v) {
+    const auto idx = static_cast<std::size_t>(reg);
+    const auto u = static_cast<std::uint16_t>(v);
+    bus.regs[idx] = static_cast<std::uint8_t>(u & 0xFFu);
+    bus.regs[idx + 1] = static_cast<std::uint8_t>(u >> 8u);
 }
 
 static bool feq(float a, float b) {
-    float d = a - b;
-    if (d < 0) d = -d;
-    return d < 0.001f;
+    return std::fabs(a - b) < 0.001f;
 }
 
-int main(void) {
-    fake_imu_t fake;
-    memset(&fake, 0, sizeof fake);
-    lsm_hal_t h = {&fake, fake_xfer};
+int main() {
+    FakeSpiBus bus;
+    Lsm6dsv16x lsm(bus);
 
-    fake.regs[LSM6DSV16X_REG_WHO_AM_I] = LSM6DSV16X_WHO_AM_I_ID;
-    const int16_t gyro_raw[3] = {1000, -2000, 250};
-    const int16_t accel_raw[3] = {16384, -8192, 4096};
-    for (int i = 0; i < 3; i++) {
-        put16(&fake, (uint8_t)(LSM6DSV16X_REG_OUTX_L_G + 2 * i), gyro_raw[i]);
-        put16(&fake, (uint8_t)(LSM6DSV16X_REG_OUTX_L_A + 2 * i), accel_raw[i]);
+    bus.regs[static_cast<std::size_t>(LsmReg::WhoAmI)] = kLsmWhoAmIId;
+    const std::int16_t gyro_raw[3] = {1000, -2000, 250};
+    const std::int16_t accel_raw[3] = {16384, -8192, 4096};
+    for (int i = 0; i < 3; ++i) {
+        put16(bus, static_cast<LsmReg>(static_cast<std::uint8_t>(LsmReg::OutXLG) + 2 * i), gyro_raw[i]);
+        put16(bus, static_cast<LsmReg>(static_cast<std::uint8_t>(LsmReg::OutXLA) + 2 * i), accel_raw[i]);
     }
 
-    uint8_t id = 0;
-    assert(lsm_whoami(&h, &id) == 0 && id == 0x70);
+    auto id = lsm.who_am_i();
+    assert(id && *id == 0x70);
 
-    assert(lsm_init(&h) == 0);
-    assert(fake.regs[LSM6DSV16X_REG_CTRL1] == LSM6DSV16X_CTRL1_ACCEL_CFG);
-    assert(fake.regs[LSM6DSV16X_REG_CTRL2] == LSM6DSV16X_CTRL2_GYRO_CFG);
+    assert(lsm.init());
+    assert(bus.regs[static_cast<std::size_t>(LsmReg::Ctrl1)] == kLsmCtrl1AccelCfg);
+    assert(bus.regs[static_cast<std::size_t>(LsmReg::Ctrl2)] == kLsmCtrl2GyroCfg);
 
-    fake.regs[LSM6DSV16X_REG_WHO_AM_I] = 0x00; /* wrong part / dead board */
-    assert(lsm_init(&h) == -1);
-    fake.regs[LSM6DSV16X_REG_WHO_AM_I] = LSM6DSV16X_WHO_AM_I_ID;
-    assert(lsm_init(&h) == 0);
+    bus.regs[static_cast<std::size_t>(LsmReg::WhoAmI)] = 0x00; // wrong part / dead board
+    auto bad_init = lsm.init();
+    assert(!bad_init && bad_init.error().kind == BusError::BadId);
+    bus.regs[static_cast<std::size_t>(LsmReg::WhoAmI)] = kLsmWhoAmIId;
+    assert(lsm.init());
 
-    lsm_state_t st;
-    assert(lsm_read(&h, &st) == 0 && st.ok);
+    auto sample = lsm.read();
+    assert(sample);
     /* expected by hand: accel raw * 61 ug/LSB * 9.80665 m/s^2 per g */
-    assert(feq(st.acc_m_s2[0], 16384.0f * 61.0e-6f * 9.80665f));
-    assert(feq(st.acc_m_s2[1], -8192.0f * 61.0e-6f * 9.80665f));
-    assert(feq(st.acc_m_s2[2], 4096.0f * 61.0e-6f * 9.80665f));
+    assert(feq(sample->acceleration[0], 16384.0f * 61.0e-6f * 9.80665f));
+    assert(feq(sample->acceleration[1], -8192.0f * 61.0e-6f * 9.80665f));
+    assert(feq(sample->acceleration[2], 4096.0f * 61.0e-6f * 9.80665f));
     /* expected by hand: gyro raw * 8.75 mdps/LSB converted to rad/s */
-    assert(feq(st.gyro_rad_s[0], 1000.0f * 8.75e-3f * 0.01745329252f));
-    assert(feq(st.gyro_rad_s[1], -2000.0f * 8.75e-3f * 0.01745329252f));
-    assert(feq(st.gyro_rad_s[2], 250.0f * 8.75e-3f * 0.01745329252f));
+    assert(feq(sample->angular_velocity[0], 1000.0f * 8.75e-3f * 0.01745329252f));
+    assert(feq(sample->angular_velocity[1], -2000.0f * 8.75e-3f * 0.01745329252f));
+    assert(feq(sample->angular_velocity[2], 250.0f * 8.75e-3f * 0.01745329252f));
 
-    fake.short_transfer = true;
-    lsm_state_t bad;
-    assert(lsm_read(&h, &bad) == -1 && !bad.ok);
-    fake.short_transfer = false;
-    assert(lsm_read(&h, &bad) == 0 && bad.ok);
+    bus.short_transfer = true;
+    auto bad = lsm.read();
+    assert(!bad && bad.error().kind == BusError::ShortTransfer);
+    bus.short_transfer = false;
+    assert(lsm.read());
 
-    printf("test_imu: all passed\n");
+    std::printf("test_imu: all passed\n");
     return 0;
 }

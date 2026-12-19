@@ -82,7 +82,8 @@ class CmdState {
 
    private:
     static bool expired(const Cmd& command, bool seen, Milliseconds now) {
-        return !seen || elapsed_milliseconds(now, command.received_at) > cfg::kCommandWatchdogTimeoutMilliseconds;
+        return !seen ||
+               elapsed_milliseconds(now, command.received_at) > Milliseconds{cfg::kCommandWatchdogTimeoutMilliseconds};
     }
     static Cmd effective_of(const Cmd& command, bool seen, Milliseconds now) {
         Cmd effective_command = command;

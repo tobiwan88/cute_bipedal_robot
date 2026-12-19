@@ -23,7 +23,7 @@ message(STATUS "bny_caps: PIE=${BNY_HAS_PIE} (${BNY_CAPS_DIR}/bny_caps.hpp)")
 idf_component_register(
     SRCS "app_main.cpp"
          "ble_service.cpp"
-         "bny_drivers.cpp"
+         "esp_buses.cpp"
          "board.cpp"
          "bus_service.cpp"
          "control_task.cpp"
@@ -40,9 +40,7 @@ idf_component_register(
          ${BNY_APP_DIR}/fw-common/src/bny_policy.cpp
          ${BNY_APP_DIR}/fw-common/src/bny_policy_pie.cpp
          ${BNY_APP_DIR}/fw-common/src/bny_link.cpp
-         ${BNY_APP_DIR}/fw-common/src/ina226.cpp
-         ${BNY_APP_DIR}/fw-common/src/lsm6dsv16x.cpp
-         ${BNY_APP_DIR}/fw-common/src/sts_bus.cpp
+         # fw-common device drivers are header-only templates (see fw-common/CMakeLists)
     INCLUDE_DIRS "." ${BNY_CAPS_DIR} ${BNY_APP_DIR}/fw-app/include ${BNY_APP_DIR}/fw-common/include
     PRIV_REQUIRES esp_lcd driver bt nvs_flash heap esp_hw_support esp_driver_i2c esp_driver_ledc esp_driver_uart espressif__esp-tflite-micro bny_weights bny_bench)
 # BNY_HAS_TFLM gates the fw-app TFLM backend compiled above (bny_policy_iface);

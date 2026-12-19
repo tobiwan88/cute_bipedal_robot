@@ -1,37 +1,47 @@
 #pragma once
-// Shared cross-task state. One writer task per mailbox/scalar group (see the
-// setters below); BLE connection state lives in BleService, not here.
+// Shared cross-task state. One writer task per mailbox (see the setters
+// below); BLE connection state lives in BleService, not here. Every
+// multi-field snapshot travels inside a type (EstSnapshot, InaSample,
+// CtrlTelem) under a Seqlock — no loose scalar parameters whose order a
+// caller could silently swap.
 #include "bny_estimator.hpp"
 #include "bny_link.h"
 #include "bny_seqlock.hpp"
+#include "bny_units.hpp"
 #include "esp_timer.h"
-#include "freertos/FreeRTOS.h"
-#include "ina226.h"
-#include "lsm6dsv16x.h"
+#include "ina226.hpp"
+#include <array>
 #include <atomic>
 #include <cstdint>
 
 namespace bnyfw {
 
-// Estimator output snapshot (R2): written only by ImuTask after every consumed
-// IMU sample, read by CtrlTask. Carried under a seqlock (see SharedState docs).
+// Estimator output snapshot: written only by ImuTask after every consumed
+// IMU sample, read by CtrlTask. Carried under a seqlock (see SharedState).
 struct EstSnapshot {
-    bny::Vec3 gravity_direction{0.0f, 0.0f, -1.0f}; // placeholder until seq > 0
-    bny::Vec3 angular_velocity{};
-    bny::Vec3 acceleration{};
-    uint32_t seq = 0; // publish count; 0 = no sample consumed yet (IMU never answered)
+    bny::GravityDirection gravity_direction{std::array<float, 3>{0.0f, 0.0f, -1.0f}}; // placeholder until seq > 0
+    bny::AngularVelocity angular_velocity{};
+    bny::Acceleration acceleration{};
+    uint32_t seq = 0; // publish transaction; 0 = no sample consumed yet (IMU never answered)
     bool initialized = false;
+
+    bool operator==(const EstSnapshot&) const = default;
 };
 
-// Small helpers shared by the fw-idf tasks (were file-static in main.cpp).
-inline uint32_t now_ms() {
-    return (uint32_t)(esp_timer_get_time() / 1000);
-}
+// Control-loop telemetry scalars as one typed bundle (sole writer CtrlTask,
+// read by build_telem() on the BLE host task).
+struct CtrlTelem {
+    uint8_t mode = BNY_MODE_STAND;
+    bny::Centidegrees pitch_cdeg{};
+    bny::Centidegrees roll_cdeg{};
+    bny::MilliradiansPerSecond yaw_rate{};
+    bool fallen = false;
 
-inline int16_t clamp_i16(float v) {
-    if (v > 32767.0f) return 32767;
-    if (v < -32768.0f) return -32768;
-    return (int16_t)v;
+    bool operator==(const CtrlTelem&) const = default;
+};
+
+inline bny::Milliseconds now_milliseconds() {
+    return bny::Milliseconds{static_cast<uint32_t>(esp_timer_get_time() / 1000)};
 }
 
 class SharedState {
@@ -42,21 +52,26 @@ class SharedState {
     SharedState& operator=(const SharedState&) = delete;
     SharedState& operator=(SharedState&&) = delete;
 
-    // Mailbox publish (writer task only) / copy-out (any reader task).
-    void publish_imu(const lsm_state_t& s);
-    [[nodiscard]] lsm_state_t copy_imu() const;
-    void publish_ina(const ina_state_t& s);
-    [[nodiscard]] ina_state_t copy_ina() const;
+    // INA226 mailbox: sole writer InaTask, readers any task.
+    void publish_ina(const bny::InaSample& s) {
+        ina_slot_.publish(s);
+    }
+    [[nodiscard]] bny::InaSample copy_ina() const {
+        return ina_slot_.load();
+    }
 
-    // Estimator snapshot seqlock (R2; single writer = ImuTask only):
-    // init publishes the seq=0 placeholder fields; publish bumps seq by one
-    // per consumed IMU sample. Readers get one consistent snapshot.
-    void init_est_snapshot(const bny::Vec3& gravity_direction, bool initialized);
-    void publish_est_snapshot(const bny::Vec3& gravity_direction,
-                              const bny::Vec3& angular_velocity,
-                              const bny::Vec3& acceleration,
-                              bool initialized);
-    [[nodiscard]] EstSnapshot copy_est_snapshot() const;
+    // Estimator snapshot seqlock (single writer = ImuTask only): init
+    // publishes the seq=0 placeholder fields; publish stamps the next seq.
+    void init_est_snapshot() {
+        est_slot_.publish(EstSnapshot{}); // seq stays 0: placeholder fields, no sample consumed yet
+    }
+    void publish_est_snapshot(EstSnapshot snap) {
+        snap.seq = ++est_seq_;
+        est_slot_.publish(snap);
+    }
+    [[nodiscard]] EstSnapshot copy_est_snapshot() const {
+        return est_slot_.load();
+    }
 
     // Servo fault mask: sole writer BusService (bus L ids 1..5 -> bits 0..4, bus R -> bits 5..9).
     void set_servo_fault_mask(uint16_t mask) {
@@ -66,14 +81,12 @@ class SharedState {
         return servo_fault_mask_.load(std::memory_order_relaxed);
     }
 
-    // CtrlTask telemetry scalars + overrun counter: sole writer CtrlTask,
-    // read by build_telem() on the BLE host task.
-    void set_ctrl_telem(uint8_t mode, int16_t pitch_cdeg, int16_t roll_cdeg, int16_t yaw_rate_mrad_s, uint8_t fall) {
-        telem_mode_.store(mode, std::memory_order_relaxed);
-        telem_pitch_cdeg_.store(pitch_cdeg, std::memory_order_relaxed);
-        telem_roll_cdeg_.store(roll_cdeg, std::memory_order_relaxed);
-        telem_yaw_rate_mrad_s_.store(yaw_rate_mrad_s, std::memory_order_relaxed);
-        telem_fall_flag_.store(fall, std::memory_order_relaxed);
+    void set_ctrl_telem(const CtrlTelem& telem) {
+        telem_pitch_cdeg_.store(telem.pitch_cdeg.value, std::memory_order_relaxed);
+        telem_roll_cdeg_.store(telem.roll_cdeg.value, std::memory_order_relaxed);
+        telem_yaw_rate_.store(telem.yaw_rate.value, std::memory_order_relaxed);
+        telem_fall_flag_.store(telem.fallen ? 1 : 0, std::memory_order_relaxed);
+        telem_mode_.store(telem.mode, std::memory_order_relaxed); // last: bundle validity marker
     }
     void inc_loop_overrun() {
         uint32_t cur = loop_overruns_.load(std::memory_order_relaxed);
@@ -81,13 +94,11 @@ class SharedState {
         }
     }
 
-    // Telemetry frame from the scalar fields + INA mailbox (same fields as pre-split).
+    // Telemetry frame from the scalar fields + INA mailbox.
     [[nodiscard]] bny_telem_t build_telem() const;
 
    private:
-    mutable portMUX_TYPE mux_ = portMUX_INITIALIZER_UNLOCKED;
-    lsm_state_t imu_{}; // writer: imu task only; ok=false until the first good SPI read
-    ina_state_t ina_{}; // writer: ina task only; ok=false until the first good I2C read
+    bny::Seqlock<bny::InaSample> ina_slot_; // writer: ina task only
 
     bny::Seqlock<EstSnapshot> est_slot_; // writer: imu task only
     uint32_t est_seq_ = 0;               // publish counter, writer task only (same sole writer)
@@ -97,7 +108,7 @@ class SharedState {
     std::atomic<uint8_t> telem_mode_{BNY_MODE_STAND};
     std::atomic<int16_t> telem_pitch_cdeg_{0};
     std::atomic<int16_t> telem_roll_cdeg_{0};
-    std::atomic<int16_t> telem_yaw_rate_mrad_s_{0};
+    std::atomic<int16_t> telem_yaw_rate_{0};
     std::atomic<uint8_t> telem_fall_flag_{0};
 };
 

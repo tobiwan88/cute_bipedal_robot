@@ -80,7 +80,7 @@ int BleService::access(uint16_t conn_handle, uint16_t /*attr_handle*/, struct bl
             c.yaw_rate = bny::MilliradiansPerSecond{wire.yaw_mrad_s};
             c.mode = bny::mode_from_wire(wire.mode); // unknown -> Estop (safe)
             c.ear_angles = {bny::Degrees{wire.ear_deg[0]}, bny::Degrees{wire.ear_deg[1]}};
-            c.received_at = bny::Milliseconds{now_ms()};
+            c.received_at = now_milliseconds();
             cmd_.set(c);
             ESP_LOGI(TAG,
                      "cmd mode=%d vx=%d vy=%d yaw=%d",

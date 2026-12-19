@@ -1,28 +1,28 @@
 #pragma once
-// Servo bus task (R1/D75, was bus_task in main.cpp): ping IDs 1..5 on both
-// buses every 1 s, count replies, write the fault mask to SharedState.
-// Owns both StsHal wrappers as members; loop body is unchanged.
-#include "bny_drivers.hpp"
+// Servo bus task: ping IDs 1..5 on both buses every 1 s, count replies,
+// write the fault mask to SharedState. Bus drivers are owned by Board.
+// Ping only: NO sync-write, NO torque enable, NO register writes, ever
+// (SERVO_EN stays low). 0 replies is the correct signal while servos are
+// unpowered.
+#include "board.hpp"
 #include "shared_state.hpp"
-#include "sts_bus.h"
 
 namespace bnyfw {
 
 class BusService {
    public:
-    explicit BusService(SharedState& shared);
+    BusService(SharedState& shared, Board& board);
     BusService(const BusService&) = delete;
     BusService(BusService&&) = delete;
     BusService& operator=(const BusService&) = delete;
     BusService& operator=(BusService&&) = delete;
 
     void start(); // pinned core0, prio 3, stack 4096 (R2 pinning)
-    void run();   // bus_task loop body (1 s ping cycle)
+    void run();   // 1 s ping cycle over both buses
 
    private:
     SharedState& shared_;
-    bnyhw::StsHal lhal_; // each owns its ctx; hal.ctx points at its own ctx
-    bnyhw::StsHal rhal_;
+    Board& board_;
 };
 
 } // namespace bnyfw

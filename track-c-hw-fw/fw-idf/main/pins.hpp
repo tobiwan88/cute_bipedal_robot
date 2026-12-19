@@ -1,6 +1,8 @@
 #pragma once
 // Pinmap (U6/U8 headers on DevKitC-3): D30, pin intent in mainboard/kicad/bunny_mainboard.expected.json.
-#include "driver/gpio.h"
+// Individual pins plus the grouped bus configs the Board builds from, so a
+// bus's host+channels+pins live in exactly one place.
+#include "driver/gpio.h" // the only ESP header: keeps this includable from components without bus drivers
 #include <array>
 #include <cstddef>
 
@@ -29,6 +31,22 @@ inline constexpr gpio_num_t PIN_BUS_R_RX = GPIO_NUM_43;      // UART2 via matrix
 inline constexpr gpio_num_t PIN_BUS_R_TX_EN_N = GPIO_NUM_35; // active-low 2OE#, 10 k pull-up on board
 inline constexpr gpio_num_t PIN_EAR_L_PWM = GPIO_NUM_44;     // LEDC 50 Hz
 inline constexpr gpio_num_t PIN_EAR_R_PWM = GPIO_NUM_45;     // LEDC 50 Hz
+
+struct ServoBusPins {
+    int uart; // uart_port_t value, cast by Board
+    gpio_num_t tx;
+    gpio_num_t rx;
+    gpio_num_t tx_en_n; // active-low OE#
+};
+
+// Bus L first (servo ids 1..5), then bus R (ids 1..5 mapped to fault bits 5..9).
+inline constexpr std::array<ServoBusPins, 2> kServoBuses{{
+    {1, PIN_BUS_L_TX, PIN_BUS_L_RX, PIN_BUS_L_TX_EN_N}, // UART_NUM_1
+    {2, PIN_BUS_R_TX, PIN_BUS_R_RX, PIN_BUS_R_TX_EN_N}, // UART_NUM_2
+}};
+
+inline constexpr int kImuSpiHost = 3; // SPI3_HOST, cast by Board
+inline constexpr int kInaI2cPort = 0; // I2C_NUM_0, cast by Board
 
 // Task core pinning (R2): core0 already hosts main + NimBLE; control-critical
 // tasks (estimator/IMU + policy control) run pinned on core1.

@@ -25,7 +25,8 @@ constexpr uint32_t kCtrlPeriodMs = 1000u / (uint32_t)bny::cfg::kPolicyHz; // 50 
 
 } // namespace
 
-CtrlTask::CtrlTask(bny::CmdState& cmd, SharedState& shared, BleService& ble) : cmd_(cmd), shared_(shared), ble_(ble) {}
+CtrlTask::CtrlTask(bny::CmdState& cmd, SharedState& shared, TelemetrySink& telem)
+    : cmd_(cmd), shared_(shared), telem_(telem) {}
 
 void CtrlTask::start() {
     if (!detail::start_pinned_task("ctrl", &detail::task_trampoline<CtrlTask>, this, 8192, 5, bny_pins::kCoreControl))
@@ -62,9 +63,8 @@ void CtrlTask::run() {
     TickType_t last_wake = xTaskGetTickCount();
     for (;;) {
         const int64_t iter_us = esp_timer_get_time();
-        const float dt_s = (float)(iter_us - prev_us) / 1.0e6f;
+        const bny::Seconds dt_s{static_cast<float>(iter_us - prev_us) / 1.0e6f};
         prev_us = iter_us;
-        const uint32_t t_ms = now_ms();
 
         // Estimator snapshot from ImuTask (R2). seq==0 = IMU never answered;
         // the snapshot then still carries the est_init placeholder gravity and
@@ -74,20 +74,20 @@ void CtrlTask::run() {
 
         // One effective-command snapshot per tick: gait phase, obs vel slots
         // and telem mode all derive from this same Cmd.
-        const bny::Cmd eff = cmd_.effective(bny::Milliseconds{t_ms});
+        const bny::Cmd eff = cmd_.effective(now_milliseconds());
         // Gait phase: fixed 2 Hz while walking with nonzero vx/vy, else held.
         if (eff.mode == bny::Mode::Walk && (!eff.forward_speed.is_zero() || !eff.lateral_speed.is_zero())) {
-            gait_phase_ += kTwoPi * 2.0f * dt_s;
-            if (gait_phase_ > kTwoPi) gait_phase_ -= kTwoPi;
+            gait_phase_ = gait_phase_ + bny::Radians{kTwoPi * 2.0f * dt_s.value};
+            if (gait_phase_.value > kTwoPi) gait_phase_ = bny::Radians{gait_phase_.value - kTwoPi};
         }
 
         bny::ObsInputs in{};
         in.gravity_direction = snap.gravity_direction;
         in.angular_velocity = snap.angular_velocity;
         for (int i = 0; i < bny::cfg::kActionCount; ++i) {
-            in.joint_position[(size_t)i] = q0_[(size_t)i]; // no servo feedback yet: q == q0 neutral
-            in.neutral_joint_position[(size_t)i] = q0_[(size_t)i];
-            in.joint_velocity[(size_t)i] = 0.0f;
+            in.joint_position[(size_t)i] = bny::Radians{q0_[(size_t)i]}; // no servo feedback yet: q == q0 neutral
+            in.neutral_joint_position[(size_t)i] = bny::Radians{q0_[(size_t)i]};
+            in.joint_velocity[(size_t)i] = bny::RadiansPerSecond{0.0f};
             in.last_action[(size_t)i] = pctx_.ctrl.last_act[i]; // previous step's filtered action (0 until net binds)
         }
         in.gait_phase = gait_phase_;
@@ -104,25 +104,26 @@ void CtrlTask::run() {
         } // without generated weights policy_ok_ stays false: step is a stub (logged once at startup)
         (void)q_target; // computed only, never sent to the servo buses
         (void)step_ok;
-        const float step_us = (float)(esp_timer_get_time() - step_t0);
+        const float step_us = static_cast<float>(esp_timer_get_time() - step_t0);
         step_avg_us_ = tick == 0 ? step_us : step_avg_us_ + 0.1f * (step_us - step_avg_us_);
 
         // Telem fields from this tick (snapshot gravity/gyro, placeholder at seq==0).
-        const bny::Vec3& gravity = snap.gravity_direction;
+        const bny::GravityDirection& gravity = snap.gravity_direction;
         const float gnorm_xz = std::sqrt(gravity[0] * gravity[0] + gravity[2] * gravity[2]);
         const float gnorm_yz = std::sqrt(gravity[1] * gravity[1] + gravity[2] * gravity[2]);
-        shared_.set_ctrl_telem(bny::mode_to_wire(mode),
-                               clamp_i16(std::atan2(-gravity[0], gnorm_yz) * kRadToCdeg),
-                               clamp_i16(std::atan2(gravity[1], gnorm_xz) * kRadToCdeg),
-                               clamp_i16(snap.angular_velocity[2] * 1000.0f),
-                               (snap.initialized && gravity[2] > -0.5f) ? 1 : 0);
+        shared_.set_ctrl_telem(CtrlTelem{
+            .mode = bny::mode_to_wire(mode),
+            .pitch_cdeg = bny::Centidegrees{bny::saturating_int16(std::atan2(-gravity[0], gnorm_yz) * kRadToCdeg)},
+            .roll_cdeg = bny::Centidegrees{bny::saturating_int16(std::atan2(gravity[1], gnorm_xz) * kRadToCdeg)},
+            .yaw_rate = bny::MilliradiansPerSecond{bny::saturating_int16(snap.angular_velocity[2] * 1000.0f)},
+            .fallen = snap.initialized && gravity[2] > -0.5f});
 
         ++tick;
         if (tick % (uint32_t)bny::cfg::kPolicyHz == 0) { // 1 Hz log at the policy rate
             ESP_LOGI(TAG, "ctrl step avg %u us, mode=%d", (unsigned)step_avg_us_, (int)mode);
         }
         if (tick % (uint32_t)(bny::cfg::kPolicyHz / 10) == 0) { // 10 Hz telemetry notify (conn check in BleService)
-            ble_.notify_telem();
+            telem_.notify_telem();
         }
         if (xTaskDelayUntil(&last_wake, pdMS_TO_TICKS(kCtrlPeriodMs)) == pdFALSE) {
             shared_.inc_loop_overrun();

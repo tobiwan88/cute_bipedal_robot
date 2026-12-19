@@ -26,19 +26,20 @@ static const char* TAG = "bunny";
 
 static bny::CmdState g_cmd;
 static bnyfw::SharedState g_shared;
+static bnyfw::Board g_board;
 static bnyfw::BleService g_ble(g_cmd, g_shared);
 static bnyfw::FaceDisplay g_face(g_cmd);
-static bnyfw::ImuTask g_imu(g_shared);
-static bnyfw::InaTask g_ina(g_shared);
-static bnyfw::BusService g_bus(g_shared);
+static bnyfw::ImuTask g_imu(g_shared, g_board);
+static bnyfw::InaTask g_ina(g_shared, g_board);
+static bnyfw::BusService g_bus(g_shared, g_board);
 static bnyfw::CtrlTask g_ctrl(g_cmd, g_shared, g_ble);
 
 extern "C" void app_main(void) {
     // SERVO_EN low before anything else: rail stays off through boot.
-    bnyfw::Board::init_servo_en();
+    g_board.init_servo_en();
 
     g_face.init_display();
-    bnyfw::Board::init_ears();
+    g_board.init_ears();
     // R2 core pinning (in each service's start()): core1 = imu (prio 6) + ctrl
     // (prio 5) + bench (prio 6, R3); core0 = face (4), ina/bus (3). NimBLE host
     // stays core0 (pinned by nimble_port_freertos_init), as does the main task.

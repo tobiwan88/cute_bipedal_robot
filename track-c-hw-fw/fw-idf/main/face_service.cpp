@@ -13,7 +13,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "pins.hpp"
-#include "shared_state.hpp" // bnyfw::now_ms()
+#include "shared_state.hpp" // bnyfw::now_milliseconds()
 #include "task_util.hpp"
 #include <cstddef>
 #include <cstdint>
@@ -97,10 +97,10 @@ void FaceDisplay::run() {
     float flush_ema_us = 0.0f;
     float stripes_ema = 0.0f;
     for (;;) {
-        const uint32_t t = now_ms();
+        const bny::Milliseconds t = now_milliseconds();
         bny::FaceParams p;
-        p.expr = bny::expr_for_mode(cmd_.effective(bny::Milliseconds{t}).mode);
-        p.blink = (t % 3000) > 2880 ? 100 : 0;
+        p.expr = bny::expr_for_mode(cmd_.effective(t).mode);
+        p.blink = (t.value % 3000) > 2880 ? 100 : 0;
         p.look_x = (int8_t)((tick / 40) % 3 - 1);
         p.look_y = 0;
         // R2 change-only render: same (expr, blink, look) as the last rendered

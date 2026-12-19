@@ -393,24 +393,24 @@ void BenchTask::run_once() {
     }
     { // estimator + obs assemble + obs stack push (control-path per-step costs)
         bny::Estimator est;
-        const float acc[3] = {0.3f, -0.2f, 9.7f};
-        const float gyro[3] = {0.1f, -0.05f, 0.03f};
+        const bny::Acceleration acc{std::array<float, 3>{0.3f, -0.2f, 9.7f}};
+        const bny::AngularVelocity gyro{std::array<float, 3>{0.1f, -0.05f, 0.03f}};
         bny::est_init(est, acc);
         float sink = 0.0f;
         constexpr int kEstIters = 10000;
         long long t0 = esp_timer_get_time();
         uint64_t c0 = esp_cpu_get_cycle_count();
         for (int i = 0; i < kEstIters; ++i) {
-            bny::est_update(est, acc, gyro, 0.001f);
+            bny::est_update(est, acc, gyro, bny::Seconds{0.001f});
             sink += est.gravity_direction[0];
         }
         report("est_update", kEstIters, t0, c0, (double)sink);
         bny::ObsInputs in;
         in.gravity_direction[0] = 0.1f;
         in.angular_velocity[1] = -0.05f;
-        in.joint_position[0] = 0.4f;
-        in.joint_velocity[3] = 0.2f;
-        in.gait_phase = 1.0f;
+        in.joint_position[0] = bny::Radians{0.4f};
+        in.joint_velocity[3] = bny::RadiansPerSecond{0.2f};
+        in.gait_phase = bny::Radians{1.0f};
         float obs45[45] = {};
         t0 = esp_timer_get_time();
         c0 = esp_cpu_get_cycle_count();

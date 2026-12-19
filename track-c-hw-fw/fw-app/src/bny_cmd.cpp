@@ -9,7 +9,7 @@ Mode CmdState::fill_velocity_command(const Cmd& effective_command,
     observation[(size_t)velocity + 1] = metres_per_second(effective_command.lateral_speed);
     observation[(size_t)velocity + 2] = radians_per_second(effective_command.yaw_rate);
     observation[cfg::kObservationCommandHeightOffsetIndex] =
-        (effective_command.mode == Mode::Squat) ? cfg::kSquatHeightOffset : 0.0f;
+        (effective_command.mode == Mode::Squat) ? cfg::kSquatHeightOffset : 0.0f; // metres, erased into obs
     return effective_command.mode;
 }
 

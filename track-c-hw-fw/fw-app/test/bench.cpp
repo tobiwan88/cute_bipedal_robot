@@ -125,12 +125,12 @@ int main() {
     const double cobs_us = us_per(t0, clk::now(), NC);
 
     Estimator est;
-    const float acc_b[3] = {0.1f, -0.2f, 9.8f};
-    const float gyro_b[3] = {0.3f, -0.1f, 0.05f};
+    const Acceleration acc_b{std::array<float, 3>{0.1f, -0.2f, 9.8f}};
+    const AngularVelocity gyro_b{std::array<float, 3>{0.3f, -0.1f, 0.05f}};
     est_init(est, acc_b);
     t0 = clk::now();
     for (int i = 0; i < NC; ++i) {
-        est_update(est, acc_b, gyro_b, 0.001f);
+        est_update(est, acc_b, gyro_b, Seconds{0.001f});
         sink += est.gravity_direction[2];
     }
     const double est_us = us_per(t0, clk::now(), NC);
@@ -142,12 +142,12 @@ int main() {
     oin.angular_velocity[1] = 0.05f;
     oin.velocity_command[0] = 0.2f;
     for (int i = 0; i < cfg::kActionCount; ++i) {
-        oin.joint_position[i] = 0.01f * (float)i;
-        oin.joint_velocity[i] = 0.1f * (float)i;
+        oin.joint_position[i] = Radians{0.01f * (float)i};
+        oin.joint_velocity[i] = RadiansPerSecond{0.1f * (float)i};
         oin.last_action[i] = 0.05f * (float)i;
     }
-    oin.gait_phase = 0.7f;
-    oin.command_height_offset = -0.035f;
+    oin.gait_phase = Radians{0.7f};
+    oin.command_height_offset = Metres{-0.035f};
     float obs45[cfg::kBaseObservationCount];
     t0 = clk::now();
     for (int i = 0; i < NC; ++i) {

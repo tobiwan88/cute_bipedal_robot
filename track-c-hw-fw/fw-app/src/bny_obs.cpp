@@ -11,13 +11,13 @@ void assemble_obs(const ObsInputs& inputs, std::span<float, cfg::kBaseObservatio
     }
     for (int i = 0; i < cfg::kActionCount; ++i) {
         observation[cfg::kObservationJointPositionIndex + i] =
-            inputs.joint_position[(size_t)i] - inputs.neutral_joint_position[(size_t)i];
-        observation[cfg::kObservationJointVelocityIndex + i] = inputs.joint_velocity[(size_t)i];
+            (inputs.joint_position[(size_t)i] - inputs.neutral_joint_position[(size_t)i]).value;
+        observation[cfg::kObservationJointVelocityIndex + i] = inputs.joint_velocity[(size_t)i].value;
         observation[cfg::kObservationLastActionIndex + i] = inputs.last_action[(size_t)i];
     }
-    observation[kObservationGaitPhaseSineIndex] = std::sin(inputs.gait_phase);
-    observation[kObservationGaitPhaseCosineIndex] = std::cos(inputs.gait_phase);
-    observation[cfg::kObservationCommandHeightOffsetIndex] = inputs.command_height_offset;
+    observation[kObservationGaitPhaseSineIndex] = std::sin(inputs.gait_phase.value);
+    observation[kObservationGaitPhaseCosineIndex] = std::cos(inputs.gait_phase.value);
+    observation[cfg::kObservationCommandHeightOffsetIndex] = inputs.command_height_offset.value;
     observation[kObservationCommandBounceIndex] = inputs.command_bounce;
     observation[cfg::kBaseObservationCount - 2] = 0.0f; // spare slots 43/44
     observation[cfg::kBaseObservationCount - 1] = 0.0f;

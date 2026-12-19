@@ -9,12 +9,13 @@
 #include "host/ble_gatt.h"
 #include "host/ble_hs.h"
 #include "shared_state.hpp"
+#include "telemetry_sink.hpp"
 #include <atomic>
 #include <cstdint>
 
 namespace bnyfw {
 
-class BleService {
+class BleService : public TelemetrySink {
    public:
     BleService(bny::CmdState& cmd, SharedState& shared);
     BleService(const BleService&) = delete;
@@ -27,7 +28,7 @@ class BleService {
     // NimBLE host task entry for nimble_port_freertos_init (same body as pre-split ble_host_task).
     static void host_task(void* arg);
     // 10 Hz telemetry push from ctrl_task (same check/build/notify as the pre-split ctrl tail).
-    void notify_telem();
+    void notify_telem() override;
 
    private:
     // C callbacks: the gatt/gap ones get `this` via their arg; sync_cb takes no arg,

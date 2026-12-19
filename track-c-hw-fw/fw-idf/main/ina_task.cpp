@@ -1,9 +1,5 @@
 #include "ina_task.hpp"
 
-#include "driver/gpio.h"
-#include "driver/i2c_master.h"
-#include "esp_attr.h"
-#include "esp_err.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -15,7 +11,7 @@ static const char* TAG = "bunny";
 
 namespace bnyfw {
 
-InaTask::InaTask(SharedState& shared) : shared_(shared) {}
+InaTask::InaTask(SharedState& shared, Board& board) : shared_(shared), board_(board) {}
 
 void InaTask::start() {
     if (!detail::start_pinned_task("ina", &detail::task_trampoline<InaTask>, this, 4096, 3, bny_pins::kCoreIo))
@@ -38,43 +34,18 @@ bool InaTask::install_alert_isr() {
 }
 
 void InaTask::run() {
-    i2c_master_bus_config_t cfg{};
-    cfg.i2c_port = I2C_NUM_0;
-    cfg.sda_io_num = bny_pins::PIN_I2C_SDA;
-    cfg.scl_io_num = bny_pins::PIN_I2C_SCL;
-    cfg.clk_source = I2C_CLK_SRC_DEFAULT;
-    cfg.glitch_ignore_cnt = 7;
-    cfg.flags.enable_internal_pullup = true; // fallback if board pull-ups are unpowered
-    i2c_master_bus_handle_t bus = nullptr;
-    if (i2c_new_master_bus(&cfg, &bus) != ESP_OK) {
-        ESP_LOGE(TAG, "ina226: I2C bus init failed");
+    if (auto rc = board_.init_ina(); !rc) {
+        ESP_LOGE(TAG, "ina226: I2C init failed (kind %d)", (int)rc.error().kind);
         vTaskDelete(nullptr);
         return;
     }
-    const esp_err_t ack = i2c_master_probe(bus, INA_ADDR_DEFAULT, 100);
-    ESP_LOGI(TAG, "ina226: addr 0x40 %s", ack == ESP_OK ? "ACK" : "no ACK");
-    i2c_device_config_t dev{};
-    dev.dev_addr_length = I2C_ADDR_BIT_LEN_7;
-    dev.device_address = INA_ADDR_DEFAULT;
-    dev.scl_speed_hz = 100000;
-    i2c_master_dev_handle_t h = nullptr;
-    if (i2c_master_bus_add_device(bus, &dev, &h) != ESP_OK) {
-        ESP_LOGE(TAG, "ina226: add device failed");
-        vTaskDelete(nullptr);
-        return;
-    }
-    if (!bnyhw::ina_i2c_hal_init(ina_, h, INA_ADDR_DEFAULT)) {
-        ESP_LOGE(TAG, "ina226: hal bind failed");
-        vTaskDelete(nullptr);
-        return;
-    }
-    // Mainboard shunt 2 mOhm, full-scale 16 A (cfg values as in fw-common test).
-    static const ina_cfg_t ina_cfg = {INA_ADDR_DEFAULT, 16.0f, 0.002f, 0.0f};
-    const int rc = ina_init(&ina_.hal, &ina_cfg); // checks mfr/die IDs, writes cal + config
-    if (rc != 0) {
-        ESP_LOGW(TAG, "ina226: ina_init rc=%d (expected until mainboard powered, continuing)", rc);
-    } else {
+    auto& ina = board_.ina();
+    if (auto rc = ina.init()) { // checks mfr/die IDs, writes cal + config
         ESP_LOGI(TAG, "ina226: ina_init ok");
+    } else {
+        ESP_LOGW(TAG,
+                 "ina226: ina_init failed kind=%d (expected until mainboard powered, continuing)",
+                 (int)rc.error().kind);
     }
 
     if (install_alert_isr()) {
@@ -84,10 +55,7 @@ void InaTask::run() {
     }
 
     for (;;) {
-        ina_state_t s{};
-        if (ina_read(&ina_.hal, &ina_cfg, &s) == 0 && s.ok) {
-            shared_.publish_ina(s);
-        }
+        if (auto sample = ina.read()) shared_.publish_ina(*sample);
         (void)ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(100)); // ALERT wake, or 100 ms poll (unchanged cadence)
     }
 }

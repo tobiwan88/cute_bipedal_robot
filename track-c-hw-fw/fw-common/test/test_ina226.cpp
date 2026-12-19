@@ -1,101 +1,105 @@
-/* INA226 test against a fake I2C register file: 256 16-bit registers behind
- * reg_read/reg_write, MSB first per register, register auto-increment per
- * 2 bytes (burst reads/writes span consecutive registers). */
-#include "ina226.h"
-#include <assert.h>
-#include <stdbool.h>
-#include <stdio.h>
-#include <string.h>
+// INA226 test against a fake I2C register file behind a fake I2cBus:
+// 256 16-bit registers, MSB first per register, register auto-increment
+// per 2 bytes (burst reads/writes span consecutive registers).
+#include "bny_bus.hpp"
+#include "ina226.hpp"
+#include <array>
+#include <cassert>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <span>
 
-typedef struct {
-    uint16_t regs[256];
-    bool fail_read; /* when set, reg_read reports a bus error */
-} fake_ina_t;
+using namespace bny;
 
-static int fake_reg_read(void* ctx, uint8_t addr, uint8_t reg, uint8_t* buf, size_t n) {
-    fake_ina_t* f = static_cast<fake_ina_t*>(ctx);
-    if (!f || !buf || n == 0 || f->fail_read || addr != INA_ADDR_DEFAULT) return -1;
-    for (size_t i = 0; i < n; i++) {
-        uint16_t v = f->regs[(uint8_t)(reg + i / 2)];
-        buf[i] = (i % 2 == 0) ? (uint8_t)(v >> 8) : (uint8_t)(v & 0xFF);
+struct FakeI2cBus {
+    std::array<std::uint16_t, 256> regs{};
+    bool fail_transfer = false; // when set, transfer reports Nack
+
+    BusResult<void> transfer(I2cAddress addr, std::span<const std::byte> tx, std::span<std::byte> rx) {
+        if (fail_transfer || addr != kInaAddress || tx.empty()) {
+            return std::unexpected(bus_failure(BusError::Nack));
+        }
+        const std::uint8_t reg = std::to_integer<std::uint8_t>(tx[0]);
+        for (std::size_t i = 1; i < tx.size(); ++i) { // write data after the reg byte
+            const std::size_t byte_idx = i - 1;
+            auto& r = regs[static_cast<std::uint8_t>(reg + byte_idx / 2)];
+            const auto b = std::to_integer<std::uint16_t>(tx[i]);
+            r = (byte_idx % 2 == 0) ? static_cast<std::uint16_t>(b << 8u)
+                                    : static_cast<std::uint16_t>((r & 0xFF00u) | b);
+        }
+        for (std::size_t i = 0; i < rx.size(); ++i) {
+            const std::uint16_t v = regs[static_cast<std::uint8_t>(reg + i / 2)];
+            rx[i] = static_cast<std::byte>((i % 2 == 0) ? (v >> 8u) : (v & 0xFFu));
+        }
+        return {};
     }
-    return 0;
-}
-
-static int fake_reg_write(void* ctx, uint8_t addr, uint8_t reg, const uint8_t* buf, size_t n) {
-    fake_ina_t* f = static_cast<fake_ina_t*>(ctx);
-    if (!f || !buf || n == 0 || addr != INA_ADDR_DEFAULT) return -1;
-    for (size_t i = 0; i < n; i++) {
-        uint8_t r = (uint8_t)(reg + i / 2);
-        if (i % 2 == 0)
-            f->regs[r] = (uint16_t)(buf[i] << 8);
-        else
-            f->regs[r] = (uint16_t)((f->regs[r] & 0xFF00) | buf[i]);
-    }
-    return 0;
-}
+};
 
 static bool feq(float a, float b) {
-    float d = a - b;
-    if (d < 0) d = -d;
-    return d < 0.001f;
+    return std::fabs(a - b) < 0.001f;
 }
 
-int main(void) {
-    fake_ina_t fake;
-    memset(&fake, 0, sizeof fake);
-    ina_hal_t h = {&fake, fake_reg_read, fake_reg_write};
+int main() {
+    FakeI2cBus bus;
     /* i_max = 16 A, R_shunt = 2 mOhm (mainboard) -> Current_LSB = 16/32768 A */
-    const ina_cfg_t cfg = {INA_ADDR_DEFAULT, 16.0f, 0.002f, 16.0f / 32768.0f};
+    const InaConfig cfg{.address = kInaAddress, .full_scale_current = Amps{16.0f}, .shunt_resistance = Ohms{0.002f}};
+    Ina226 ina(bus, cfg);
     const float lsb = 16.0f / 32768.0f;
 
-    fake.regs[INA_REG_MANUFACTURER_ID] = INA_MANUFACTURER_ID;
-    fake.regs[INA_REG_DIE_ID] = INA_DIE_ID;
+    bus.regs[static_cast<std::size_t>(InaReg::ManufacturerId)] = kInaManufacturerId;
+    bus.regs[static_cast<std::size_t>(InaReg::DieId)] = kInaDieId;
     /* hand-picked raw values: 4 mV shunt, 12.0 V bus, power/current counts below */
-    fake.regs[INA_REG_SHUNT_VOLTAGE] = 1600;
-    fake.regs[INA_REG_BUS_VOLTAGE] = 9600;
-    fake.regs[INA_REG_POWER] = 1966;
-    fake.regs[INA_REG_CURRENT] = 4096;
+    bus.regs[static_cast<std::size_t>(InaReg::ShuntVoltage)] = 1600;
+    bus.regs[static_cast<std::size_t>(InaReg::BusVoltage)] = 9600;
+    bus.regs[static_cast<std::size_t>(InaReg::Power)] = 1966;
+    bus.regs[static_cast<std::size_t>(InaReg::Current)] = 4096;
 
     /* datasheet: CAL = 0.00512 / ((16/32768) * 0.002) = 5242.88 -> 5243 */
-    assert(ina_calibration(16.0f, 0.002f) == 5243);
-    assert(ina_calibration(0.0f, 0.002f) == 0);
+    auto cal = Ina226<FakeI2cBus>::calibration(cfg);
+    assert(cal && *cal == 5243);
+    const InaConfig bad_cfg{.address = kInaAddress, .full_scale_current = Amps{0.0f}, .shunt_resistance = Ohms{0.002f}};
+    auto bad_cal = Ina226<FakeI2cBus>::calibration(bad_cfg);
+    assert(!bad_cal && bad_cal.error().kind == BusError::InvalidArgument);
 
-    assert(ina_init(&h, &cfg) == 0);
-    assert(fake.regs[INA_REG_CALIBRATION] == 5243);
-    assert(fake.regs[INA_REG_CONFIG] == INA_CFG_DEFAULT);
+    assert(ina.init());
+    assert(bus.regs[static_cast<std::size_t>(InaReg::Calibration)] == 5243);
+    assert(bus.regs[static_cast<std::size_t>(InaReg::Config)] == kInaConfigDefault);
 
-    fake.regs[INA_REG_MANUFACTURER_ID] = 0x0000; /* wrong part / dead board */
-    assert(ina_init(&h, &cfg) == -1);
-    fake.regs[INA_REG_MANUFACTURER_ID] = INA_MANUFACTURER_ID;
-    fake.regs[INA_REG_DIE_ID] = 0x0000;
-    assert(ina_init(&h, &cfg) == -1);
-    fake.regs[INA_REG_DIE_ID] = INA_DIE_ID;
-    assert(ina_init(&h, &cfg) == 0);
+    bus.regs[static_cast<std::size_t>(InaReg::ManufacturerId)] = 0x0000; // wrong part / dead board
+    auto bad1 = ina.init();
+    assert(!bad1 && bad1.error().kind == BusError::BadId);
+    bus.regs[static_cast<std::size_t>(InaReg::ManufacturerId)] = kInaManufacturerId;
+    bus.regs[static_cast<std::size_t>(InaReg::DieId)] = 0x0000;
+    assert(!ina.init());
+    bus.regs[static_cast<std::size_t>(InaReg::DieId)] = kInaDieId;
+    assert(ina.init());
 
-    ina_state_t st;
-    assert(ina_read(&h, &cfg, &st) == 0 && st.ok);
+    auto sample = ina.read();
+    assert(sample);
     /* expected by hand: shunt 1600 * 2.5 uV, bus 9600 * 1.25 mV,
      * current 4096 * (16/32768) A, power 1966 * 25 * (16/32768) W */
-    assert(feq(st.shunt_v, 1600.0f * 2.5e-6f));
-    assert(feq(st.bus_v, 9600.0f * 0.00125f));
-    assert(feq(st.current_a, 4096.0f * lsb));
-    assert(feq(st.power_w, 1966.0f * 25.0f * lsb));
+    assert(feq(sample->shunt_voltage.value, 1600.0f * 2.5e-6f));
+    assert(feq(sample->bus_voltage.value, 9600.0f * 0.00125f));
+    assert(feq(sample->current.value, 4096.0f * lsb));
+    assert(feq(sample->power.value, 1966.0f * 25.0f * lsb));
 
     /* signed shunt/current registers decode negative values */
-    fake.regs[INA_REG_SHUNT_VOLTAGE] = (uint16_t)(int16_t)-1600;
-    fake.regs[INA_REG_CURRENT] = (uint16_t)(int16_t)-4096;
-    assert(ina_read(&h, &cfg, &st) == 0 && st.ok);
-    assert(feq(st.shunt_v, -1600.0f * 2.5e-6f));
-    assert(feq(st.current_a, -4096.0f * lsb));
+    bus.regs[static_cast<std::size_t>(InaReg::ShuntVoltage)] =
+        static_cast<std::uint16_t>(static_cast<std::int16_t>(-1600));
+    bus.regs[static_cast<std::size_t>(InaReg::Current)] = static_cast<std::uint16_t>(static_cast<std::int16_t>(-4096));
+    sample = ina.read();
+    assert(sample);
+    assert(feq(sample->shunt_voltage.value, -1600.0f * 2.5e-6f));
+    assert(feq(sample->current.value, -4096.0f * lsb));
 
-    fake.fail_read = true;
-    ina_state_t bad = {1.0f, 2.0f, 3.0f, 4.0f, true};
-    assert(ina_read(&h, &cfg, &bad) == -1 && !bad.ok);
-    assert(bad.bus_v == 0.0f && bad.shunt_v == 0.0f && bad.current_a == 0.0f && bad.power_w == 0.0f);
-    fake.fail_read = false;
-    assert(ina_read(&h, &cfg, &bad) == 0 && bad.ok);
+    bus.fail_transfer = true;
+    auto bad = ina.read();
+    assert(!bad && bad.error().kind == BusError::Nack);
+    bus.fail_transfer = false;
+    assert(ina.read());
 
-    printf("test_ina226: all passed\n");
+    std::printf("test_ina226: all passed\n");
     return 0;
 }
