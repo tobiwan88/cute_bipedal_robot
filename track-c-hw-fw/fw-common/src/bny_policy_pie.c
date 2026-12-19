@@ -2,15 +2,46 @@
 #include <math.h>
 #include <string.h>
 
+/* ELU negative branch without libm expm1f (~260 cycles/call on S31, bench row):
+ * LUT over y in [-16, 0] at step 1/32 with linear interpolation (max abs err
+ * 1.2e-4, well under the next layer's INT8 step), saturating to -1 below -16.
+ * Table entries are expm1(-i/32), i = 0..512. Same alpha=1 ELU as bny_policy.c. */
+static float sEluNegLut[513];
+static bool sEluNegLutReady;
+
+static inline __attribute__((always_inline)) float elu_fast(float y) {
+    if (y >= 0.0f) {
+        return y;
+    }
+    if (y <= -16.0f) {
+        return -1.0f;
+    }
+    /* Table lives in BSS (internal SRAM): a flash-resident LUT measured
+     * +24k cycles/eval on target (cache thrash against the weight stream),
+     * while libm expm1f costs ~260 cycles/call. Filled once on first use
+     * (513 expm1f calls); eval only runs on the control core (ctrl task +
+     * bench), and a preempted re-fill writes identical values. */
+    if (!sEluNegLutReady) {
+        for (int i = 0; i <= 512; ++i)
+            sEluNegLut[i] = expm1f(-(float)i / 32.0f);
+        sEluNegLutReady = true;
+    }
+    const float x = -y * 32.0f; /* [0, 512) */
+    const int idx = (int)x;
+    const float frac = x - (float)idx;
+    const float a = sEluNegLut[idx];
+    return a + (sEluNegLut[idx + 1] - a) * frac;
+}
+
 /* Same float activation as bny_policy.c (ELU hidden, tanh output). */
-static inline float act_fn_pie(float y, bool is_last) {
+static inline __attribute__((always_inline)) float act_fn_pie(float y, bool is_last) {
     if (is_last) {
         return tanhf(y);
     }
-    return (y >= 0.0f) ? y : expm1f(y);
+    return elu_fast(y);
 }
 
-static int32_t dot_s8_portable(const int8_t* a, const int8_t* b, uint32_t n) {
+static inline __attribute__((always_inline)) int32_t dot_s8_portable(const int8_t* a, const int8_t* b, uint32_t n) {
     int32_t acc = 0;
     for (uint32_t i = 0; i < n; i++) {
         acc += (int32_t)a[i] * (int32_t)b[i];
@@ -111,6 +142,16 @@ int32_t bny_policy_pie_dot_s8(const int8_t* a, const int8_t* b, uint32_t n) {
 #endif
 }
 
+/* Inlined dispatch for the eval row loop (330 rows/eval; a call per row cost
+ * several k cycles at -Os). The public wrapper above stays for bench/tests. */
+static inline __attribute__((always_inline)) int32_t dot_s8_fast(const int8_t* a, const int8_t* b, uint32_t n) {
+#if defined(BNY_POLICY_HAS_PIE) && defined(__riscv)
+    return dot_s8_pie_asm(a, b, n);
+#else
+    return dot_s8_portable(a, b, n);
+#endif
+}
+
 /* Per-tensor symmetric activation quantization: q = round_half_away(x * 127/max|x|),
  * clamped to [-127, 127]. Returns the dequant scale max|x|/127 (0 when x is all
  * zero, in which case q is all zero and every dot is 0). Plain IEEE float ops
@@ -128,15 +169,15 @@ static float quantize_act_s8(const float* x, uint16_t n, int8_t* q) {
         return 0.0f;
     }
     const float inv = 127.0f / amax;
+    /* Round-to-nearest via the 2^23 magic add + bitcast extract: |v| <= 127
+     * (x is bounded by amax), so v + 1.5*2^23 lands in [2^23, 2^24) where the
+     * float mantissa holds round(v) + 2^22 — no fcvt, no clamp branches (the
+     * clamp was provably dead), ties-to-even instead of half-away. */
     for (uint16_t i = 0; i < n; i++) {
-        const float v = x[i] * inv;
-        int32_t qi = (int32_t)(v >= 0.0f ? v + 0.5f : v - 0.5f);
-        if (qi > 127) {
-            qi = 127;
-        } else if (qi < -127) {
-            qi = -127;
-        }
-        q[i] = (int8_t)qi;
+        const float f = x[i] * inv + 12582912.0f;
+        uint32_t bits;
+        memcpy(&bits, &f, sizeof(bits));
+        q[i] = (int8_t)((int32_t)(bits & 0x7FFFFFu) - 4194304);
     }
     return amax / 127.0f;
 }
@@ -166,15 +207,20 @@ bool bny_policy_eval_pie(const bny_policy_i8_t* net, bny_policy_pie_ctx_t* ctx, 
     uint16_t expect_in = net->obs_dim; /* validate layer chaining before any read past the prefix */
     for (uint8_t li = 0; li < net->num_layers; li++) {
         const bny_layer_i8_t* L = &net->layers[li];
-        if (!L->w || !L->scale || !L->bias || L->in_dim != expect_in || L->out_dim > BNY_MAX_WIDTH) {
+        const uint16_t stride = L->stride ? L->stride : L->in_dim;
+        if (!L->w || !L->scale || !L->bias || L->in_dim != expect_in || L->out_dim > BNY_MAX_WIDTH ||
+            stride < L->in_dim || stride > BNY_MAX_WIDTH) {
             return false;
         }
         expect_in = L->out_dim;
         const bool is_last = (li + 1u == net->num_layers);
         const float sx = quantize_act_s8(act_in, L->in_dim, ctx->q);
+        if (stride > L->in_dim) {
+            memset(ctx->q + L->in_dim, 0, stride - L->in_dim); /* padded weight columns are zero */
+        }
         for (uint16_t r = 0; r < L->out_dim; r++) {
-            const int8_t* wr = L->w + (size_t)r * L->in_dim;
-            const int32_t dot = bny_policy_pie_dot_s8(ctx->q, wr, L->in_dim);
+            const int8_t* wr = L->w + (size_t)r * stride;
+            const int32_t dot = dot_s8_fast(ctx->q, wr, stride);
             const float y = (float)dot * (sx * L->scale[r]) + L->bias[r];
             act_out[r] = act_fn_pie(y, is_last);
         }

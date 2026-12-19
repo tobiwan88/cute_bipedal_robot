@@ -73,13 +73,14 @@ int main(void) {
                              .obs_dim = 135,
                              .act_dim = 10,
                              .layers = {{135, 128, w0, b0}, {128, 128, w1, b1}, {128, 64, w2, b2}, {64, 10, w3, b3}}};
-    bny_policy_i8_t pi8 = {
-        .num_layers = 4,
-        .obs_dim = 135,
-        .act_dim = 10,
-        .in_scale = NULL,
-        .layers = {
-            {135, 128, qi0, sc0, b0}, {128, 128, qi1, sc1, b1}, {128, 64, qi2, sc2, b2}, {64, 10, qi3, sc3, b3}}};
+    bny_policy_i8_t pi8 = {.num_layers = 4,
+                           .obs_dim = 135,
+                           .act_dim = 10,
+                           .in_scale = NULL,
+                           .layers = {{135, 128, qi0, sc0, b0, 0},
+                                      {128, 128, qi1, sc1, b1, 0},
+                                      {128, 64, qi2, sc2, b2, 0},
+                                      {64, 10, qi3, sc3, b3, 0}}};
 
     float max_diff = 0.0f;
     float in135[135], out_f32[10], out_i8[10];
@@ -127,6 +128,31 @@ int main(void) {
                 naive += (int32_t)va[i] * (int32_t)vb[i];
             }
             assert(bny_policy_pie_dot_s8(va, vb, lens[li]) == naive);
+        }
+    }
+
+    /* 4b. Stride-padded layer 0 (16 B rows, zero columns) == unpadded, both runners. */
+    {
+        static int8_t qi0_pad[128 * 144];
+        for (size_t r = 0; r < 128; r++)
+            for (size_t c = 0; c < 135; c++)
+                qi0_pad[r * 144 + c] = qi0[r * 135 + c];
+        bny_policy_i8_t pi8_pad = pi8;
+        pi8_pad.layers[0].w = qi0_pad;
+        pi8_pad.layers[0].stride = 144;
+        static bny_policy_pie_ctx_t pctx2;
+        for (int t = 0; t < 20; t++) {
+            for (size_t i = 0; i < 135; i++)
+                in135[i] = (((float)rand() / (float)RAND_MAX) * 2.0f - 1.0f);
+            float out_pad_i8[10], out_pad_pie[10], out_ref_pie[10];
+            assert(bny_policy_eval_i8(&pi8_pad, in135, out_pad_i8));
+            assert(bny_policy_eval_i8(&pi8, in135, out_i8));
+            assert(bny_policy_eval_pie(&pi8_pad, &pctx2, in135, out_pad_pie));
+            assert(bny_policy_eval_pie(&pi8, &pctx2, in135, out_ref_pie));
+            for (size_t j = 0; j < 10; j++) {
+                assert(fabsf(out_pad_i8[j] - out_i8[j]) < 1e-7f);
+                assert(fabsf(out_pad_pie[j] - out_ref_pie[j]) < 1e-7f);
+            }
         }
     }
 

@@ -55,6 +55,16 @@ void FaceDisplay::init_display() {
     gpio_set_direction(bny_pins::PIN_DISP_BL, GPIO_MODE_OUTPUT);
     gpio_set_level(bny_pins::PIN_DISP_BL, 1);
 
+    // Sprites flash->PSRAM once at boot (render streams them every frame;
+    // flash reads ~15 MB/s vs PSRAM ~93 MB/s measured on target).
+    const size_t sprite_bytes = bny::face_sprite_storage_bytes();
+    void* sprite_blob = heap_caps_malloc(sprite_bytes, MALLOC_CAP_SPIRAM);
+    if (sprite_blob && bny::face_sprites_to_ram(sprite_blob)) {
+        ESP_LOGI(TAG, "face: sprites %u B copied to PSRAM", (unsigned)sprite_bytes);
+    } else {
+        ESP_LOGW(TAG, "face: sprites stay in flash (%u B)", (unsigned)sprite_bytes);
+    }
+
     fb_ = (uint16_t*)heap_caps_malloc((size_t)bny::kFaceW * bny::kFaceH * 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA);
     ESP_ERROR_CHECK(fb_ ? ESP_OK : ESP_ERR_NO_MEM);
     prev_ = (uint16_t*)heap_caps_malloc((size_t)bny::kFaceW * bny::kFaceH * 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA);

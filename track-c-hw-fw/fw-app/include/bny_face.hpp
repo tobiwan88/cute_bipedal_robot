@@ -9,6 +9,7 @@
 // stays fully procedural. Head bbox corners carry the sheet bg, so bg must
 // stay at the default 0x1082.
 #include "bny_cmd.hpp"
+#include <cstddef>
 #include <cstdint>
 #include <span>
 
@@ -31,6 +32,13 @@ struct FaceParams {
 };
 
 void render_face(std::span<uint16_t> fb, int w, int h, const FaceParams& p);
+
+// Sprite storage: flash reads are ~15 MB/s on S31 vs ~93 MB/s PSRAM, and every
+// render streams the full sprite set. face_sprites_to_ram copies all arrays
+// into dst (face_sprite_storage_bytes() bytes, 4 B-aligned per array) and
+// repoints the renderer; returns false (flash pointers kept) on null/no-assets.
+size_t face_sprite_storage_bytes();
+bool face_sprites_to_ram(void* dst);
 
 // Expression for a robot mode; expired commands keep the last mode's face.
 inline Expr expr_for_mode(Mode m) {

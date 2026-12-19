@@ -47,9 +47,11 @@ typedef struct {
 typedef struct {
     uint16_t in_dim;
     uint16_t out_dim;
-    const int8_t* w;    /* row-major symmetric INT8 [out_dim, in_dim] */
+    const int8_t* w;    /* row-major symmetric INT8 [out_dim, stride] (zero-padded columns) */
     const float* scale; /* per-output-row dequant scale [out_dim] */
     const float* bias;  /* [out_dim] */
+    uint16_t stride;    /* row pitch in w; 0 = in_dim (unpadded). Exporter pads to 16 so
+                           PIE rows stay 16 B-aligned (n=135 unpadded cost 185 vs 66 cycles padded). */
 } bny_layer_i8_t;
 
 typedef struct {

@@ -69,10 +69,10 @@ int main() {
     pi.obs_dim = 135;
     pi.act_dim = 10;
     pi.in_scale = nullptr;
-    pi.layers[0] = {135, 128, q0, s0, b0};
-    pi.layers[1] = {128, 128, q1, s1, b1};
-    pi.layers[2] = {128, 64, q2, s2, b2};
-    pi.layers[3] = {64, 10, q3, s3, b3};
+    pi.layers[0] = {135, 128, q0, s0, b0, 0};
+    pi.layers[1] = {128, 128, q1, s1, b1, 0};
+    pi.layers[2] = {128, 64, q2, s2, b2, 0};
+    pi.layers[3] = {64, 10, q3, s3, b3, 0};
 
     const size_t wbytes = sizeof(q0) + sizeof(q1) + sizeof(q2) + sizeof(q3) + sizeof(s0) + sizeof(s1) + sizeof(s2) +
                           sizeof(s3) + sizeof(b0) + sizeof(b1) + sizeof(b2) + sizeof(b3);

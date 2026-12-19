@@ -143,6 +143,37 @@ struct Part {
     int x, y, w, h;
 };
 
+// Sprite pointers: flash (generated arrays) until face_sprites_to_ram copies
+// them into PSRAM at boot — flash reads run at ~15 MB/s on S31, PSRAM ~6x
+// faster, and a render streams the whole 178 KB sprite set through them.
+const uint16_t* sHead = kHead.data();
+const uint16_t* sEyeOpenL = kPartEyeOpenL.data();
+const uint8_t* sEyeOpenLAlpha = kPartEyeOpenLAlpha.data();
+const uint16_t* sEyeOpenR = kPartEyeOpenR.data();
+const uint8_t* sEyeOpenRAlpha = kPartEyeOpenRAlpha.data();
+const uint16_t* sEyeHalfL = kPartEyeHalfL.data();
+const uint8_t* sEyeHalfLAlpha = kPartEyeHalfLAlpha.data();
+const uint16_t* sEyeHalfR = kPartEyeHalfR.data();
+const uint8_t* sEyeHalfRAlpha = kPartEyeHalfRAlpha.data();
+const uint16_t* sEyeClosedL = kPartEyeClosedL.data();
+const uint8_t* sEyeClosedLAlpha = kPartEyeClosedLAlpha.data();
+const uint16_t* sEyeClosedR = kPartEyeClosedR.data();
+const uint8_t* sEyeClosedRAlpha = kPartEyeClosedRAlpha.data();
+const uint16_t* sEyeHappyL = kPartEyeHappyL.data();
+const uint8_t* sEyeHappyLAlpha = kPartEyeHappyLAlpha.data();
+const uint16_t* sEyeHappyR = kPartEyeHappyR.data();
+const uint8_t* sEyeHappyRAlpha = kPartEyeHappyRAlpha.data();
+const uint16_t* sNose = kPartNose.data();
+const uint8_t* sNoseAlpha = kPartNoseAlpha.data();
+const uint16_t* sMouthW = kPartMouthW.data();
+const uint8_t* sMouthWAlpha = kPartMouthWAlpha.data();
+const uint16_t* sMouthOpen = kPartMouthOpen.data();
+const uint8_t* sMouthOpenAlpha = kPartMouthOpenAlpha.data();
+const uint16_t* sBlushL = kPartBlushL.data();
+const uint8_t* sBlushLAlpha = kPartBlushLAlpha.data();
+const uint16_t* sBlushR = kPartBlushR.data();
+const uint8_t* sBlushRAlpha = kPartBlushRAlpha.data();
+
 // Opaque centered blit with clipping (head).
 void blit_head(std::span<uint16_t> fb, int w, int h, int ox, int oy) {
     for (int y = 0; y < h; ++y) {
@@ -152,7 +183,7 @@ void blit_head(std::span<uint16_t> fb, int w, int h, int ox, int oy) {
         const int x1 = std::min(ox + kHeadW, w);
         if (x0 >= x1) continue;
         std::memcpy(fb.data() + (size_t)y * (size_t)w + (size_t)x0,
-                    kHead.data() + (size_t)sy * (size_t)kHeadW + (size_t)(x0 - ox),
+                    sHead + (size_t)sy * (size_t)kHeadW + (size_t)(x0 - ox),
                     (size_t)(x1 - x0) * sizeof(uint16_t));
     }
 }
@@ -169,72 +200,72 @@ inline uint16_t pack565(int r, int g, int b) {
 }
 
 // Premultiplied-alpha part over the head, clipped; (dx,dy) is the look shift.
+// Opaque runs copy with memcpy (sequential fb writes); only the semi-transparent
+// edge pixels blend per pixel.
 void draw_part(std::span<uint16_t> fb, int w, int h, int ox, int oy, const Part& p, int dx, int dy) {
     for (int sy = 0; sy < p.h; ++sy) {
         const int y = oy + p.y + dy + sy;
         if (y < 0 || y >= h) continue;
         uint16_t* row = fb.data() + (size_t)y * (size_t)w;
-        for (int sx = 0; sx < p.w; ++sx) {
-            const int x = ox + p.x + dx + sx;
-            if (x < 0 || x >= w) continue;
-            const size_t i = (size_t)sy * (size_t)p.w + (size_t)sx;
-            const uint8_t a = p.alpha[i];
-            if (a == 0) continue;
-            const uint16_t s = p.rgb[i];
-            if (a == 255) {
-                row[x] = s;
+        const uint8_t* arow = p.alpha + (size_t)sy * (size_t)p.w;
+        const uint16_t* srow = p.rgb + (size_t)sy * (size_t)p.w;
+        const int dst_x = ox + p.x + dx;
+        const int sx0 = std::max(0, -dst_x);
+        const int sx1 = std::min(p.w, w - dst_x);
+        int sx = sx0;
+        while (sx < sx1) {
+            const uint8_t a = arow[sx];
+            if (a == 0) {
+                ++sx;
                 continue;
             }
+            const int x = dst_x + sx;
+            if (a == 255) {
+                int run = sx + 1;
+                while (run < sx1 && arow[run] == 255)
+                    ++run;
+                std::memcpy(row + x, srow + sx, (size_t)(run - sx) * sizeof(uint16_t));
+                sx = run;
+                continue;
+            }
+            const uint16_t s = srow[sx];
             const uint16_t d = row[x];
             const int inv = 255 - a;
             row[x] = pack565(expand5(s >> 11) + expand5(d >> 11) * inv / 255,
                              expand6(s) + expand6(d) * inv / 255,
                              expand5(s) + expand5(d) * inv / 255);
+            ++sx;
         }
     }
 }
 
 void render_sprite_face(std::span<uint16_t> fb, int w, int h, const FaceParams& p) {
     const int ox = (w - kHeadW) / 2, oy = (h - kHeadH) / 2;
+    // bg only outside the head rect (the opaque head blit covers the rest) —
+    // a full-frame fill cost 1.65 ms of PSRAM writes on target.
+    for (int y = 0; y < h; ++y) {
+        if (y < oy || y >= oy + kHeadH) {
+            fill_span(fb, w, h, y, 0, w - 1, p.bg);
+        } else {
+            fill_span(fb, w, h, y, 0, ox - 1, p.bg);
+            fill_span(fb, w, h, y, ox + kHeadW, w - 1, p.bg);
+        }
+    }
     blit_head(fb, w, h, ox, oy);
     const int ex = (int)p.look_x * 3, ey = (int)p.look_y * 2; // eyes lead the look
     const int mx = p.look_x, my = p.look_y;                   // features follow at 1/3
-    draw_part(fb,
-              w,
-              h,
-              ox,
-              oy,
-              Part{kPartBlushL.data(), kPartBlushLAlpha.data(), kPartBlushLX, kPartBlushLY, kPartBlushLW, kPartBlushLH},
-              mx,
-              my);
-    draw_part(fb,
-              w,
-              h,
-              ox,
-              oy,
-              Part{kPartBlushR.data(), kPartBlushRAlpha.data(), kPartBlushRX, kPartBlushRY, kPartBlushRW, kPartBlushRH},
-              mx,
-              my);
-    draw_part(fb,
-              w,
-              h,
-              ox,
-              oy,
-              Part{kPartNose.data(), kPartNoseAlpha.data(), kPartNoseX, kPartNoseY, kPartNoseW, kPartNoseH},
-              mx,
-              my);
+    draw_part(
+        fb, w, h, ox, oy, Part{sBlushL, sBlushLAlpha, kPartBlushLX, kPartBlushLY, kPartBlushLW, kPartBlushLH}, mx, my);
+    draw_part(
+        fb, w, h, ox, oy, Part{sBlushR, sBlushRAlpha, kPartBlushRX, kPartBlushRY, kPartBlushRW, kPartBlushRH}, mx, my);
+    draw_part(fb, w, h, ox, oy, Part{sNose, sNoseAlpha, kPartNoseX, kPartNoseY, kPartNoseW, kPartNoseH}, mx, my);
     if (p.expr == Expr::Happy) {
         draw_part(fb,
                   w,
                   h,
                   ox,
                   oy,
-                  Part{kPartMouthOpen.data(),
-                       kPartMouthOpenAlpha.data(),
-                       kPartMouthOpenX,
-                       kPartMouthOpenY,
-                       kPartMouthOpenW,
-                       kPartMouthOpenH},
+                  Part{sMouthOpen, sMouthOpenAlpha, kPartMouthOpenX, kPartMouthOpenY, kPartMouthOpenW, kPartMouthOpenH},
                   mx,
                   my);
         draw_part(fb,
@@ -242,12 +273,7 @@ void render_sprite_face(std::span<uint16_t> fb, int w, int h, const FaceParams& 
                   h,
                   ox,
                   oy,
-                  Part{kPartEyeHappyL.data(),
-                       kPartEyeHappyLAlpha.data(),
-                       kPartEyeHappyLX,
-                       kPartEyeHappyLY,
-                       kPartEyeHappyLW,
-                       kPartEyeHappyLH},
+                  Part{sEyeHappyL, sEyeHappyLAlpha, kPartEyeHappyLX, kPartEyeHappyLY, kPartEyeHappyLW, kPartEyeHappyLH},
                   ex,
                   ey);
         draw_part(fb,
@@ -255,24 +281,13 @@ void render_sprite_face(std::span<uint16_t> fb, int w, int h, const FaceParams& 
                   h,
                   ox,
                   oy,
-                  Part{kPartEyeHappyR.data(),
-                       kPartEyeHappyRAlpha.data(),
-                       kPartEyeHappyRX,
-                       kPartEyeHappyRY,
-                       kPartEyeHappyRW,
-                       kPartEyeHappyRH},
+                  Part{sEyeHappyR, sEyeHappyRAlpha, kPartEyeHappyRX, kPartEyeHappyRY, kPartEyeHappyRW, kPartEyeHappyRH},
                   ex,
                   ey);
         return;
     }
-    draw_part(fb,
-              w,
-              h,
-              ox,
-              oy,
-              Part{kPartMouthW.data(), kPartMouthWAlpha.data(), kPartMouthWX, kPartMouthWY, kPartMouthWW, kPartMouthWH},
-              mx,
-              my);
+    draw_part(
+        fb, w, h, ox, oy, Part{sMouthW, sMouthWAlpha, kPartMouthWX, kPartMouthWY, kPartMouthWW, kPartMouthWH}, mx, my);
     if (p.expr == Expr::Error) { // red X over the open-eye spots (no error-eye part exists)
         const int exs[2] = {ox + kPartEyeOpenLX + kPartEyeOpenLW / 2 + ex,
                             ox + kPartEyeOpenRX + kPartEyeOpenRW / 2 + ex};
@@ -290,12 +305,7 @@ void render_sprite_face(std::span<uint16_t> fb, int w, int h, const FaceParams& 
                   h,
                   ox,
                   oy,
-                  Part{kPartEyeHalfL.data(),
-                       kPartEyeHalfLAlpha.data(),
-                       kPartEyeHalfLX,
-                       kPartEyeHalfLY,
-                       kPartEyeHalfLW,
-                       kPartEyeHalfLH},
+                  Part{sEyeHalfL, sEyeHalfLAlpha, kPartEyeHalfLX, kPartEyeHalfLY, kPartEyeHalfLW, kPartEyeHalfLH},
                   ex,
                   ey);
         draw_part(fb,
@@ -303,12 +313,7 @@ void render_sprite_face(std::span<uint16_t> fb, int w, int h, const FaceParams& 
                   h,
                   ox,
                   oy,
-                  Part{kPartEyeHalfR.data(),
-                       kPartEyeHalfRAlpha.data(),
-                       kPartEyeHalfRX,
-                       kPartEyeHalfRY,
-                       kPartEyeHalfRW,
-                       kPartEyeHalfRH},
+                  Part{sEyeHalfR, sEyeHalfRAlpha, kPartEyeHalfRX, kPartEyeHalfRY, kPartEyeHalfRW, kPartEyeHalfRH},
                   ex,
                   ey);
         rect_outline(fb, w, h, w - 70, 14, 46, 20, p.fg);
@@ -320,44 +325,31 @@ void render_sprite_face(std::span<uint16_t> fb, int w, int h, const FaceParams& 
     const bool closed = p.blink >= 50 || p.expr == Expr::Sleep;
     const bool half = p.expr == Expr::Focus && !closed;
     if (closed) {
-        draw_part(fb,
-                  w,
-                  h,
-                  ox,
-                  oy,
-                  Part{kPartEyeClosedL.data(),
-                       kPartEyeClosedLAlpha.data(),
-                       kPartEyeClosedLX,
-                       kPartEyeClosedLY,
-                       kPartEyeClosedLW,
-                       kPartEyeClosedLH},
-                  ex,
-                  ey);
-        draw_part(fb,
-                  w,
-                  h,
-                  ox,
-                  oy,
-                  Part{kPartEyeClosedR.data(),
-                       kPartEyeClosedRAlpha.data(),
-                       kPartEyeClosedRX,
-                       kPartEyeClosedRY,
-                       kPartEyeClosedRW,
-                       kPartEyeClosedRH},
-                  ex,
-                  ey);
+        draw_part(
+            fb,
+            w,
+            h,
+            ox,
+            oy,
+            Part{sEyeClosedL, sEyeClosedLAlpha, kPartEyeClosedLX, kPartEyeClosedLY, kPartEyeClosedLW, kPartEyeClosedLH},
+            ex,
+            ey);
+        draw_part(
+            fb,
+            w,
+            h,
+            ox,
+            oy,
+            Part{sEyeClosedR, sEyeClosedRAlpha, kPartEyeClosedRX, kPartEyeClosedRY, kPartEyeClosedRW, kPartEyeClosedRH},
+            ex,
+            ey);
     } else if (half) {
         draw_part(fb,
                   w,
                   h,
                   ox,
                   oy,
-                  Part{kPartEyeHalfL.data(),
-                       kPartEyeHalfLAlpha.data(),
-                       kPartEyeHalfLX,
-                       kPartEyeHalfLY,
-                       kPartEyeHalfLW,
-                       kPartEyeHalfLH},
+                  Part{sEyeHalfL, sEyeHalfLAlpha, kPartEyeHalfLX, kPartEyeHalfLY, kPartEyeHalfLW, kPartEyeHalfLH},
                   ex,
                   ey);
         draw_part(fb,
@@ -365,12 +357,7 @@ void render_sprite_face(std::span<uint16_t> fb, int w, int h, const FaceParams& 
                   h,
                   ox,
                   oy,
-                  Part{kPartEyeHalfR.data(),
-                       kPartEyeHalfRAlpha.data(),
-                       kPartEyeHalfRX,
-                       kPartEyeHalfRY,
-                       kPartEyeHalfRW,
-                       kPartEyeHalfRH},
+                  Part{sEyeHalfR, sEyeHalfRAlpha, kPartEyeHalfRX, kPartEyeHalfRY, kPartEyeHalfRW, kPartEyeHalfRH},
                   ex,
                   ey);
     } else {
@@ -379,12 +366,7 @@ void render_sprite_face(std::span<uint16_t> fb, int w, int h, const FaceParams& 
                   h,
                   ox,
                   oy,
-                  Part{kPartEyeOpenL.data(),
-                       kPartEyeOpenLAlpha.data(),
-                       kPartEyeOpenLX,
-                       kPartEyeOpenLY,
-                       kPartEyeOpenLW,
-                       kPartEyeOpenLH},
+                  Part{sEyeOpenL, sEyeOpenLAlpha, kPartEyeOpenLX, kPartEyeOpenLY, kPartEyeOpenLW, kPartEyeOpenLH},
                   ex,
                   ey);
         draw_part(fb,
@@ -392,12 +374,7 @@ void render_sprite_face(std::span<uint16_t> fb, int w, int h, const FaceParams& 
                   h,
                   ox,
                   oy,
-                  Part{kPartEyeOpenR.data(),
-                       kPartEyeOpenRAlpha.data(),
-                       kPartEyeOpenRX,
-                       kPartEyeOpenRY,
-                       kPartEyeOpenRW,
-                       kPartEyeOpenRH},
+                  Part{sEyeOpenR, sEyeOpenRAlpha, kPartEyeOpenRX, kPartEyeOpenRY, kPartEyeOpenRW, kPartEyeOpenRH},
                   ex,
                   ey);
     }
@@ -406,16 +383,90 @@ void render_sprite_face(std::span<uint16_t> fb, int w, int h, const FaceParams& 
 
 } // namespace
 
+#if BNY_FACE_HAS_SPRITES
+size_t face_sprite_storage_bytes() {
+    auto A = [](size_t n) { return (n + 3) & ~(size_t)3; }; // per-array 4 B alignment, as in the copy below
+    return A(kHead.size() * sizeof(uint16_t)) + A(kPartEyeOpenL.size() * sizeof(uint16_t)) +
+           A(kPartEyeOpenLAlpha.size()) + A(kPartEyeOpenR.size() * sizeof(uint16_t)) + A(kPartEyeOpenRAlpha.size()) +
+           A(kPartEyeHalfL.size() * sizeof(uint16_t)) + A(kPartEyeHalfLAlpha.size()) +
+           A(kPartEyeHalfR.size() * sizeof(uint16_t)) + A(kPartEyeHalfRAlpha.size()) +
+           A(kPartEyeClosedL.size() * sizeof(uint16_t)) + A(kPartEyeClosedLAlpha.size()) +
+           A(kPartEyeClosedR.size() * sizeof(uint16_t)) + A(kPartEyeClosedRAlpha.size()) +
+           A(kPartEyeHappyL.size() * sizeof(uint16_t)) + A(kPartEyeHappyLAlpha.size()) +
+           A(kPartEyeHappyR.size() * sizeof(uint16_t)) + A(kPartEyeHappyRAlpha.size()) +
+           A(kPartNose.size() * sizeof(uint16_t)) + A(kPartNoseAlpha.size()) +
+           A(kPartMouthW.size() * sizeof(uint16_t)) + A(kPartMouthWAlpha.size()) +
+           A(kPartMouthOpen.size() * sizeof(uint16_t)) + A(kPartMouthOpenAlpha.size()) +
+           A(kPartBlushL.size() * sizeof(uint16_t)) + A(kPartBlushLAlpha.size()) +
+           A(kPartBlushR.size() * sizeof(uint16_t)) + A(kPartBlushRAlpha.size());
+}
+
+// Copies every sprite array into dst (face_sprite_storage_bytes() bytes, e.g. a
+// PSRAM allocation) in the order below and repoints the renderers at the copy.
+bool face_sprites_to_ram(void* dst) {
+    if (!dst) return false;
+    uint8_t* p = static_cast<uint8_t*>(dst);
+    auto alignp = [&]() { p = reinterpret_cast<uint8_t*>((reinterpret_cast<uintptr_t>(p) + 3) & ~(uintptr_t)3); };
+    auto put16 = [&](const uint16_t* src, size_t n, const uint16_t*& slot) {
+        alignp();
+        std::memcpy(p, src, n * sizeof(uint16_t));
+        slot = reinterpret_cast<const uint16_t*>(p);
+        p += n * sizeof(uint16_t);
+    };
+    auto put8 = [&](const uint8_t* src, size_t n, const uint8_t*& slot) {
+        alignp();
+        std::memcpy(p, src, n);
+        slot = p;
+        p += n;
+    };
+    put16(kHead.data(), kHead.size(), sHead);
+    put16(kPartEyeOpenL.data(), kPartEyeOpenL.size(), sEyeOpenL);
+    put8(kPartEyeOpenLAlpha.data(), kPartEyeOpenLAlpha.size(), sEyeOpenLAlpha);
+    put16(kPartEyeOpenR.data(), kPartEyeOpenR.size(), sEyeOpenR);
+    put8(kPartEyeOpenRAlpha.data(), kPartEyeOpenRAlpha.size(), sEyeOpenRAlpha);
+    put16(kPartEyeHalfL.data(), kPartEyeHalfL.size(), sEyeHalfL);
+    put8(kPartEyeHalfLAlpha.data(), kPartEyeHalfLAlpha.size(), sEyeHalfLAlpha);
+    put16(kPartEyeHalfR.data(), kPartEyeHalfR.size(), sEyeHalfR);
+    put8(kPartEyeHalfRAlpha.data(), kPartEyeHalfRAlpha.size(), sEyeHalfRAlpha);
+    put16(kPartEyeClosedL.data(), kPartEyeClosedL.size(), sEyeClosedL);
+    put8(kPartEyeClosedLAlpha.data(), kPartEyeClosedLAlpha.size(), sEyeClosedLAlpha);
+    put16(kPartEyeClosedR.data(), kPartEyeClosedR.size(), sEyeClosedR);
+    put8(kPartEyeClosedRAlpha.data(), kPartEyeClosedRAlpha.size(), sEyeClosedRAlpha);
+    put16(kPartEyeHappyL.data(), kPartEyeHappyL.size(), sEyeHappyL);
+    put8(kPartEyeHappyLAlpha.data(), kPartEyeHappyLAlpha.size(), sEyeHappyLAlpha);
+    put16(kPartEyeHappyR.data(), kPartEyeHappyR.size(), sEyeHappyR);
+    put8(kPartEyeHappyRAlpha.data(), kPartEyeHappyRAlpha.size(), sEyeHappyRAlpha);
+    put16(kPartNose.data(), kPartNose.size(), sNose);
+    put8(kPartNoseAlpha.data(), kPartNoseAlpha.size(), sNoseAlpha);
+    put16(kPartMouthW.data(), kPartMouthW.size(), sMouthW);
+    put8(kPartMouthWAlpha.data(), kPartMouthWAlpha.size(), sMouthWAlpha);
+    put16(kPartMouthOpen.data(), kPartMouthOpen.size(), sMouthOpen);
+    put8(kPartMouthOpenAlpha.data(), kPartMouthOpenAlpha.size(), sMouthOpenAlpha);
+    put16(kPartBlushL.data(), kPartBlushL.size(), sBlushL);
+    put8(kPartBlushLAlpha.data(), kPartBlushLAlpha.size(), sBlushLAlpha);
+    put16(kPartBlushR.data(), kPartBlushR.size(), sBlushR);
+    put8(kPartBlushRAlpha.data(), kPartBlushRAlpha.size(), sBlushRAlpha);
+    return true;
+}
+#else
+size_t face_sprite_storage_bytes() {
+    return 0;
+}
+bool face_sprites_to_ram(void*) {
+    return false;
+}
+#endif
+
 void render_face(std::span<uint16_t> fb, int w, int h, const FaceParams& p) {
     if (w <= 0 || h <= 0 || fb.size() < (size_t)w * (size_t)h) return;
-    std::fill(fb.begin(), fb.begin() + (size_t)w * (size_t)h, p.bg);
 
 #if BNY_FACE_HAS_SPRITES
     // Composed expressions (all six; Error/LowBatt overlay procedural marks on
-    // the head). The procedural drawing below is the no-assets fallback.
+    // the head, border bg fill inside). Procedural below is the no-assets path.
     render_sprite_face(fb, w, h, p);
     return;
 #endif
+    std::fill(fb.begin(), fb.begin() + (size_t)w * (size_t)h, p.bg);
 
     const int lx = w / 2, eye_y = h * 42 / 100, mouth_y = h * 68 / 100;
     const int ex_l = w * 32 / 100 + p.look_x * 8, ex_r = w * 68 / 100 + p.look_x * 8;

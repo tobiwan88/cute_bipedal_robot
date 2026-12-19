@@ -112,7 +112,7 @@ def _eval_mujoco_parity(onnx_path, in_scale, q_layers, episodes=5, dr_scale=0.0)
     return results, np.stack(sample_obs)
 
 
-def _fmt_array(name, dtype, arr):
+def _fmt_array(name, dtype, arr, align=0):
     flat = arr.reshape(-1)
     if dtype == "int8_t":
         vals = [f"{int(v)}" for v in flat]
@@ -125,7 +125,8 @@ def _fmt_array(name, dtype, arr):
                 s += ".0"  # bare "0f"/"1f" is not a valid float literal
             vals.append(f"{s}f")
         per_line = 10
-    lines = [f"static const {dtype} {name}[{len(vals)}] = {{"]
+    attr = f" __attribute__((aligned({align})))" if align else ""
+    lines = [f"static const {dtype} {name}[{len(vals)}]{attr} = {{"]
     for i in range(0, len(vals), per_line):
         lines.append("    " + ", ".join(vals[i : i + per_line]) + ",")
     lines.append("};")
@@ -146,13 +147,18 @@ def write_header(out_path, in_scale, q_layers, obs_dim, act_dim, q0):
     ]
     layer_structs = []
     for idx, (W_q, scales, b) in enumerate(q_layers):
-        lines.append(_fmt_array(f"BNY_W{idx}_I8", "int8_t", W_q))
+        out_d, in_d = W_q.shape
+        # Pad rows to a 16 B stride with zeros so PIE dots stay 16 B-aligned
+        # (measured on S31: n=135 unpadded 185 cyc/row vs n=144 padded 66).
+        stride = (in_d + 15) // 16 * 16
+        W_pad = np.zeros((out_d, stride), dtype=np.int8)
+        W_pad[:, :in_d] = W_q
+        lines.append(_fmt_array(f"BNY_W{idx}_I8", "int8_t", W_pad, align=16))
         lines.append(_fmt_array(f"BNY_S{idx}_F32", "float", scales))
         lines.append(_fmt_array(f"BNY_B{idx}_F32", "float", b))
         lines.append("")
-        out_d, in_d = W_q.shape
         layer_structs.append(
-            f"        {{{in_d}u, {out_d}u, BNY_W{idx}_I8, BNY_S{idx}_F32, BNY_B{idx}_F32}}"
+            f"        {{{in_d}u, {out_d}u, BNY_W{idx}_I8, BNY_S{idx}_F32, BNY_B{idx}_F32, {stride}u}}"
         )
 
     lines += [
@@ -192,7 +198,8 @@ def export_esp32(onnx_path, out_header, episodes=5, dr_scale=0.0):
     macs = sum(W.size for W, _ in layers)
     f32_bytes = params * 4
     i8_bytes = in_scale.size * 4 + sum(
-        Wq.size + sc.size * 4 + b.size * 4 for Wq, sc, b in q_layers
+        ((Wq.shape[1] + 15) // 16 * 16) * Wq.shape[0] + sc.size * 4 + b.size * 4
+        for Wq, sc, b in q_layers
     )
     est_ms_scalar = (
         (macs * 10.0) / 320.0e6 * 1000.0

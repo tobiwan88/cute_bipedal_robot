@@ -60,8 +60,8 @@ int main() {
     net.obs_dim = 45;
     net.act_dim = 10;
     net.in_scale = nullptr;
-    net.layers[0] = {45, 32, q0, s0, b0};
-    net.layers[1] = {32, 10, q1, s1, b1};
+    net.layers[0] = {45, 32, q0, s0, b0, 0};
+    net.layers[1] = {32, 10, q1, s1, b1, 0};
 
     float obs[cfg::kObsBase] = {};
     std::fill(std::begin(obs), std::end(obs), 0.05f);
@@ -182,6 +182,13 @@ int main() {
     assert(fb != idle_fb);
     assert(pix(fb, eye_cx + 3, eye_cy) == idle_eye);
     assert(pix(fb, head_top_x, head_top_y) == pix(idle_fb, head_top_x, head_top_y));
+    { // sprite storage copy (flash -> caller buffer) must not change a pixel
+        static uint8_t blob[200 * 1024];
+        assert(face_sprite_storage_bytes() <= sizeof(blob));
+        assert(face_sprites_to_ram(blob));
+        render_face(fb, kFaceW, kFaceH, fp);
+        assert(fb == idle_fb);
+    }
 
     // 3x2 sheet (Idle, Happy, Sleep / Focus, Error, LowBatt) as P6 PPM.
     const Expr sheet[6] = {Expr::Idle, Expr::Happy, Expr::Sleep, Expr::Focus, Expr::Error, Expr::LowBatt};

@@ -1,6 +1,6 @@
 # Firmware Architecture & Bring-Up (`track-c-hw-fw/`)
 
-> **Status:** Initial ESP32 stack complete and bench-verified on the DevKitC-3 (2026-12-19, plan §5); architecture v2 (plan §7, R1–R5) also complete: owner modules instead of monolithic `main.cpp`, event-driven tasks with SMP core pinning (core1 = IMU/estimator/control, core0 = BLE/face/IO), PIE-SIMD policy kernel (430 µs/call, ctrl step ~0.5 ms), `consteval` span tables + layout `static_assert`s, bench/weights isolated in own IDF components. No servo motion until the mainboard power path is verified and the engineer gives the go.
+> **Status:** Initial ESP32 stack complete and bench-verified on the DevKitC-3 (2026-12-19, plan §5); architecture v2 (plan §7, R1–R5) also complete: owner modules instead of monolithic `main.cpp`, event-driven tasks with SMP core pinning (core1 = IMU/estimator/control, core0 = BLE/face/IO), PIE-SIMD policy kernel (256 µs/call, ctrl step ~0.31 ms; perf pass D77), `consteval` span tables + layout `static_assert`s, bench/weights isolated in own IDF components. No servo motion until the mainboard power path is verified and the engineer gives the go.
 
 For current build/test commands and pin assignments, see [track-c-hw-fw/README.md](../track-c-hw-fw/README.md) and [pinmap_s31.md](../track-c-hw-fw/mainboard/pinmap_s31.md).
 
@@ -8,7 +8,7 @@ For current build/test commands and pin assignments, see [track-c-hw-fw/README.m
 All loop rates come from `config/bunny.json` (`rates_hz`):
 - **IMU (`1000 Hz` / `1 ms`)**: `LSM6DSV16X` on SPI3 (`INT1`-driven) for body angular rate and gravity/orientation estimation.
 - **Servo Bus (`250 Hz` / `4 ms`)**: Dual `1 Mbps` half-duplex UART chains (left leg / right leg) via `sts_bus`. One 5-servo leg cycle is `~1160 µs` inside the `4000 µs` budget.
-- **RL Policy (`50 Hz` / `20 ms`)**: `bny_policy` runs the `135-128-128-64-10` INT8 MLP (`44.6 KB` weights in internal HP SRAM, zero `malloc`). Control backend is the PIE INT8 kernel (R3): measured on target (300 calls, real weights) 430 µs/call; the portable C INT8 runner is the reference at 2651 µs/call and TFLite Micro measures 828 µs/call (float-IO) — all far inside the 20 ms period (bench table in §5).
+- **RL Policy (`50 Hz` / `20 ms`)**: `bny_policy` runs the `135-128-128-64-10` INT8 MLP (`44.6 KB` weights in internal HP SRAM, zero `malloc`). Control backend is the PIE INT8 kernel (R3, perf pass D77): measured on target (300 calls, real weights) 256 µs/call; the portable C INT8 runner is the reference at 2635 µs/call and TFLite Micro measures 880 µs/call (float-IO) — all far inside the 20 ms period (bench table in §5).
 - **Watchdog & Safety**: Reset keeps `SERVO_EN` low (robot limp). Command watchdog zeros velocity and holds stance if commands stall; BLE phone link provides soft e-stop and broadcast `Torque_Enable = 0`.
 
 ## 2. Implemented C11 Libraries (`track-c-hw-fw/fw-common/`)
@@ -46,12 +46,13 @@ Motion stays disabled until mainboard power path is verified and the engineer gi
 
 | Item | Measured | Budget |
 |---|---|---|
-| Policy INT8 C runner (target, reference) | 2651 µs/call (848k cycles) | 20 ms period |
-| Policy PIE kernel (target, control backend) | 430 µs/call (137.6k cycles, 3.2 cyc/MAC) | 20 ms period |
-| Policy TFLite Micro (target) | 828 µs/call float-IO (arena 7.1 KB) | 20 ms period |
-| Control step total (snapshot+assemble+policy) | ~0.53 ms EMA (R2/R3) | 20 ms period |
-| Estimator update / obs assemble (host) | 0.02 / 0.01 µs | — |
-| Face render 320×240 (target, PSRAM fb) | ~3.0 ms | 200 ms tick |
+| Policy INT8 C runner (target, reference) | 2635 µs/call (843k cycles) | 20 ms period |
+| Policy PIE kernel (target, control backend) | 256 µs/call (82.0k cycles, 1.9 cyc/MAC) | 20 ms period |
+| Policy PIE breakdown (bench_task sub-rows) | dot ~32k cyc, ELU-LUT+tanh ~23k (libm expm1f was ~44k), quantize-magic ~19k (was ~25k) | — |
+| Policy TFLite Micro (target) | 880 µs/call float-IO (arena 7.1 KB) | 20 ms period |
+| Control step total (snapshot+assemble+policy) | ~0.31 ms EMA | 20 ms period |
+| Estimator update / obs assemble / stack push (target) | 896 / 744 / 652 cycles (2.8 / 2.3 / 2.0 µs) | — |
+| Face render 320×240 parts (target bench, PSRAM sprites+fb) | 3.8–4.8 ms/call by expression (was 12.2 ms flash sprites, ~3.0 ms procedural) | 200 ms tick |
 | Face flush per 320×40 stripe | ~5 ms SPI; idle EMA ~4.4 ms (0–1 stripes) | full frame ~31 ms |
 | Servo bus cycle (5 servos, 1 Mbps) | 1160 µs calc (host test) | 4000 µs @250 Hz |
 

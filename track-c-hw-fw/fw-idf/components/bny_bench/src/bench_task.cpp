@@ -1,6 +1,10 @@
 #include "bench_task.hpp"
 
 #include "bny_bench.hpp"
+#include "bny_estimator.hpp"
+#include "bny_face.hpp"
+#include "bny_face_assets_gen.hpp"
+#include "bny_obs.hpp"
 #include "bny_policy_iface.hpp"
 #include "bny_weights.hpp"
 #include "esp_cpu.h"
@@ -13,6 +17,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <math.h>
 
 static const char* TAG = "bunny";
 
@@ -157,6 +162,245 @@ void BenchTask::run() {
         } else {
             ESP_LOGE(TAG, "bench tflm: make failed (ctx=%p arena=%p)", ctxs, arena);
         }
+    }
+    // Sub-benches: isolate where the PIE eval / face / estimator time goes.
+    auto report = [&](const char* what, long long iters, long long t0, uint64_t c0, double sink) {
+        const long long us = esp_timer_get_time() - t0;
+        const uint64_t cyc = esp_cpu_get_cycle_count() - c0;
+        ESP_LOGI(TAG,
+                 "bench %s: %.1f us/call, %llu cycles/call (sink %.4f)",
+                 what,
+                 (double)us / (double)iters,
+                 (unsigned long long)(cyc / (uint64_t)iters),
+                 sink);
+    };
+    if (net) {
+        alignas(16) static int8_t qbuf[BNY_MAX_WIDTH];
+        for (int i = 0; i < BNY_MAX_WIDTH; ++i) {
+            rng = rng * 1664525u + 1013904223u;
+            qbuf[i] = (int8_t)(uint8_t)(rng >> 8);
+        }
+        char what[24];
+        for (uint8_t li = 0; li < net->num_layers; ++li) {
+            const int32_t n = net->layers[li].stride ? net->layers[li].stride : net->layers[li].in_dim;
+            const uint32_t rows = net->layers[li].out_dim;
+            int32_t sink = 0;
+            constexpr int kDotIters = 20000;
+            const long long t0 = esp_timer_get_time();
+            const uint64_t c0 = esp_cpu_get_cycle_count();
+            for (int i = 0; i < kDotIters; ++i) {
+                const int8_t* wr = net->layers[li].w + (size_t)(i % (int)rows) * (size_t)n;
+                sink += bny_policy_pie_dot_s8(qbuf, wr, (uint32_t)n) >> 8;
+            }
+            snprintf(what, sizeof(what), "pie-dot n=%d", (int)n);
+            report(what, kDotIters, t0, c0, (double)sink);
+        }
+        { // diagnostic: layer-0 row read as n=144 (9 B past the row) — isolates the scalar-tail cost of n=135
+            int32_t sink = 0;
+            constexpr int kPadIters = 20000;
+            const long long t0 = esp_timer_get_time();
+            const uint64_t c0 = esp_cpu_get_cycle_count();
+            for (int i = 0; i < kPadIters; ++i)
+                sink += bny_policy_pie_dot_s8(qbuf, net->layers[0].w, 144u) >> 8;
+            report("pie-dot n=144(row0)", kPadIters, t0, c0, (double)sink);
+        }
+        { // diagnostic: n=135 on row 0 only (aligned start) vs cycling rows above
+            int32_t sink = 0;
+            constexpr int kPadIters = 20000;
+            const long long t0 = esp_timer_get_time();
+            const uint64_t c0 = esp_cpu_get_cycle_count();
+            for (int i = 0; i < kPadIters; ++i)
+                sink += bny_policy_pie_dot_s8(qbuf, net->layers[0].w, net->layers[0].in_dim) >> 8;
+            report("pie-dot n=135(row0)", kPadIters, t0, c0, (double)sink);
+        }
+        { // activation mix of one eval: 320 ELU (expm1f on y<0) + 10 tanh
+            float sink = 0.0f;
+            constexpr int kActIters = 300;
+            const long long t0 = esp_timer_get_time();
+            const uint64_t c0 = esp_cpu_get_cycle_count();
+            for (int i = 0; i < kActIters; ++i) {
+                for (int j = 0; j < 320; ++j) {
+                    const float y = obs_seq[(i * 320 + j) % (kIters * 45)] * 3.0f;
+                    sink += y >= 0.0f ? y : expm1f(y);
+                }
+                for (int j = 0; j < 10; ++j)
+                    sink += tanhf(obs_seq[(i * 10 + j) % (kIters * 45)] * 2.0f);
+            }
+            report("act elu+tanh(330)", kActIters, t0, c0, (double)sink);
+        }
+        { // ELU LUT replica (mirrors elu_fast in bny_policy_pie.c), same value mix as above
+            static float lut[513];
+            for (int i = 0; i <= 512; ++i)
+                lut[i] = expm1f(-(float)i / 32.0f);
+            float sink = 0.0f;
+            constexpr int kActIters = 300;
+            const long long t0 = esp_timer_get_time();
+            const uint64_t c0 = esp_cpu_get_cycle_count();
+            for (int i = 0; i < kActIters; ++i) {
+                for (int j = 0; j < 320; ++j) {
+                    const float y = obs_seq[(i * 320 + j) % (kIters * 45)] * 3.0f;
+                    if (y >= 0.0f) {
+                        sink += y;
+                    } else if (y <= -16.0f) {
+                        sink -= 1.0f;
+                    } else {
+                        const float x = -y * 32.0f;
+                        const int idx = (int)x;
+                        const float frac = x - (float)idx;
+                        sink += lut[idx] + (lut[idx + 1] - lut[idx]) * frac;
+                    }
+                }
+                for (int j = 0; j < 10; ++j)
+                    sink += tanhf(obs_seq[(i * 10 + j) % (kIters * 45)] * 2.0f);
+            }
+            report("act elu-lut+tanh(330)", kActIters, t0, c0, (double)sink);
+        }
+        { // quantize replica (mirrors quantize_act_s8 in bny_policy_pie.c), n=128
+            static float qx[128];
+            static int8_t qq[128];
+            for (int i = 0; i < 128; ++i)
+                qx[i] = obs_seq[i * 7 % (kIters * 45)] * 2.0f;
+            float sink = 0.0f;
+            constexpr int kQIters = 2000;
+            const long long t0 = esp_timer_get_time();
+            const uint64_t c0 = esp_cpu_get_cycle_count();
+            for (int it = 0; it < kQIters; ++it) {
+                float amax = 0.0f;
+                for (int i = 0; i < 128; ++i) {
+                    const float v = fabsf(qx[i]);
+                    if (v > amax) amax = v;
+                }
+                const float inv = 127.0f / amax;
+                for (int i = 0; i < 128; ++i) {
+                    const float v = qx[i] * inv;
+                    int32_t qi = (int32_t)(v >= 0.0f ? v + 0.5f : v - 0.5f);
+                    qi = qi > 127 ? 127 : (qi < -127 ? -127 : qi);
+                    qq[i] = (int8_t)qi;
+                }
+                sink += (float)qq[it % 128];
+            }
+            report("quantize n=128", kQIters, t0, c0, (double)sink);
+        }
+        { // quantize magic-rounding replica (mirrors quantize_act_s8 in bny_policy_pie.c), n=128
+            static float qx[128];
+            static int8_t qq[128];
+            for (int i = 0; i < 128; ++i)
+                qx[i] = obs_seq[i * 7 % (kIters * 45)] * 2.0f;
+            float sink = 0.0f;
+            constexpr int kQIters = 2000;
+            const long long t0 = esp_timer_get_time();
+            const uint64_t c0 = esp_cpu_get_cycle_count();
+            for (int it = 0; it < kQIters; ++it) {
+                float amax = 0.0f;
+                for (int i = 0; i < 128; ++i) {
+                    const float v = fabsf(qx[i]);
+                    if (v > amax) amax = v;
+                }
+                const float inv = 127.0f / amax;
+                for (int i = 0; i < 128; ++i) {
+                    const float f = qx[i] * inv + 12582912.0f;
+                    uint32_t bits;
+                    memcpy(&bits, &f, sizeof(bits));
+                    qq[i] = (int8_t)((int32_t)(bits & 0x7FFFFFu) - 4194304);
+                }
+                sink += (float)qq[it % 128];
+            }
+            report("quantize-magic n=128", kQIters, t0, c0, (double)sink);
+        }
+    }
+    { // face render per expression into a PSRAM fb (as in face_service)
+        uint16_t* fb =
+            (uint16_t*)heap_caps_malloc((size_t)bny::kFaceW * bny::kFaceH * 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA);
+        if (fb) {
+            const bny::Expr exprs[6] = {bny::Expr::Idle,
+                                        bny::Expr::Happy,
+                                        bny::Expr::Sleep,
+                                        bny::Expr::Focus,
+                                        bny::Expr::Error,
+                                        bny::Expr::LowBatt};
+            const char* names[6] = {
+                "face idle", "face happy", "face sleep", "face focus", "face error", "face lowbatt"};
+            uint32_t sink = 0;
+            for (int e = 0; e < 6; ++e) {
+                bny::FaceParams p;
+                p.expr = exprs[e];
+                constexpr int kFaceIters = 100;
+                const long long t0 = esp_timer_get_time();
+                const uint64_t c0 = esp_cpu_get_cycle_count();
+                for (int i = 0; i < kFaceIters; ++i) {
+                    bny::render_face({fb, (size_t)bny::kFaceW * bny::kFaceH}, bny::kFaceW, bny::kFaceH, p);
+                    sink += fb[i * 977 % (bny::kFaceW * bny::kFaceH)];
+                }
+                report(names[e], kFaceIters, t0, c0, (double)sink);
+            }
+            { // diagnostics: sequential PSRAM fill + head memcpy alone, and Idle into an internal-SRAM fb
+                constexpr int kDiagIters = 100;
+                long long t0 = esp_timer_get_time();
+                uint64_t c0 = esp_cpu_get_cycle_count();
+                for (int i = 0; i < kDiagIters; ++i)
+                    memset(fb, 0x82, (size_t)bny::kFaceW * bny::kFaceH * 2);
+                report("face-fb-fill", kDiagIters, t0, c0, (double)sink);
+                const int ox = (bny::kFaceW - bny::kHeadW) / 2, oy = (bny::kFaceH - bny::kHeadH) / 2;
+                t0 = esp_timer_get_time();
+                c0 = esp_cpu_get_cycle_count();
+                for (int i = 0; i < kDiagIters; ++i)
+                    for (int y = 0; y < bny::kHeadH; ++y)
+                        memcpy(fb + (size_t)(oy + y) * bny::kFaceW + ox,
+                               bny::kHead.data() + (size_t)y * bny::kHeadW,
+                               (size_t)bny::kHeadW * 2);
+                report("face-head-memcpy", kDiagIters, t0, c0, (double)sink);
+                uint16_t* ifb = (uint16_t*)heap_caps_malloc((size_t)bny::kFaceW * bny::kFaceH * 2,
+                                                            MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA);
+                if (ifb) {
+                    bny::FaceParams p;
+                    t0 = esp_timer_get_time();
+                    c0 = esp_cpu_get_cycle_count();
+                    for (int i = 0; i < kDiagIters; ++i)
+                        bny::render_face({ifb, (size_t)bny::kFaceW * bny::kFaceH}, bny::kFaceW, bny::kFaceH, p);
+                    report("face idle intfb", kDiagIters, t0, c0, (double)sink);
+                    heap_caps_free(ifb);
+                } else {
+                    ESP_LOGI(TAG, "bench face idle intfb: internal fb alloc failed");
+                }
+            }
+            heap_caps_free(fb);
+        }
+    }
+    { // estimator + obs assemble + obs stack push (control-path per-step costs)
+        bny::Estimator est;
+        const float acc[3] = {0.3f, -0.2f, 9.7f};
+        const float gyro[3] = {0.1f, -0.05f, 0.03f};
+        bny::est_init(est, acc);
+        float sink = 0.0f;
+        constexpr int kEstIters = 10000;
+        long long t0 = esp_timer_get_time();
+        uint64_t c0 = esp_cpu_get_cycle_count();
+        for (int i = 0; i < kEstIters; ++i) {
+            bny::est_update(est, acc, gyro, 0.001f);
+            sink += est.gravity[0];
+        }
+        report("est_update", kEstIters, t0, c0, (double)sink);
+        bny::ObsInputs in;
+        in.gravity[0] = 0.1f;
+        in.gyro[1] = -0.05f;
+        in.q[0] = 0.4f;
+        in.qd[3] = 0.2f;
+        in.gait_phase = 1.0f;
+        float obs45[45] = {};
+        t0 = esp_timer_get_time();
+        c0 = esp_cpu_get_cycle_count();
+        for (int i = 0; i < kEstIters; ++i) {
+            bny::assemble_obs(in, obs45);
+            sink += obs45[39];
+        }
+        report("assemble_obs", kEstIters, t0, c0, (double)sink);
+        bny_obs_stack_t st;
+        bny_obs_stack_init(&st, 3);
+        t0 = esp_timer_get_time();
+        c0 = esp_cpu_get_cycle_count();
+        for (int i = 0; i < kEstIters; ++i)
+            sink += bny_obs_stack_push(&st, obs_seq)[0];
+        report("obs_stack_push", kEstIters, t0, c0, (double)sink);
     }
     ESP_LOGI(TAG, "bench: done");
     vTaskDelete(nullptr);

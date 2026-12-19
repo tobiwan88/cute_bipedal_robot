@@ -109,13 +109,15 @@ bool bny_policy_eval_i8(const bny_policy_i8_t* net, const float* obs, float* out
     uint16_t expect_in = net->obs_dim; /* validate layer chaining: never read past the initialized prefix */
     for (uint8_t li = 0; li < net->num_layers; li++) {
         const bny_layer_i8_t* L = &net->layers[li];
-        if (!L->w || !L->scale || !L->bias || L->in_dim != expect_in || L->out_dim > BNY_MAX_WIDTH) {
+        const uint16_t stride = L->stride ? L->stride : L->in_dim;
+        if (!L->w || !L->scale || !L->bias || L->in_dim != expect_in || L->out_dim > BNY_MAX_WIDTH ||
+            stride < L->in_dim || stride > BNY_MAX_WIDTH) {
             return false;
         }
         expect_in = L->out_dim;
         bool is_last = (li + 1u == net->num_layers);
         for (uint16_t r = 0; r < L->out_dim; r++) {
-            const int8_t* wr = L->w + (size_t)r * L->in_dim;
+            const int8_t* wr = L->w + (size_t)r * stride;
             float acc = 0.0f;
             for (uint16_t c = 0; c < L->in_dim; c++) {
                 acc += x_in[c] * (float)wr[c];
