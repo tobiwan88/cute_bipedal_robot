@@ -1,0 +1,31 @@
+# Deterministic CodeChecker rules for B.U.N.N.Y. firmware (host TUs: fw-common + fw-app).
+# Pinned checker list (no --enable-all): analyzer upgrades must not silently widen the gate.
+# Run via tools/codecheck.sh; version pinned in repo requirements.txt.
+analyzer:
+  - --analyzers=clangsa
+  - --disable-all
+  - --enable=core.BitwiseShift
+  - --enable=core.CallAndMessage
+  - --enable=core.DivideZero
+  # (core.FixedAddressDereference dropped 2026-12-19: present in Apple clang 21, removed in upstream LLVM 23 - keep the pinned list in the intersection)
+  - --enable=core.NonNullParamChecker
+  - --enable=core.NullDereference
+  - --enable=core.StackAddressEscape
+  - --enable=core.UndefinedBinaryOperatorResult
+  - --enable=core.VLASize
+  - --enable=core.uninitialized.ArraySubscript
+  - --enable=core.uninitialized.Assign
+  - --enable=core.uninitialized.Branch
+  - --enable=core.uninitialized.NewArraySize
+  - --enable=core.uninitialized.UndefReturn
+  - --enable=deadcode.DeadStores
+  - --enable=security.ArrayBound
+  - --enable=security.FloatLoopCounter
+  - --enable=security.PointerSub
+  - --enable=unix.API
+  - --enable=unix.Malloc
+  - --enable=unix.MismatchedDeallocator
+  - --enable=unix.cstring.BadSizeArg
+  - --enable=unix.cstring.NullArg
+  - --report-hash=context-free-v2
+  - --clean

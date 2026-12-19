@@ -21,8 +21,42 @@ step "cad gate logic"
 run python3 -I $SK/verdict.py --selftest
 run python3 -I $SK/sc_build.py --selftest
 
-step "fw-common make test"
-run .agents/skills/esp32-firmware/scripts/host_test.sh track-c-hw-fw/fw-common
+host_cmake_test() { # <source-dir> <build-dir>; macOS SDK tapi retry (as host_test.sh did)
+    local src=$1 build=$2
+    rm -rf "$build"
+    if cmake -S "$src" -B "$build" -DCMAKE_BUILD_TYPE=Release && cmake --build "$build" && ctest --test-dir "$build" --output-on-failure; then
+        return 0
+    fi
+    if [ "$(uname)" = Darwin ]; then
+        local sdk
+        sdk=$(ls -d /Library/Developer/CommandLineTools/SDKs/MacOSX2[0-6]*.sdk 2>/dev/null | sort -V | tail -1)
+        if [ -n "$sdk" ]; then
+            echo "host_cmake_test: retry $src with SDKROOT=$sdk"
+            rm -rf "$build"
+            SDKROOT="$sdk" cmake -S "$src" -B "$build" -DCMAKE_BUILD_TYPE=Release &&
+                SDKROOT="$sdk" cmake --build "$build" &&
+                SDKROOT="$sdk" ctest --test-dir "$build" --output-on-failure && return 0
+        fi
+    fi
+    return 1
+}
+
+step "fw-common cmake test"
+run host_cmake_test track-c-hw-fw/fw-common track-c-hw-fw/fw-common/build
+
+step "fw-app cmake test"
+run host_cmake_test track-c-hw-fw/fw-app track-c-hw-fw/fw-app/build
+
+step "clang-format"
+fmt_files=$(find track-c-hw-fw/fw-common track-c-hw-fw/fw-app track-c-hw-fw/fw-idf/main track-c-hw-fw/fw-idf/components \( -name '*.c' -o -name '*.cpp' -o -name '*.h' -o -name '*.hpp' \) | grep -v "/build/" | grep -v -E "bny_config_gen|bny_face_assets_gen|bny_model_tflm")
+if command -v clang-format >/dev/null; then
+  run clang-format --style=file:track-c-hw-fw/.clang-format --dry-run --Werror $fmt_files
+else skipped "clang-format (brew install clang-format)"; fi
+
+step "codechecker"
+if [ -x .venv/bin/codechecker ] || command -v codechecker >/dev/null; then
+  run bash track-c-hw-fw/tools/codecheck.sh
+else skipped "codechecker (uv pip install -r requirements.txt)"; fi
 
 step "sts_bench selftest"; run $PY -I track-c-hw-fw/bench/sts_bench.py --selftest
 
@@ -30,7 +64,7 @@ if $PY -c "import mujoco" 2>/dev/null; then
   step "sim"
   (cd track-b-sim && run $PY gen_mjcf.py >/dev/null)
   (cd track-b-sim && $PY stand_test.py | tail -1 | grep -q "RESULT: PASS") && echo "stand_test: PASS" || { echo "FAIL: stand_test"; fail=1; }
-else skipped "sim (no MuJoCo; create .venv, see README)"; fi
+else skipped "sim (no MuJoCo; create .venv, see AGENTS.md)"; fi
 
 if [ $full = 1 ]; then
   if command -v solidcraft-cli >/dev/null 2>&1 || [ -x /Applications/SolidCraft.app/Contents/MacOS/solidcraft-cli ]; then

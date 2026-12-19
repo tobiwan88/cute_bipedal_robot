@@ -1,105 +1,178 @@
 #!/usr/bin/env python3
-"""Export a B.U.N.N.Y. ONNX policy to an ESP32-S31 column-factored INT8 C header & verify FP32/INT8 parity."""
+"""Export a B.U.N.N.Y. ONNX policy to an ESP32-S31 column-factored INT8 header and verify FP32/INT8 parity."""
+
 import argparse
 import json
+import logging
 from pathlib import Path
 
 import numpy as np
 import onnx
 import onnxruntime as ort
-from onnx import numpy_helper
-
 from bunny_env import OBS_DIM, BunnyEnv, ObsStack
 from eval_policy import SKILLS
+from onnx import numpy_helper
 
 HERE = Path(__file__).resolve().parent
+log = logging.getLogger(__name__)
+
+
+def _run_action(session, observation):
+    """One FP32 action row from the ONNX session (output is dense at runtime)."""
+    return np.asarray(
+        session.run(["action"], {"obs": observation[None, :]})[0], dtype=np.float64
+    )[0]
 
 
 def _extract_layers(onnx_path):
-    m = onnx.load(str(onnx_path))
-    inits = {t.name: numpy_helper.to_array(t).astype(np.float32) for t in m.graph.initializer}
+    """(weights[out, in], bias[out]) per Gemm node, in graph order."""
+    model = onnx.load(str(onnx_path))
+    initializers = {
+        tensor.name: numpy_helper.to_array(tensor).astype(np.float32)
+        for tensor in model.graph.initializer
+    }
     layers = []
-    for node in m.graph.node:
+    for node in model.graph.node:
         if node.op_type == "Gemm":
-            W = inits[node.input[1]]  # (in_dim, out_dim) as exported by export_onnx.py
-            b = inits[node.input[2]]  # (out_dim,)
-            layers.append((W.T.copy(), b.copy()))  # row-major [out_dim, in_dim]
+            weights = initializers[node.input[1]]  # (in_dim, out_dim) as exported
+            bias = initializers[node.input[2]]  # (out_dim,)
+            layers.append(
+                (weights.T.copy(), bias.copy())
+            )  # row-major [out_dim, in_dim]
     return layers
 
 
 def _quantize_factored(layers):
-    """Factor L0 input column scale out before per-row INT8 quantization so fused obs_rms keeps full 8-bit range."""
-    W0, b0 = layers[0]
-    in_scale = np.maximum(np.max(np.abs(W0), axis=0), 1e-6).astype(np.float32)
-    factored = [(W0 / in_scale[None, :], b0)] + layers[1:]
-    q_layers = []
-    for W, b in factored:
-        out_dim, in_dim = W.shape
-        scales = np.zeros(out_dim, dtype=np.float32)
-        W_q = np.zeros((out_dim, in_dim), dtype=np.int8)
-        for r in range(out_dim):
-            amax = float(np.max(np.abs(W[r])))
-            s = amax / 127.0 if amax > 1e-8 else 1.0
-            scales[r] = s
-            W_q[r] = np.clip(np.round(W[r] / s), -127, 127).astype(np.int8)
-        q_layers.append((W_q, scales, b.astype(np.float32)))
-    return in_scale, q_layers
+    """Factor the L0 input column scale out before per-row INT8 quantization so fused obs_rms keeps full 8-bit range."""
+    first_weights, first_bias = layers[0]
+    input_scale = np.maximum(np.max(np.abs(first_weights), axis=0), 1e-6).astype(
+        np.float32
+    )
+    factored = [(first_weights / input_scale[None, :], first_bias)] + layers[1:]
+    quantized_layers = []
+    for weights, bias in factored:
+        output_dim, input_dim = weights.shape
+        scales = np.zeros(output_dim, dtype=np.float32)
+        quantized_weights = np.zeros((output_dim, input_dim), dtype=np.int8)
+        for row in range(output_dim):
+            amax = float(np.max(np.abs(weights[row])))
+            scale = amax / 127.0 if amax > 1e-8 else 1.0
+            scales[row] = scale
+            quantized_weights[row] = np.clip(
+                np.round(weights[row] / scale), -127, 127
+            ).astype(np.int8)
+        quantized_layers.append((quantized_weights, scales, bias.astype(np.float32)))
+    return input_scale, quantized_layers
 
 
-def eval_i8_py(in_scale, q_layers, obs):
-    x = np.asarray(obs, dtype=np.float32) * in_scale
-    for idx, (W_q, scales, b) in enumerate(q_layers):
-        acc = (W_q.astype(np.float32) @ x) * scales + b
-        if idx + 1 == len(q_layers):
-            x = np.tanh(acc)
+def eval_i8_py(input_scale, quantized_layers, observation):
+    activations = np.asarray(observation, dtype=np.float32) * input_scale
+    for index, (weights, scales, bias) in enumerate(quantized_layers):
+        accumulated = (weights.astype(np.float32) @ activations) * scales + bias
+        if index + 1 == len(quantized_layers):
+            activations = np.tanh(accumulated)
         else:
-            x = np.where(acc >= 0.0, acc, np.expm1(np.minimum(acc, 0.0)))
-    return x
+            activations = np.where(
+                accumulated >= 0.0, accumulated, np.expm1(np.minimum(accumulated, 0.0))
+            )
+    return activations
 
 
-def _eval_mujoco_parity(onnx_path, in_scale, q_layers, episodes=5, dr_scale=0.0):
-    sess = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
-    history = max(1, int(sess.get_inputs()[0].shape[1]) // OBS_DIM)
+def _eval_mujoco_parity(
+    onnx_path, input_scale, quantized_layers, episodes=5, dr_scale=0.0
+):
+    session = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
+    history = max(1, int(session.get_inputs()[0].shape[1]) // OBS_DIM)
     results = {}
-    sample_obs = []
-    for idx, sk in enumerate(SKILLS):
+    sample_observations = []
+    for skill_index, skill in enumerate(SKILLS):
         row = {}
         for mode in ("f32", "i8"):
-            env = BunnyEnv(xml=HERE / "bunny.xml", seed=300 + idx * 17, max_s=10.0, randomize=dr_scale > 0, task=sk, dr_scale=dr_scale)
+            env = BunnyEnv(
+                xml=HERE / "bunny.xml",
+                seed=300 + skill_index * 17,
+                max_s=10.0,
+                randomize=dr_scale > 0,
+                task=skill,
+                dr_scale=dr_scale,
+            )
             stack = ObsStack(history, OBS_DIM)
-            falls, rets = 0, []
-            for ep in range(episodes):
-                obs = stack.reset(env.reset())
-                ep_ret, step_i = 0.0, 0
+            falls, returns = 0, []
+            for episode in range(episodes):
+                observation = stack.reset(env.reset())
+                episode_return, step_index = 0.0, 0
                 while True:
-                    if mode == "f32" and ep == 0 and step_i % 20 == 0:
-                        sample_obs.append(obs.copy())
-                    act = sess.run(["action"], {"obs": obs[None, :]})[0][0] if mode == "f32" else eval_i8_py(in_scale, q_layers, obs)
-                    raw, rew, done, info = env.step(act)
-                    obs = stack.push(raw)
-                    ep_ret += rew
-                    step_i += 1
+                    if mode == "f32" and episode == 0 and step_index % 20 == 0:
+                        sample_observations.append(observation.copy())
+                    action = (
+                        _run_action(session, observation)
+                        if mode == "f32"
+                        else eval_i8_py(input_scale, quantized_layers, observation)
+                    )
+                    raw_observation, reward, done, info = env.step(action)
+                    observation = stack.push(raw_observation)
+                    episode_return += reward
+                    step_index += 1
                     if done:
                         if info.get("terminated", False):
                             falls += 1
                         break
-                rets.append(ep_ret)
-            row[mode] = dict(surv_pct=round(100.0 * (episodes - falls) / episodes, 1), ret_mean=round(float(np.mean(rets)), 1))
-        results[sk] = row
-    return results, np.stack(sample_obs)
+                returns.append(episode_return)
+            row[mode] = {
+                "surv_pct": round(100.0 * (episodes - falls) / episodes, 1),
+                "ret_mean": round(float(np.mean(returns)), 1),
+            }
+        results[skill] = row
+    return results, np.stack(sample_observations)
 
 
-def _fmt_array(name, dtype, arr):
+def _output_differences(session, input_scale, quantized_layers, observation_samples):
+    """(max, mean) absolute difference between FP32 ONNX and INT8 python outputs."""
+    fp32_outputs = np.vstack(
+        [_run_action(session, sample) for sample in observation_samples]
+    )
+    int8_outputs = np.vstack(
+        [
+            eval_i8_py(input_scale, quantized_layers, sample)
+            for sample in observation_samples
+        ]
+    )
+    differences = np.abs(fp32_outputs - int8_outputs)
+    return float(np.max(differences)), float(np.mean(differences))
+
+
+def _budget_estimate(layers, input_scale, quantized_layers):
+    """Parameter/MAC counts, weight bytes, and scalar runtime estimate at 320 MHz (S31 rev v0.0 cpu_start log)."""
+    parameters = sum(weights.size + bias.size for weights, bias in layers)
+    multiply_accumulates = sum(weights.size for weights, _bias in layers)
+    fp32_bytes = parameters * 4
+    int8_bytes = input_scale.size * 4 + sum(
+        ((weights.shape[1] + 15) // 16 * 16) * weights.shape[0]
+        + scales.size * 4
+        + bias.size * 4
+        for weights, scales, bias in quantized_layers
+    )
+    estimated_scalar_ms = (multiply_accumulates * 10.0) / 320.0e6 * 1000.0
+    return parameters, multiply_accumulates, fp32_bytes, int8_bytes, estimated_scalar_ms
+
+
+def _fmt_array(name, dtype, arr, align=0):
     flat = arr.reshape(-1)
     if dtype == "int8_t":
         vals = [f"{int(v)}" for v in flat]
         per_line = 24
     else:
-        vals = [f"{float(v):.8g}f" for v in flat]
+        vals = []
+        for v in flat:
+            s = f"{float(v):.8g}"
+            if "." not in s and "e" not in s and "inf" not in s and "nan" not in s:
+                s += ".0"  # bare "0f"/"1f" is not a valid float literal
+            vals.append(f"{s}f")
         per_line = 10
-    lines = [f"static const {dtype} {name}[{len(vals)}] = {{"]
+    attr = f" __attribute__((aligned({align})))" if align else ""
+    lines = [f"static const {dtype} {name}[{len(vals)}]{attr} = {{"]
     for i in range(0, len(vals), per_line):
-        lines.append("    " + ", ".join(vals[i:i + per_line]) + ",")
+        lines.append("    " + ", ".join(vals[i : i + per_line]) + ",")
     lines.append("};")
     return "\n".join(lines)
 
@@ -118,12 +191,19 @@ def write_header(out_path, in_scale, q_layers, obs_dim, act_dim, q0):
     ]
     layer_structs = []
     for idx, (W_q, scales, b) in enumerate(q_layers):
-        lines.append(_fmt_array(f"BNY_W{idx}_I8", "int8_t", W_q))
+        out_d, in_d = W_q.shape
+        # Pad rows to a 16 B stride with zeros so PIE dots stay 16 B-aligned
+        # (measured on S31: n=135 unpadded 185 cyc/row vs n=144 padded 66).
+        stride = (in_d + 15) // 16 * 16
+        W_pad = np.zeros((out_d, stride), dtype=np.int8)
+        W_pad[:, :in_d] = W_q
+        lines.append(_fmt_array(f"BNY_W{idx}_I8", "int8_t", W_pad, align=16))
         lines.append(_fmt_array(f"BNY_S{idx}_F32", "float", scales))
         lines.append(_fmt_array(f"BNY_B{idx}_F32", "float", b))
         lines.append("")
-        out_d, in_d = W_q.shape
-        layer_structs.append(f"        {{{in_d}u, {out_d}u, BNY_W{idx}_I8, BNY_S{idx}_F32, BNY_B{idx}_F32}}")
+        layer_structs.append(
+            f"        {{{in_d}u, {out_d}u, BNY_W{idx}_I8, BNY_S{idx}_F32, BNY_B{idx}_F32, {stride}u}}"
+        )
 
     lines += [
         "static const bny_policy_i8_t BNY_POLICY_I8 = {",
@@ -143,60 +223,112 @@ def write_header(out_path, in_scale, q_layers, obs_dim, act_dim, q0):
     out.write_text("\n".join(lines))
 
 
+def _log_export_summary(
+    onnx_path, layers, budget, max_diff, mean_diff, parity, sample_count, out_header
+):
+    parameters, multiply_accumulates, fp32_bytes, int8_bytes, estimated_scalar_ms = (
+        budget
+    )
+    log.info("=== ESP32-S31 Policy Export (%s) ===", onnx_path)
+    observation_dim = layers[0][0].shape[1]
+    log.info(
+        "Dims          : obs=%s (history=%s), act=%s, layers=%s",
+        observation_dim,
+        observation_dim // OBS_DIM,
+        layers[-1][0].shape[0],
+        [weights.shape for weights, _bias in layers],
+    )
+    log.info("Params / MACs : %s params, %s MACs", parameters, multiply_accumulates)
+    log.info(
+        "SRAM Weights  : FP32 %.1f KB -> INT8 %.1f KB (+ 1.4 KB scratch inside 512 KB HP SRAM)",
+        fp32_bytes / 1024,
+        int8_bytes / 1024,
+    )
+    log.info(
+        "320MHz Budget : ~%.2f ms scalar worst-case (estimate) vs 20.0 ms (50 Hz) period",
+        estimated_scalar_ms,
+    )
+    log.info(
+        "Rollout Parity: max_abs_diff=%.5f, mean_abs_diff=%.5f (%s real obs)",
+        max_diff,
+        mean_diff,
+        sample_count,
+    )
+    log.info(
+        "MuJoCo Parity : %s",
+        ", ".join(
+            f"{skill}: {row['f32']['surv_pct']}%/{row['i8']['surv_pct']}%"
+            for skill, row in parity.items()
+        ),
+    )
+    log.info(
+        "Wrote header  : %s (%.1f KB source)",
+        out_header,
+        Path(out_header).stat().st_size / 1024,
+    )
+
+
 def export_esp32(onnx_path, out_header, episodes=5, dr_scale=0.0):
     layers = _extract_layers(onnx_path)
-    in_scale, q_layers = _quantize_factored(layers)
-    obs_dim = layers[0][0].shape[1]
-    act_dim = layers[-1][0].shape[0]
-    sess = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
+    input_scale, quantized_layers = _quantize_factored(layers)
+    observation_dim = layers[0][0].shape[1]
+    action_dim = layers[-1][0].shape[0]
 
-    mujoco_parity, obs_samples = _eval_mujoco_parity(onnx_path, in_scale, q_layers, episodes=episodes, dr_scale=dr_scale)
-    f32_outs = np.vstack([sess.run(["action"], {"obs": x[None, :]})[0][0] for x in obs_samples])
-    i8_outs = np.vstack([eval_i8_py(in_scale, q_layers, x) for x in obs_samples])
-    max_diff = float(np.max(np.abs(f32_outs - i8_outs)))
-    mean_diff = float(np.mean(np.abs(f32_outs - i8_outs)))
-
-    params = sum(W.size + b.size for W, b in layers)
-    macs = sum(W.size for W, _ in layers)
-    f32_bytes = params * 4
-    i8_bytes = in_scale.size * 4 + sum(Wq.size + sc.size * 4 + b.size * 4 for Wq, sc, b in q_layers)
-    est_ms_scalar = (macs * 10.0) / 320.0e6 * 1000.0
+    mujoco_parity, observation_samples = _eval_mujoco_parity(
+        onnx_path, input_scale, quantized_layers, episodes=episodes, dr_scale=dr_scale
+    )
+    session = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
+    max_diff, mean_diff = _output_differences(
+        session, input_scale, quantized_layers, observation_samples
+    )
+    budget = _budget_estimate(layers, input_scale, quantized_layers)
+    parameters, multiply_accumulates, fp32_bytes, int8_bytes, estimated_scalar_ms = (
+        budget
+    )
 
     env = BunnyEnv(xml=HERE / "bunny.xml", seed=0, randomize=False, task="stand")
-    write_header(out_header, in_scale, q_layers, obs_dim, act_dim, env.q0)
-
-    print(f"=== ESP32-S31 Policy Export ({onnx_path}) ===")
-    print(f"Dims          : obs={obs_dim} (history={obs_dim // OBS_DIM}), act={act_dim}, layers={[W.shape for W, _ in layers]}")
-    print(f"Params / MACs : {params} params, {macs} MACs")
-    print(f"SRAM Weights  : FP32 {f32_bytes/1024:.1f} KB -> INT8 {i8_bytes/1024:.1f} KB (+ 1.4 KB scratch inside 512 KB HP SRAM)")
-    print(f"320MHz Budget : ~{est_ms_scalar:.2f} ms scalar worst-case vs 20.0 ms (50 Hz) period")
-    print(f"Rollout Parity: max_abs_diff={max_diff:.5f}, mean_abs_diff={mean_diff:.5f} ({len(obs_samples)} real obs)")
-    print("MuJoCo Parity : " + ", ".join(f"{k}: {v['f32']['surv_pct']}%/{v['i8']['surv_pct']}%" for k, v in mujoco_parity.items()))
-    print(f"Wrote header  : {out_header} ({Path(out_header).stat().st_size/1024:.1f} KB source)")
-
-    summary = dict(
-        obs_dim=int(obs_dim),
-        act_dim=int(act_dim),
-        params=int(params),
-        macs=int(macs),
-        f32_kb=round(f32_bytes / 1024.0, 2),
-        i8_kb=round(i8_bytes / 1024.0, 2),
-        est_ms_scalar_320mhz=round(est_ms_scalar, 3),
-        max_abs_diff=round(max_diff, 5),
-        mean_abs_diff=round(mean_diff, 5),
-        mujoco_parity=mujoco_parity,
+    write_header(
+        out_header, input_scale, quantized_layers, observation_dim, action_dim, env.q0
     )
-    Path(out_header).with_suffix(".json").write_text(json.dumps(summary, indent=2) + "\n")
+    _log_export_summary(
+        onnx_path,
+        layers,
+        budget,
+        max_diff,
+        mean_diff,
+        mujoco_parity,
+        len(observation_samples),
+        out_header,
+    )
+
+    summary = {
+        "obs_dim": int(observation_dim),
+        "act_dim": int(action_dim),
+        "params": int(parameters),
+        "macs": int(multiply_accumulates),
+        "f32_kb": round(fp32_bytes / 1024.0, 2),
+        "i8_kb": round(int8_bytes / 1024.0, 2),
+        "est_ms_scalar_320mhz": round(estimated_scalar_ms, 3),
+        "max_abs_diff": round(max_diff, 5),
+        "mean_abs_diff": round(mean_diff, 5),
+        "mujoco_parity": mujoco_parity,
+    }
+    Path(out_header).with_suffix(".json").write_text(
+        json.dumps(summary, indent=2) + "\n"
+    )
     return summary
 
 
 def main():
-    p = argparse.ArgumentParser()
-    p.add_argument("onnx", type=str)
-    p.add_argument("--out", type=str, default=str(HERE / "runs" / "bunny" / "bny_policy_weights.h"))
-    p.add_argument("--episodes", type=int, default=5)
-    p.add_argument("--dr-scale", type=float, default=0.0)
-    args = p.parse_args()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("onnx", type=str)
+    parser.add_argument(
+        "--out", type=str, default=str(HERE / "runs" / "bunny" / "bny_policy_weights.h")
+    )
+    parser.add_argument("--episodes", type=int, default=5)
+    parser.add_argument("--dr-scale", type=float, default=0.0)
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     export_esp32(args.onnx, args.out, episodes=args.episodes, dr_scale=args.dr_scale)
 
 

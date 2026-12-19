@@ -1,0 +1,6 @@
+build/
+managed_components/
+sdkconfig
+dependencies.lock
+main/bny_model_tflm.h
+main/bny_model_tflm.json

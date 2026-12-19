@@ -1,0 +1,5 @@
+build/
+include/bny_config_gen.hpp
+include/bny_face_assets_gen.hpp
+assets/face/out/
+test/fixtures_obs.h

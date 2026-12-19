@@ -1,0 +1,25 @@
+# Python tooling configuration (Ruff + ty), shared by pre-commit and CLI runs.
+# Ruff uses its default rule set pinned by the installed version (.venv);
+# formatting is `ruff format` (88 cols). ty type-checks against the repo venv.
+
+[tool.ruff]
+target-version = "py312"
+
+[tool.ty.environment]
+python-version = "3.12"
+# stubs/ first: mujoco loads its C extension lazily, so ty cannot see its
+# attributes in the installed package (see stubs/mujoco.pyi).
+# The skills scripts and track-b-sim provide modules imported via sys.path
+# manipulation at runtime (verdict, gen_mjcf).
+extra-paths = [
+    "stubs",
+    ".agents/skills/solidcraft-cad/scripts",
+    "track-b-sim",
+]
+
+# Blender scripts only run inside Blender, where bpy/mathutils/bmesh exist.
+[[tool.ty.overrides]]
+include = ["tools/anim/**"]
+
+[tool.ty.overrides.rules]
+import-not-found = "ignore"

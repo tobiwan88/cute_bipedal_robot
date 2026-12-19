@@ -1,5 +1,5 @@
 {
-  "_doc": "Requirement targets of design spec v1.3 as data, read by tools/calc/*.py. Each block names its spec section. Change only with a decision in docs/DECISIONS.md. Units: mm, deg, g, Hz, KB.",
+  "_doc": "Requirement targets as data, read by tools/calc/*.py. Change only on engineer decision (see AGENTS.md Open). Units: mm, deg, g, Hz, KB.",
   "revision": "v1.3",
   "vertical_stack_mm": {
     "_source": "spec v1.3 section 1, table 'Vertical Stack at Neutral Pose'; axis rows +4 mm from D8 (ankle height 26, 2026-12-04)",
