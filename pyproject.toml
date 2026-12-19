@@ -8,7 +8,7 @@ target-version = "py312"
 [tool.ty.environment]
 python-version = "3.12"
 # stubs/ first: mujoco loads its C extension lazily, so ty cannot see its
-# attributes in the installed package (see stubs/mujoco.pyi).
+# attributes in the installed package (see stubs/mujoco/).
 # The skills scripts and track-b-sim provide modules imported via sys.path
 # manipulation at runtime (verdict, gen_mjcf).
 extra-paths = [

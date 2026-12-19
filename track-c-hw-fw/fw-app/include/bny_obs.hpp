@@ -1,7 +1,5 @@
 #pragma once
-// 45-dim base observation assembly (pure function). Layout: see bny_config.hpp.
-// Inputs carry physical types (gravity direction, angular velocity, joint
-// angles in rad, ...); assemble_obs is the single place where they are
+// 45-dim base observation assembly. Layout: see bny_config.hpp. The one place where typed physical inputs are
 // erased into the dimensionless float observation the policy consumes.
 #include "bny_config.hpp"
 #include "bny_estimator.hpp"
@@ -20,11 +18,10 @@ inline constexpr int kObservationCommandBounceIndex = 42;
 struct ObsInputs {
     GravityDirection gravity_direction{};
     AngularVelocity angular_velocity{};
-    // Mixed-unit command (m/s, m/s, rad/s) already erased by the caller;
-    // CtrlTask overwrites these slots from the typed Cmd afterwards.
+    // Mixed units (m/s, m/s, rad/s), erased by the caller.
     std::array<float, 3> velocity_command{};
-    std::array<Radians, cfg::kActionCount> joint_position{};
-    std::array<Radians, cfg::kActionCount> neutral_joint_position{};
+    JointAngles joint_position{};
+    JointAngles neutral_joint_position{};
     std::array<RadiansPerSecond, cfg::kActionCount> joint_velocity{};
     std::array<float, cfg::kActionCount> last_action{}; // dimensionless policy output
     Radians gait_phase{};
@@ -32,7 +29,7 @@ struct ObsInputs {
     float command_bounce = 0.0f; // dimensionless
 };
 
-// Writes all entries; joint_position - neutral_joint_position computed here.
+// Writes every entry; joint_position - neutral_joint_position is computed here.
 void assemble_obs(const ObsInputs& inputs, std::span<float, cfg::kBaseObservationCount> observation);
 
 } // namespace bny

@@ -97,7 +97,6 @@ def check(cfg, req, mjcf=None):
             s["pelvis_floor"] - off + cfg["shell"]["height"],
             vs["shell_crown"],
             vs["shell_crown_tolerance"],
-            vs.get("shell_crown_known"),
         )
 
     m = req["mass_g"]
@@ -126,8 +125,6 @@ def check(cfg, req, mjcf=None):
 
     r, cr = req["rates_hz"], cfg["rates_hz"]
     for k in r:
-        if k.startswith("_"):
-            continue
         st = "OK" if cr.get(k) == r[k] else "FAIL"
         row(st, f"rates.{k}", f"config {cr.get(k)} Hz vs spec {r[k]} Hz")
     for j, lim in cfg["joint_limits_deg"].items():

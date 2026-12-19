@@ -2,110 +2,49 @@
 #include "bny_config.hpp"
 #include "bny_face.hpp"
 #include "bny_face_assets_gen.hpp"
-#include "bny_policy_iface.hpp"
-#include <algorithm>
+#include "bny_mailbox.hpp"
 #include <array>
+#include <atomic>
 #include <cassert>
 #include <cmath>
 #include <cstdio>
+#include <thread>
 
 using namespace bny;
-
-static void quantize_row(const float* w, size_t out_dim, size_t in_dim, int8_t* qi, float* scale) {
-    for (size_t r = 0; r < out_dim; ++r) {
-        float amax = 0.0f;
-        for (size_t c = 0; c < in_dim; ++c)
-            amax = std::max(amax, std::fabs(w[r * in_dim + c]));
-        const float s = (amax > 1e-8f) ? (amax / 127.0f) : 1.0f;
-        scale[r] = s;
-        for (size_t c = 0; c < in_dim; ++c) {
-            long q = std::lround(w[r * in_dim + c] / s);
-            q = std::max(-127L, std::min(127L, q));
-            qi[r * in_dim + c] = (int8_t)q;
-        }
-    }
-}
 
 static uint16_t pix(const std::array<uint16_t, kFaceW * kFaceH>& fb, int x, int y) {
     return fb[(size_t)y * kFaceW + (size_t)x];
 }
 
 int main() {
-    // 1. Generated/hand config matches the C core and bunny.json spot values.
-    for (int i = 0; i < cfg::kActionCount; ++i)
-        assert(cfg::kActionScale[i] == BNY_ACTION_SCALE[i]);
-    assert(cfg::kImuHz == 1000 && cfg::kServoBusHz == 250 && cfg::kPolicyHz == 50);
+    // 1. Generated config matches bunny.json spot values.
+    assert(cfg::kImuHz == 1000 && cfg::kPolicyHz == 50);
     assert(cfg::kCommandWatchdogTimeoutMilliseconds == 200u);
-    assert(std::fabs(cfg::kJointLimitRad[3][1] - 110.0f * cfg::deg) < 1e-6f); // knee max
-    assert(std::fabs(cfg::kJointLimitRad[0][0] + 20.0f * cfg::deg) < 1e-6f);  // hip_yaw toe-in
-    assert(std::fabs(cfg::kNeutralDeg[1] - 30.0f * cfg::deg) < 1e-6f);        // knee neutral
+    assert(std::fabs(cfg::kJointLimitRad[3][1] - 110.0f * cfg::deg) < 1e-6f); // left knee max
+    assert(std::fabs(cfg::kJointLimitRad[0][0] + 20.0f * cfg::deg) < 1e-6f);  // left hip_yaw toe-in
+    assert(std::fabs(cfg::kJointLimitRad[5][0] + 35.0f * cfg::deg) < 1e-6f);  // right hip_yaw mirrors toe-out
+    assert(std::fabs(cfg::kJointLimitRad[5][1] - 20.0f * cfg::deg) < 1e-6f);
+    assert(std::fabs(cfg::kNeutralPose[8].value - 30.0f * cfg::deg) < 1e-6f); // right knee
+    assert(cfg::kActionMap.scale[3] == 1.12f && cfg::kActionMap.scale[8] == 1.12f &&
+           cfg::kActionMap.filter_new == 0.75f);
 
-    // 2. Policy iface wiring == direct C step (small synthetic net 45 -> 32 -> 10).
-    static float w0[32 * 45], b0[32], w1[10 * 32], b1[10];
-    static int8_t q0[32 * 45], q1[10 * 32];
-    static float s0[32], s1[10];
-    uint32_t rng = 42;
-    auto rnd = [&]() {
-        rng = rng * 1664525u + 1013904223u;
-        return (float)(rng >> 8) / 16777216.0f * 2.0f - 1.0f;
-    };
-    for (auto& v : w0)
-        v = 0.08f * rnd();
-    for (auto& v : w1)
-        v = 0.12f * rnd();
-    quantize_row(w0, 32, 45, q0, s0);
-    quantize_row(w1, 10, 32, q1, s1);
-    bny_policy_i8_t net{};
-    net.num_layers = 2;
-    net.obs_dim = 45;
-    net.act_dim = 10;
-    net.in_scale = nullptr;
-    net.layers[0] = {45, 32, q0, s0, b0, 0};
-    net.layers[1] = {32, 10, q1, s1, b1, 0};
-
-    float obs[cfg::kBaseObservationCount] = {};
-    std::fill(std::begin(obs), std::end(obs), 0.05f);
-    float q0t[cfg::kActionCount] = {0,
-                                    0,
-                                    cfg::kNeutralDeg[0],
-                                    cfg::kNeutralDeg[1],
-                                    cfg::kNeutralDeg[2],
-                                    0,
-                                    0,
-                                    cfg::kNeutralDeg[0],
-                                    cfg::kNeutralDeg[1],
-                                    cfg::kNeutralDeg[2]};
-    I8Ctx ctx;
-    Policy pol;
-    assert(make_i8_policy(pol, ctx, &net, 1, obs));
-    float via_iface[cfg::kActionCount];
-    assert(pol.step(obs, q0t, via_iface));
-    bny_ctrl_state_t ref{};
-    bny_ctrl_init(&ref, 1, obs);
-    float via_c[cfg::kActionCount];
-    assert(bny_policy_step_i8(&net, &ref, obs, q0t, via_c));
-    for (int i = 0; i < cfg::kActionCount; ++i)
-        assert(via_iface[i] == via_c[i]);
-
-    // 2b. PIE iface wiring == direct C pie step (R3; host portable dot), parity vs i8 printed.
+    // 2. Mailbox: versions count publishes; a reader never sees a torn value while the writer runs.
     {
-        PieCtx pctx;
-        Policy ppol;
-        assert(make_i8_pie_policy(ppol, pctx, &net, 1, obs));
-        float via_pie_iface[cfg::kActionCount];
-        assert(ppol.step(obs, q0t, via_pie_iface));
-        bny_policy_pie_ctx_t raw{};
-        bny_ctrl_state_t pref{};
-        bny_ctrl_init(&pref, 1, obs);
-        float via_pie_c[cfg::kActionCount];
-        assert(bny_policy_step_pie(&net, &raw, &pref, obs, q0t, via_pie_c));
-        float pai_i8 = 0.0f;
-        for (int i = 0; i < cfg::kActionCount; ++i) {
-            assert(via_pie_iface[i] == via_pie_c[i]);
-            pai_i8 = std::max(pai_i8, std::fabs(via_pie_iface[i] - via_c[i]));
+        Mailbox<std::array<int, 4>> box;
+        assert(box.load_snapshot().version == 0);
+        box.publish({1, 1, 1, 1});
+        assert(box.load_snapshot().version == 1 && box.load()[3] == 1);
+        std::atomic<bool> stop{false};
+        std::thread writer([&] {
+            for (int i = 2; !stop; ++i)
+                box.publish({i, i, i, i});
+        });
+        for (int i = 0; i < 100000; ++i) {
+            const auto v = box.load();
+            assert(v[0] == v[1] && v[1] == v[2] && v[2] == v[3]);
         }
-        std::printf("pie-iface: max|q_pie-q_i8|=%.5f rad (scratch %u B)\n", (double)pai_i8, ppol.scratch_bytes);
-        assert(ppol.scratch_bytes == sizeof(PieCtx));
+        stop = true;
+        writer.join();
     }
 
     // 3. CmdState watchdog/estop with fake clock.
@@ -129,16 +68,9 @@ int main() {
     cs.set(stop);
     e = cs.effective(Milliseconds{2050});
     assert(e.forward_speed.is_zero() && e.mode == Mode::Estop);
-    float o45[cfg::kBaseObservationCount] = {};
-    assert(cs.fill_velocity_command(Milliseconds{2100}, o45) == Mode::Estop);
-    assert(o45[cfg::kObservationVelocityCommandIndex] == 0.0f);
-    Cmd sq = walk;
-    sq.mode = Mode::Squat;
-    sq.received_at = Milliseconds{3000};
-    cs.set(sq);
-    assert(cs.fill_velocity_command(Milliseconds{3050}, o45) == Mode::Squat);
-    assert(std::fabs(o45[cfg::kObservationVelocityCommandIndex] - 0.2f) < 1e-6f);
-    assert(o45[cfg::kObservationCommandHeightOffsetIndex] == cfg::kSquatHeightOffset);
+    assert(mode_from_wire(0xFF) == Mode::Estop && mode_from_wire(6) == Mode::Estop);
+    for (const Mode m : {Mode::Stand, Mode::Walk, Mode::Squat, Mode::Sit, Mode::Estop, Mode::Bounce})
+        assert(mode_from_wire(mode_to_wire(m)) == m);
 
     // 4. Face renderer pixel checks + PPM dump for visual review.
     // All expressions compose generated parts (head + eyes/nose/mouth/blush);

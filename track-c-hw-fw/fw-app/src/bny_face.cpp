@@ -4,9 +4,7 @@
 #include <cmath>
 #include <cstring>
 
-// Composed face parts (gen_face_assets.py -> bny_face_assets_gen.hpp, rebuilt
-// by the Makefile / fw-idf CMake). Without the generated header the renderer
-// keeps the procedural shapes for every expression.
+// Face parts come from gen_face_assets.py (bny_face_assets_gen.hpp); without it every expression stays procedural.
 #if __has_include("bny_face_assets_gen.hpp")
 #include "bny_face_assets_gen.hpp"
 #define BNY_FACE_HAS_SPRITES 1
@@ -66,7 +64,7 @@ consteval bool disc_table_sane() {
 }
 static_assert(disc_table_sane());
 
-// Runtime integer sqrt for r > kDiscMaxR (span fill unchanged).
+// Integer sqrt for r > kDiscMaxR.
 int isqrt_rt(int n) {
     int r = (int)std::sqrt((double)n);
     while ((r + 1) * (r + 1) <= n)
@@ -90,7 +88,7 @@ void ellipse(std::span<uint16_t> fb, int w, int h, int cx, int cy, int rx, int r
     for (int y = cy - ry; y <= cy + ry; ++y) {
         const float t = 1.0f - (float)((y - cy) * (y - cy)) / (float)(ry * ry);
         if (t < 0.0f) continue;
-        const int dx = (int)(rx * std::sqrt(t)); // same float formula as before: pixel-identical spans
+        const int dx = (int)(rx * std::sqrt(t));
         fill_span(fb, w, h, y, cx - dx, cx + dx, c);
     }
 }

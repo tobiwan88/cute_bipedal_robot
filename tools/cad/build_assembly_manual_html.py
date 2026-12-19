@@ -1,8 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the TRMK-branded, LEGO/IKEA-style 26-step HTML assembly manual for B.U.N.N.Y. v1.3.
-
-Incorporates full Claude Opus mechanical, electrical, visual, and print review.
-"""
+"""Generate the 26-step HTML assembly manual (docs/assembly-manual/index.html) for B.U.N.N.Y."""
 
 from __future__ import annotations
 

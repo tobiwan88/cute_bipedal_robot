@@ -1,9 +1,6 @@
 #pragma once
-// Shared GPIO-event ISR installer for the sensor tasks (R6, was the anonymous-
-// namespace helper in sensor_tasks.cpp). The ISR service is installed once per
-// process: a second install reports ESP_ERR_INVALID_STATE, which here means
-// "already installed by the other sensor task" and is fine. Any failure returns
-// false; callers log once and keep polling (never blocks boot).
+// GPIO-event ISR installer for the sensor tasks. ESP_ERR_INVALID_STATE from the second install means the ISR
+// service already exists, which is fine. Any failure returns false; callers log and keep polling.
 #include "driver/gpio.h"
 #include "esp_err.h"
 

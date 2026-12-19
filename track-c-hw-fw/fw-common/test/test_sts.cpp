@@ -1,5 +1,5 @@
-// Bus test against simulated STS3215 servos behind a fake UartBus (answers
-// PING/READ/WRITE/SYNC_READ, stores SYNC_WRITE).
+// Bus test against simulated STS3215 servos behind a fake UartBus that, like the mainboard RX buffer,
+// echoes every transmitted byte before the servo replies (PING/READ/WRITE/SYNC_READ, stores SYNC_WRITE).
 #include "bny_bus.hpp"
 #include "sts_bus.hpp"
 #include <algorithm>
@@ -19,6 +19,8 @@ struct FakeUartBus {
     std::size_t rxn = 0;
     std::size_t rxr = 0;
     std::size_t bytes_on_bus = 0;
+    bool echo = true;
+    bool corrupt_echo = false;
 
     void reply(std::uint8_t id, const std::uint8_t* data, std::uint8_t n) {
         std::array<std::byte, 40> p{};
@@ -37,6 +39,11 @@ struct FakeUartBus {
 
     BusResult<void> write(std::span<const std::byte> pkt) {
         bytes_on_bus += pkt.size();
+        if (echo) {
+            std::copy(pkt.begin(), pkt.end(), rxq.begin() + static_cast<std::ptrdiff_t>(rxn));
+            if (corrupt_echo) rxq[rxn + 2] ^= std::byte{0x01};
+            rxn += pkt.size();
+        }
         assert(pkt.size() >= 6 && pkt[0] == std::byte{0xFF} && pkt[1] == std::byte{0xFF});
         assert(sts_checksum(pkt.subspan(2, pkt.size() - 3)) == std::to_integer<std::uint8_t>(pkt[pkt.size() - 1]));
         const std::uint8_t id = std::to_integer<std::uint8_t>(pkt[2]);
@@ -79,6 +86,7 @@ struct FakeUartBus {
         const std::size_t k = std::min(rxn - rxr, data.size());
         std::copy_n(rxq.begin() + static_cast<std::ptrdiff_t>(rxr), k, data.begin());
         rxr += k;
+        if (rxr == rxn) rxr = rxn = 0;
         return k;
     }
 };
@@ -106,7 +114,22 @@ int main() {
     for (const ServoId id : ids)
         assert(sts.ping(id));
     auto absent = sts.ping(ServoId{9});
-    assert(!absent && absent.error().kind == BusError::ShortTransfer); // absent servo times out
+    assert(!absent && absent.error().kind == BusError::ShortTransfer); // echo arrives, the servo stays silent
+
+    { // the echo of a ping (FF FF 01 02 01 FB) must never be parsed as a servo reply
+        FakeUartBus silent;
+        StsBus silent_sts(silent);
+        auto lost = silent_sts.ping(ServoId{1});
+        assert(!lost && lost.error().kind == BusError::ShortTransfer); // no reply bytes left after the echo
+        silent.corrupt_echo = true;
+        auto garbled = silent_sts.ping(ServoId{1});
+        assert(!garbled && garbled.error().kind == BusError::BadEcho); // bus collision / wiring fault
+        FakeUartBus dead;
+        dead.echo = false;
+        StsBus dead_sts(dead);
+        auto none = dead_sts.ping(ServoId{1});
+        assert(!none && none.error().kind == BusError::ShortTransfer); // unpowered or disconnected bus
+    }
 
     assert(sts.set_return_delay_zero(ServoId{2}));
     std::array<std::byte, 1> rd{std::byte{99}};

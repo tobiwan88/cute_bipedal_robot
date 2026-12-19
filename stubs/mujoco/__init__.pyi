@@ -7,7 +7,6 @@
 # (model.nq, data.qpos, ...) throughout the sim code.
 from typing import Any
 
-
 MjModel: Any
 MjData: Any
 MjvCamera: Any
@@ -17,7 +16,6 @@ Renderer: Any
 mjtObj: Any
 mjtGeom: Any
 mjtCamera: Any
-
 
 def mj_step(*args: Any) -> Any: ...
 def mj_forward(*args: Any) -> Any: ...
