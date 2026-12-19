@@ -43,6 +43,7 @@ inline Expr expr_for_mode(Mode m) {
     case Mode::Walk:
         return Expr::Focus;
     case Mode::Squat:
+    case Mode::Bounce:
         return Expr::Happy;
     case Mode::Sit:
         return Expr::Sleep;

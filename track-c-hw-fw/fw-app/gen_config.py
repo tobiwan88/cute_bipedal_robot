@@ -64,6 +64,9 @@ lines = [
     f"inline constexpr float kGaitMovingAboveMetresPerSecond = {gait['moving_above_m_s']:g}f;",
     f"inline constexpr float kGaitRunAboveMetresPerSecond = {gait['run_above_m_s']:g}f;",
     f"inline constexpr float kGaitTurnFrequencyHz = {gait['turn_freq_hz']:g}f;",
+    f"inline constexpr float kGaitBounceFrequencyHz = {gait['bounce_freq_hz']:g}f;",
+    f"inline constexpr float kSquatHeightMetres = {policy['squat_height_m']:g}f; // cmd_dh obs, sim range -0.052..-0.015",
+    f"inline constexpr float kBounceAmplitudeMetres = {policy['bounce_amplitude_m']:g}f; // cmd_bounce obs, sim range 0.025..0.032",
     "}  // namespace bny::cfg",
 ]
 OUT.write_text("\n".join(lines) + "\n")

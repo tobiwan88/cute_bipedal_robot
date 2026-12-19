@@ -6,22 +6,42 @@ sim's 45-dim observation. fw-app/test/test_contract.cpp replays the inputs throu
 Usage: export_contract.py OUT.h
 """
 
+import re
 import sys
 from pathlib import Path
 
 import numpy as np
 from bunny_env import ACT_DIM, CONTROL_DT, OBS_DIM, BunnyEnv
 from gen_mjcf import build
-from walk_gen import TURN_FREQ_HZ, run_schedule, walk_schedule
+from walk_gen import (
+    BOUNCE_FREQ_HZ,
+    POLICY,
+    RUN_ABOVE_M_S,
+    TURN_FREQ_HZ,
+    run_schedule,
+    walk_schedule,
+)
 
-MODE_STAND, MODE_WALK, MODE_SQUAT = 0, 1, 2
-SQUAT_DH = -0.035  # cfg::kSquatHeightOffset
+# Wire modes straight from the firmware header, so the replay goes through mode_from_wire.
+LINK_H = (
+    Path(__file__).resolve().parents[1] / "track-c-hw-fw/fw-common/include/bny_link.h"
+)
+WIRE = {n: int(v) for n, v in re.findall(r"BNY_MODE_(\w+) = (\d+)", LINK_H.read_text())}
+MODE_STAND, MODE_WALK, MODE_SQUAT, MODE_BOUNCE = (
+    WIRE[n] for n in ("STAND", "WALK", "SQUAT", "BOUNCE")
+)
+SQUAT_DH = POLICY["squat_height_m"]
+BOUNCE_AMP = POLICY["bounce_amplitude_m"]
 # (name, mode, vx, vy, wz, steps); speeds are whole mm/s and mrad/s like the wire. Frequencies follow the
-# sim's own sampling (_sample_command): walk/run schedule of the commanded speed, TURN_FREQ_HZ in place.
+# sim's own sampling (_sample_command): walk/run schedule of the commanded speed, TURN_FREQ_HZ in place,
+# BOUNCE_FREQ_HZ for the bounce task. The two "gap" speeds sit either side of run_above_m_s.
 SEGMENTS = (
     ("stand", MODE_STAND, 0.0, 0.0, 0.0, 25),
     ("squat", MODE_SQUAT, 0.0, 0.0, 0.0, 25),
+    ("bounce", MODE_BOUNCE, 0.0, 0.0, 0.0, 60),
     ("walk slow", MODE_WALK, 0.16, 0.0, 0.0, 60),
+    ("walk gap", MODE_WALK, 0.29, 0.0, 0.1, 60),
+    ("run gap", MODE_WALK, 0.31, 0.0, -0.1, 60),
     ("walk fast", MODE_WALK, 0.25, 0.03, 0.2, 60),
     ("run", MODE_WALK, 0.40, -0.04, -0.2, 60),
     ("turn", MODE_WALK, 0.0, 0.0, 0.8, 60),
@@ -34,12 +54,14 @@ def _action(step):
     return 0.1 * np.sin(2.0 * np.pi * 0.7 * t + 0.5 * np.arange(ACT_DIM))
 
 
-def _freq(mode, vx, vy, wz):
+def _freq(mode, vx, vy):
+    if mode == MODE_BOUNCE:
+        return BOUNCE_FREQ_HZ
     if mode != MODE_WALK:
         return 0.0
     if vx == 0.0 and vy == 0.0:
         return TURN_FREQ_HZ
-    return (run_schedule if vx > 0.30 else walk_schedule)(vx, vy)[1]
+    return (run_schedule if vx > RUN_ABOVE_M_S else walk_schedule)(vx, vy)[1]
 
 
 def rollout(xml):
@@ -48,7 +70,8 @@ def rollout(xml):
     rows, step = [], 0
     for name, mode, vx, vy, wz, steps in SEGMENTS:
         dh = SQUAT_DH if mode == MODE_SQUAT else 0.0
-        env.set_command(vx, vy, wz, dh, 0.0, _freq(mode, vx, vy, wz))
+        bounce = BOUNCE_AMP if mode == MODE_BOUNCE else 0.0
+        env.set_command(vx, vy, wz, dh, bounce, _freq(mode, vx, vy))
         for _ in range(steps):
             obs = env._obs()
             action = _action(step)

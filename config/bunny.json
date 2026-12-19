@@ -184,8 +184,9 @@
   "policy": {
     "action_scale_rad": [0.25, 0.25, 0.72, 1.12, 0.62],
     "action_filter_new": 0.75,
+    "squat_height_m": -0.035, "bounce_amplitude_m": 0.028,
     "gait": {
-      "moving_above_m_s": 0.05, "run_above_m_s": 0.285,
+      "moving_above_m_s": 0.08, "run_above_m_s": 0.30,
       "walk": {"step_len_base_m": 0.096, "step_len_gain": 0.42, "speed_ref_m_s": 0.16, "step_len_max_m": 0.13248, "freq_hz": [0.82, 0.92]},
       "run": {"step_len_base_m": 0.130, "step_len_gain": 0.20, "speed_ref_m_s": 0.30, "step_len_max_m": 0.155, "freq_hz": [1.05, 1.25]},
       "turn_freq_hz": 0.90, "bounce_freq_hz": 1.5

@@ -24,6 +24,8 @@ from walk_gen import (
     ACTION_SCALE,
     BOUNCE_FREQ_HZ,
     FOOT_LEN,
+    MOVING_ABOVE_M_S,
+    RUN_ABOVE_M_S,
     TURN_FREQ_HZ,
     Z_RUN,
     Z_TURN,
@@ -301,12 +303,14 @@ class BunnyEnv:
         self.cmd_dh = float(dh)
         self.cmd_bounce = float(bounce)
         v_mag = math.hypot(float(vx), float(vy))
-        if vx > 0.30:
+        if vx > RUN_ABOVE_M_S:
             self.step_len_des, auto_freq = run_schedule(vx, vy)
-        elif abs(wz) > 0.30 and v_mag < 0.08:
+        elif abs(wz) > 0.30 and v_mag < MOVING_ABOVE_M_S:
             self.step_len_des = FOOT_LEN
             auto_freq = TURN_FREQ_HZ
-        elif v_mag > 0.08 or (self.task == "walk" and (v_mag > 0.03 or abs(wz) > 0.05)):
+        elif v_mag > MOVING_ABOVE_M_S or (
+            self.task == "walk" and (v_mag > 0.03 or abs(wz) > 0.05)
+        ):
             self.step_len_des, auto_freq = walk_schedule(vx, vy)
         else:
             self.step_len_des = FOOT_LEN
@@ -314,7 +318,7 @@ class BunnyEnv:
         if freq is None:
             if bounce > 0.005:
                 freq = BOUNCE_FREQ_HZ
-            elif vx > 0.30 or v_mag > 0.03 or abs(wz) > 0.05:
+            elif vx > RUN_ABOVE_M_S or v_mag > 0.03 or abs(wz) > 0.05:
                 freq = auto_freq
             else:
                 freq = 0.0
@@ -1017,10 +1021,14 @@ class BunnyEnv:
 
         target_z = (
             Z_RUN
-            if (moving_loco and self.cmd[0] > 0.30)
+            if (moving_loco and self.cmd[0] > RUN_ABOVE_M_S)
             else (
                 Z_TURN
-                if (moving_loco and abs(self.cmd[2]) > 0.30 and cmd_speed < 0.08)
+                if (
+                    moving_loco
+                    and abs(self.cmd[2]) > 0.30
+                    and cmd_speed < MOVING_ABOVE_M_S
+                )
                 else NOMINAL_Z
             )
         )
@@ -1115,7 +1123,7 @@ class BunnyEnv:
 
         rw_r = self.rw["run"]
         rough_lvl = self._rough_level
-        running = self.cmd[0] > 0.30
+        running = self.cmd[0] > RUN_ABOVE_M_S
         ref = run_reference(self.phase, self.cmd[0], self.cmd[1], self.cmd[2])
         q_ref, z_ref, x_ref, c_ref = (
             ref["q_ref"],
@@ -1299,9 +1307,11 @@ class BunnyEnv:
         squatting = self.cmd_dh < -0.015
         moving_loco = (self.gait_freq > 0.0) and (not bouncing)
         standing_still = (not moving_loco) and (not squatting) and (not bouncing)
-        turn_only = moving_loco and (abs(self.cmd[2]) > 0.30) and (cmd_speed < 0.08)
+        turn_only = (
+            moving_loco and (abs(self.cmd[2]) > 0.30) and (cmd_speed < MOVING_ABOVE_M_S)
+        )
 
-        if moving_loco and (not turn_only) and self.cmd[0] <= 0.30:
+        if moving_loco and (not turn_only) and self.cmd[0] <= RUN_ABOVE_M_S:
             return self._reward_walk(
                 a, f, contacts, fallen, v_body, lin_err, yaw_err, heading_err
             )
@@ -1325,7 +1335,7 @@ class BunnyEnv:
             dvx_pen_run = (
                 -120.0
                 * min((float(v_body[0]) - float(self.prev_v_body[0])) ** 2, 0.015)
-                if self.cmd[0] > 0.30
+                if self.cmd[0] > RUN_ABOVE_M_S
                 else 0.0
             )
             track_lin_r = 4.5 * math.exp(-lin_err / 0.014) - 6.0 * lin_err + dvx_pen_run
@@ -1339,7 +1349,7 @@ class BunnyEnv:
                 track_yaw_r = self.rw["turn"]["track_yaw_w"] * math.exp(
                     -yaw_err / 0.10
                 ) - 3.0 * min(yaw_err, 2.0)
-            elif self.cmd[0] > 0.30:
+            elif self.cmd[0] > RUN_ABOVE_M_S:
                 track_yaw_r = self.rw["run"]["track_yaw_w"] * math.exp(
                     -yaw_err / 0.06
                 ) - 2.0 * min(yaw_err, 1.5)
@@ -1450,7 +1460,7 @@ class BunnyEnv:
         ar_mult = 1.5 if standing_still else 1.0
         action_rate_r = ar_mult * (-0.10 * d1 - 0.06 * d2)
         upright_coef = 2.0 if turn_only else 3.5
-        if moving_loco and (not turn_only) and self.cmd[0] > 0.30:
+        if moving_loco and (not turn_only) and self.cmd[0] > RUN_ABOVE_M_S:
             g_run_x = 0.12 * (1.0 - 0.60 * rough_lvl)
             upright_term = (
                 2.5 * math.exp(-((g[0] - g_run_x) ** 2) / 0.004)

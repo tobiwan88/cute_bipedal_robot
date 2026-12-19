@@ -40,15 +40,18 @@ Controller::tick(const EstSnapshot& estimate, const Cmd& effective_command, Seco
     ObsInputs inputs;
     inputs.gravity_direction = estimate.gravity_direction;
     inputs.angular_velocity = estimate.angular_velocity;
-    inputs.velocity_command = {metres_per_second(effective_command.forward_speed),
-                               metres_per_second(effective_command.lateral_speed),
-                               radians_per_second(effective_command.yaw_rate)};
+    const bool in_place = effective_command.mode == Mode::Squat || effective_command.mode == Mode::Bounce;
+    if (!in_place)
+        inputs.velocity_command = {metres_per_second(effective_command.forward_speed),
+                                   metres_per_second(effective_command.lateral_speed),
+                                   radians_per_second(effective_command.yaw_rate)};
     inputs.joint_position = joints ? joints->position : neutral_pose_;
     if (joints) inputs.joint_velocity = joints->velocity;
     inputs.neutral_joint_position = neutral_pose_;
     std::copy(ctrl_.last_act, ctrl_.last_act + cfg::kActionCount, inputs.last_action.begin());
     inputs.gait_phase = gait_phase_;
-    if (effective_command.mode == Mode::Squat) inputs.command_height_offset = cfg::kSquatHeightOffset;
+    if (effective_command.mode == Mode::Squat) inputs.command_height_offset = Metres{cfg::kSquatHeightMetres};
+    if (effective_command.mode == Mode::Bounce) inputs.command_bounce = cfg::kBounceAmplitudeMetres;
     assemble_obs(inputs, observation_);
 
     std::array<float, cfg::kActionCount> q0{};

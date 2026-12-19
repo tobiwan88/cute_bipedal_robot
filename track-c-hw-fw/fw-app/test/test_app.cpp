@@ -68,7 +68,9 @@ int main() {
     cs.set(stop);
     e = cs.effective(Milliseconds{2050});
     assert(e.forward_speed.is_zero() && e.mode == Mode::Estop);
-    assert(mode_from_wire(0xFF) == Mode::Estop && mode_to_wire(Mode::Squat) == BNY_MODE_STAND);
+    assert(mode_from_wire(0xFF) == Mode::Estop && mode_from_wire(6) == Mode::Estop);
+    for (const Mode m : {Mode::Stand, Mode::Walk, Mode::Squat, Mode::Sit, Mode::Estop, Mode::Bounce})
+        assert(mode_from_wire(mode_to_wire(m)) == m);
 
     // 4. Face renderer pixel checks + PPM dump for visual review.
     // All expressions compose generated parts (head + eyes/nose/mouth/blush);

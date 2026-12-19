@@ -5,8 +5,8 @@
 
 namespace bny {
 
-// Walk mode only: run above the run threshold, walk above the moving threshold, else turn in place when
-// yawing. Every other mode and an idle command give 0 Hz.
+// Bounce: the fixed bounce frequency. Walk: run above the run threshold, walk above the moving threshold, else
+// turn in place when yawing. Every other mode and an idle command give 0 Hz.
 [[nodiscard]] float gait_frequency_hz(const Cmd& command);
 
 // Phase advances 2*pi*f*dt, wrapped to [0, 2*pi); 0 Hz resets it to 0.

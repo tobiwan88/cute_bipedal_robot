@@ -16,6 +16,9 @@ ACTION_SCALE = np.tile(np.array(POLICY["action_scale_rad"], dtype=np.float64), 2
 ACTION_FILTER_NEW = float(POLICY["action_filter_new"])
 TURN_FREQ_HZ = float(GAIT["turn_freq_hz"])
 BOUNCE_FREQ_HZ = float(GAIT["bounce_freq_hz"])
+# Speed thresholds that pick the schedule: at most MOVING_ABOVE no walk (turn in place or stand), above RUN_ABOVE run.
+MOVING_ABOVE_M_S = float(GAIT["moving_above_m_s"])
+RUN_ABOVE_M_S = float(GAIT["run_above_m_s"])
 FOOT_LEN = CFG["foot"]["length"] / 1000.0  # m
 THIGH = 0.095  # m
 SHIN = 0.095  # m

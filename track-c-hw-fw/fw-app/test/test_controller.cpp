@@ -3,6 +3,7 @@
 #include "bny_cmd.hpp"
 #include "bny_config.hpp"
 #include "bny_controller.hpp"
+#include "bny_obs.hpp"
 #include <algorithm>
 #include <array>
 #include <cassert>
@@ -134,7 +135,8 @@ int main() {
     walk_for_two_seconds(rig, controller, 160, 0, 0.16f / (2.0f * 0.096f)); // 0.8333
     walk_for_two_seconds(rig, controller, 250, 0, 0.92f);                   // clamped to the walk maximum
     walk_for_two_seconds(rig, controller, 0, 200, 0.8865248f);              // lateral speed counts as speed
-    walk_for_two_seconds(rig, controller, 300, 0, 0.3f / (2.0f * 0.13f));   // run schedule, 1.1538
+    walk_for_two_seconds(rig, controller, 290, 0, 0.92f);                   // still the walk schedule (run above 0.30)
+    walk_for_two_seconds(rig, controller, 310, 0, 0.31f / (2.0f * 0.132f)); // run schedule, 1.1742
     walk_for_two_seconds(rig, controller, 400, 0, 1.25f);                   // clamped to the run maximum
 
     // Velocity command reaches the observation in m/s and rad/s.
@@ -183,13 +185,26 @@ int main() {
     for (int i = 0; i < 3; ++i)
         assert(controller.observation()[cfg::kObservationVelocityCommandIndex + i] == 0.0f);
 
-    // Sit and Squat never drive the gait; Squat lowers the height command.
+    // Sit and Squat never drive the gait; Squat lowers the height command and ignores velocities.
     rig.send(Mode::Sit, 250, 0, 0);
     assert(rig.step(controller).gait_frequency_hz == 0.0f);
     rig.send(Mode::Squat, 250, 0, 0);
-    assert(rig.step(controller).gait_frequency_hz == 0.0f);
-    assert(near(controller.observation()[cfg::kObservationCommandHeightOffsetIndex], cfg::kSquatHeightOffset.value));
-    assert(rig.step(controller).telemetry.mode == BNY_MODE_STAND); // the wire has no Squat
+    const ControlResult squat = rig.step(controller);
+    assert(squat.gait_frequency_hz == 0.0f && squat.telemetry.mode == BNY_MODE_SQUAT);
+    assert(near(controller.observation()[cfg::kObservationCommandHeightOffsetIndex], cfg::kSquatHeightMetres));
+    assert(controller.observation()[cfg::kObservationVelocityCommandIndex] == 0.0f);
+
+    // Bounce: fixed bounce frequency, amplitude command, zero velocities; a silent client drops it to Stand.
+    rig.send(Mode::Bounce, 250, 0, 300);
+    const ControlResult bounce = rig.step(controller);
+    assert(near(bounce.gait_frequency_hz, cfg::kGaitBounceFrequencyHz) && bounce.telemetry.mode == BNY_MODE_BOUNCE);
+    assert(near(controller.observation()[kObservationCommandBounceIndex], cfg::kBounceAmplitudeMetres));
+    for (int i = 0; i < 3; ++i)
+        assert(controller.observation()[cfg::kObservationVelocityCommandIndex + i] == 0.0f);
+    ControlResult silent;
+    for (int i = 0; i < 15; ++i)
+        silent = rig.step(controller, false);
+    assert(silent.gait_frequency_hz == 0.0f && silent.telemetry.mode == BNY_MODE_STAND);
 
     // Joint limits: saturated actions would push the ankles past +-45 deg; the controller clamps them.
     std::array<float, 10> push{};

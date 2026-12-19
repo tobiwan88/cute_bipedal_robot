@@ -1,4 +1,4 @@
-// Sim -> firmware contract: replays track-b-sim's BunnyEnv rollout (stand, squat, walk, run, turn, stop) through
+// Sim -> firmware contract: replays track-b-sim's BunnyEnv rollout (stand, squat, bounce, walk, the speeds either side of the run threshold, turn, stop) through
 // the real bny::Controller. The inputs the firmware sees (IMU, joints, command, policy action) come from the sim;
 // the firmware's 45-dim observation, including gait phase, must equal the sim's at every step.
 #include "bny_cmd.hpp"
@@ -35,10 +35,6 @@ struct ReplayNet {
     }
 };
 
-Mode mode_of(uint8_t contract_mode) {
-    return contract_mode == 1 ? Mode::Walk : contract_mode == 2 ? Mode::Squat : Mode::Stand;
-}
-
 } // namespace
 
 int main() {
@@ -62,7 +58,7 @@ int main() {
         const Cmd command{MillimetresPerSecond{milli(s.command[0])},
                           MillimetresPerSecond{milli(s.command[1])},
                           MilliradiansPerSecond{milli(s.command[2])},
-                          mode_of(s.mode)};
+                          mode_from_wire(s.mode)};
         const EstSnapshot estimate{.gravity_direction = GravityDirection{{s.obs[0], s.obs[1], s.obs[2]}},
                                    .angular_velocity = AngularVelocity{{s.obs[3], s.obs[4], s.obs[5]}},
                                    .initialized = true};
@@ -71,6 +67,8 @@ int main() {
             joints.position[j] = Radians{s.q[j]};
             joints.velocity[j] = RadiansPerSecond{s.qd[j]};
         }
+        if (mode_to_wire(command.mode) != s.mode && failures++ < 10)
+            std::printf("step %d: wire mode %d does not round-trip\n", step, s.mode);
         replay.set_action(s.action);
         (void)controller.tick(estimate, command, Seconds{1.0f / cfg::kPolicyHz}, &joints);
 

@@ -1,8 +1,8 @@
 """macOS BLE smoke test for the B.U.N.N.Y. robot firmware.
 
 Purpose: scan for the robot over BLE, connect, subscribe to telemetry
-notifications, and send a fixed command sequence (STAND / WALK / SIT /
-ESTOP). Each step is reported as PASS/FAIL; exit 0 only if all pass.
+notifications, and send a fixed command sequence (STAND / WALK / SQUAT /
+BOUNCE / SIT / ESTOP). Each step is reported as PASS/FAIL; exit 0 only if all pass.
 
 Expected firmware: track-c-hw-fw/fw-idf (ESP32-S31, NimBLE), advertising
 the device name "BUNNY" with GATT service 0xFFF0:
@@ -12,11 +12,7 @@ the device name "BUNNY" with GATT service 0xFFF0:
 Command wire format (bny_link.h, packed):
   int16 vx_mm_s, int16 vy_mm_s, int16 yaw_mrad_s, uint8 mode,
   int8 ear_deg[2], uint8 flags, uint8 reserved[6]
-  Wire mode: 0=STAND, 1=WALK, 2=SIT, 3=ESTOP.
-
-Known protocol gap: the firmware's internal Mode::Squat has no wire
-value yet, so SQUAT cannot be requested over BLE; sending 2 arrives
-as SIT.
+  Wire mode: 0=STAND, 1=WALK, 2=SIT, 3=ESTOP, 4=SQUAT, 5=BOUNCE.
 
 Run:
   .venv/bin/python track-c-hw-fw/tools/ble_mac_test.py
@@ -38,7 +34,7 @@ SERVICE_UUID = "0000fff0-0000-1000-8000-00805f9b34fb"
 CMD_UUID = "0000fff1-0000-1000-8000-00805f9b34fb"
 TELEM_UUID = "0000fff2-0000-1000-8000-00805f9b34fb"
 
-MODE_STAND, MODE_WALK, MODE_SIT, MODE_ESTOP = 0, 1, 2, 3
+MODE_STAND, MODE_WALK, MODE_SIT, MODE_ESTOP, MODE_SQUAT, MODE_BOUNCE = 0, 1, 2, 3, 4, 5
 
 CMD_FMT = "<hhhBbbB6x"  # vx, vy, yaw, mode, ear[0], ear[1], flags, reserved[6]
 assert struct.calcsize(CMD_FMT) == 16
@@ -48,6 +44,8 @@ SEQUENCE = [
     ("STAND", MODE_STAND, 0, 0, 0),
     ("WALK forward", MODE_WALK, 200, 0, 0),
     ("WALK yaw", MODE_WALK, 0, 0, 300),
+    ("SQUAT", MODE_SQUAT, 0, 0, 0),
+    ("BOUNCE", MODE_BOUNCE, 0, 0, 0),
     ("SIT", MODE_SIT, 0, 0, 0),
     ("ESTOP", MODE_ESTOP, 0, 0, 0),
     # After ESTOP firmware stays zeroed until a fresh command; STAND resumes.

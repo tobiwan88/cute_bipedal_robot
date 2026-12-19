@@ -3,7 +3,15 @@
 #define BNY_LINK_H
 #include <stdint.h>
 
-enum bny_mode { BNY_MODE_STAND = 0, BNY_MODE_WALK = 1, BNY_MODE_SIT = 2, BNY_MODE_ESTOP = 3 };
+/* Append only, never renumber. */
+enum bny_mode {
+    BNY_MODE_STAND = 0,
+    BNY_MODE_WALK = 1,
+    BNY_MODE_SIT = 2,
+    BNY_MODE_ESTOP = 3,
+    BNY_MODE_SQUAT = 4,
+    BNY_MODE_BOUNCE = 5
+};
 
 typedef struct __attribute__((packed)) {
     int16_t vx_mm_s;    /* forward velocity command */

@@ -14,8 +14,6 @@ inline constexpr int kBaseObservationCount = 45;
 inline constexpr int kActionCount = 10;
 inline constexpr int kDefaultHistoryLength = 3;
 
-inline constexpr Metres kSquatHeightOffset{-0.035f}; // sim range -0.052..0.0, tune on bench
-
 inline constexpr int kObservationVelocityCommandIndex = 6;      // m/s, m/s, rad/s
 inline constexpr int kObservationJointPositionIndex = 9;        // q - q0, 10 joints
 inline constexpr int kObservationJointVelocityIndex = 19;       // qd
