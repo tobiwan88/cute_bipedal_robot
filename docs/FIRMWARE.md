@@ -1,6 +1,6 @@
 # Firmware Architecture & Bring-Up (`track-c-hw-fw/`)
 
-> **Status:** C11 core (`fw-common/`) + C++ app layer (`fw-app/`, D65-D68) with host tests/bench; ESP-IDF skeleton (`fw-idf/`) builds for the `esp32s31` preview target (`idf.py --preview build`, needs the IDF py3.13 env on PATH). Hardware bring-up follows mainboard + servo #1 arrival; no servo motion until then.
+> **Status:** Initial ESP32 stack complete and bench-verified on the DevKitC-3 (2026-12-19, plan §5): C11 core (`fw-common/`: sts_bus, policy, link, IMU, INA226) + C++ app layer (`fw-app/`: estimator, obs, face, CmdState, dual policy backends) + `fw-idf` runtime (drivers, control loop, BLE, face). No servo motion until the mainboard power path is verified and the engineer gives the go.
 
 For current build/test commands and pin assignments, see [track-c-hw-fw/README.md](../track-c-hw-fw/README.md) and [pinmap_s31.md](../track-c-hw-fw/mainboard/pinmap_s31.md).
 
@@ -40,4 +40,18 @@ Motion stays disabled until mainboard power path is verified and the engineer gi
 - [x] **S5 fw-idf bindings**: IMU task (1 kHz), INA slow task, dual servo-bus UART+DMA driver (log-only, no torque), ear LEDC (log-only), 50 Hz control loop (policy step, targets logged, watchdog-fed), telemetry filled with real state.
 - [x] **S6 Face partial flush**: stripe flush via `esp_lcd` + on-target render bench (µs/frame).
 - [x] **S7 CodeChecker cross-DB**: analyze `fw-idf` TUs from the IDF compile DB; fix or document findings.
-- [ ] **S8 Close-out**: bench table + driver status in `DECISIONS.md`, this file's status line updated.
+- [x] **S8 Close-out**: bench table + driver status in `DECISIONS.md`, this file's status line updated.
+
+### Measured bench table (2026-12-19, S31 @320 MHz, real weights)
+
+| Item | Measured | Budget |
+|---|---|---|
+| Policy INT8 C runner (target) | 2571 µs/call (822.6k cycles) | 20 ms period |
+| Policy TFLite Micro (target) | 806 µs/call int8-IO / 875 µs float-IO (arena 6.8–7.1 KB) | 20 ms period |
+| Control step total (est+assemble+policy) | ~2.7–3.0 ms EMA | 20 ms period |
+| Estimator update / obs assemble (host) | 0.02 / 0.01 µs | — |
+| Face render 320×240 (target, PSRAM fb) | ~3.0 ms | 200 ms tick |
+| Face flush per 320×40 stripe | ~5 ms SPI; idle EMA ~4.4 ms (0–1 stripes) | full frame ~31 ms |
+| Servo bus cycle (5 servos, 1 Mbps) | 1160 µs calc (host test) | 4000 µs @250 Hz |
+
+Driver status: IMU/INA226/servo-bus/ears code complete + host-tested; on-target reads pending mainboard power (`3V3_BRD` path, loose wiring). BLE command path verified end-to-end from the Mac (D70). Static gates: clang-format + CodeChecker clean on host and fw-idf TUs (D71, S7).
