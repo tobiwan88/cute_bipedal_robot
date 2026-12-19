@@ -59,44 +59,47 @@ void BenchTask::run_once() {
     constexpr int kIters = 300;
     constexpr int kWarm = 20;
     constexpr size_t kArenaBytes = 64 * 1024;
-    CapsPtr<float> obs_seq(
-        static_cast<float*>(heap_caps_malloc(sizeof(float) * kIters * bny::cfg::kObsBase, MALLOC_CAP_SPIRAM)));
+    CapsPtr<float> obs_seq(static_cast<float*>(
+        heap_caps_malloc(sizeof(float) * kIters * bny::cfg::kBaseObservationCount, MALLOC_CAP_SPIRAM)));
     CapsPtr<float> out_i8(
-        static_cast<float*>(heap_caps_malloc(sizeof(float) * kIters * bny::cfg::kAct, MALLOC_CAP_SPIRAM)));
+        static_cast<float*>(heap_caps_malloc(sizeof(float) * kIters * bny::cfg::kActionCount, MALLOC_CAP_SPIRAM)));
     if (!obs_seq || !out_i8) {
         ESP_LOGE(TAG, "bench: alloc failed");
         return;
     }
     uint32_t rng = 42;
-    for (int i = 0; i < kIters * bny::cfg::kObsBase; ++i) { // deterministic pseudo-random obs, both backends see it
+    for (int i = 0; i < kIters * bny::cfg::kBaseObservationCount;
+         ++i) { // deterministic pseudo-random obs, both backends see it
         rng = rng * 1664525u + 1013904223u;
         obs_seq[(size_t)i] = ((float)(rng >> 8) / 16777216.0f * 2.0f - 1.0f) * 0.8f;
     }
     const bny_policy_i8_t* net = bny_weights_i8();
     const float* gen_q0 = bny_weights_q0();
-    static constexpr std::array<float, bny::cfg::kAct> q0_zero{};
+    static constexpr std::array<float, bny::cfg::kActionCount> q0_zero{};
     const float* q0 = gen_q0 ? gen_q0 : q0_zero.data();
     auto run_timed = [&](bny::Policy& p, float* store, uint64_t& cycles_out, float& sink_out) -> long long {
-        std::array<float, bny::cfg::kAct> qt{};
+        std::array<float, bny::cfg::kActionCount> qt{};
         float sink = 0.0f; // anti-elision: forces every step to actually compute
         int ok = 0;
         for (int i = 0; i < kWarm; ++i)
-            (void)p.step(std::span<const float, bny::cfg::kObsBase>(
-                             obs_seq.get() + (size_t)(i % kIters) * bny::cfg::kObsBase, bny::cfg::kObsBase),
-                         std::span<const float, bny::cfg::kAct>(q0, bny::cfg::kAct),
+            (void)p.step(std::span<const float, bny::cfg::kBaseObservationCount>(
+                             obs_seq.get() + (size_t)(i % kIters) * bny::cfg::kBaseObservationCount,
+                             bny::cfg::kBaseObservationCount),
+                         std::span<const float, bny::cfg::kActionCount>(q0, bny::cfg::kActionCount),
                          qt);
         const long long t0 = esp_timer_get_time();
         const uint64_t c0 = esp_cpu_get_cycle_count();
         for (int i = 0; i < kIters; ++i) {
-            if (p.step(std::span<const float, bny::cfg::kObsBase>(obs_seq.get() + (size_t)i * bny::cfg::kObsBase,
-                                                                  bny::cfg::kObsBase),
-                       std::span<const float, bny::cfg::kAct>(q0, bny::cfg::kAct),
-                       qt)) {
+            if (p.step(
+                    std::span<const float, bny::cfg::kBaseObservationCount>(
+                        obs_seq.get() + (size_t)i * bny::cfg::kBaseObservationCount, bny::cfg::kBaseObservationCount),
+                    std::span<const float, bny::cfg::kActionCount>(q0, bny::cfg::kActionCount),
+                    qt)) {
                 ++ok;
                 sink += qt[0];
                 if (store) {
-                    for (int j = 0; j < bny::cfg::kAct; ++j)
-                        store[(size_t)i * bny::cfg::kAct + (size_t)j] = qt[(size_t)j];
+                    for (int j = 0; j < bny::cfg::kActionCount; ++j)
+                        store[(size_t)i * bny::cfg::kActionCount + (size_t)j] = qt[(size_t)j];
                 }
             }
         }
@@ -122,14 +125,14 @@ void BenchTask::run_once() {
                      ip.scratch_bytes);
         } else {
             ESP_LOGE(TAG, "bench i8: make failed");
-            std::fill_n(out_i8.get(), (size_t)kIters * bny::cfg::kAct, 0.0f);
+            std::fill_n(out_i8.get(), (size_t)kIters * bny::cfg::kActionCount, 0.0f);
         }
     }
     if (net) {
         static bny::PieCtx pctx;
         bny::Policy pp;
         CapsPtr<float> out_p(
-            static_cast<float*>(heap_caps_malloc(sizeof(float) * kIters * bny::cfg::kAct, MALLOC_CAP_SPIRAM)));
+            static_cast<float*>(heap_caps_malloc(sizeof(float) * kIters * bny::cfg::kActionCount, MALLOC_CAP_SPIRAM)));
         if (out_p && bny::make_i8_pie_policy(pp, pctx, net, 3, obs_seq.get())) {
             uint64_t cyc = 0;
             float sink = 0.0f;
@@ -162,8 +165,8 @@ void BenchTask::run_once() {
         if (ctxs && arena && model &&
             bny::make_tflm_policy(
                 tp, ctxs.get(), bny::tflm_ctx_bytes(), model, model_len, arena.get(), kArenaBytes, 3, obs_seq.get())) {
-            CapsPtr<float> out_t(
-                static_cast<float*>(heap_caps_malloc(sizeof(float) * kIters * bny::cfg::kAct, MALLOC_CAP_SPIRAM)));
+            CapsPtr<float> out_t(static_cast<float*>(
+                heap_caps_malloc(sizeof(float) * kIters * bny::cfg::kActionCount, MALLOC_CAP_SPIRAM)));
             uint64_t cyc = 0;
             float sink = 0.0f;
             const long long us = run_timed(tp, out_t.get(), cyc, sink);
@@ -399,14 +402,14 @@ void BenchTask::run_once() {
         uint64_t c0 = esp_cpu_get_cycle_count();
         for (int i = 0; i < kEstIters; ++i) {
             bny::est_update(est, acc, gyro, 0.001f);
-            sink += est.gravity[0];
+            sink += est.gravity_direction[0];
         }
         report("est_update", kEstIters, t0, c0, (double)sink);
         bny::ObsInputs in;
-        in.gravity[0] = 0.1f;
-        in.gyro[1] = -0.05f;
-        in.q[0] = 0.4f;
-        in.qd[3] = 0.2f;
+        in.gravity_direction[0] = 0.1f;
+        in.angular_velocity[1] = -0.05f;
+        in.joint_position[0] = 0.4f;
+        in.joint_velocity[3] = 0.2f;
         in.gait_phase = 1.0f;
         float obs45[45] = {};
         t0 = esp_timer_get_time();

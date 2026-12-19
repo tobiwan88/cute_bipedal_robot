@@ -78,13 +78,13 @@ int main() {
                           sizeof(s3) + sizeof(b0) + sizeof(b1) + sizeof(b2) + sizeof(b3);
     std::printf("bench (host): i8 weights+scales+bias = %zu B (doc claim 44.6 KB)\n", wbytes);
 
-    float obs[cfg::kObsBase];
+    float obs[cfg::kBaseObservationCount];
     for (float& v : obs)
         v = 0.05f * rnd();
     float in135[135], out10[10];
     for (float& v : in135)
         v = rnd();
-    float q0t[cfg::kAct] = {};
+    float q0t[cfg::kActionCount] = {};
     I8Ctx ctx;
     Policy pol;
     if (!make_i8_policy(pol, ctx, &pi, 3, obs)) return 1;
@@ -131,24 +131,24 @@ int main() {
     t0 = clk::now();
     for (int i = 0; i < NC; ++i) {
         est_update(est, acc_b, gyro_b, 0.001f);
-        sink += est.gravity[2];
+        sink += est.gravity_direction[2];
     }
     const double est_us = us_per(t0, clk::now(), NC);
 
     ObsInputs oin;
-    oin.gravity[0] = 0.01f;
-    oin.gravity[1] = 0.0f;
-    oin.gravity[2] = -1.0f;
-    oin.gyro[1] = 0.05f;
-    oin.vel_cmd[0] = 0.2f;
-    for (int i = 0; i < cfg::kAct; ++i) {
-        oin.q[i] = 0.01f * (float)i;
-        oin.qd[i] = 0.1f * (float)i;
-        oin.last_act[i] = 0.05f * (float)i;
+    oin.gravity_direction[0] = 0.01f;
+    oin.gravity_direction[1] = 0.0f;
+    oin.gravity_direction[2] = -1.0f;
+    oin.angular_velocity[1] = 0.05f;
+    oin.velocity_command[0] = 0.2f;
+    for (int i = 0; i < cfg::kActionCount; ++i) {
+        oin.joint_position[i] = 0.01f * (float)i;
+        oin.joint_velocity[i] = 0.1f * (float)i;
+        oin.last_action[i] = 0.05f * (float)i;
     }
     oin.gait_phase = 0.7f;
-    oin.cmd_dh = -0.035f;
-    float obs45[cfg::kObsBase];
+    oin.command_height_offset = -0.035f;
+    float obs45[cfg::kBaseObservationCount];
     t0 = clk::now();
     for (int i = 0; i < NC; ++i) {
         assemble_obs(oin, obs45);

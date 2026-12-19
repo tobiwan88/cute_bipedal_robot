@@ -28,7 +28,7 @@ lines = [
     f"inline constexpr int kImuHz = {b['rates_hz']['imu']};",
     f"inline constexpr int kServoBusHz = {b['rates_hz']['servo_bus']};",
     f"inline constexpr int kPolicyHz = {b['rates_hz']['policy']};",
-    f"inline constexpr uint32_t kCmdWatchdogMs = {r['timing_ms']['cmd_watchdog']}u;",
+    f"inline constexpr uint32_t kCommandWatchdogTimeoutMilliseconds = {r['timing_ms']['cmd_watchdog']}u;",
     "// Joint limits [min,max] rad in spec order: hip_yaw, hip_roll, hip_pitch, knee, ankle.",
     f"inline constexpr float kJointLimitRad[5][2] = {{{lims}}};",
     f"inline constexpr float kNeutralDeg[3] = {{{npd['hip_pitch']} * deg, {npd['knee']} * deg, {npd['ankle']} * deg}}; // hip_pitch, knee, ankle",

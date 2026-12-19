@@ -1,13 +1,11 @@
 #pragma once
-// Transport-agnostic command state (BLE/WiFi bind to this; control loop reads effective()).
-// Safety rule (requirements timing_ms.cmd_watchdog): no fresh command -> zero velocity, hold mode stance.
-// Cross-task access goes through the shared Seqlock (bny_seqlock.hpp): a single
-// writer (the BLE host task's access callback) publishes whole Cmd values; a
-// nonzero publish version also encodes "a command was seen". Readers always get
-// one consistent snapshot (cmd + seen from the same publish).
+// Transport-agnostic command state. No fresh command within the watchdog
+// window -> zero velocity, hold stance. Single writer via Seqlock.
 #include "bny_config.hpp"
 #include "bny_link.h"
 #include "bny_seqlock.hpp"
+#include "bny_units.hpp"
+#include <array>
 #include <cstdint>
 #include <span>
 
@@ -16,18 +14,17 @@ namespace bny {
 enum class Mode : uint8_t { Stand = 0, Walk = 1, Squat = 2, Sit = 3, Estop = 4 };
 
 struct Cmd {
-    int16_t vx_mm_s = 0;
-    int16_t vy_mm_s = 0;
-    int16_t yaw_mrad_s = 0;
+    MillimetresPerSecond forward_speed{};
+    MillimetresPerSecond lateral_speed{};
+    MilliradiansPerSecond yaw_rate{};
     Mode mode = Mode::Stand;
-    int8_t ear_deg[2] = {0, 0};
-    uint32_t stamp_ms = 0;
+    std::array<Degrees, 2> ear_angles{};
+    Milliseconds received_at{};
     bool operator==(const Cmd&) const = default;
 };
 
-// Wire mode (bny_mode in bny_link.h) -> app Mode. Unknown wire values -> Estop
-// (safe). The wire has no Squat: wire SIT is app Sit, app Squat is a stance
-// variant sent as STAND and recovered from the app side only.
+// Unknown wire values -> Estop (safe). The wire has no Squat: app Squat is
+// sent as STAND and recovered on the app side only.
 inline Mode mode_from_wire(uint8_t wire) {
     switch (wire) {
     case BNY_MODE_STAND:
@@ -41,8 +38,8 @@ inline Mode mode_from_wire(uint8_t wire) {
     }
 }
 
-inline uint8_t mode_to_wire(Mode m) {
-    switch (m) {
+inline uint8_t mode_to_wire(Mode mode) {
+    switch (mode) {
     case Mode::Walk:
         return BNY_MODE_WALK;
     case Mode::Sit:
@@ -50,7 +47,7 @@ inline uint8_t mode_to_wire(Mode m) {
     case Mode::Estop:
         return BNY_MODE_ESTOP;
     case Mode::Stand:
-    case Mode::Squat: // squat is a stance variant, bny_mode has no squat
+    case Mode::Squat:
         return BNY_MODE_STAND;
     }
     return BNY_MODE_STAND;
@@ -58,48 +55,46 @@ inline uint8_t mode_to_wire(Mode m) {
 
 class CmdState {
    public:
-    void set(const Cmd& c) {
-        slot_.publish(c);
+    void set(const Cmd& command) {
+        slot_.publish(command);
     }
     [[nodiscard]] bool seen() const {
         return slot_.version() != 0;
     }
-    // Consistent copy of the stored command (zero Cmd until the first set()).
     [[nodiscard]] Cmd snapshot() const {
         return slot_.load();
     }
-    [[nodiscard]] bool expired(uint32_t now_ms) const {
-        const auto s = slot_.load_snapshot();
-        return expired(s.value, s.version != 0, now_ms);
+    [[nodiscard]] bool expired(Milliseconds now) const {
+        const auto snapshot = slot_.load_snapshot();
+        return expired(snapshot.value, snapshot.version != 0, now);
     }
-    // Effective command for the control loop: expired or Estop -> zero velocities.
-    [[nodiscard]] Cmd effective(uint32_t now_ms) const {
-        const auto s = slot_.load_snapshot();
-        return effective_of(s.value, s.version != 0, now_ms);
+    // Effective command: expired or Estop -> zero velocities.
+    [[nodiscard]] Cmd effective(Milliseconds now) const {
+        const auto snapshot = slot_.load_snapshot();
+        return effective_of(snapshot.value, snapshot.version != 0, now);
     }
-    // Write vel cmd (m/s, rad/s) + squat dh into a 45-dim base obs from an
-    // already-effective command (one snapshot per control tick). Returns its mode.
-    static Mode fill_vel_cmd(const Cmd& eff, std::span<float, cfg::kObsBase> obs45);
-    // Same, taking the current snapshot internally (standalone callers/tests).
-    Mode fill_vel_cmd(uint32_t now_ms, std::span<float, cfg::kObsBase> obs45) const {
-        return fill_vel_cmd(effective(now_ms), obs45);
+    // Fill velocity-command and height-offset slots from an effective command.
+    static Mode fill_velocity_command(const Cmd& effective_command,
+                                      std::span<float, cfg::kBaseObservationCount> observation);
+    Mode fill_velocity_command(Milliseconds now, std::span<float, cfg::kBaseObservationCount> observation) const {
+        return fill_velocity_command(effective(now), observation);
     }
 
    private:
-    static bool expired(const Cmd& c, bool seen, uint32_t now_ms) {
-        return !seen || (uint32_t)(now_ms - c.stamp_ms) > cfg::kCmdWatchdogMs;
+    static bool expired(const Cmd& command, bool seen, Milliseconds now) {
+        return !seen || elapsed_milliseconds(now, command.received_at) > cfg::kCommandWatchdogTimeoutMilliseconds;
     }
-    static Cmd effective_of(const Cmd& c, bool seen, uint32_t now_ms) {
-        Cmd out = c;
-        if (expired(c, seen, now_ms) || out.mode == Mode::Estop) {
-            out.vx_mm_s = 0;
-            out.vy_mm_s = 0;
-            out.yaw_mrad_s = 0;
+    static Cmd effective_of(const Cmd& command, bool seen, Milliseconds now) {
+        Cmd effective_command = command;
+        if (expired(command, seen, now) || effective_command.mode == Mode::Estop) {
+            effective_command.forward_speed = {};
+            effective_command.lateral_speed = {};
+            effective_command.yaw_rate = {};
         }
-        return out;
+        return effective_command;
     }
 
-    Seqlock<Cmd> slot_; // writer: sole set() caller only
+    Seqlock<Cmd> slot_;
 };
 
 } // namespace bny

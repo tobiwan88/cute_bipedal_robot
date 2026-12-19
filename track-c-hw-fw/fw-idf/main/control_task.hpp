@@ -37,7 +37,7 @@ class CtrlTask {
     ActiveCtx pctx_{};
     bny::Policy policy_{};
     bool policy_ok_ = false;
-    std::array<float, bny::cfg::kAct> q0_{};
+    std::array<float, bny::cfg::kActionCount> q0_{};
 };
 
 } // namespace bnyfw

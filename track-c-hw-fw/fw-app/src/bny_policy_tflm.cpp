@@ -14,7 +14,7 @@ namespace bny {
 struct TflmCtx {
     const uint8_t* model = nullptr;
     bny_obs_stack_t stack{};
-    float last_act[cfg::kAct] = {};
+    float last_act[cfg::kActionCount] = {};
     // Owned op-resolver + interpreter storage (no heap): capacity-checked at make time.
     tflite::MicroMutableOpResolver<16> resolver;
     alignas(tflite::MicroInterpreter) uint8_t interp_storage[sizeof(tflite::MicroInterpreter)];
@@ -62,11 +62,11 @@ bool read_output(TflmCtx& c, float* act) {
     TfLiteTensor* out = c.interp->output(0);
     if (!out) return false;
     if (out->type == kTfLiteFloat32) {
-        std::memcpy(act, out->data.f, sizeof(float) * cfg::kAct);
+        std::memcpy(act, out->data.f, sizeof(float) * cfg::kActionCount);
     } else if (out->type == kTfLiteInt8) {
         const float scale = out->params.scale;
         const int32_t zp = out->params.zero_point;
-        for (int i = 0; i < cfg::kAct; ++i)
+        for (int i = 0; i < cfg::kActionCount; ++i)
             act[i] = (float)((int)out->data.int8[i] - zp) * scale;
     } else {
         return false;
@@ -86,9 +86,9 @@ bool tflm_step(void* p, const float* obs45, const float* q0, float* q_target) {
     const float* stacked = bny_obs_stack_push(&c->stack, obs45);
     if (!stacked || !fill_input(*c, stacked)) return false;
     if (c->interp->Invoke() != kTfLiteOk) return false;
-    float act[cfg::kAct];
+    float act[cfg::kActionCount];
     if (!read_output(*c, act)) return false;
-    for (int i = 0; i < cfg::kAct; ++i) {
+    for (int i = 0; i < cfg::kActionCount; ++i) {
         float a = act[i];
         if (a > 1.0f) a = 1.0f;
         if (a < -1.0f) a = -1.0f;

@@ -13,7 +13,7 @@ typedef struct {
 } fake_ina_t;
 
 static int fake_reg_read(void* ctx, uint8_t addr, uint8_t reg, uint8_t* buf, size_t n) {
-    fake_ina_t* f = ctx;
+    fake_ina_t* f = static_cast<fake_ina_t*>(ctx);
     if (!f || !buf || n == 0 || f->fail_read || addr != INA_ADDR_DEFAULT) return -1;
     for (size_t i = 0; i < n; i++) {
         uint16_t v = f->regs[(uint8_t)(reg + i / 2)];
@@ -23,7 +23,7 @@ static int fake_reg_read(void* ctx, uint8_t addr, uint8_t reg, uint8_t* buf, siz
 }
 
 static int fake_reg_write(void* ctx, uint8_t addr, uint8_t reg, const uint8_t* buf, size_t n) {
-    fake_ina_t* f = ctx;
+    fake_ina_t* f = static_cast<fake_ina_t*>(ctx);
     if (!f || !buf || n == 0 || addr != INA_ADDR_DEFAULT) return -1;
     for (size_t i = 0; i < n; i++) {
         uint8_t r = (uint8_t)(reg + i / 2);

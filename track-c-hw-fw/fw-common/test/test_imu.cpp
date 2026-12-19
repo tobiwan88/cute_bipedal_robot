@@ -12,7 +12,7 @@ typedef struct {
 } fake_imu_t;
 
 static int fake_xfer(void* ctx, const uint8_t* tx, uint8_t* rx, size_t n) {
-    fake_imu_t* f = ctx;
+    fake_imu_t* f = static_cast<fake_imu_t*>(ctx);
     if (!f || !tx || !rx || n == 0) return -1;
     if (f->short_transfer) return (int)(n - 1);
     uint8_t reg = (uint8_t)(tx[0] & 0x7F);

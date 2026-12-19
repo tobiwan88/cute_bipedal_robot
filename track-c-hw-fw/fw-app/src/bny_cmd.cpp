@@ -2,12 +2,15 @@
 
 namespace bny {
 
-Mode CmdState::fill_vel_cmd(const Cmd& c, std::span<float, cfg::kObsBase> obs45) {
-    obs45[cfg::kObsVelCmd + 0] = (float)c.vx_mm_s / 1000.0f;
-    obs45[cfg::kObsVelCmd + 1] = (float)c.vy_mm_s / 1000.0f;
-    obs45[cfg::kObsVelCmd + 2] = (float)c.yaw_mrad_s / 1000.0f;
-    obs45[cfg::kObsCmdDh] = (c.mode == Mode::Squat) ? cfg::kSquatDh : 0.0f;
-    return c.mode;
+Mode CmdState::fill_velocity_command(const Cmd& effective_command,
+                                     std::span<float, cfg::kBaseObservationCount> observation) {
+    const int velocity = cfg::kObservationVelocityCommandIndex;
+    observation[(size_t)velocity + 0] = metres_per_second(effective_command.forward_speed);
+    observation[(size_t)velocity + 1] = metres_per_second(effective_command.lateral_speed);
+    observation[(size_t)velocity + 2] = radians_per_second(effective_command.yaw_rate);
+    observation[cfg::kObservationCommandHeightOffsetIndex] =
+        (effective_command.mode == Mode::Squat) ? cfg::kSquatHeightOffset : 0.0f;
+    return effective_command.mode;
 }
 
 } // namespace bny

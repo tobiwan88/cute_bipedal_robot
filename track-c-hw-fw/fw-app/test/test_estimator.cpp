@@ -28,14 +28,14 @@ int main() {
         const float acc[3] = {0.0f, 0.0f, kG};
         est_init(est, acc);
         assert(est.initialized);
-        assert(close(est.gravity[0], 0.0f, 1e-6f) && close(est.gravity[1], 0.0f, 1e-6f));
-        assert(close(est.gravity[2], -1.0f, 1e-6f));
+        assert(close(est.gravity_direction[0], 0.0f, 1e-6f) && close(est.gravity_direction[1], 0.0f, 1e-6f));
+        assert(close(est.gravity_direction[2], -1.0f, 1e-6f));
         const float gyro[3] = {0.0f, 0.0f, 0.0f};
         for (int i = 0; i < 1000; ++i)
             est_update(est, acc, gyro, kDt);
-        assert(close(est.gravity[0], 0.0f, 1e-5f) && close(est.gravity[1], 0.0f, 1e-5f));
-        assert(close(est.gravity[2], -1.0f, 1e-5f));
-        assert(close(dot3(est.gravity, est.gravity), 1.0f, 1e-5f));
+        assert(close(est.gravity_direction[0], 0.0f, 1e-5f) && close(est.gravity_direction[1], 0.0f, 1e-5f));
+        assert(close(est.gravity_direction[2], -1.0f, 1e-5f));
+        assert(close(dot3(est.gravity_direction, est.gravity_direction), 1.0f, 1e-5f));
     }
 
     // 2. 90 deg rotation about body +y via gyro steps, accel tracking the true attitude:
@@ -51,9 +51,9 @@ int main() {
             const float acc[3] = {-kG * std::sin(th), 0.0f, kG * std::cos(th)};
             est_update(est, acc, gyro, kDt);
         }
-        assert(close(est.gravity[0], 1.0f, 1e-3f));
-        assert(close(est.gravity[1], 0.0f, 1e-3f));
-        assert(close(est.gravity[2], 0.0f, 1e-3f));
+        assert(close(est.gravity_direction[0], 1.0f, 1e-3f));
+        assert(close(est.gravity_direction[1], 0.0f, 1e-3f));
+        assert(close(est.gravity_direction[2], 0.0f, 1e-3f));
     }
 
     // 3. Convergence from a wrong init via accel correction alone (gyro = 0):
@@ -62,13 +62,13 @@ int main() {
         Estimator est;
         const float acc_side[3] = {-kG, 0.0f, 0.0f}; // -normalize -> (1,0,0)
         est_init(est, acc_side);
-        assert(close(est.gravity[0], 1.0f, 1e-6f) && close(est.gravity[2], 0.0f, 1e-6f));
+        assert(close(est.gravity_direction[0], 1.0f, 1e-6f) && close(est.gravity_direction[2], 0.0f, 1e-6f));
         const float acc[3] = {0.0f, 0.0f, kG};
         const float gyro[3] = {0.0f, 0.0f, 0.0f};
         for (int i = 0; i < 1000; ++i)
             est_update(est, acc, gyro, kDt);
         const float level[3] = {0.0f, 0.0f, -1.0f};
-        assert(dot3(est.gravity, level) > 0.9999f);
+        assert(dot3(est.gravity_direction, level) > 0.9999f);
     }
 
     // 4. Guards: zero accel (gyro 0) leaves the estimate unchanged and finite;
@@ -78,92 +78,92 @@ int main() {
         const float acc[3] = {0.0f, 0.0f, kG};
         est_init(est, acc);
         float before[3];
-        std::copy(std::begin(est.gravity), std::end(est.gravity), std::begin(before));
+        std::copy(std::begin(est.gravity_direction), std::end(est.gravity_direction), std::begin(before));
         const float zero3[3] = {0.0f, 0.0f, 0.0f};
         const float gyro_spin[3] = {3.0f, -2.0f, 1.0f};
         for (int i = 0; i < 100; ++i)
             est_update(est, zero3, zero3, kDt);
         for (int i = 0; i < 3; ++i) {
-            assert(std::isfinite(est.gravity[i]));
-            assert(close(est.gravity[i], before[i], 1e-6f));
+            assert(std::isfinite(est.gravity_direction[i]));
+            assert(close(est.gravity_direction[i], before[i], 1e-6f));
         }
         est_update(est, acc, gyro_spin, 0.0f);
         est_update(est, acc, gyro_spin, -kDt);
         for (int i = 0; i < 3; ++i)
-            assert(close(est.gravity[i], before[i], 1e-6f));
+            assert(close(est.gravity_direction[i], before[i], 1e-6f));
 
         Estimator fresh;
         const float acc_x[3] = {kG, 0.0f, 0.0f};
         est_update(fresh, acc_x, zero3, kDt);
         assert(fresh.initialized);
-        assert(close(fresh.gravity[0], -1.0f, 1e-6f));
-        assert(close(fresh.gravity[1], 0.0f, 1e-6f) && close(fresh.gravity[2], 0.0f, 1e-6f));
+        assert(close(fresh.gravity_direction[0], -1.0f, 1e-6f));
+        assert(close(fresh.gravity_direction[1], 0.0f, 1e-6f) && close(fresh.gravity_direction[2], 0.0f, 1e-6f));
     }
 
     // 5. assemble_obs vs sim fixture (fixtures_obs.h), tolerance 1e-5.
     {
         ObsInputs in;
-        std::copy(std::begin(kFixtureGravity), std::end(kFixtureGravity), std::begin(in.gravity));
-        std::copy(std::begin(kFixtureGyro), std::end(kFixtureGyro), std::begin(in.gyro));
-        std::copy(std::begin(kFixtureVelCmd), std::end(kFixtureVelCmd), std::begin(in.vel_cmd));
-        std::copy(std::begin(kFixtureQ), std::end(kFixtureQ), std::begin(in.q));
-        std::copy(std::begin(kFixtureQ0), std::end(kFixtureQ0), std::begin(in.q0));
-        std::copy(std::begin(kFixtureQd), std::end(kFixtureQd), std::begin(in.qd));
-        std::copy(std::begin(kFixtureLastAct), std::end(kFixtureLastAct), std::begin(in.last_act));
+        std::copy(std::begin(kFixtureGravity), std::end(kFixtureGravity), std::begin(in.gravity_direction));
+        std::copy(std::begin(kFixtureGyro), std::end(kFixtureGyro), std::begin(in.angular_velocity));
+        std::copy(std::begin(kFixtureVelCmd), std::end(kFixtureVelCmd), std::begin(in.velocity_command));
+        std::copy(std::begin(kFixtureQ), std::end(kFixtureQ), std::begin(in.joint_position));
+        std::copy(std::begin(kFixtureQ0), std::end(kFixtureQ0), std::begin(in.neutral_joint_position));
+        std::copy(std::begin(kFixtureQd), std::end(kFixtureQd), std::begin(in.joint_velocity));
+        std::copy(std::begin(kFixtureLastAct), std::end(kFixtureLastAct), std::begin(in.last_action));
         in.gait_phase = kFixtureGaitPhase;
-        in.cmd_dh = kFixtureCmdDh;
-        in.cmd_bounce = kFixtureCmdBounce;
-        float obs[cfg::kObsBase];
+        in.command_height_offset = kFixtureCmdDh;
+        in.command_bounce = kFixtureCmdBounce;
+        float obs[cfg::kBaseObservationCount];
         assemble_obs(in, obs);
-        for (int i = 0; i < cfg::kObsBase; ++i)
+        for (int i = 0; i < cfg::kBaseObservationCount; ++i)
             assert(close(obs[i], kFixtureExpectedObs[i], 1e-5f));
     }
 
     // 6. Index spot-checks with distinct synthetic values.
     {
         ObsInputs in;
-        in.gravity[0] = 0.11f;
-        in.gravity[1] = -0.22f;
-        in.gravity[2] = -0.97f;
-        in.gyro[0] = 1.0f;
-        in.gyro[1] = 2.0f;
-        in.gyro[2] = 3.0f;
-        in.vel_cmd[0] = 0.21f;
-        in.vel_cmd[1] = -0.05f;
-        in.vel_cmd[2] = 0.30f;
-        for (int i = 0; i < cfg::kAct; ++i) {
-            in.q[i] = 1.0f + 0.01f * (float)i;
-            in.q0[i] = 0.5f;
-            in.qd[i] = -0.5f - 0.02f * (float)i;
-            in.last_act[i] = 0.25f * (float)i;
+        in.gravity_direction[0] = 0.11f;
+        in.gravity_direction[1] = -0.22f;
+        in.gravity_direction[2] = -0.97f;
+        in.angular_velocity[0] = 1.0f;
+        in.angular_velocity[1] = 2.0f;
+        in.angular_velocity[2] = 3.0f;
+        in.velocity_command[0] = 0.21f;
+        in.velocity_command[1] = -0.05f;
+        in.velocity_command[2] = 0.30f;
+        for (int i = 0; i < cfg::kActionCount; ++i) {
+            in.joint_position[i] = 1.0f + 0.01f * (float)i;
+            in.neutral_joint_position[i] = 0.5f;
+            in.joint_velocity[i] = -0.5f - 0.02f * (float)i;
+            in.last_action[i] = 0.25f * (float)i;
         }
         in.gait_phase = 0.7f;
-        in.cmd_dh = -0.035f;
-        in.cmd_bounce = 0.028f;
-        float obs[cfg::kObsBase] = {};
+        in.command_height_offset = -0.035f;
+        in.command_bounce = 0.028f;
+        float obs[cfg::kBaseObservationCount] = {};
         assemble_obs(in, obs);
         assert(close(obs[0], 0.11f, 1e-6f) && close(obs[1], -0.22f, 1e-6f));
         assert(close(obs[2], -0.97f, 1e-6f));
         assert(close(obs[3], 1.0f, 1e-6f) && close(obs[4], 2.0f, 1e-6f));
         assert(close(obs[5], 3.0f, 1e-6f));
-        // vel cmd at cfg::kObsVelCmd (6..8)
-        assert(close(obs[cfg::kObsVelCmd + 0], 0.21f, 1e-6f));
-        assert(close(obs[cfg::kObsVelCmd + 1], -0.05f, 1e-6f));
-        assert(close(obs[cfg::kObsVelCmd + 2], 0.30f, 1e-6f));
+        // vel cmd at cfg::kObservationVelocityCommandIndex (6..8)
+        assert(close(obs[cfg::kObservationVelocityCommandIndex + 0], 0.21f, 1e-6f));
+        assert(close(obs[cfg::kObservationVelocityCommandIndex + 1], -0.05f, 1e-6f));
+        assert(close(obs[cfg::kObservationVelocityCommandIndex + 2], 0.30f, 1e-6f));
         // q-q0 at 9..18, qd at 19..28, last_act at 29..38
-        assert(close(obs[cfg::kObsQ + 0], 0.5f, 1e-6f));
-        assert(close(obs[cfg::kObsQ + 9], 0.59f, 1e-6f));
-        assert(close(obs[cfg::kObsQd + 0], -0.5f, 1e-6f));
-        assert(close(obs[cfg::kObsQd + 9], -0.68f, 1e-6f));
-        assert(close(obs[cfg::kObsLastAct + 0], 0.0f, 1e-6f));
-        assert(close(obs[cfg::kObsLastAct + 9], 2.25f, 1e-6f));
+        assert(close(obs[cfg::kObservationJointPositionIndex + 0], 0.5f, 1e-6f));
+        assert(close(obs[cfg::kObservationJointPositionIndex + 9], 0.59f, 1e-6f));
+        assert(close(obs[cfg::kObservationJointVelocityIndex + 0], -0.5f, 1e-6f));
+        assert(close(obs[cfg::kObservationJointVelocityIndex + 9], -0.68f, 1e-6f));
+        assert(close(obs[cfg::kObservationLastActionIndex + 0], 0.0f, 1e-6f));
+        assert(close(obs[cfg::kObservationLastActionIndex + 9], 2.25f, 1e-6f));
         // gait sin/cos at 39/40, dh at 41, bounce at 42, spares 43/44 zero
-        assert(close(obs[kObsGaitSin], std::sin(0.7f), 1e-6f));
-        assert(close(obs[kObsGaitCos], std::cos(0.7f), 1e-6f));
-        assert(obs[kObsGaitSin] == obs[39] && obs[kObsGaitCos] == obs[40]);
-        assert(close(obs[cfg::kObsCmdDh], -0.035f, 1e-6f));
-        assert(obs[cfg::kObsCmdDh] == obs[41]);
-        assert(close(obs[kObsCmdBounce], 0.028f, 1e-6f));
+        assert(close(obs[kObservationGaitPhaseSineIndex], std::sin(0.7f), 1e-6f));
+        assert(close(obs[kObservationGaitPhaseCosineIndex], std::cos(0.7f), 1e-6f));
+        assert(obs[kObservationGaitPhaseSineIndex] == obs[39] && obs[kObservationGaitPhaseCosineIndex] == obs[40]);
+        assert(close(obs[cfg::kObservationCommandHeightOffsetIndex], -0.035f, 1e-6f));
+        assert(obs[cfg::kObservationCommandHeightOffsetIndex] == obs[41]);
+        assert(close(obs[kObservationCommandBounceIndex], 0.028f, 1e-6f));
         assert(obs[43] == 0.0f && obs[44] == 0.0f);
     }
 

@@ -1,11 +1,6 @@
 #pragma once
-// Shared cross-task state (was file-static globals in main.cpp, R1/D75).
-// Ownership is by task, enforced by the API surface: the imu/ina mailboxes have
-// one writer each (ImuTask/InaTask) and are copied under mux_; the estimator
-// snapshot is a single-writer Seqlock (ImuTask -> CtrlTask); each scalar group
-// below has exactly one setter used by its owner task (bus fault mask =
-// BusService, ctrl telem/overruns = CtrlTask) and atomics instead of volatile.
-// BLE connection state is NOT here: BleService owns it (see ble_service.hpp).
+// Shared cross-task state. One writer task per mailbox/scalar group (see the
+// setters below); BLE connection state lives in BleService, not here.
 #include "bny_estimator.hpp"
 #include "bny_link.h"
 #include "bny_seqlock.hpp"
@@ -21,9 +16,9 @@ namespace bnyfw {
 // Estimator output snapshot (R2): written only by ImuTask after every consumed
 // IMU sample, read by CtrlTask. Carried under a seqlock (see SharedState docs).
 struct EstSnapshot {
-    bny::Vec3 gravity{0.0f, 0.0f, -1.0f}; // unit sim-convention gravity (est_init placeholder until seq > 0)
-    bny::Vec3 gyro{};
-    bny::Vec3 acc{};
+    bny::Vec3 gravity_direction{0.0f, 0.0f, -1.0f}; // placeholder until seq > 0
+    bny::Vec3 angular_velocity{};
+    bny::Vec3 acceleration{};
     uint32_t seq = 0; // publish count; 0 = no sample consumed yet (IMU never answered)
     bool initialized = false;
 };
@@ -56,8 +51,11 @@ class SharedState {
     // Estimator snapshot seqlock (R2; single writer = ImuTask only):
     // init publishes the seq=0 placeholder fields; publish bumps seq by one
     // per consumed IMU sample. Readers get one consistent snapshot.
-    void init_est_snapshot(const bny::Vec3& gravity, bool initialized);
-    void publish_est_snapshot(const bny::Vec3& gravity, const bny::Vec3& gyro, const bny::Vec3& acc, bool initialized);
+    void init_est_snapshot(const bny::Vec3& gravity_direction, bool initialized);
+    void publish_est_snapshot(const bny::Vec3& gravity_direction,
+                              const bny::Vec3& angular_velocity,
+                              const bny::Vec3& acceleration,
+                              bool initialized);
     [[nodiscard]] EstSnapshot copy_est_snapshot() const;
 
     // Servo fault mask: sole writer BusService (bus L ids 1..5 -> bits 0..4, bus R -> bits 5..9).

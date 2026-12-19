@@ -32,10 +32,10 @@ static uint16_t pix(const std::array<uint16_t, kFaceW * kFaceH>& fb, int x, int 
 
 int main() {
     // 1. Generated/hand config matches the C core and bunny.json spot values.
-    for (int i = 0; i < cfg::kAct; ++i)
+    for (int i = 0; i < cfg::kActionCount; ++i)
         assert(cfg::kActionScale[i] == BNY_ACTION_SCALE[i]);
     assert(cfg::kImuHz == 1000 && cfg::kServoBusHz == 250 && cfg::kPolicyHz == 50);
-    assert(cfg::kCmdWatchdogMs == 200u);
+    assert(cfg::kCommandWatchdogTimeoutMilliseconds == 200u);
     assert(std::fabs(cfg::kJointLimitRad[3][1] - 110.0f * cfg::deg) < 1e-6f); // knee max
     assert(std::fabs(cfg::kJointLimitRad[0][0] + 20.0f * cfg::deg) < 1e-6f);  // hip_yaw toe-in
     assert(std::fabs(cfg::kNeutralDeg[1] - 30.0f * cfg::deg) < 1e-6f);        // knee neutral
@@ -63,28 +63,28 @@ int main() {
     net.layers[0] = {45, 32, q0, s0, b0, 0};
     net.layers[1] = {32, 10, q1, s1, b1, 0};
 
-    float obs[cfg::kObsBase] = {};
+    float obs[cfg::kBaseObservationCount] = {};
     std::fill(std::begin(obs), std::end(obs), 0.05f);
-    float q0t[cfg::kAct] = {0,
-                            0,
-                            cfg::kNeutralDeg[0],
-                            cfg::kNeutralDeg[1],
-                            cfg::kNeutralDeg[2],
-                            0,
-                            0,
-                            cfg::kNeutralDeg[0],
-                            cfg::kNeutralDeg[1],
-                            cfg::kNeutralDeg[2]};
+    float q0t[cfg::kActionCount] = {0,
+                                    0,
+                                    cfg::kNeutralDeg[0],
+                                    cfg::kNeutralDeg[1],
+                                    cfg::kNeutralDeg[2],
+                                    0,
+                                    0,
+                                    cfg::kNeutralDeg[0],
+                                    cfg::kNeutralDeg[1],
+                                    cfg::kNeutralDeg[2]};
     I8Ctx ctx;
     Policy pol;
     assert(make_i8_policy(pol, ctx, &net, 1, obs));
-    float via_iface[cfg::kAct];
+    float via_iface[cfg::kActionCount];
     assert(pol.step(obs, q0t, via_iface));
     bny_ctrl_state_t ref{};
     bny_ctrl_init(&ref, 1, obs);
-    float via_c[cfg::kAct];
+    float via_c[cfg::kActionCount];
     assert(bny_policy_step_i8(&net, &ref, obs, q0t, via_c));
-    for (int i = 0; i < cfg::kAct; ++i)
+    for (int i = 0; i < cfg::kActionCount; ++i)
         assert(via_iface[i] == via_c[i]);
 
     // 2b. PIE iface wiring == direct C pie step (R3; host portable dot), parity vs i8 printed.
@@ -92,15 +92,15 @@ int main() {
         PieCtx pctx;
         Policy ppol;
         assert(make_i8_pie_policy(ppol, pctx, &net, 1, obs));
-        float via_pie_iface[cfg::kAct];
+        float via_pie_iface[cfg::kActionCount];
         assert(ppol.step(obs, q0t, via_pie_iface));
         bny_policy_pie_ctx_t raw{};
         bny_ctrl_state_t pref{};
         bny_ctrl_init(&pref, 1, obs);
-        float via_pie_c[cfg::kAct];
+        float via_pie_c[cfg::kActionCount];
         assert(bny_policy_step_pie(&net, &raw, &pref, obs, q0t, via_pie_c));
         float pai_i8 = 0.0f;
-        for (int i = 0; i < cfg::kAct; ++i) {
+        for (int i = 0; i < cfg::kActionCount; ++i) {
             assert(via_pie_iface[i] == via_pie_c[i]);
             pai_i8 = std::max(pai_i8, std::fabs(via_pie_iface[i] - via_c[i]));
         }
@@ -110,29 +110,35 @@ int main() {
 
     // 3. CmdState watchdog/estop with fake clock.
     CmdState cs;
-    assert(cs.expired(0)); // never set -> expired
-    Cmd walk{200, -50, 300, Mode::Walk, {10, -10}, 1000};
+    assert(cs.expired(Milliseconds{0})); // never set -> expired
+    Cmd walk{MillimetresPerSecond{200},
+             MillimetresPerSecond{-50},
+             MilliradiansPerSecond{300},
+             Mode::Walk,
+             {Degrees{10}, Degrees{-10}},
+             Milliseconds{1000}};
     cs.set(walk);
-    Cmd e = cs.effective(1150);
-    assert(e.vx_mm_s == 200 && e.vy_mm_s == -50 && e.yaw_mrad_s == 300 && e.mode == Mode::Walk);
-    e = cs.effective(1201); // 201 ms > 200 ms watchdog
-    assert(e.vx_mm_s == 0 && e.vy_mm_s == 0 && e.yaw_mrad_s == 0 && e.mode == Mode::Walk);
+    Cmd e = cs.effective(Milliseconds{1150});
+    assert(e.forward_speed == MillimetresPerSecond{200} && e.lateral_speed == MillimetresPerSecond{-50} &&
+           e.yaw_rate == MilliradiansPerSecond{300} && e.mode == Mode::Walk);
+    e = cs.effective(Milliseconds{1201}); // 201 ms > 200 ms watchdog
+    assert(e.forward_speed.is_zero() && e.lateral_speed.is_zero() && e.yaw_rate.is_zero() && e.mode == Mode::Walk);
     Cmd stop = walk;
     stop.mode = Mode::Estop;
-    stop.stamp_ms = 2000;
+    stop.received_at = Milliseconds{2000};
     cs.set(stop);
-    e = cs.effective(2050);
-    assert(e.vx_mm_s == 0 && e.mode == Mode::Estop);
-    float o45[cfg::kObsBase] = {};
-    assert(cs.fill_vel_cmd(2100, o45) == Mode::Estop);
-    assert(o45[cfg::kObsVelCmd] == 0.0f);
+    e = cs.effective(Milliseconds{2050});
+    assert(e.forward_speed.is_zero() && e.mode == Mode::Estop);
+    float o45[cfg::kBaseObservationCount] = {};
+    assert(cs.fill_velocity_command(Milliseconds{2100}, o45) == Mode::Estop);
+    assert(o45[cfg::kObservationVelocityCommandIndex] == 0.0f);
     Cmd sq = walk;
     sq.mode = Mode::Squat;
-    sq.stamp_ms = 3000;
+    sq.received_at = Milliseconds{3000};
     cs.set(sq);
-    assert(cs.fill_vel_cmd(3050, o45) == Mode::Squat);
-    assert(std::fabs(o45[cfg::kObsVelCmd] - 0.2f) < 1e-6f);
-    assert(o45[cfg::kObsCmdDh] == cfg::kSquatDh);
+    assert(cs.fill_velocity_command(Milliseconds{3050}, o45) == Mode::Squat);
+    assert(std::fabs(o45[cfg::kObservationVelocityCommandIndex] - 0.2f) < 1e-6f);
+    assert(o45[cfg::kObservationCommandHeightOffsetIndex] == cfg::kSquatHeightOffset);
 
     // 4. Face renderer pixel checks + PPM dump for visual review.
     // All expressions compose generated parts (head + eyes/nose/mouth/blush);

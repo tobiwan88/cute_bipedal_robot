@@ -99,7 +99,7 @@ void FaceDisplay::run() {
     for (;;) {
         const uint32_t t = now_ms();
         bny::FaceParams p;
-        p.expr = bny::expr_for_mode(cmd_.effective(t).mode);
+        p.expr = bny::expr_for_mode(cmd_.effective(bny::Milliseconds{t}).mode);
         p.blink = (t % 3000) > 2880 ? 100 : 0;
         p.look_x = (int8_t)((tick / 40) % 3 - 1);
         p.look_y = 0;

@@ -83,7 +83,7 @@ void ImuTask::run() {
 
     // Estimator snapshot starts at the seq=0 placeholder; it only advances on
     // consumed samples (CtrlTask substitutes the same placeholder while seq==0).
-    shared_.init_est_snapshot(est_.gravity, est_.initialized);
+    shared_.init_est_snapshot(est_.gravity_direction, est_.initialized);
     if (install_int1_isr()) {
         ESP_LOGI(TAG, "imu: INT1 GPIO8 ISR installed (event wake, poll fallback)");
     } else {
@@ -108,7 +108,7 @@ void ImuTask::run() {
             const bny::Vec3 acc = {s.acc_m_s2[0], s.acc_m_s2[1], s.acc_m_s2[2]};
             const bny::Vec3 gyro = {s.gyro_rad_s[0], s.gyro_rad_s[1], s.gyro_rad_s[2]};
             bny::est_update(est_, acc, gyro, dt_s);
-            shared_.publish_est_snapshot(est_.gravity, gyro, acc, est_.initialized);
+            shared_.publish_est_snapshot(est_.gravity_direction, gyro, acc, est_.initialized);
         }
         (void)ulTaskNotifyTake(pdTRUE, timeout); // INT1 wake, or timeout poll (unchanged cadence)
     }

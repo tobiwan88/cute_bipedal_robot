@@ -1,9 +1,6 @@
 #pragma once
 // Policy backend interface (fn-pointer table: no vtable/RTTI/heap cost).
-// Backends: i8 = existing fw-common INT8 MLP runner; tflm = TFLite Micro (IDF only, stub on host).
-// step() contract matches bny_policy_step_i8: raw 45-dim obs -> joint targets (rad), EMA inside backend.
-// Ownership: Policy borrows the caller's ctx (never allocated here, never moved);
-// the ctx storage must outlive the Policy and stay at a stable address.
+// Policy borrows the caller's ctx; the storage must outlive the Policy.
 #include "bny_config.hpp"
 #include "bny_policy.h"
 #include "bny_policy_pie.h"
@@ -24,9 +21,9 @@ struct Policy {
     [[nodiscard]] bool reset() const {
         return reset_fn && reset_fn(ctx);
     }
-    [[nodiscard]] bool step(std::span<const float, cfg::kObsBase> obs,
-                            std::span<const float, cfg::kAct> q0,
-                            std::span<float, cfg::kAct> q_target) const {
+    [[nodiscard]] bool step(std::span<const float, cfg::kBaseObservationCount> obs,
+                            std::span<const float, cfg::kActionCount> q0,
+                            std::span<float, cfg::kActionCount> q_target) const {
         return step_fn && step_fn(ctx, obs.data(), q0.data(), q_target.data());
     }
 };

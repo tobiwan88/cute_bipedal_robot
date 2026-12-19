@@ -37,12 +37,12 @@ idf_component_register(
          ${BNY_APP_DIR}/fw-app/src/bny_obs.cpp
          ${BNY_APP_DIR}/fw-app/src/bny_policy_iface.cpp
          ${BNY_APP_DIR}/fw-app/src/bny_policy_tflm.cpp
-         ${BNY_APP_DIR}/fw-common/src/bny_policy.c
-         ${BNY_APP_DIR}/fw-common/src/bny_policy_pie.c
-         ${BNY_APP_DIR}/fw-common/src/bny_link.c
-         ${BNY_APP_DIR}/fw-common/src/ina226.c
-         ${BNY_APP_DIR}/fw-common/src/lsm6dsv16x.c
-         ${BNY_APP_DIR}/fw-common/src/sts_bus.c
+         ${BNY_APP_DIR}/fw-common/src/bny_policy.cpp
+         ${BNY_APP_DIR}/fw-common/src/bny_policy_pie.cpp
+         ${BNY_APP_DIR}/fw-common/src/bny_link.cpp
+         ${BNY_APP_DIR}/fw-common/src/ina226.cpp
+         ${BNY_APP_DIR}/fw-common/src/lsm6dsv16x.cpp
+         ${BNY_APP_DIR}/fw-common/src/sts_bus.cpp
     INCLUDE_DIRS "." ${BNY_CAPS_DIR} ${BNY_APP_DIR}/fw-app/include ${BNY_APP_DIR}/fw-common/include
     PRIV_REQUIRES esp_lcd driver bt nvs_flash heap esp_hw_support esp_driver_i2c esp_driver_ledc esp_driver_uart espressif__esp-tflite-micro bny_weights bny_bench)
 # BNY_HAS_TFLM gates the fw-app TFLM backend compiled above (bny_policy_iface);

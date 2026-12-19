@@ -42,8 +42,8 @@ void CtrlTask::run() {
     // PIE-vs-C backend selection is the single ActiveCtx type (kHasPie, R3).
     const bny_policy_i8_t* net = bny_weights_i8();
     if (net) {
-        if (const float* gen_q0 = bny_weights_q0()) std::copy_n(gen_q0, bny::cfg::kAct, q0_.begin());
-        policy_ok_ = bny::make_policy(policy_, pctx_, net, bny::cfg::kHistoryDefault, nullptr);
+        if (const float* gen_q0 = bny_weights_q0()) std::copy_n(gen_q0, bny::cfg::kActionCount, q0_.begin());
+        policy_ok_ = bny::make_policy(policy_, pctx_, net, bny::cfg::kDefaultHistoryLength, nullptr);
         if (!policy_ok_) {
             ESP_LOGW(TAG, "ctrl: i8 policy init failed (step will stub)");
         }
@@ -74,30 +74,30 @@ void CtrlTask::run() {
 
         // One effective-command snapshot per tick: gait phase, obs vel slots
         // and telem mode all derive from this same Cmd.
-        const bny::Cmd eff = cmd_.effective(t_ms);
+        const bny::Cmd eff = cmd_.effective(bny::Milliseconds{t_ms});
         // Gait phase: fixed 2 Hz while walking with nonzero vx/vy, else held.
-        if (eff.mode == bny::Mode::Walk && (eff.vx_mm_s != 0 || eff.vy_mm_s != 0)) {
+        if (eff.mode == bny::Mode::Walk && (!eff.forward_speed.is_zero() || !eff.lateral_speed.is_zero())) {
             gait_phase_ += kTwoPi * 2.0f * dt_s;
             if (gait_phase_ > kTwoPi) gait_phase_ -= kTwoPi;
         }
 
         bny::ObsInputs in{};
-        in.gravity = snap.gravity;
-        in.gyro = snap.gyro;
-        for (int i = 0; i < bny::cfg::kAct; ++i) {
-            in.q[(size_t)i] = q0_[(size_t)i]; // no servo feedback yet: q == q0 neutral
-            in.q0[(size_t)i] = q0_[(size_t)i];
-            in.qd[(size_t)i] = 0.0f;
-            in.last_act[(size_t)i] = pctx_.ctrl.last_act[i]; // previous step's filtered action (0 until net binds)
+        in.gravity_direction = snap.gravity_direction;
+        in.angular_velocity = snap.angular_velocity;
+        for (int i = 0; i < bny::cfg::kActionCount; ++i) {
+            in.joint_position[(size_t)i] = q0_[(size_t)i]; // no servo feedback yet: q == q0 neutral
+            in.neutral_joint_position[(size_t)i] = q0_[(size_t)i];
+            in.joint_velocity[(size_t)i] = 0.0f;
+            in.last_action[(size_t)i] = pctx_.ctrl.last_act[i]; // previous step's filtered action (0 until net binds)
         }
         in.gait_phase = gait_phase_;
 
         const int64_t step_t0 = esp_timer_get_time();
-        std::array<float, bny::cfg::kObsBase> obs{};
+        std::array<float, bny::cfg::kBaseObservationCount> obs{};
         bny::assemble_obs(in, obs);
         // Assemble first, then overwrite vel-cmd + dh slots from the same snapshot.
-        const bny::Mode mode = bny::CmdState::fill_vel_cmd(eff, obs);
-        std::array<float, bny::cfg::kAct> q_target{};
+        const bny::Mode mode = bny::CmdState::fill_velocity_command(eff, obs);
+        std::array<float, bny::cfg::kActionCount> q_target{};
         bool step_ok = false;
         if (policy_ok_) {
             step_ok = policy_.step(obs, q0_, q_target);
@@ -108,13 +108,13 @@ void CtrlTask::run() {
         step_avg_us_ = tick == 0 ? step_us : step_avg_us_ + 0.1f * (step_us - step_avg_us_);
 
         // Telem fields from this tick (snapshot gravity/gyro, placeholder at seq==0).
-        const bny::Vec3& gravity = snap.gravity;
+        const bny::Vec3& gravity = snap.gravity_direction;
         const float gnorm_xz = std::sqrt(gravity[0] * gravity[0] + gravity[2] * gravity[2]);
         const float gnorm_yz = std::sqrt(gravity[1] * gravity[1] + gravity[2] * gravity[2]);
         shared_.set_ctrl_telem(bny::mode_to_wire(mode),
                                clamp_i16(std::atan2(-gravity[0], gnorm_yz) * kRadToCdeg),
                                clamp_i16(std::atan2(gravity[1], gnorm_xz) * kRadToCdeg),
-                               clamp_i16(snap.gyro[2] * 1000.0f),
+                               clamp_i16(snap.angular_velocity[2] * 1000.0f),
                                (snap.initialized && gravity[2] > -0.5f) ? 1 : 0);
 
         ++tick;

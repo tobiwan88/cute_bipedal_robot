@@ -1,11 +1,7 @@
 #pragma once
-// Single-writer seqlock mailbox: one writer task publishes whole values, any
-// number of readers copy a consistent snapshot without blocking the writer.
-// Writer marks the version odd (fetch_add acq_rel), stores the value, then
-// fetch_add(release) back to even. Readers load acquire, spin while odd, copy,
-// fence (acquire), and re-load; commit only when the version is unchanged.
-// Concurrent writers are NOT safe (parity would corrupt); exactly one caller
-// task by design. The atomic version deletes copy/move: hold one instance.
+// Single-writer seqlock mailbox. One writer task publishes whole values;
+// readers copy a consistent snapshot (version even and unchanged across the
+// copy). Concurrent writers are NOT safe; exactly one caller task by design.
 #include <atomic>
 #include <cstdint>
 
@@ -46,11 +42,14 @@ template <typename T> class Seqlock {
     }
 
    private:
+    // Odd version = a publish is in progress (bit 0 of the version counter).
+    static constexpr uint32_t kWriteInProgressBit = 1u;
+
     [[nodiscard]] uint32_t settled_version() const {
-        uint32_t v = version_.load(std::memory_order_acquire);
-        while (v & 1u)
-            v = version_.load(std::memory_order_acquire);
-        return v;
+        uint32_t version = version_.load(std::memory_order_acquire);
+        while ((version & kWriteInProgressBit) != 0)
+            version = version_.load(std::memory_order_acquire);
+        return version;
     }
 
     mutable std::atomic<uint32_t> version_{0}; // odd = write in progress

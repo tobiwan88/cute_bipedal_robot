@@ -50,22 +50,22 @@ ina_state_t SharedState::copy_ina() const {
     return s;
 }
 
-void SharedState::init_est_snapshot(const bny::Vec3& gravity, bool initialized) {
+void SharedState::init_est_snapshot(const bny::Vec3& gravity_direction, bool initialized) {
     est_seq_ = 0;
     EstSnapshot snap{}; // seq stays 0: no sample consumed yet
-    snap.gravity = gravity;
+    snap.gravity_direction = gravity_direction;
     snap.initialized = initialized;
     est_slot_.publish(snap);
 }
 
-void SharedState::publish_est_snapshot(const bny::Vec3& gravity,
-                                       const bny::Vec3& gyro,
-                                       const bny::Vec3& acc,
+void SharedState::publish_est_snapshot(const bny::Vec3& gravity_direction,
+                                       const bny::Vec3& angular_velocity,
+                                       const bny::Vec3& acceleration,
                                        bool initialized) {
     EstSnapshot snap{};
-    snap.gravity = gravity;
-    snap.gyro = gyro;
-    snap.acc = acc;
+    snap.gravity_direction = gravity_direction;
+    snap.angular_velocity = angular_velocity;
+    snap.acceleration = acceleration;
     snap.seq = ++est_seq_;
     snap.initialized = initialized;
     est_slot_.publish(snap);

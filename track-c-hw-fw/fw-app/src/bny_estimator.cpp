@@ -15,13 +15,13 @@ float vec_norm(std::span<const float, 3> v) {
 void est_init(Estimator& est, std::span<const float, 3> acc_m_s2) {
     const float n = vec_norm(acc_m_s2);
     if (!(n > kEps)) { // zero, tiny, or NaN accel: keep placeholder, stay uninitialized
-        est.gravity = {0.0f, 0.0f, -1.0f};
+        est.gravity_direction = {0.0f, 0.0f, -1.0f};
         est.initialized = false;
         return;
     }
     // Sim convention is the negation of the measured specific force (see header).
     const float inv = -1.0f / n;
-    est.gravity = {acc_m_s2[0] * inv, acc_m_s2[1] * inv, acc_m_s2[2] * inv};
+    est.gravity_direction = {acc_m_s2[0] * inv, acc_m_s2[1] * inv, acc_m_s2[2] * inv};
     est.initialized = true;
 }
 
@@ -32,7 +32,7 @@ void est_update(Estimator& est, std::span<const float, 3> acc_m_s2, std::span<co
         return;
     }
 
-    Vec3 g = est.gravity;
+    Vec3 g = est.gravity_direction;
 
     // Predict: rotate g by rotation vector v = -gyro*dt (Rodrigues). Body-frame
     // gyro omega gives dg/dt = -omega x g, i.e. g_new = Exp(-omega*dt) @ g_old.
@@ -68,7 +68,7 @@ void est_update(Estimator& est, std::span<const float, 3> acc_m_s2, std::span<co
     const float n = vec_norm(g);
     if (n > kEps) {
         const float inv = 1.0f / n;
-        est.gravity = {g[0] * inv, g[1] * inv, g[2] * inv};
+        est.gravity_direction = {g[0] * inv, g[1] * inv, g[2] * inv};
     }
     // Degenerate norm: keep the previous estimate untouched.
 }
