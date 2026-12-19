@@ -1,5 +1,5 @@
 #pragma once
-// Pinmap (U6/U8 headers on DevKitC-3), from track-c-hw-fw/mainboard/pinmap_s31.md (D30).
+// Pinmap (U6/U8 headers on DevKitC-3): D30, pin intent in mainboard/kicad/bunny_mainboard.expected.json.
 #include "driver/gpio.h"
 #include <array>
 #include <cstddef>

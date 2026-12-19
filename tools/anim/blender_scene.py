@@ -4,7 +4,9 @@
                                                  [--save scene.blend]
 
 Input: motion.npz from tools/anim/record_motion.py (compiled meshes + world pose per frame; Blender needs no CAD file).
-Output: PNG frames <out_dir>/f_0001.png ... (encode with ffmpeg, see tools/anim/README.md), or one PNG with --still N.
+Pipeline: tools/cad/assembly_view.py --no-png --no-glb, then record_motion.py, then this script, then encode:
+    ffmpeg -framerate 30 -i <out_dir>/f_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 20 bunny_preview.mp4
+Output: PNG frames <out_dir>/f_0001.png ..., or one PNG with --still N.
 Look: pastel shell, ASA-grey structure, dark servos, soft floor, key + fill light, camera orbiting the robot.
 Colours are a first guess for rating the proportions and the motion; they are not a material decision (print material: ASA).
 Needs Blender 4.2 or newer (tested 5.3). Standard library + numpy + bpy only.

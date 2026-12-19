@@ -8,7 +8,9 @@ the open mouth come from sheet_happy.png cell 1 (cream head background, keyed
 by a feature mask). Placements and sizes are measured from assembled reference
 cells (sheet_wink_1, sheet_sleep_3/4, sheet_happy_1) as fractions of the head
 box, then scaled to the canonical head sprite. Also writes review PNGs
-(split crops, parts, composed 320x240 frames) to assets/face/out/ (gitignored).
+(split crops, parts, composed 320x240 frames) to assets/face/out/ (gitignored). Source sheets (`sheet_parts.png`,
+`sheet_wink/happy/sleep.png`, 4x2 grids on `#101014`) are the only hand-owned inputs;
+re-pick a reference cell in `ref_parts()` if a placement reads wrong on the panel.
 Pillow only; connected components are a small two-pass union-find below.
 """
 

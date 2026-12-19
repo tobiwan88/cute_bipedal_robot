@@ -1,5 +1,5 @@
 // B.U.N.N.Y. ESP32-S31 app entry: composition root (R1/D75, was main.cpp).
-// Pins from track-c-hw-fw/mainboard/pinmap_s31.md (D30). Motion stays disabled
+// Pins in pins.hpp (D30). Motion stays disabled
 // until mainboard + servo #1 arrive and the engineer gives the go (AGENTS.md).
 // Service objects are namespace-scope statics: created once, never moved.
 #include "ble_service.hpp"
