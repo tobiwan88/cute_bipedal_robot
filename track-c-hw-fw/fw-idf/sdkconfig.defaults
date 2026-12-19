@@ -1,0 +1,13 @@
+# B.U.N.N.Y. fw-idf defaults. Target: esp32s31 (preview in IDF 6.1).
+# C++ rules: gnu++26 (IDF default), no exceptions/RTTI, no heap in own code paths.
+CONFIG_COMPILER_CXX_EXCEPTIONS=n
+CONFIG_COMPILER_CXX_RTTI=n
+# Framebuffer lives in PSRAM (boot-time single alloc in main.cpp). PSRAM type on DevKitC-3 UNVERIFIED.
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_USE_MALLOC=y
+# BLE command service (NimBLE).
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL=y
+CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=y
+CONFIG_BT_NIMBLE_ROLE_BROADCASTER=y

@@ -1,0 +1,44 @@
+#include "bny_policy_iface.hpp"
+
+namespace bny {
+namespace {
+
+bool i8_reset(void* c) {
+    auto* ctx = static_cast<I8Ctx*>(c);
+    if (!ctx->net) return false;
+    bny_ctrl_init(&ctx->ctrl, ctx->ctrl.stack.history, nullptr);
+    return true;
+}
+
+bool i8_step(void* c, const float* obs45, const float* q0, float* q_target) {
+    auto* ctx = static_cast<I8Ctx*>(c);
+    return bny_policy_step_i8(ctx->net, &ctx->ctrl, obs45, q0, q_target);
+}
+
+bool stub_step(void*, const float*, const float*, float*) { return false; }
+
+}  // namespace
+
+bool make_i8_policy(Policy& p, I8Ctx& ctx, const bny_policy_i8_t* net, uint8_t history,
+                    const float* raw_obs45) {
+    if (!net || history == 0) return false;
+    ctx.net = net;
+    bny_ctrl_init(&ctx.ctrl, history, raw_obs45);
+    p.ctx = &ctx;
+    p.reset = i8_reset;
+    p.step = i8_step;
+    p.name = "i8-mlp (fw-common)";
+    p.scratch_bytes = (uint32_t)sizeof(I8Ctx);
+    return true;
+}
+
+bool make_tflm_stub_policy(Policy& p, void* stub_ctx) {
+    p.ctx = stub_ctx;
+    p.reset = nullptr;
+    p.step = stub_step;
+    p.name = "tflm (not built)";
+    p.scratch_bytes = 0;
+    return false;
+}
+
+}  // namespace bny

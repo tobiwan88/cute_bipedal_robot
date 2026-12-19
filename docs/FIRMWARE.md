@@ -1,6 +1,6 @@
 # Firmware Architecture & Bring-Up (`track-c-hw-fw/`)
 
-> **Status:** Portable C11 core libraries (`fw-common/`) and host unit tests are implemented; ESP-IDF board bring-up on the `ESP32-S31` will follow mainboard and servo #1 arrival.
+> **Status:** C11 core (`fw-common/`) + C++ app layer (`fw-app/`, D65-D68) with host tests/bench; ESP-IDF skeleton (`fw-idf/`) builds for the `esp32s31` preview target (`idf.py --preview build`, needs the IDF py3.13 env on PATH). Hardware bring-up follows mainboard + servo #1 arrival; no servo motion until then.
 
 For current build/test commands and pin assignments, see [track-c-hw-fw/README.md](../track-c-hw-fw/README.md) and [pinmap_s31.md](../track-c-hw-fw/mainboard/pinmap_s31.md).
 
@@ -19,10 +19,11 @@ All loop rates come from `config/bunny.json` (`rates_hz`):
 Run host tests with:
 ```bash
 cd track-c-hw-fw/fw-common && make test
+cd track-c-hw-fw/fw-app && make test   # C++ layer: config/cmd/face tests + bench rows
 ```
 
 ## 3. Planned ESP-IDF Bring-Up (After Hardware Arrival)
 1. **Board bring-up**: Verify `3V3_BRD`, `V5_SYS`, `SERVO_EN` soft-start, and `INA226` telemetry on the mainboard.
 2. **Servo #1 bench**: Measure `STS3215` register map, `kp`/`kv`, deadband, and bus turnaround with `sts_bench.py` (with engineer's go).
-3. **Peripheral drivers**: SPI3 `LSM6DSV16X` (`1 kHz`), dual UART DMA `sts_bus` (`250 Hz`), `ST7789V` face display, and BLE control/e-stop service.
+3. **Peripheral drivers**: SPI3 `LSM6DSV16X` (`1 kHz`), dual UART DMA `sts_bus` (`250 Hz`) — still to wire in `fw-idf/`. Skeleton already builds: `ST7789V` face display (`fw-app` renderer + `esp_lcd`) and BLE control/e-stop service (NimBLE -> `CmdState`).
 4. **Closed-loop validation**: Run `bny_policy` at `50 Hz` on the HP core, log telemetry, and feed measured servo/IMU parameters back into `track-b-sim/`.

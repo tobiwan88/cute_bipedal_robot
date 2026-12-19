@@ -34,7 +34,7 @@ degrees outward from rest. The ears and face are visual cues only.
 ## Interface (shared with the firmware)
 - Base obs = 45 dims (`OBS_DIM`), action = 10 dims (`ACT_DIM`), stacked newest-first over `H = 3` steps (`135` ONNX input dims, auto-detected by `eval_policy.py` / `dr_probe.py` / `record_policy.py`); joint order = spec joint index 0-9.
 - Base observation indices: `0..2` gravity, `3..5` gyro, `6..8` vel cmd `(vx, vy, wz)`, `9..18` `q - q0`, `19..28` `qd`, `29..38` `last_act`, `39..40` gait `sin/cos`, `41` `cmd_dh` (squat offset m, `-0.052..0.0`), `42` `cmd_bounce` (bounce amplitude m), `43..44` spare zeros.
-- Per-joint `ACTION_SCALE = [0.22, 0.22, 0.50, 0.85, 0.45] * 2` rad (`hip_yaw`, `hip_roll`, `hip_pitch`, `knee`, `ankle`) with `0.75 / 0.25` EMA action smoothing.
+- Per-joint `ACTION_SCALE = [0.25, 0.25, 0.72, 1.12, 0.62] * 2` rad (`hip_yaw`, `hip_roll`, `hip_pitch`, `knee`, `ankle`, `bunny_env.py:38`, same values in `fw-common/bny_policy.c`) with `0.75 new / 0.25 old` EMA action smoothing.
 - Rates: physics 2 ms, policy 50 Hz (decimation 10), from `rates_hz`. Joint limits from `joint_limits_deg`.
 - Actor `135-128-128-64-10` (critic `148-256-256-128-1`, asymmetric); ONNX size `167.7 KB` < `policy.onnx_max_kb` (`200 KB`).
 - Model mass vs budget: `python3 -I tools/calc/stack_check.py`.

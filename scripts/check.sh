@@ -24,6 +24,9 @@ run python3 -I $SK/sc_build.py --selftest
 step "fw-common make test"
 run .agents/skills/esp32-firmware/scripts/host_test.sh track-c-hw-fw/fw-common
 
+step "fw-app make test"
+run .agents/skills/esp32-firmware/scripts/host_test.sh track-c-hw-fw/fw-app
+
 step "sts_bench selftest"; run $PY -I track-c-hw-fw/bench/sts_bench.py --selftest
 
 if $PY -c "import mujoco" 2>/dev/null; then
