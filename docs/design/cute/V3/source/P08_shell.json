@@ -265,13 +265,13 @@
   ],
   [
    "sa0",
-   "1.0226",
+   "1.0051",
    "slope factor (gen_shell.py)",
    ""
   ],
   [
    "sb0",
-   "1.0267",
+   "1.0034",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -287,13 +287,13 @@
   ],
   [
    "sa1",
-   "1.0101",
+   "1.0023",
    "slope factor (gen_shell.py)",
    ""
   ],
   [
    "sb1",
-   "1.0119",
+   "1.0015",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -309,13 +309,13 @@
   ],
   [
    "sa2",
-   "1.0007",
+   "1.0000",
    "slope factor (gen_shell.py)",
    ""
   ],
   [
    "sb2",
-   "1.0008",
+   "1.0001",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -331,13 +331,13 @@
   ],
   [
    "sa3",
-   "1.0081",
+   "1.0116",
    "slope factor (gen_shell.py)",
    ""
   ],
   [
    "sb3",
-   "1.0129",
+   "1.0184",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -353,13 +353,13 @@
   ],
   [
    "sa4",
-   "1.0514",
+   "1.0720",
    "slope factor (gen_shell.py)",
    ""
   ],
   [
    "sb4",
-   "1.0811",
+   "1.1124",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -375,13 +375,13 @@
   ],
   [
    "sa5",
-   "1.2696",
+   "1.2799",
    "slope factor (gen_shell.py)",
    ""
   ],
   [
    "sb5",
-   "1.4067",
+   "1.4197",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -397,13 +397,13 @@
   ],
   [
    "sa6",
-   "1.9534",
+   "1.7578",
    "slope factor (gen_shell.py)",
    ""
   ],
   [
    "sb6",
-   "2.3414",
+   "2.0728",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -419,13 +419,13 @@
   ],
   [
    "sa7",
-   "2.6205",
+   "2.1064",
    "slope factor (gen_shell.py)",
    ""
   ],
   [
    "sb7",
-   "3.2102",
+   "2.5250",
    "slope factor (gen_shell.py)",
    ""
   ],
@@ -436,12 +436,12 @@
   ],
   [
    "ai7",
-   "a7 + (a6 - a7)*shell_wall/(shell_height - z6) - shell_wall*2.6205",
+   "a7 + (a6 - a7)*shell_wall/(shell_height - z6) - shell_wall*2.1064",
    "inner cap half depth"
   ],
   [
    "bi7",
-   "b7 + (b6 - b7)*shell_wall/(shell_height - z6) - shell_wall*3.2102",
+   "b7 + (b6 - b7)*shell_wall/(shell_height - z6) - shell_wall*2.5250",
    "inner cap half width"
   ],
   [
