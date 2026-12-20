@@ -61,12 +61,12 @@ struct AccelerationTag;
 struct AngularVelocityTag;
 struct GravityDirectionTag;
 
-using MillimetresPerSecond = StrongValue<MillimetresPerSecondTag, int16_t>;
-using MilliradiansPerSecond = StrongValue<MilliradiansPerSecondTag, int16_t>;
-using Milliseconds = StrongValue<MillisecondsTag, uint64_t>;
-using Microseconds = StrongValue<MicrosecondsTag, uint32_t>;
-using Degrees = StrongValue<DegreesTag, int8_t>;
-using Centidegrees = StrongValue<CentidegreesTag, int16_t>;
+using MillimetresPerSecond = StrongValue<MillimetresPerSecondTag, std::int16_t>;
+using MilliradiansPerSecond = StrongValue<MilliradiansPerSecondTag, std::int16_t>;
+using Milliseconds = StrongValue<MillisecondsTag, std::uint64_t>;
+using Microseconds = StrongValue<MicrosecondsTag, std::uint32_t>;
+using Degrees = StrongValue<DegreesTag, std::int8_t>;
+using Centidegrees = StrongValue<CentidegreesTag, std::int16_t>;
 using Radians = StrongValue<RadiansTag, float>;
 using RadiansPerSecond = StrongValue<RadiansPerSecondTag, float>;
 using MetresPerSecond = StrongValue<MetresPerSecondTag, float>;
@@ -76,10 +76,10 @@ using Volts = StrongValue<VoltsTag, float>;
 using Amps = StrongValue<AmpsTag, float>;
 using Watts = StrongValue<WattsTag, float>;
 using Ohms = StrongValue<OhmsTag, float>;
-using ServoTicks = StrongValue<ServoTicksTag, int16_t>;
-using TicksPerSecond = StrongValue<TicksPerSecondTag, int16_t>;
-using LoadTenthsPercent = StrongValue<LoadTenthsPercentTag, int16_t>;
-using I2cAddress = StrongValue<I2cAddressTag, uint8_t>;
+using ServoTicks = StrongValue<ServoTicksTag, std::int16_t>;
+using TicksPerSecond = StrongValue<TicksPerSecondTag, std::int16_t>;
+using LoadTenthsPercent = StrongValue<LoadTenthsPercentTag, std::int16_t>;
+using I2cAddress = StrongValue<I2cAddressTag, std::uint8_t>;
 
 using Acceleration = Vec3Value<AccelerationTag>;         // m/s^2 per axis
 using AngularVelocity = Vec3Value<AngularVelocityTag>;   // rad/s per axis
@@ -101,10 +101,10 @@ constexpr Milliseconds elapsed_milliseconds(Milliseconds now, Milliseconds earli
 }
 
 // Saturating float -> int16 conversion for wire/telemetry fields.
-constexpr int16_t saturating_int16(float v) {
+constexpr std::int16_t saturating_int16(float v) {
     if (v > 32767.0f) return 32767;
     if (v < -32768.0f) return -32768;
-    return static_cast<int16_t>(v);
+    return static_cast<std::int16_t>(v);
 }
 
 } // namespace bny

@@ -8,6 +8,7 @@
 #include "pins.hpp"
 #include "sensor_isr.hpp"
 #include "task_util.hpp"
+#include <cstdint>
 
 constexpr const char* kTag = "imu";
 
@@ -19,12 +20,11 @@ static_assert(kPollTimeoutTicks >= 1, "FreeRTOS tick (CONFIG_FREERTOS_HZ) is too
 
 } // namespace
 
-ImuTask::ImuTask(SharedState& shared, Board& board, Diagnostics& diagnostics)
+ImuTask::ImuTask(SharedState& shared, Board& board, DiagnosticsTask& diagnostics)
     : shared_(shared), board_(board), diagnostics_(diagnostics) {}
 
 void ImuTask::start() {
-    if (!detail::start_pinned_task("imu", &detail::task_trampoline<ImuTask>, this, 4096, 6, pins::kCoreControl))
-        ESP_LOGE(kTag, "task create failed");
+    if (!detail::start_task(tasks::kImu, *this)) ESP_LOGE(kTag, "task create failed");
 }
 
 bool ImuTask::install_int1_isr() {
@@ -60,7 +60,7 @@ void ImuTask::run() {
 
     bny::LoopTiming timing(1'000'000 / bny::cfg::kImuHz);
     bny::ImuCounts counts;
-    uint32_t notifications = 0;
+    std::uint32_t notifications = 0;
     bny::SampleClock clock;
     for (;;) {
         const auto now_us = esp_timer_get_time();
@@ -69,10 +69,10 @@ void ImuTask::run() {
         if (sample) {
             if (const auto interval = clock.accept(now_us)) {
                 bny::est_update(estimator_, sample->acceleration, sample->angular_velocity, interval->dt);
-                shared_.publish_estimate(bny::EstSnapshot{.gravity_direction = estimator_.gravity_direction,
-                                                          .angular_velocity = sample->angular_velocity,
-                                                          .initialized = estimator_.initialized,
-                                                          .sampled_at = interval->earliest});
+                shared_.publish_estimate(bny::EstimateSnapshot{.gravity_direction = estimator_.gravity_direction,
+                                                               .angular_velocity = sample->angular_velocity,
+                                                               .initialized = estimator_.initialized,
+                                                               .sampled_at = interval->earliest});
             } else {
                 estimator_ = {};
                 shared_.publish_estimate({});

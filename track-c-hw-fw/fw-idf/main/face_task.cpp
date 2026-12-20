@@ -1,4 +1,4 @@
-#include "face_service.hpp"
+#include "face_task.hpp"
 
 #include "bny_face.hpp"
 #include "driver/gpio.h"
@@ -24,13 +24,13 @@ constexpr const char* kTag = "face";
 namespace bnyfw {
 namespace {
 
-constexpr size_t kFrameBytes = static_cast<size_t>(bny::kFaceW) * bny::kFaceH * sizeof(uint16_t);
+constexpr std::size_t kFrameBytes = static_cast<std::size_t>(bny::kFaceW) * bny::kFaceH * sizeof(std::uint16_t);
 
 } // namespace
 
-FaceDisplay::FaceDisplay(bny::CmdState& cmd) : cmd_(cmd) {}
+FaceTask::FaceTask(bny::CommandState& cmd) : cmd_(cmd) {}
 
-esp_err_t FaceDisplay::init_display() {
+esp_err_t FaceTask::init_display() {
     if (const esp_err_t rc = init_panel(); rc != ESP_OK) {
         ESP_LOGE(kTag, "display unavailable: %s", esp_err_to_name(rc));
         return rc;
@@ -39,7 +39,7 @@ esp_err_t FaceDisplay::init_display() {
     return ESP_OK;
 }
 
-esp_err_t FaceDisplay::init_panel() {
+esp_err_t FaceTask::init_panel() {
     spi_bus_config_t bus{};
     bus.mosi_io_num = pins::kDispMosi;
     bus.miso_io_num = GPIO_NUM_NC;
@@ -72,7 +72,7 @@ esp_err_t FaceDisplay::init_panel() {
 
     // Sprites flash->PSRAM once at boot (render streams them every frame;
     // flash reads ~15 MB/s vs PSRAM ~93 MB/s measured on target).
-    const size_t sprite_bytes = bny::face_sprite_storage_bytes();
+    const std::size_t sprite_bytes = bny::face_sprite_storage_bytes();
     sprite_blob_.reset(static_cast<std::byte*>(heap_caps_malloc(sprite_bytes, MALLOC_CAP_SPIRAM)));
     if (sprite_blob_ && bny::face_sprites_to_ram(std::span<std::byte>(sprite_blob_.get(), sprite_bytes))) {
         ESP_LOGI(kTag, "sprites %u B copied to PSRAM", static_cast<unsigned>(sprite_bytes));
@@ -80,9 +80,9 @@ esp_err_t FaceDisplay::init_panel() {
         ESP_LOGW(kTag, "sprites stay in flash (%u B)", static_cast<unsigned>(sprite_bytes));
     }
 
-    fb_.reset(static_cast<uint16_t*>(heap_caps_malloc(kFrameBytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA)));
+    fb_.reset(static_cast<std::uint16_t*>(heap_caps_malloc(kFrameBytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA)));
     ESP_RETURN_ON_FALSE(fb_, ESP_ERR_NO_MEM, kTag, "framebuffer alloc");
-    prev_.reset(static_cast<uint16_t*>(heap_caps_malloc(kFrameBytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA)));
+    prev_.reset(static_cast<std::uint16_t*>(heap_caps_malloc(kFrameBytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA)));
     if (!prev_) {
         ESP_LOGE(kTag,
                  "prev frame alloc failed (%u B), falling back to full-frame flush",
@@ -96,19 +96,18 @@ esp_err_t FaceDisplay::init_panel() {
     return ESP_OK;
 }
 
-void FaceDisplay::start() {
+void FaceTask::start() {
     if (!ready_) return;
-    if (!detail::start_pinned_task("face", &detail::task_trampoline<FaceDisplay>, this, 4096, 4, pins::kCoreIo))
-        ESP_LOGE(kTag, "task create failed");
+    if (!detail::start_task(tasks::kFace, *this)) ESP_LOGE(kTag, "task create failed");
 }
 
-esp_err_t FaceDisplay::flush_frame(bool previous_shown) {
+esp_err_t FaceTask::flush_frame(bool previous_shown) {
     constexpr int kStripeH = 40; // 6 stripes over 240 rows; one dirty stripe is ~5 ms SPI at 40 MHz
     if (!prev_) return esp_lcd_panel_draw_bitmap(panel_, 0, 0, bny::kFaceW, bny::kFaceH, fb_.get());
     for (int y0 = 0; y0 < bny::kFaceH; y0 += kStripeH) {
         const int y1 = std::min(y0 + kStripeH, static_cast<int>(bny::kFaceH));
-        const size_t off = static_cast<size_t>(y0) * static_cast<size_t>(bny::kFaceW);
-        const size_t bytes = static_cast<size_t>(y1 - y0) * static_cast<size_t>(bny::kFaceW) * 2;
+        const std::size_t off = static_cast<std::size_t>(y0) * static_cast<std::size_t>(bny::kFaceW);
+        const std::size_t bytes = static_cast<std::size_t>(y1 - y0) * static_cast<std::size_t>(bny::kFaceW) * 2;
         if (previous_shown && memcmp(fb_.get() + off, prev_.get() + off, bytes) == 0) continue;
         if (const esp_err_t rc = esp_lcd_panel_draw_bitmap(panel_, 0, y0, bny::kFaceW, y1, fb_.get() + off);
             rc != ESP_OK)
@@ -118,10 +117,10 @@ esp_err_t FaceDisplay::flush_frame(bool previous_shown) {
     return ESP_OK;
 }
 
-void FaceDisplay::run() {
+void FaceTask::run() {
     constexpr unsigned kLogEveryFailures = 50;
     unsigned failures = 0;
-    uint32_t tick = 0;
+    std::uint32_t tick = 0;
     bool prev_valid = false;  // first frame: every stripe is dirty
     bny::FaceParams prev_p{}; // params of the last rendered frame
     for (;;) {
@@ -129,7 +128,7 @@ void FaceDisplay::run() {
         bny::FaceParams p;
         p.expr = bny::expr_for_mode(command.effective.mode);
         p.blink = (command.checked_at.value % 3000) > 2880 ? 100 : 0;
-        p.look_x = static_cast<int8_t>((tick / 40) % 3 - 1);
+        p.look_x = static_cast<std::int8_t>((tick / 40) % 3 - 1);
         p.look_y = 0;
         ++tick;
         if (prev_valid && p == prev_p) { // the panel already shows this frame
@@ -137,7 +136,7 @@ void FaceDisplay::run() {
             continue;
         }
         prev_p = p;
-        bny::render_face({fb_.get(), static_cast<size_t>(bny::kFaceW) * bny::kFaceH}, bny::kFaceW, bny::kFaceH, p);
+        bny::render_face({fb_.get(), static_cast<std::size_t>(bny::kFaceW) * bny::kFaceH}, bny::kFaceW, bny::kFaceH, p);
         const esp_err_t rc = flush_frame(prev_valid);
         if (rc != ESP_OK) {
             if (failures++ % kLogEveryFailures == 0) ESP_LOGW(kTag, "panel flush failed: %s", esp_err_to_name(rc));

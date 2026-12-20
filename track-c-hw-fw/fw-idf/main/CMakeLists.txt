@@ -4,13 +4,13 @@ set(BNY_WEIGHTS_DIR ${BNY_FW_DIR}/../track-b-sim/runs/bunny)
 
 set(bny_srcs
     "app_main.cpp"
-    "ble_service.cpp"
+    "ble_task.cpp"
     "esp_buses.cpp"
     "board.cpp"
-    "bus_service.cpp"
+    "bus_task.cpp"
     "control_task.cpp"
-    "diagnostics.cpp"
-    "face_service.cpp"
+    "diagnostics_task.cpp"
+    "face_task.cpp"
     "imu_task.cpp"
     "ina_task.cpp"
     "shared_state.cpp"
@@ -19,7 +19,7 @@ set(bny_srcs
     ${BNY_FW_DIR}/fw-app/src/bny_estimator.cpp
     ${BNY_FW_DIR}/fw-app/src/bny_face.cpp
     ${BNY_FW_DIR}/fw-app/src/bny_gait.cpp
-    ${BNY_FW_DIR}/fw-app/src/bny_obs.cpp
+    ${BNY_FW_DIR}/fw-app/src/bny_observation.cpp
     ${BNY_FW_DIR}/fw-common/src/bny_policy.cpp
     ${BNY_FW_DIR}/fw-common/src/bny_policy_pie.cpp)
 if(CONFIG_BNY_BOOT_BENCH)

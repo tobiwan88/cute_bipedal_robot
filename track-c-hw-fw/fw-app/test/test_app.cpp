@@ -1,4 +1,4 @@
-#include "bny_cmd.hpp"
+#include "bny_command.hpp"
 #include "bny_config.hpp"
 #include "bny_face.hpp"
 #include "bny_face_assets_gen.hpp"
@@ -7,21 +7,22 @@
 #include <atomic>
 #include <cassert>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <thread>
 
 using namespace bny;
 
-static uint16_t pix(const std::array<uint16_t, kFaceW * kFaceH>& fb, int x, int y) {
-    return fb[static_cast<size_t>(y) * kFaceW + static_cast<size_t>(x)];
+static std::uint16_t pix(const std::array<std::uint16_t, kFaceW * kFaceH>& fb, int x, int y) {
+    return fb[static_cast<std::size_t>(y) * kFaceW + static_cast<std::size_t>(x)];
 }
 
 consteval bool valid_wire_modes() {
     constexpr std::array modes{Mode::Stand, Mode::Walk, Mode::Sit, Mode::Estop, Mode::Squat, Mode::Bounce};
     for (unsigned wire = 0; wire <= UINT8_MAX; ++wire) {
         const auto expected = wire < modes.size() ? modes[wire] : Mode::Estop;
-        if (mode_from_wire(static_cast<uint8_t>(wire)) != expected) return false;
-        if (mode_to_wire(static_cast<Mode>(wire)) != static_cast<uint8_t>(expected)) return false;
+        if (mode_from_wire(static_cast<std::uint8_t>(wire)) != expected) return false;
+        if (mode_to_wire(static_cast<Mode>(wire)) != static_cast<std::uint8_t>(expected)) return false;
     }
     return true;
 }
@@ -30,7 +31,7 @@ static_assert(valid_wire_modes());
 consteval bool wire_command_is_bounded() {
     const bny_cmd_t wire{
         .vx_mm_s = 200, .vy_mm_s = -50, .yaw_mrad_s = 30, .mode = BNY_MODE_WALK, .ear_deg = {127, -128}};
-    const Cmd cmd = cmd_from_wire(wire, Milliseconds{7});
+    const Command cmd = cmd_from_wire(wire, Milliseconds{7});
     return cmd.forward_speed == MillimetresPerSecond{200} && cmd.mode == Mode::Walk &&
            cmd.ear_angles[0] == Degrees{kEarLimitDegrees} && cmd.ear_angles[1] == Degrees{-kEarLimitDegrees} &&
            cmd.received_at == Milliseconds{7};
@@ -68,25 +69,25 @@ int main() {
         writer.join();
     }
 
-    // 3. CmdState watchdog/estop with fake clock.
-    CmdState cs;
+    // 3. CommandState watchdog/estop with fake clock.
+    CommandState cs;
     assert(cs.expired(Milliseconds{0})); // never set -> expired
-    Cmd walk{MillimetresPerSecond{200},
-             MillimetresPerSecond{-50},
-             MilliradiansPerSecond{300},
-             Mode::Walk,
-             {Degrees{10}, Degrees{-10}},
-             Milliseconds{1000}};
+    Command walk{MillimetresPerSecond{200},
+                 MillimetresPerSecond{-50},
+                 MilliradiansPerSecond{300},
+                 Mode::Walk,
+                 {Degrees{10}, Degrees{-10}},
+                 Milliseconds{1000}};
     cs.set(walk);
     const Milliseconds before_publish{999};
     const auto fresh = cs.snapshot_with_clock([&] { return Milliseconds{before_publish.value + 1}; });
     assert(fresh.checked_at == walk.received_at && fresh.fresh && fresh.effective == walk);
-    Cmd e = cs.effective(Milliseconds{1150});
+    Command e = cs.effective(Milliseconds{1150});
     assert(e.forward_speed == MillimetresPerSecond{200} && e.lateral_speed == MillimetresPerSecond{-50} &&
            e.yaw_rate == MilliradiansPerSecond{300} && e.mode == Mode::Walk);
     e = cs.effective(Milliseconds{1201}); // 201 ms > 200 ms watchdog
     assert(e.forward_speed.is_zero() && e.lateral_speed.is_zero() && e.yaw_rate.is_zero() && e.mode == Mode::Walk);
-    Cmd stop = walk;
+    Command stop = walk;
     stop.mode = Mode::Estop;
     stop.received_at = Milliseconds{2000};
     cs.set(stop);
@@ -98,35 +99,36 @@ int main() {
     // blink swaps only the eyes, look shifts eyes most. Error/LowBatt add
     // procedural marks (red X eyes / battery icon) on the head.
     const FaceParams fp;
-    std::array<uint16_t, kFaceW * kFaceH> fb{};
+    std::array<std::uint16_t, kFaceW * kFaceH> fb{};
     const int hox = (kFaceW - kHeadW) / 2, hoy = (kFaceH - kHeadH) / 2;
     const int head_top_x = hox + kHeadW / 2, head_top_y = hoy + 4;
     const int eye_cx = hox + kPartEyeOpenLX + kPartEyeOpenLW / 2, eye_cy = hoy + kPartEyeOpenLY + kPartEyeOpenLH / 2;
     const int nose_cx = hox + kPartNoseX + kPartNoseW / 2, nose_cy = hoy + kPartNoseY + kPartNoseH / 2;
     render_face(fb, kFaceW, kFaceH, fp);
     assert(pix(fb, 2, 2) == fp.bg); // outside the head
-    assert(pix(fb, head_top_x, head_top_y) ==
-           kHead[static_cast<size_t>(4) * static_cast<size_t>(kHeadW) + static_cast<size_t>(kHeadW / 2)]);
+    assert(
+        pix(fb, head_top_x, head_top_y) ==
+        kHead[static_cast<std::size_t>(4) * static_cast<std::size_t>(kHeadW) + static_cast<std::size_t>(kHeadW / 2)]);
     assert(pix(fb, eye_cx, eye_cy) != pix(fb, head_top_x, head_top_y)); // iris, not bare head
     const auto idle_fb = fb;
-    const uint16_t idle_eye = pix(fb, eye_cx, eye_cy), idle_nose = pix(fb, nose_cx, nose_cy);
+    const std::uint16_t idle_eye = pix(fb, eye_cx, eye_cy), idle_nose = pix(fb, nose_cx, nose_cy);
     FaceParams happy = fp;
-    happy.expr = Expr::Happy;
+    happy.expr = Expression::Happy;
     render_face(fb, kFaceW, kFaceH, happy);
     assert(fb != idle_fb);
     assert(pix(fb, head_top_x, head_top_y) == pix(idle_fb, head_top_x, head_top_y)); // same head
     FaceParams focus = fp;
-    focus.expr = Expr::Focus;
+    focus.expr = Expression::Focus;
     render_face(fb, kFaceW, kFaceH, focus);
     assert(fb != idle_fb);
     assert(pix(fb, nose_cx, nose_cy) == idle_nose); // only eyes differ
     FaceParams err = fp;
-    err.expr = Expr::Error;
+    err.expr = Expression::Error;
     render_face(fb, kFaceW, kFaceH, err);
     assert(pix(fb, eye_cx, eye_cy) == err.accent); // red X centered on the open-eye spot
     assert(pix(fb, head_top_x, head_top_y) == pix(idle_fb, head_top_x, head_top_y)); // still the same head
     FaceParams low = fp;
-    low.expr = Expr::LowBatt;
+    low.expr = Expression::LowBatt;
     render_face(fb, kFaceW, kFaceH, low);
     assert(pix(fb, kFaceW - 62, 24) == low.accent);
     FaceParams blink = fp;
@@ -143,7 +145,7 @@ int main() {
     assert(pix(fb, eye_cx + 3, eye_cy) == idle_eye);
     assert(pix(fb, head_top_x, head_top_y) == pix(idle_fb, head_top_x, head_top_y));
     { // sprite storage copy (flash -> caller buffer) must not change a pixel
-        static uint8_t blob[200 * 1024];
+        static std::uint8_t blob[200 * 1024];
         assert(face_sprite_storage_bytes() <= sizeof(blob));
         assert(face_sprites_to_ram(std::span<std::byte>(reinterpret_cast<std::byte*>(blob), sizeof(blob))));
         render_face(fb, kFaceW, kFaceH, fp);
@@ -151,8 +153,13 @@ int main() {
     }
 
     // 3x2 sheet (Idle, Happy, Sleep / Focus, Error, LowBatt) as P6 PPM.
-    const Expr sheet[6] = {Expr::Idle, Expr::Happy, Expr::Sleep, Expr::Focus, Expr::Error, Expr::LowBatt};
-    static std::array<uint16_t, kFaceW * kFaceH> frames[6];
+    const Expression sheet[6] = {Expression::Idle,
+                                 Expression::Happy,
+                                 Expression::Sleep,
+                                 Expression::Focus,
+                                 Expression::Error,
+                                 Expression::LowBatt};
+    static std::array<std::uint16_t, kFaceW * kFaceH> frames[6];
     for (int i = 0; i < 6; ++i) {
         FaceParams p = fp;
         p.expr = sheet[i];
@@ -165,10 +172,11 @@ int main() {
         for (int y = 0; y < kFaceH; ++y)
             for (int col = 0; col < 3; ++col)
                 for (int x = 0; x < kFaceW; ++x) {
-                    const uint16_t v = frames[row * 3 + col][static_cast<size_t>(y) * kFaceW + static_cast<size_t>(x)];
-                    const uint8_t rgb[3] = {static_cast<uint8_t>((v >> 11) << 3),
-                                            static_cast<uint8_t>(((v >> 5) & 0x3F) << 2),
-                                            static_cast<uint8_t>((v & 0x1F) << 3)};
+                    const std::uint16_t v =
+                        frames[row * 3 + col][static_cast<std::size_t>(y) * kFaceW + static_cast<std::size_t>(x)];
+                    const std::uint8_t rgb[3] = {static_cast<std::uint8_t>((v >> 11) << 3),
+                                                 static_cast<std::uint8_t>(((v >> 5) & 0x3F) << 2),
+                                                 static_cast<std::uint8_t>((v & 0x1F) << 3)};
                     std::fwrite(rgb, 1, 3, f);
                 }
     std::fclose(f);

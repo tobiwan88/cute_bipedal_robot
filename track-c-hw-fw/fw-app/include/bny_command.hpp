@@ -11,7 +11,7 @@
 
 namespace bny {
 
-enum class Mode : uint8_t {
+enum class Mode : std::uint8_t {
     Stand = BNY_MODE_STAND,
     Walk = BNY_MODE_WALK,
     Sit = BNY_MODE_SIT,
@@ -20,31 +20,31 @@ enum class Mode : uint8_t {
     Bounce = BNY_MODE_BOUNCE,
 };
 
-struct Cmd {
+struct Command {
     MillimetresPerSecond forward_speed{};
     MillimetresPerSecond lateral_speed{};
     MilliradiansPerSecond yaw_rate{};
     Mode mode = Mode::Stand;
     std::array<Degrees, 2> ear_angles{};
     Milliseconds received_at{};
-    bool operator==(const Cmd&) const = default;
+    bool operator==(const Command&) const = default;
 };
 
-constexpr Mode mode_from_wire(uint8_t wire) {
+constexpr Mode mode_from_wire(std::uint8_t wire) {
     return wire <= BNY_MODE_BOUNCE ? static_cast<Mode>(wire) : Mode::Estop;
 }
 
-constexpr uint8_t mode_to_wire(Mode mode) {
-    return static_cast<uint8_t>(mode <= Mode::Bounce ? mode : Mode::Estop);
+constexpr std::uint8_t mode_to_wire(Mode mode) {
+    return static_cast<std::uint8_t>(mode <= Mode::Bounce ? mode : Mode::Estop);
 }
 
-inline constexpr int8_t kEarLimitDegrees = 40;
+inline constexpr std::int8_t kEarLimitDegrees = 40;
 
-constexpr Degrees clamp_ear(int8_t wire) {
-    return Degrees{std::clamp<int8_t>(wire, -kEarLimitDegrees, kEarLimitDegrees)};
+constexpr Degrees clamp_ear(std::int8_t wire) {
+    return Degrees{std::clamp<std::int8_t>(wire, -kEarLimitDegrees, kEarLimitDegrees)};
 }
 
-constexpr Cmd cmd_from_wire(const bny_cmd_t& wire, Milliseconds received_at) {
+constexpr Command cmd_from_wire(const bny_cmd_t& wire, Milliseconds received_at) {
     return {.forward_speed = MillimetresPerSecond{wire.vx_mm_s},
             .lateral_speed = MillimetresPerSecond{wire.vy_mm_s},
             .yaw_rate = MilliradiansPerSecond{wire.yaw_mrad_s},
@@ -53,15 +53,15 @@ constexpr Cmd cmd_from_wire(const bny_cmd_t& wire, Milliseconds received_at) {
             .received_at = received_at};
 }
 
-struct CmdSnapshot {
-    Cmd effective{};
+struct CommandSnapshot {
+    Command effective{};
     Milliseconds checked_at{};
     bool fresh = false;
 };
 
-class CmdState {
+class CommandState {
    public:
-    void set(const Cmd& command) {
+    void set(const Command& command) {
         const std::lock_guard lock(mutex_);
         // Latch even a stop followed by a walk between control ticks. Only reboot clears it.
         if (latest_ && latest_->mode == Mode::Estop) return;
@@ -71,16 +71,16 @@ class CmdState {
     [[nodiscard]] bool expired(Milliseconds now) const {
         return !snapshot(now).fresh;
     }
-    [[nodiscard]] Cmd effective(Milliseconds now) const {
+    [[nodiscard]] Command effective(Milliseconds now) const {
         return snapshot(now).effective;
     }
-    [[nodiscard]] CmdSnapshot snapshot(Milliseconds now) const {
+    [[nodiscard]] CommandSnapshot snapshot(Milliseconds now) const {
         return snapshot_with_clock([now] { return now; });
     }
-    template <typename Clock> [[nodiscard]] CmdSnapshot snapshot_with_clock(Clock clock) const {
+    template <typename Clock> [[nodiscard]] CommandSnapshot snapshot_with_clock(Clock clock) const {
         const std::lock_guard lock(mutex_);
         const Milliseconds now = clock();
-        Cmd effective_command = latest_.value_or(Cmd{});
+        Command effective_command = latest_.value_or(Command{});
         const bool silent = !latest_ || elapsed_milliseconds(now, effective_command.received_at) >
                                             Milliseconds{cfg::kCommandWatchdogTimeoutMilliseconds};
         // The face and mode telemetry still use the effective command while inference is blocked.
@@ -95,7 +95,7 @@ class CmdState {
 
    private:
     mutable std::mutex mutex_;
-    std::optional<Cmd> latest_;
+    std::optional<Command> latest_;
 };
 
 } // namespace bny

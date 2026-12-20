@@ -92,9 +92,18 @@ def rollout(xml):
     return env.q0, rows
 
 
+def _float_literal(value):
+    text = f"{value:.9g}"
+    if not any(mark in text for mark in ".en"):
+        text += ".0"  # a bare "0f" is not a float literal
+    return text + "f"
+
+
 def _floats(values):
     return (
-        "{" + ", ".join(f"{v:.9g}" for v in np.asarray(values, dtype=np.float32)) + "}"
+        "{"
+        + ", ".join(_float_literal(v) for v in np.asarray(values, dtype=np.float32))
+        + "}"
     )
 
 
@@ -104,7 +113,7 @@ def write_header(path, q0, rows):
         "#pragma once",
         "#include <cstdint>",
         "struct ContractStep {",
-        "    uint8_t mode;",
+        "    std::uint8_t mode;",
         "    float command[3], q[10], qd[10], action[10], imu[6];",
         f"    float obs[{len(rows[0][-1])}];",
         "};",

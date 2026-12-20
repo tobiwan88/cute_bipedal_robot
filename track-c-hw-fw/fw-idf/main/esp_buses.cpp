@@ -20,11 +20,11 @@ constexpr int kUartRxBuf = 256;
 constexpr int kUartTxBuf = 256;
 
 // ESP-IDF APIs speak uint8_t*; std::byte has the same object representation.
-constexpr const uint8_t* bytes_of(std::span<const std::byte> s) {
-    return reinterpret_cast<const uint8_t*>(s.data());
+constexpr const std::uint8_t* bytes_of(std::span<const std::byte> s) {
+    return reinterpret_cast<const std::uint8_t*>(s.data());
 }
-constexpr uint8_t* bytes_of(std::span<std::byte> s) {
-    return reinterpret_cast<uint8_t*>(s.data());
+constexpr std::uint8_t* bytes_of(std::span<std::byte> s) {
+    return reinterpret_cast<std::uint8_t*>(s.data());
 }
 
 } // namespace
@@ -108,17 +108,17 @@ bny::BusResult<void> EspUartBus::write(std::span<const std::byte> data) {
 }
 
 bny::BusResult<std::size_t> EspUartBus::read(std::span<std::byte> data, bny::Microseconds timeout) {
-    const int64_t deadline_us = esp_timer_get_time() + timeout.value;
+    const std::int64_t deadline_us = esp_timer_get_time() + timeout.value;
     std::size_t filled = 0;
     while (filled < data.size()) {
-        const int64_t remaining_us = deadline_us - esp_timer_get_time();
+        const std::int64_t remaining_us = deadline_us - esp_timer_get_time();
         if (remaining_us <= 0) break;
         // Round up to whole ticks (at least one); a wake with no bytes loops until the deadline.
-        uint32_t ticks =
-            static_cast<uint32_t>(((static_cast<uint64_t>(remaining_us) * configTICK_RATE_HZ) + 999999u) / 1000000u);
+        std::uint32_t ticks = static_cast<std::uint32_t>(
+            ((static_cast<std::uint64_t>(remaining_us) * configTICK_RATE_HZ) + 999999u) / 1000000u);
         if (ticks == 0) ticks = 1;
         const int got =
-            uart_read_bytes(uart_, bytes_of(data) + filled, static_cast<uint32_t>(data.size() - filled), ticks);
+            uart_read_bytes(uart_, bytes_of(data) + filled, static_cast<std::uint32_t>(data.size() - filled), ticks);
         if (got < 0) break;
         filled += static_cast<std::size_t>(got);
     }

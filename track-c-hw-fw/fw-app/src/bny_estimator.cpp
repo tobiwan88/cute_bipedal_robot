@@ -1,6 +1,7 @@
 #include "bny_estimator.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 
 namespace bny {
 namespace {
@@ -45,15 +46,15 @@ void est_update(Estimator& est, const Acceleration& acc_m_s2, const AngularVeloc
         const float c = std::cos(angle), s = std::sin(angle);
         const Vec3 cross{k[1] * g[2] - k[2] * g[1], k[2] * g[0] - k[0] * g[2], k[0] * g[1] - k[1] * g[0]};
         const float dot = k[0] * g[0] + k[1] * g[1] + k[2] * g[2];
-        for (size_t i = 0; i < 3; ++i)
+        for (std::size_t i = 0; i < 3; ++i)
             g[i] = g[i] * c + cross[i] * s + k[i] * dot * (1.0f - c);
     }
 
     // Correct toward the accelerometer direction (negated, as in est_init).
     const float an = norm(acc_m_s2.value);
     if (an > kEps) {
-        const float gain = std::clamp(1.0f - std::exp(-dt_s.value / kEstTau.value), 0.0f, 1.0f);
-        for (size_t i = 0; i < 3; ++i)
+        const float gain = std::clamp(1.0f - std::exp(-dt_s.value / kEstimatorTau.value), 0.0f, 1.0f);
+        for (std::size_t i = 0; i < 3; ++i)
             g[i] += gain * (-acc_m_s2[i] / an - g[i]);
     }
 

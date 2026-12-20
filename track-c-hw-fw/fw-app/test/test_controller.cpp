@@ -1,9 +1,9 @@
-// Integration test: CmdState (real watchdog) -> Controller (gait, observation, INT8 policy, joint limits).
+// Integration test: CommandState (real watchdog) -> Controller (gait, observation, INT8 policy, joint limits).
 // Expected gait frequencies come from track-b-sim/walk_gen.py (walk_schedule / run_schedule) at the same speeds.
-#include "bny_cmd.hpp"
+#include "bny_command.hpp"
 #include "bny_config.hpp"
 #include "bny_controller.hpp"
-#include "bny_obs.hpp"
+#include "bny_observation.hpp"
 #include <algorithm>
 #include <array>
 #include <cassert>
@@ -29,21 +29,21 @@ constexpr float kTwoPi = 6.28318530718f;
 // Synthetic INT8 nets (production shape is cfg::kStackedObservationCount -> ... -> 10; weights here only need to be deterministic).
 struct TestNet {
     static constexpr int kHidden = 32;
-    std::array<int8_t, kHidden * cfg::kStackedObservationCount> w0{};
-    std::array<int8_t, 10 * kHidden> w1{};
+    std::array<std::int8_t, kHidden * cfg::kStackedObservationCount> w0{};
+    std::array<std::int8_t, 10 * kHidden> w1{};
     std::array<float, kHidden> scale0{}, bias0{};
     std::array<float, 10> scale1{}, bias1{};
     PolicyNetwork net{};
 
     TestNet(float weight_gain, const std::array<float, 10>& output_bias) {
-        uint32_t rng = 7;
+        std::uint32_t rng = 7;
         for (auto& w : w0) {
             rng = rng * 1664525u + 1013904223u;
-            w = static_cast<int8_t>(static_cast<int>(weight_gain * (static_cast<float>(rng >> 24) - 127.0f)));
+            w = static_cast<std::int8_t>(static_cast<int>(weight_gain * (static_cast<float>(rng >> 24) - 127.0f)));
         }
         for (auto& w : w1) {
             rng = rng * 1664525u + 1013904223u;
-            w = static_cast<int8_t>(static_cast<int>(weight_gain * (static_cast<float>(rng >> 24) - 127.0f)));
+            w = static_cast<std::int8_t>(static_cast<int>(weight_gain * (static_cast<float>(rng >> 24) - 127.0f)));
         }
         scale0.fill(0.01f);
         scale1.fill(0.01f);
@@ -57,24 +57,25 @@ struct TestNet {
 };
 
 struct Rig {
-    CmdState cmd;
-    uint32_t now_ms = 10'000;
-    EstSnapshot estimate{.gravity_direction = GravityDirection{{0.0f, 0.0f, -1.0f}}, .initialized = true};
+    CommandState cmd;
+    std::uint32_t now_ms = 10'000;
+    EstimateSnapshot estimate{.gravity_direction = GravityDirection{{0.0f, 0.0f, -1.0f}}, .initialized = true};
 
-    void send(Mode mode, int16_t vx_mm_s, int16_t vy_mm_s, int16_t yaw_mrad_s) {
-        cmd.set(Cmd{MillimetresPerSecond{vx_mm_s},
-                    MillimetresPerSecond{vy_mm_s},
-                    MilliradiansPerSecond{yaw_mrad_s},
-                    mode,
-                    {},
-                    Milliseconds{now_ms}});
+    void send(Mode mode, std::int16_t vx_mm_s, std::int16_t vy_mm_s, std::int16_t yaw_mrad_s) {
+        cmd.set(Command{MillimetresPerSecond{vx_mm_s},
+                        MillimetresPerSecond{vy_mm_s},
+                        MilliradiansPerSecond{yaw_mrad_s},
+                        mode,
+                        {},
+                        Milliseconds{now_ms}});
     }
     // One 50 Hz tick; the command is re-sent each tick unless `refresh` is false (silent client).
     ControlResult step(Controller& controller, bool refresh = true) {
         now_ms += 20;
         if (refresh) {
-            const Cmd last = cmd.effective(Milliseconds{now_ms});
-            cmd.set(Cmd{last.forward_speed, last.lateral_speed, last.yaw_rate, last.mode, {}, Milliseconds{now_ms}});
+            const Command last = cmd.effective(Milliseconds{now_ms});
+            cmd.set(
+                Command{last.forward_speed, last.lateral_speed, last.yaw_rate, last.mode, {}, Milliseconds{now_ms}});
         }
         estimate.sampled_at = Milliseconds{now_ms};
         return controller.tick(estimate, cmd.snapshot(Milliseconds{now_ms}), kDt);
@@ -101,7 +102,7 @@ float gait_cos(const Controller& c) {
 
 // Runs 100 ticks of Walk at the given velocity; returns the last result.
 ControlResult
-walk_for_two_seconds(Rig& rig, Controller& controller, int16_t vx_mm_s, int16_t vy_mm_s, float expect_hz) {
+walk_for_two_seconds(Rig& rig, Controller& controller, std::int16_t vx_mm_s, std::int16_t vy_mm_s, float expect_hz) {
     rig.send(Mode::Stand, 0, 0, 0); // standing resets the phase, so every walk starts at 0
     assert(rig.step(controller).gait_phase.value == 0.0f);
     rig.send(Mode::Walk, vx_mm_s, vy_mm_s, 0);
@@ -142,7 +143,7 @@ void test_motion_gate() {
     const auto walk = rig.cmd.snapshot(now);
     assert(rig.cmd.snapshot(Milliseconds{now.value + cfg::kCommandWatchdogTimeoutMilliseconds}).fresh);
     assert(!rig.cmd.snapshot(Milliseconds{now.value + cfg::kCommandWatchdogTimeoutMilliseconds + 1}).fresh);
-    const Milliseconds later{now.value + (uint64_t{1} << 32)};
+    const Milliseconds later{now.value + (std::uint64_t{1} << 32)};
     assert(!rig.cmd.snapshot(later).fresh);
     auto new_command = walk;
     new_command.checked_at = later;
@@ -382,10 +383,10 @@ int main() {
 
     // Skipping telemetry must leave the policy history and gait unchanged.
     Controller full(&gentle.net, cfg::kNeutralPose), decimated(&gentle.net, cfg::kNeutralPose);
-    Cmd walk;
+    Command walk;
     walk.mode = Mode::Walk;
     walk.forward_speed = MillimetresPerSecond{200};
-    const EstSnapshot level{.initialized = true, .sampled_at = Milliseconds{}};
+    const EstimateSnapshot level{.initialized = true, .sampled_at = Milliseconds{}};
     for (int i = 1; i <= 20; ++i) {
         const bool publish = i % 5 == 0;
         const auto expected = full.tick(level, {walk, {}, true}, kDt);

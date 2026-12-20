@@ -11,7 +11,7 @@
 
 namespace bnyfw {
 
-struct CtrlReport {
+struct ControlReport {
     bny::TimingWindow timing;
     unsigned overruns;
     bool policy_ran;
@@ -23,14 +23,14 @@ struct ImuReport {
     bny::ImuCounts counts;
 };
 
-class Diagnostics : private Immovable {
+class DiagnosticsTask : private Immovable {
    public:
-    Diagnostics() = default;
+    DiagnosticsTask() = default;
 
     void start(); // core 0, priority 1
     void run();
     // Never blocks; a report is dropped when the logger is behind.
-    void post(const CtrlReport& report) {
+    void post(const ControlReport& report) {
         enqueue(Report{report});
     }
     void post(const ImuReport& report) {
@@ -38,7 +38,7 @@ class Diagnostics : private Immovable {
     }
 
    private:
-    using Report = std::variant<CtrlReport, ImuReport>;
+    using Report = std::variant<ControlReport, ImuReport>;
     static_assert(std::is_trivially_copyable_v<Report>, "reports are copied through a FreeRTOS queue");
     void enqueue(const Report& report);
 

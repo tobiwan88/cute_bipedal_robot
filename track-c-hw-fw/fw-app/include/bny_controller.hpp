@@ -1,7 +1,7 @@
 #pragma once
 // One 50 Hz control tick: estimate + effective command -> gait phase -> observation -> policy -> joint targets
 // and telemetry. Compute only; nothing here touches a bus.
-#include "bny_cmd.hpp"
+#include "bny_command.hpp"
 #include "bny_config.hpp"
 #include "bny_estimator.hpp"
 #include "bny_policy.hpp"
@@ -89,8 +89,8 @@ class Controller {
     // net may be null (no generated weights); neutral_pose is q0, also used as the measured pose until servos report.
     Controller(const PolicyNetwork* net, const JointAngles& neutral_pose);
 
-    [[nodiscard]] ControlResult tick(const EstSnapshot& estimate,
-                                     const CmdSnapshot& command,
+    [[nodiscard]] ControlResult tick(const EstimateSnapshot& estimate,
+                                     const CommandSnapshot& command,
                                      Seconds dt,
                                      const JointFeedback* joints = nullptr,
                                      TelemetryUse telemetry_use = TelemetryUse::Publish);

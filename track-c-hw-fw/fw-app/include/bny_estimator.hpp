@@ -4,12 +4,13 @@
 #include "bny_config_gen.hpp"
 #include "bny_units.hpp"
 #include <array>
+#include <cstdint>
 #include <optional>
 
 namespace bny {
 
 inline constexpr Milliseconds kMaxEstimateAge{1000u / cfg::kPolicyHz};
-inline constexpr Seconds kEstTau{0.05f}; // accelerometer correction time constant
+inline constexpr Seconds kEstimatorTau{0.05f}; // accelerometer correction time constant
 
 // With block data update, the first unread sample after a gap can predate the gap.
 class SampleClock {
@@ -18,18 +19,19 @@ class SampleClock {
         Seconds dt;
         Milliseconds earliest;
     };
-    [[nodiscard]] std::optional<Interval> accept(int64_t now_us) {
+    [[nodiscard]] std::optional<Interval> accept(std::int64_t now_us) {
         const auto previous = previous_us_;
         previous_us_ = now_us;
-        if (!previous || now_us <= *previous || now_us - *previous > static_cast<int64_t>(kMaxEstimateAge.value * 1000))
+        if (!previous || now_us <= *previous ||
+            now_us - *previous > static_cast<std::int64_t>(kMaxEstimateAge.value * 1000))
             return std::nullopt;
         // The last successful burst is the lower bound on when this sample became ready.
         return Interval{Seconds{static_cast<float>(now_us - *previous) / 1.0e6f},
-                        Milliseconds{static_cast<uint64_t>(*previous / 1000)}};
+                        Milliseconds{static_cast<std::uint64_t>(*previous / 1000)}};
     }
 
    private:
-    std::optional<int64_t> previous_us_;
+    std::optional<std::int64_t> previous_us_;
 };
 
 struct Estimator {
@@ -38,14 +40,14 @@ struct Estimator {
 };
 
 // What the control loop reads from the estimator; the default is the level placeholder before the first IMU sample.
-struct EstSnapshot {
+struct EstimateSnapshot {
     GravityDirection gravity_direction{std::array<float, 3>{0.0f, 0.0f, -1.0f}};
     AngularVelocity angular_velocity{};
     bool initialized = false;
 
     std::optional<Milliseconds> sampled_at{};
 
-    bool operator==(const EstSnapshot&) const = default;
+    bool operator==(const EstimateSnapshot&) const = default;
 };
 
 void est_init(Estimator& estimator, const Acceleration& accelerometer);

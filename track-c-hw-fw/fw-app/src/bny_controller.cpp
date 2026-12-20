@@ -1,6 +1,6 @@
 #include "bny_controller.hpp"
 #include "bny_gait.hpp"
-#include "bny_obs.hpp"
+#include "bny_observation.hpp"
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -11,7 +11,7 @@ namespace {
 constexpr float kCentidegreesPerRadian = 18000.0f / std::numbers::pi_v<float>;
 constexpr float kFallenGravityZ = -0.5f; // body z-axis tilted past 60 degrees from upright
 
-ControlTelemetry make_telemetry(const EstSnapshot& estimate, Mode mode) {
+ControlTelemetry make_telemetry(const EstimateSnapshot& estimate, Mode mode) {
     const GravityDirection& g = estimate.gravity_direction;
     const float norm_xz = std::hypot(g[0], g[2]);
     const float norm_yz = std::hypot(g[1], g[2]);
@@ -33,8 +33,8 @@ Controller::Controller(const PolicyNetwork* net, const JointAngles& neutral_pose
     std::ranges::transform(neutral_pose_, neutral_radians_.begin(), &Radians::value);
 }
 
-ControlResult Controller::tick(const EstSnapshot& estimate,
-                               const CmdSnapshot& command,
+ControlResult Controller::tick(const EstimateSnapshot& estimate,
+                               const CommandSnapshot& command,
                                Seconds dt,
                                const JointFeedback* joints,
                                TelemetryUse telemetry_use) {
@@ -62,7 +62,7 @@ ControlResult Controller::tick(const EstSnapshot& estimate,
         fall_latched_ = true;
     first_fall_ = tilted ? estimate.sampled_at : std::nullopt;
     if (telemetry_use == TelemetryUse::Publish) result.telemetry.fallen = tilted || fall_latched_;
-    if (effective_command.mode == Mode::Estop) return reject(MotionBlock::Estop); // CmdState keeps it latched
+    if (effective_command.mode == Mode::Estop) return reject(MotionBlock::Estop); // CommandState keeps it latched
     if (tilted || fall_latched_) return reject(MotionBlock::Fallen);
     if (!command.fresh) return reject(MotionBlock::Command);
     if (!valid_estimate) return reject(MotionBlock::Estimate);
@@ -80,7 +80,7 @@ ControlResult Controller::tick(const EstSnapshot& estimate,
     if (!(result.gait_frequency_hz > 0.0f)) gait_phase_ = Radians{0.0f}; // the sim restarts the clock when it stops
     result.gait_phase = gait_phase_;
 
-    ObsInputs inputs;
+    ObservationInputs inputs;
     inputs.gravity_direction = estimate.gravity_direction;
     inputs.angular_velocity = estimate.angular_velocity;
     const bool in_place = effective_command.mode == Mode::Squat || effective_command.mode == Mode::Bounce;

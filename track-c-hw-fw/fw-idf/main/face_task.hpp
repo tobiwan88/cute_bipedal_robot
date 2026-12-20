@@ -1,7 +1,7 @@
 #pragma once
 // ST7789 panel and face render loop. Owns the panel handle and the PSRAM framebuffer and previous-frame copy
 // (allocated once in init_display).
-#include "bny_cmd.hpp"
+#include "bny_command.hpp"
 #include "esp_err.h"
 #include "esp_heap_caps.h"
 #include "esp_lcd_panel_io.h"
@@ -12,9 +12,9 @@
 
 namespace bnyfw {
 
-class FaceDisplay : private Immovable {
+class FaceTask : private Immovable {
    public:
-    explicit FaceDisplay(bny::CmdState& cmd);
+    explicit FaceTask(bny::CommandState& cmd);
 
     // A missing or faulty panel is reported, not fatal: boot continues without a face.
     [[nodiscard]] esp_err_t init_display();
@@ -27,10 +27,10 @@ class FaceDisplay : private Immovable {
     [[nodiscard]] esp_err_t flush_frame(bool previous_shown);
 
     // sprite_blob_ holds the PSRAM copy of the sprites the renderer points into.
-    using PsramPtr = std::unique_ptr<uint16_t, decltype(&heap_caps_free)>;
+    using PsramPtr = std::unique_ptr<std::uint16_t, decltype(&heap_caps_free)>;
     using PsramBytes = std::unique_ptr<std::byte, decltype(&heap_caps_free)>;
 
-    bny::CmdState& cmd_;
+    bny::CommandState& cmd_;
     bool ready_ = false;
     esp_lcd_panel_io_handle_t io_ = nullptr;
     esp_lcd_panel_handle_t panel_ = nullptr;

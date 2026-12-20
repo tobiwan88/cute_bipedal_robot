@@ -50,17 +50,13 @@ inline constexpr std::array<ServoBusPins, 2> kServoBuses{{
 
 inline constexpr i2c_port_t kInaI2cPort = I2C_NUM_0;
 
-// Core 0 hosts the main task and NimBLE; the control-critical tasks (IMU, control) run on core 1.
-inline constexpr int kCoreIo = 0;
-inline constexpr int kCoreControl = 1;
-
 consteval bool all_pins_unique() {
     constexpr std::array<gpio_num_t, 23> pins = {kServoEn, kDispSck, kDispMosi,  kDispCs,  kDispDc, kDispRst,
                                                  kDispBl,  kImuSck,  kImuMosi,   kImuMiso, kImuCs,  kImuInt1,
                                                  kI2cSda,  kI2cScl,  kInaAlert,  kBusLTx,  kBusLRx, kBusLTxEnN,
                                                  kBusRTx,  kBusRRx,  kBusRTxEnN, kEarLPwm, kEarRPwm};
-    for (size_t i = 0; i < pins.size(); ++i)
-        for (size_t j = i + 1; j < pins.size(); ++j)
+    for (std::size_t i = 0; i < pins.size(); ++i)
+        for (std::size_t j = i + 1; j < pins.size(); ++j)
             if (pins[i] == pins[j]) return false;
     return true;
 }

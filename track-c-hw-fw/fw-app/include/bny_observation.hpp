@@ -15,7 +15,7 @@ struct VelocityCommand {
     RadiansPerSecond yaw_rate{};
 };
 
-struct ObsInputs {
+struct ObservationInputs {
     GravityDirection gravity_direction{};
     AngularVelocity angular_velocity{};
     VelocityCommand velocity_command{};
@@ -29,6 +29,6 @@ struct ObsInputs {
 };
 
 // Writes every entry; joint_position - neutral_joint_position is computed here.
-void assemble_obs(const ObsInputs& inputs, std::span<float, cfg::kBaseObservationCount> observation);
+void assemble_obs(const ObservationInputs& inputs, std::span<float, cfg::kBaseObservationCount> observation);
 
 } // namespace bny

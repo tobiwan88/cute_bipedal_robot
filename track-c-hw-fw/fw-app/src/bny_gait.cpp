@@ -19,7 +19,7 @@ float schedule_frequency_hz(const cfg::GaitSchedule& schedule, float speed_m_s) 
 
 } // namespace
 
-float gait_frequency_hz(const Cmd& command) {
+float gait_frequency_hz(const Command& command) {
     if (command.mode == Mode::Bounce) return cfg::kGaitBounceFrequencyHz;
     if (command.mode != Mode::Walk) return 0.0f;
     const float speed =

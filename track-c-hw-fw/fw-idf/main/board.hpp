@@ -22,6 +22,8 @@ class Board : private Immovable {
 
     // SERVO_EN low first at boot: the servo rail stays off.
     [[nodiscard]] esp_err_t init_servo_en();
+    // GPIO ISR service on the control core, so every sensor interrupt is handled next to the IMU task.
+    [[nodiscard]] esp_err_t init_gpio_isr_service();
     // Ears: LEDC 50 Hz at duty 0 (idle); no ear motion until the engineer's go.
     [[nodiscard]] esp_err_t init_ears();
 

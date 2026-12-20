@@ -1,5 +1,6 @@
 #include "bny_timing.hpp"
 #include <cassert>
+#include <cstdint>
 
 static_assert(bny::elapsed_cycles(100, 120) == 20);
 static_assert(bny::elapsed_cycles(UINT32_MAX - 9, 10) == 20);
@@ -11,7 +12,7 @@ static_assert(!bny::cycle_count_fits(UINT32_MAX / 320, 320));
 int main() {
     bny::LoopTiming control(20'000);
     control.finish(0);
-    constexpr int64_t start = 6'000'000'000;
+    constexpr std::int64_t start = 6'000'000'000;
     for (int i = 0; i < 50; ++i) {
         const auto now = start + i * 20'000 + (i == 2 ? 150 : 0);
         assert(!control.begin(now));

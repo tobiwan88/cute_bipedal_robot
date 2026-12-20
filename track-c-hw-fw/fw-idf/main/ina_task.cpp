@@ -14,8 +14,7 @@ namespace bnyfw {
 InaTask::InaTask(SharedState& shared, Board& board) : shared_(shared), board_(board) {}
 
 void InaTask::start() {
-    if (!detail::start_pinned_task("ina", &detail::task_trampoline<InaTask>, this, 4096, 3, pins::kCoreIo))
-        ESP_LOGE(kTag, "task create failed");
+    if (!detail::start_task(tasks::kIna, *this)) ESP_LOGE(kTag, "task create failed");
 }
 
 bool InaTask::install_alert_isr() {

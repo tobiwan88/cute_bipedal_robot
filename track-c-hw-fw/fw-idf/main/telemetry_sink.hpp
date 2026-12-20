@@ -1,6 +1,6 @@
 #pragma once
-// The seam between the control loop and the BLE stack: CtrlTask requests telemetry through this interface, so
-// no NimBLE headers reach the control task. BleService is the only implementation.
+// The seam between the control loop and the BLE stack: ControlTask requests telemetry through this interface, so
+// no NimBLE headers reach the control task. BleTask is the only implementation.
 namespace bnyfw {
 
 struct TelemetrySink {

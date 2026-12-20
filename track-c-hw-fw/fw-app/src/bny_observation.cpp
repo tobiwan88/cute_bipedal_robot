@@ -1,9 +1,9 @@
-#include "bny_obs.hpp"
+#include "bny_observation.hpp"
 #include <cmath>
 
 namespace bny {
 
-void assemble_obs(const ObsInputs& inputs, std::span<float, cfg::kBaseObservationCount> observation) {
+void assemble_obs(const ObservationInputs& inputs, std::span<float, cfg::kBaseObservationCount> observation) {
     for (std::size_t i = 0; i < inputs.gravity_direction.value.size(); ++i) {
         observation[cfg::kObservationGravityDirectionIndex + i] = inputs.gravity_direction[i];
         observation[cfg::kObservationAngularVelocityIndex + i] = inputs.angular_velocity[i];

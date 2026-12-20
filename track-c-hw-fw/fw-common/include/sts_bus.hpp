@@ -68,8 +68,8 @@ enum class StsReg : std::uint8_t { // EEPROM < 0x28, RAM >= 0x28
 inline constexpr std::size_t kStsMaxServos = 8;
 inline constexpr Microseconds kStsReplyTimeout{600}; // per-reply pacing (1 Mbaud)
 
-inline constexpr int16_t kStsCenterTick = 2048;
-inline constexpr int16_t kStsTicksPerRev = 4096;
+inline constexpr std::int16_t kStsCenterTick = 2048;
+inline constexpr std::int16_t kStsTicksPerRev = 4096;
 
 // One block of state read with sync read (6 bytes from PresentPos).
 struct ServoState {
@@ -93,7 +93,7 @@ constexpr ServoTicks radians_to_ticks(Radians rad) {
     float t = static_cast<float>(kStsCenterTick) +
               rad.value * (static_cast<float>(kStsTicksPerRev) / (2.0f * std::numbers::pi_v<float>));
     t = std::clamp(t, 0.0f, 4095.0f);
-    return ServoTicks{static_cast<int16_t>(t + 0.5f)};
+    return ServoTicks{static_cast<std::int16_t>(t + 0.5f)};
 }
 constexpr Radians ticks_to_radians(ServoTicks ticks) {
     return Radians{(static_cast<float>(ticks.value - kStsCenterTick)) *
@@ -102,16 +102,16 @@ constexpr Radians ticks_to_radians(ServoTicks ticks) {
 
 // Bus time for one 250 Hz cycle at 1 Mbps (10 bits/byte), for budgeting.
 constexpr Microseconds sts_cycle_time(std::uint8_t n_servos) {
-    const uint32_t sw = 8u + 3u * n_servos;                           // sync write: hdr(7)+addr+len + n*(id+2) + chk
-    const uint32_t srq = 8u + n_servos;                               // sync read request
-    const uint32_t srp = static_cast<uint32_t>(n_servos) * (6u + 6u); // replies: hdr+id+len+err+6 data+chk
-    return Microseconds{(sw + srq + srp) * 10u + static_cast<uint32_t>(n_servos) * 20u};
+    const std::uint32_t sw = 8u + 3u * n_servos; // sync write: hdr(7)+addr+len + n*(id+2) + chk
+    const std::uint32_t srq = 8u + n_servos;     // sync read request
+    const std::uint32_t srp = static_cast<std::uint32_t>(n_servos) * (6u + 6u); // replies: hdr+id+len+err+6 data+chk
+    return Microseconds{(sw + srq + srp) * 10u + static_cast<std::uint32_t>(n_servos) * 20u};
 }
 
 constexpr std::uint8_t sts_checksum(std::span<const std::byte> bytes) {
-    uint32_t sum = 0;
+    std::uint32_t sum = 0;
     for (const std::byte b : bytes)
-        sum += std::to_integer<uint32_t>(b);
+        sum += std::to_integer<std::uint32_t>(b);
     return static_cast<std::uint8_t>(~sum & 0xFFu);
 }
 
@@ -195,7 +195,7 @@ template <UartBus Bus> class StsBus {
         // Read every reply, then match packets by ID. A silent servo only
         // costs its own slot and does not desynchronise the ones after it.
         std::array<std::byte, kStsMaxServos * 12> buf{};
-        const Microseconds timeout{static_cast<uint32_t>(kStsReplyTimeout.value * ids.size())};
+        const Microseconds timeout{static_cast<std::uint32_t>(kStsReplyTimeout.value * ids.size())};
         auto got = bus_.read(std::span<std::byte>(buf).first(ids.size() * 12), timeout);
         if (!got) return std::unexpected(got.error());
         for (std::size_t j = 0; j + 12 <= *got;) {
@@ -238,10 +238,11 @@ template <UartBus Bus> class StsBus {
    private:
     static constexpr std::size_t kMaxData = 32;
 
-    static constexpr int16_t sign_magnitude(std::uint16_t v, int signbit) {
+    static constexpr std::int16_t sign_magnitude(std::uint16_t v, int signbit) {
         const std::uint16_t mag = static_cast<std::uint16_t>(v & static_cast<std::uint16_t>((1u << signbit) - 1u));
-        return (v & static_cast<std::uint16_t>(1u << signbit)) != 0 ? static_cast<int16_t>(-static_cast<int16_t>(mag))
-                                                                    : static_cast<int16_t>(mag);
+        return (v & static_cast<std::uint16_t>(1u << signbit)) != 0
+                   ? static_cast<std::int16_t>(-static_cast<std::int16_t>(mag))
+                   : static_cast<std::int16_t>(mag);
     }
 
     [[nodiscard]] BusResult<void> send_packet(ServoId id, StsInstr instr, std::span<const std::byte> params) {

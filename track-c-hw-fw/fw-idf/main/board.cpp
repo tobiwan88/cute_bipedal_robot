@@ -4,8 +4,10 @@
 #include "driver/ledc.h"
 #include "esp_check.h"
 #include "esp_err.h"
+#include "esp_ipc.h"
 #include "esp_log.h"
 #include "pins.hpp"
+#include "tasks.hpp"
 #include <utility>
 
 constexpr const char* kTag = "board";
@@ -22,6 +24,17 @@ esp_err_t Board::init_servo_en() {
     return gpio_set_level(pins::kServoEn, 0);
 }
 
+esp_err_t Board::init_gpio_isr_service() {
+    esp_err_t result = ESP_FAIL;
+    ESP_RETURN_ON_ERROR(esp_ipc_call_blocking(
+                            tasks::kCoreControl,
+                            [](void* out) { *static_cast<esp_err_t*>(out) = gpio_install_isr_service(0); },
+                            &result),
+                        kTag,
+                        "isr service ipc");
+    return result;
+}
+
 esp_err_t Board::init_ears() {
     ledc_timer_config_t timer{};
     timer.speed_mode = LEDC_LOW_SPEED_MODE;
@@ -30,11 +43,11 @@ esp_err_t Board::init_ears() {
     timer.freq_hz = 50;
     timer.clk_cfg = LEDC_AUTO_CLK;
     ESP_RETURN_ON_ERROR(ledc_timer_config(&timer), kTag, "ear timer");
-    const gpio_num_t pins[2] = {pins::kEarLPwm, pins::kEarRPwm};
+    const gpio_num_t ear_pins[2] = {pins::kEarLPwm, pins::kEarRPwm};
     const ledc_channel_t chans[2] = {LEDC_CHANNEL_0, LEDC_CHANNEL_1};
     for (int i = 0; i < 2; ++i) {
         ledc_channel_config_t ch{};
-        ch.gpio_num = static_cast<int>(pins[i]);
+        ch.gpio_num = static_cast<int>(ear_pins[i]);
         ch.speed_mode = LEDC_LOW_SPEED_MODE;
         ch.channel = chans[i];
         ch.timer_sel = LEDC_TIMER_0;
@@ -98,8 +111,8 @@ bny::BusResult<void> Board::init_ina() {
 bny::BusResult<void> Board::init_servo_buses() {
     std::array<EspUartBus, 2> buses;
     for (std::size_t i = 0; i < pins::kServoBuses.size(); ++i) {
-        const auto& pins = pins::kServoBuses[i];
-        auto opened = EspUartBus::open(pins.uart, pins.tx, pins.rx, pins.tx_en_n);
+        const auto& bus_pins = pins::kServoBuses[i];
+        auto opened = EspUartBus::open(bus_pins.uart, bus_pins.tx, bus_pins.rx, bus_pins.tx_en_n);
         if (!opened) return std::unexpected(opened.error());
         buses[i] = std::move(*opened);
     }

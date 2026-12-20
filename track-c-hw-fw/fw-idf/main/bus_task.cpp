@@ -1,4 +1,4 @@
-#include "bus_service.hpp"
+#include "bus_task.hpp"
 
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
@@ -16,18 +16,17 @@ namespace {
 // Servo ids per bus; fault-bit offset per bus (L -> bits 0..4, R -> bits 5..9).
 constexpr std::array<bny::ServoId, pins::kServosPerBus> kServoIds{
     bny::ServoId{1}, bny::ServoId{2}, bny::ServoId{3}, bny::ServoId{4}, bny::ServoId{5}};
-constexpr std::array<uint16_t, 2> kFaultBitOffset{0, pins::kServosPerBus};
+constexpr std::array<std::uint16_t, 2> kFaultBitOffset{0, pins::kServosPerBus};
 
 } // namespace
 
-BusService::BusService(SharedState& shared, Board& board) : shared_(shared), board_(board) {}
+BusTask::BusTask(SharedState& shared, Board& board) : shared_(shared), board_(board) {}
 
-void BusService::start() {
-    if (!detail::start_pinned_task("bus", &detail::task_trampoline<BusService>, this, 4096, 3, pins::kCoreIo))
-        ESP_LOGE(kTag, "task create failed");
+void BusTask::start() {
+    if (!detail::start_task(tasks::kBus, *this)) ESP_LOGE(kTag, "task create failed");
 }
 
-void BusService::run() {
+void BusTask::run() {
     if (auto rc = board_.init_servo_buses(); !rc) {
         ESP_LOGE(kTag, "UART init failed (kind %d)", static_cast<int>(rc.error().kind));
         vTaskDelete(nullptr);
@@ -38,14 +37,14 @@ void BusService::run() {
     auto& buses = board_.servo_buses(); // [0] = L, [1] = R
     TickType_t last_wake = xTaskGetTickCount();
     for (;;) {
-        uint16_t mask = 0;
+        std::uint16_t mask = 0;
         int replies[2] = {0, 0};
         for (std::size_t bus_idx = 0; bus_idx < buses.size(); ++bus_idx) {
             for (std::size_t i = 0; i < kServoIds.size(); ++i) {
                 if (buses[bus_idx].ping(kServoIds[i])) {
                     ++replies[bus_idx];
                 } else {
-                    mask = static_cast<uint16_t>(mask | (1u << (kFaultBitOffset[bus_idx] + i)));
+                    mask = static_cast<std::uint16_t>(mask | (1u << (kFaultBitOffset[bus_idx] + i)));
                 }
             }
         }

@@ -1,4 +1,4 @@
-#include "diagnostics.hpp"
+#include "diagnostics_task.hpp"
 
 #include "esp_log.h"
 #include "pins.hpp"
@@ -13,7 +13,7 @@ constexpr UBaseType_t kQueueDepth = 4;
 constexpr const char* kCtrlTag = "ctrl";
 constexpr const char* kImuTag = "imu";
 
-void log_report(const CtrlReport& r) {
+void log_report(const ControlReport& r) {
     ESP_LOGI(kCtrlTag,
              "busy avg/max %lld/%lld us, max period jitter %lld us, overruns %u, policy %s, blocked %s",
              static_cast<long long>(r.timing.avg_busy_us()),
@@ -38,20 +38,19 @@ void log_report(const ImuReport& r) {
 
 } // namespace
 
-void Diagnostics::start() {
+void DiagnosticsTask::start() {
     queue_ = xQueueCreate(kQueueDepth, sizeof(Report));
-    if (!queue_ ||
-        !detail::start_pinned_task("diag", &detail::task_trampoline<Diagnostics>, this, 3072, 1, pins::kCoreIo)) {
+    if (!queue_ || !detail::start_task(tasks::kDiagnostics, *this)) {
         ESP_LOGE(kTag, "diagnostics unavailable");
         queue_ = nullptr;
     }
 }
 
-void Diagnostics::enqueue(const Report& report) {
+void DiagnosticsTask::enqueue(const Report& report) {
     if (queue_) (void)xQueueSend(queue_, &report, 0);
 }
 
-void Diagnostics::run() {
+void DiagnosticsTask::run() {
     Report report;
     for (;;) {
         if (xQueueReceive(queue_, &report, portMAX_DELAY) == pdTRUE)

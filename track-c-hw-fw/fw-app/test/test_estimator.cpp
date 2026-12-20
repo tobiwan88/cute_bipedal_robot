@@ -1,8 +1,9 @@
 #include "bny_estimator.hpp"
-#include "bny_obs.hpp"
+#include "bny_observation.hpp"
 #include <array>
 #include <cassert>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 
 using namespace bny;
@@ -27,7 +28,7 @@ int main() {
     assert(!clock.accept(0));
     const auto first = clock.accept(1000);
     assert(first && first->dt == Seconds{0.001f} && first->earliest == Milliseconds{});
-    constexpr int64_t after_gap = kMaxEstimateAge.value * 1000 + 1001;
+    constexpr std::int64_t after_gap = kMaxEstimateAge.value * 1000 + 1001;
     assert(!clock.accept(after_gap));
     const auto resumed = clock.accept(after_gap + 1000);
     assert(resumed && resumed->dt == Seconds{0.001f} && resumed->earliest == Milliseconds{after_gap / 1000});
@@ -111,7 +112,7 @@ int main() {
 
     // 5. Index spot-checks with distinct synthetic values.
     {
-        ObsInputs in;
+        ObservationInputs in;
         in.gravity_direction[0] = 0.11f;
         in.gravity_direction[1] = -0.22f;
         in.gravity_direction[2] = -0.97f;

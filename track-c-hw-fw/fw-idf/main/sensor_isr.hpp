@@ -1,6 +1,6 @@
 #pragma once
-// GPIO-event ISR installer for the sensor tasks. ESP_ERR_INVALID_STATE from the second install means the ISR
-// service already exists, which is fine. Any failure returns false; callers log and keep polling.
+// GPIO-event ISR installer for the sensor tasks; needs Board::init_gpio_isr_service first. Any failure returns
+// false; callers log and keep polling.
 #include "driver/gpio.h"
 #include "esp_attr.h"
 #include "esp_err.h"
@@ -27,8 +27,6 @@ install_gpio_event_isr(gpio_num_t pin, gpio_int_type_t intr_type, gpio_isr_t han
     cfg.pull_down_en = GPIO_PULLDOWN_DISABLE;
     cfg.intr_type = intr_type;
     if (gpio_config(&cfg) != ESP_OK) return false;
-    const esp_err_t rc = gpio_install_isr_service(0);
-    if (rc != ESP_OK && rc != ESP_ERR_INVALID_STATE) return false;
     return gpio_isr_handler_add(pin, handler, arg) == ESP_OK;
 }
 

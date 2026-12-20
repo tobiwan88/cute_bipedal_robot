@@ -7,9 +7,9 @@
 
 namespace bnyfw {
 
-class BusService : private Immovable {
+class BusTask : private Immovable {
    public:
-    BusService(SharedState& shared, Board& board);
+    BusTask(SharedState& shared, Board& board);
 
     void start(); // core 0, priority 3
     void run();

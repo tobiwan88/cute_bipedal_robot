@@ -68,7 +68,7 @@ template <SpiBus Bus> class Lsm6dsv16x {
     [[nodiscard]] BusResult<ImuSample> read() {
         std::array<std::byte, kBurstBytes> burst{};
         if (auto rc = read_regs(LsmReg::Status, burst); !rc) return std::unexpected(rc.error());
-        const auto flags = std::to_integer<uint8_t>(burst[0]);
+        const auto flags = std::to_integer<std::uint8_t>(burst[0]);
         if (flags == 0xff) return std::unexpected(bus_failure(BusError::BadHeader));
         if ((flags & kLsmBothReady) != kLsmBothReady) return std::unexpected(bus_failure(BusError::NotReady));
 

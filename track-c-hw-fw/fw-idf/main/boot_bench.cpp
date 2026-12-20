@@ -30,15 +30,15 @@ namespace {
 
 constexpr int kIters = 300;
 constexpr int kWarm = 20;
-constexpr size_t kObsCount = bny::cfg::kBaseObservationCount;
-constexpr size_t kActCount = bny::cfg::kActionCount;
+constexpr std::size_t kObsCount = bny::cfg::kBaseObservationCount;
+constexpr std::size_t kActCount = bny::cfg::kActionCount;
 
 template <typename T> using CapsPtr = std::unique_ptr<T[], decltype([](T* ptr) { heap_caps_free(ptr); })>;
 
 #ifdef CONFIG_PM_ENABLE
-constexpr uint32_t kFixedCpuMHz = 0;
+constexpr std::uint32_t kFixedCpuMHz = 0;
 #else
-constexpr uint32_t kFixedCpuMHz = CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ;
+constexpr std::uint32_t kFixedCpuMHz = CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ;
 #endif
 
 // The bench task outranks IDLE on its core; yielding between measurements keeps the idle watchdog fed.
@@ -47,12 +47,12 @@ void let_idle_run() {
 }
 
 struct Timer {
-    int64_t start_us = esp_timer_get_time();
+    std::int64_t start_us = esp_timer_get_time();
     esp_cpu_cycle_count_t start_cycles = esp_cpu_get_cycle_count();
 
     void log(const char* what, int iterations, double sink) const {
         const auto cycles = bny::elapsed_cycles(start_cycles, esp_cpu_get_cycle_count());
-        const int64_t us = esp_timer_get_time() - start_us;
+        const std::int64_t us = esp_timer_get_time() - start_us;
         if (!bny::cycle_count_fits(us, kFixedCpuMHz)) {
             ESP_LOGW(kTag, "%s: %.1f us/call, cycle count unavailable", what, static_cast<double>(us) / iterations);
             return;
@@ -61,7 +61,7 @@ struct Timer {
                  "%s: %.1f us/call, %llu cycles/call (sink %.4f)",
                  what,
                  static_cast<double>(us) / iterations,
-                 static_cast<unsigned long long>(cycles / static_cast<uint64_t>(iterations)),
+                 static_cast<unsigned long long>(cycles / static_cast<std::uint64_t>(iterations)),
                  sink);
     }
 };
@@ -137,8 +137,8 @@ void bench_policy(const bny::PolicyNetwork& net,
 
 void bench_controller(const bny::PolicyNetwork& net, const bny::JointAngles& pose) {
     bny::Controller controller(&net, pose);
-    const bny::EstSnapshot level{.initialized = true, .sampled_at = bny::Milliseconds{}};
-    bny::Cmd walk;
+    const bny::EstimateSnapshot level{.initialized = true, .sampled_at = bny::Milliseconds{}};
+    bny::Command walk;
     walk.mode = bny::Mode::Walk;
     walk.forward_speed = bny::MillimetresPerSecond{200};
     float sink = 0.0f;
@@ -156,24 +156,24 @@ void bench_controller(const bny::PolicyNetwork& net, const bny::JointAngles& pos
 }
 
 void bench_face() {
-    CapsPtr<uint16_t> fb(static_cast<uint16_t*>(
-        heap_caps_malloc(static_cast<size_t>(bny::kFaceW) * bny::kFaceH * 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA)));
+    CapsPtr<std::uint16_t> fb(static_cast<std::uint16_t*>(
+        heap_caps_malloc(static_cast<std::size_t>(bny::kFaceW) * bny::kFaceH * 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA)));
     if (!fb) return;
-    const std::array<std::pair<bny::Expr, const char*>, 6> faces{{{bny::Expr::Idle, "face idle"},
-                                                                  {bny::Expr::Happy, "face happy"},
-                                                                  {bny::Expr::Sleep, "face sleep"},
-                                                                  {bny::Expr::Focus, "face focus"},
-                                                                  {bny::Expr::Error, "face error"},
-                                                                  {bny::Expr::LowBatt, "face lowbatt"}}};
+    const std::array<std::pair<bny::Expression, const char*>, 6> faces{{{bny::Expression::Idle, "face idle"},
+                                                                        {bny::Expression::Happy, "face happy"},
+                                                                        {bny::Expression::Sleep, "face sleep"},
+                                                                        {bny::Expression::Focus, "face focus"},
+                                                                        {bny::Expression::Error, "face error"},
+                                                                        {bny::Expression::LowBatt, "face lowbatt"}}};
     for (const auto& [expr, name] : faces) {
         bny::FaceParams params;
         params.expr = expr;
         constexpr int kFaceIters = 100;
-        uint64_t sink = 0;
+        std::uint64_t sink = 0;
         const Timer timer;
         for (int i = 0; i < kFaceIters; ++i) {
             bny::render_face(
-                {fb.get(), static_cast<size_t>(bny::kFaceW) * bny::kFaceH}, bny::kFaceW, bny::kFaceH, params);
+                {fb.get(), static_cast<std::size_t>(bny::kFaceW) * bny::kFaceH}, bny::kFaceW, bny::kFaceH, params);
             sink += fb[i * 977 % (bny::kFaceW * bny::kFaceH)];
         }
         timer.log(name, kFaceIters, static_cast<double>(sink));
@@ -192,9 +192,9 @@ void bench_cpu_load() {
     CapsPtr<TaskStatus_t> after(
         static_cast<TaskStatus_t*>(heap_caps_malloc(n * sizeof(TaskStatus_t), MALLOC_CAP_INTERNAL)));
     if (!before || !after) return;
-    uint32_t total = 0;
+    std::uint32_t total = 0;
     uxTaskGetSystemState(before.get(), n, &total);
-    const int64_t start_us = esp_timer_get_time();
+    const std::int64_t start_us = esp_timer_get_time();
     vTaskDelay(pdMS_TO_TICKS(kWindowMs));
     uxTaskGetSystemState(after.get(), n, &total);
     const double window_us = static_cast<double>(esp_timer_get_time() - start_us);
@@ -203,8 +203,8 @@ void bench_cpu_load() {
         double delta = 0.0;
         for (UBaseType_t j = 0; j < n; ++j)
             if (before[j].xHandle == after[i].xHandle)
-                delta =
-                    static_cast<double>(static_cast<uint32_t>(after[i].ulRunTimeCounter - before[j].ulRunTimeCounter));
+                delta = static_cast<double>(
+                    static_cast<std::uint32_t>(after[i].ulRunTimeCounter - before[j].ulRunTimeCounter));
         const char* name = after[i].pcTaskName;
         if (strncmp(name, "IDLE", 4) == 0 && (name[4] == '0' || name[4] == '1')) idle_us[name[4] - '0'] = delta;
         if (100.0 * delta / window_us >= 0.05) ESP_LOGI(kTag, "cpu %s %.2f%%", name, 100.0 * delta / window_us);
@@ -248,9 +248,7 @@ BenchTask g_bench;
 } // namespace
 
 void boot_bench_start() {
-    if (!detail::start_pinned_task(
-            "bench", &detail::task_trampoline<BenchTask>, &g_bench, 16384, 6, pins::kCoreControl))
-        ESP_LOGE(kTag, "task create failed");
+    if (!detail::start_task(tasks::kBench, g_bench)) ESP_LOGE(kTag, "task create failed");
 }
 
 } // namespace bnyfw

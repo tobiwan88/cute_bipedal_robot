@@ -147,11 +147,11 @@ int main() {
     assert(lk[0] == std::byte{1}); // relocked
 
     std::array<ServoTicks, 5> goal{};
-    for (int i = 0; i < 5; i++)
+    for (std::size_t i = 0; i < 5; i++)
         goal[i] = radians_to_ticks(Radians{-0.26f + 0.1f * static_cast<float>(i)});
     bus.bytes_on_bus = 0;
     assert(sts.sync_write_positions(ids, goal));
-    for (int i = 0; i < 5; i++) { // servo "moves": copy goal into present, add speed/load
+    for (std::size_t i = 0; i < 5; i++) { // servo "moves": copy goal into present, add speed/load
         const std::uint8_t id = ids[i].value;
         std::memcpy(&bus.mem[id][static_cast<std::size_t>(StsReg::PresentPos)],
                     &bus.mem[id][static_cast<std::size_t>(StsReg::GoalPos)],
@@ -166,7 +166,7 @@ int main() {
     auto states = sts.sync_read_state(ids);
     assert(bus.waited_us == kStsReplyTimeout.value * ids.size()); // the silent servo costs the full window
     assert(states && states->count == 5 && states->answered == 4 && !states->servos[3].answered);
-    for (int i = 0; i < 5; i++) {
+    for (std::size_t i = 0; i < 5; i++) {
         if (states->servos[i].answered) {
             assert(states->servos[i].position == goal[i]);
             assert(states->servos[i].speed == TicksPerSecond{-120});

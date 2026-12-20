@@ -10,7 +10,7 @@ template <typename T> class Mailbox {
    public:
     struct Snapshot {
         T value{};
-        uint32_t version = 0; // number of publishes; 0 = never published
+        std::uint32_t version = 0; // number of publishes; 0 = never published
     };
 
     void publish(const T& value) {

@@ -16,10 +16,10 @@ constexpr const char* kTag = "ctrl";
 namespace bnyfw {
 namespace {
 
-constexpr uint32_t kControlPeriodMs = 1000u / static_cast<uint32_t>(bny::cfg::kPolicyHz);
-constexpr uint32_t kTelemetryHz = 10;
+constexpr std::uint32_t kControlPeriodMs = 1000u / static_cast<std::uint32_t>(bny::cfg::kPolicyHz);
+constexpr std::uint32_t kTelemetryHz = 10;
 static_assert(bny::cfg::kPolicyHz >= kTelemetryHz && bny::cfg::kPolicyHz % kTelemetryHz == 0);
-constexpr uint32_t kTicksPerTelemetry = bny::cfg::kPolicyHz / kTelemetryHz;
+constexpr std::uint32_t kTicksPerTelemetry = bny::cfg::kPolicyHz / kTelemetryHz;
 
 bny::JointAngles initial_pose() {
     const auto* trained = neutral_pose_radians();
@@ -31,25 +31,27 @@ bny::JointAngles initial_pose() {
 
 } // namespace
 
-CtrlTask::CtrlTask(bny::CmdState& cmd, SharedState& shared, TelemetrySink& telem, Diagnostics& diagnostics)
+ControlTask::ControlTask(bny::CommandState& cmd,
+                         SharedState& shared,
+                         TelemetrySink& telem,
+                         DiagnosticsTask& diagnostics)
     : cmd_(cmd), shared_(shared), telem_(telem), diagnostics_(diagnostics),
       controller_(policy_network(), initial_pose()) {}
 
-void CtrlTask::start() {
-    if (!detail::start_pinned_task("ctrl", &detail::task_trampoline<CtrlTask>, this, 8192, 5, pins::kCoreControl))
-        ESP_LOGE(kTag, "task create failed");
+void ControlTask::start() {
+    if (!detail::start_task(tasks::kControl, *this)) ESP_LOGE(kTag, "task create failed");
 }
 
-void CtrlTask::run() {
+void ControlTask::run() {
     if (!policy_network()) ESP_LOGW(kTag, "no generated weights, holding the neutral pose");
 
-    uint32_t tick = 0;
+    std::uint32_t tick = 0;
     bny::LoopTiming timing(kControlPeriodMs * 1000);
     unsigned overruns = 0;
-    int64_t prev_us = esp_timer_get_time();
+    std::int64_t prev_us = esp_timer_get_time();
     TickType_t last_wake = xTaskGetTickCount();
     for (;;) {
-        const int64_t start_us = esp_timer_get_time();
+        const std::int64_t start_us = esp_timer_get_time();
         const bny::Seconds dt{static_cast<float>(start_us - prev_us) / 1.0e6f};
         prev_us = start_us;
 
@@ -63,7 +65,7 @@ void CtrlTask::run() {
                                              nullptr,
                                              publish ? bny::TelemetryUse::Publish : bny::TelemetryUse::Skip);
         if (report) {
-            diagnostics_.post(CtrlReport{*report, overruns, result.policy_ran, result.blocked_by});
+            diagnostics_.post(ControlReport{*report, overruns, result.policy_ran, result.blocked_by});
             overruns = 0;
         }
         if (publish) {
