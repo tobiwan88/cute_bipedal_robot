@@ -39,6 +39,11 @@ constexpr uint32_t kFixedCpuMHz = 0;
 constexpr uint32_t kFixedCpuMHz = CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ;
 #endif
 
+// The bench task outranks IDLE on its core; yielding between measurements keeps the idle watchdog fed.
+void let_idle_run() {
+    vTaskDelay(pdMS_TO_TICKS(20));
+}
+
 struct Timer {
     int64_t start_us = esp_timer_get_time();
     esp_cpu_cycle_count_t start_cycles = esp_cpu_get_cycle_count();
@@ -72,6 +77,7 @@ template <typename Step> bool time_runner(const char* what, const float* obs_seq
         std::copy(q_target.begin(), q_target.end(), out + (size_t)i * kActCount);
     }
     timer.log(what, kIters, sink);
+    let_idle_run();
     return true;
 }
 
@@ -114,6 +120,7 @@ void bench_policy(const bny_policy_i8_t& net, const float* q0, const float* obs_
         for (int i = 0; i < kDotIters; ++i)
             sink += bny_policy_pie_dot_s8(activations, l.w + (size_t)(i % l.out_dim) * n, n) >> 8;
         timer.log(layer == 0 ? "pie dot, layer 0" : "pie dot, later layer", kDotIters, (double)sink);
+        let_idle_run();
     }
 }
 
@@ -134,6 +141,7 @@ void bench_controller(const bny_policy_i8_t& net, const bny::JointAngles& pose) 
         sink += result.q_target[0].value;
     }
     timer.log("controller tick", kIters, sink);
+    let_idle_run();
 }
 
 void bench_face() {
@@ -157,6 +165,7 @@ void bench_face() {
             sink += fb[i * 977 % (bny::kFaceW * bny::kFaceH)];
         }
         timer.log(name, kFaceIters, (double)sink);
+        let_idle_run();
     }
 }
 

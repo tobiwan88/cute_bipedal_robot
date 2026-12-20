@@ -59,9 +59,7 @@ bny::BusResult<void> Board::init_imu() {
     bus.sclk_io_num = bny_pins::PIN_IMU_SCK;
     bus.quadwp_io_num = GPIO_NUM_NC;
     bus.quadhd_io_num = GPIO_NUM_NC;
-    if (const esp_err_t rc =
-            spi_bus_initialize(static_cast<spi_host_device_t>(bny_pins::kImuSpiHost), &bus, SPI_DMA_CH_AUTO);
-        rc != ESP_OK) {
+    if (const esp_err_t rc = spi_bus_initialize(SPI3_HOST, &bus, SPI_DMA_CH_AUTO); rc != ESP_OK) {
         return std::unexpected(failure_from(rc));
     }
     spi_device_interface_config_t dev{};
@@ -69,8 +67,7 @@ bny::BusResult<void> Board::init_imu() {
     dev.mode = 3; // LSM6DSV16X: CPOL=1, CPHA=1
     dev.spics_io_num = (int)bny_pins::PIN_IMU_CS;
     dev.queue_size = 1;
-    if (const esp_err_t rc = spi_bus_add_device(static_cast<spi_host_device_t>(bny_pins::kImuSpiHost), &dev, &imu_dev_);
-        rc != ESP_OK) {
+    if (const esp_err_t rc = spi_bus_add_device(SPI3_HOST, &dev, &imu_dev_); rc != ESP_OK) {
         return std::unexpected(failure_from(rc));
     }
     imu_bus_.emplace(imu_dev_);

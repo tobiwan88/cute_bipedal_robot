@@ -43,7 +43,6 @@ inline constexpr std::array<ServoBusPins, 2> kServoBuses{{
     {2, PIN_BUS_R_TX, PIN_BUS_R_RX, PIN_BUS_R_TX_EN_N}, // UART_NUM_2
 }};
 
-inline constexpr int kImuSpiHost = 3; // SPI3_HOST, cast by Board
 inline constexpr int kInaI2cPort = 0; // I2C_NUM_0, cast by Board
 
 // Core 0 hosts the main task and NimBLE; the control-critical tasks (IMU, control) run on core 1.
