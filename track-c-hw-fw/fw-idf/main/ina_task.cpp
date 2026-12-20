@@ -27,7 +27,7 @@ bool InaTask::install_alert_isr() {
 
 void InaTask::run() {
     if (auto rc = board_.init_ina(); !rc) {
-        ESP_LOGE(kTag, "I2C init failed (kind %d)", (int)rc.error().kind);
+        ESP_LOGE(kTag, "I2C init failed (kind %d)", static_cast<int>(rc.error().kind));
         vTaskDelete(nullptr);
         return;
     }
@@ -35,13 +35,17 @@ void InaTask::run() {
     if (auto rc = ina.init()) { // checks mfr/die IDs, writes cal + config
         ESP_LOGI(kTag, "ina_init ok");
     } else {
-        ESP_LOGW(kTag, "ina_init failed kind=%d (expected until mainboard powered, continuing)", (int)rc.error().kind);
+        ESP_LOGW(kTag,
+                 "ina_init failed kind=%d (expected until mainboard powered, continuing)",
+                 static_cast<int>(rc.error().kind));
     }
 
     if (install_alert_isr()) {
-        ESP_LOGI(kTag, "ALERT GPIO%d ISR installed (event wake, 100 ms poll fallback)", (int)bny_pins::PIN_INA_ALERT);
+        ESP_LOGI(kTag,
+                 "ALERT GPIO%d ISR installed (event wake, 100 ms poll fallback)",
+                 static_cast<int>(bny_pins::PIN_INA_ALERT));
     } else {
-        ESP_LOGW(kTag, "ALERT GPIO%d ISR install failed, polling fallback", (int)bny_pins::PIN_INA_ALERT);
+        ESP_LOGW(kTag, "ALERT GPIO%d ISR install failed, polling fallback", static_cast<int>(bny_pins::PIN_INA_ALERT));
     }
 
     for (;;) {

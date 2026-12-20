@@ -12,7 +12,8 @@ namespace bny {
 namespace {
 
 inline void px(std::span<uint16_t> fb, int w, int h, int x, int y, uint16_t c) {
-    if (x >= 0 && x < w && y >= 0 && y < h) fb[(size_t)y * (size_t)w + (size_t)x] = c;
+    if (x >= 0 && x < w && y >= 0 && y < h)
+        fb[static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x)] = c;
 }
 
 // Row-span fill: clip once per row, then std::fill (no per-pixel bounds checks).
@@ -21,7 +22,7 @@ void fill_span(std::span<uint16_t> fb, int w, int h, int y, int x0, int x1, uint
     x0 = std::max(x0, 0);
     x1 = std::min(x1, w - 1);
     if (x0 > x1) return;
-    uint16_t* row = fb.data() + (size_t)y * (size_t)w;
+    uint16_t* row = fb.data() + static_cast<size_t>(y) * static_cast<size_t>(w);
     std::fill(row + x0, row + x1 + 1, c);
 }
 
@@ -39,7 +40,7 @@ consteval auto make_disc_table() {
     std::array<std::array<short, kDiscMaxR + 1>, kDiscMaxR + 1> t{};
     for (int r = 0; r <= kDiscMaxR; ++r)
         for (int dy = 0; dy <= kDiscMaxR; ++dy)
-            t[r][dy] = (dy <= r) ? (short)isqrt_int(r * r - dy * dy) : (short)-1;
+            t[r][dy] = (dy <= r) ? static_cast<short>(isqrt_int(r * r - dy * dy)) : static_cast<short>(-1);
     return t;
 }
 
@@ -60,7 +61,7 @@ static_assert(disc_table_sane());
 
 // Integer sqrt for r > kDiscMaxR.
 int isqrt_rt(int n) {
-    int r = (int)std::sqrt((double)n);
+    int r = static_cast<int>(std::sqrt(static_cast<double>(n)));
     while ((r + 1) * (r + 1) <= n)
         ++r;
     while (r * r > n)
@@ -72,7 +73,7 @@ void disc(std::span<uint16_t> fb, int w, int h, int cx, int cy, int r, uint16_t 
     if (r < 0) return;
     for (int y = cy - r; y <= cy + r; ++y) {
         const int ady = std::abs(y - cy);
-        const int hw = (r <= kDiscMaxR) ? (int)kDiscHalf[r][ady] : isqrt_rt(r * r - ady * ady);
+        const int hw = (r <= kDiscMaxR) ? static_cast<int>(kDiscHalf[r][ady]) : isqrt_rt(r * r - ady * ady);
         fill_span(fb, w, h, y, cx - hw, cx + hw, c);
     }
 }
@@ -169,21 +170,22 @@ void blit_head(std::span<uint16_t> fb, int w, int h, int ox, int oy) {
         const int x0 = std::max(ox, 0);
         const int x1 = std::min(ox + kHeadW, w);
         if (x0 >= x1) continue;
-        std::memcpy(fb.data() + (size_t)y * (size_t)w + (size_t)x0,
-                    g_head.data() + (size_t)sy * (size_t)kHeadW + (size_t)(x0 - ox),
-                    (size_t)(x1 - x0) * sizeof(uint16_t));
+        std::memcpy(fb.data() + static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x0),
+                    g_head.data() + static_cast<size_t>(sy) * static_cast<size_t>(kHeadW) +
+                        static_cast<size_t>(x0 - ox),
+                    static_cast<size_t>(x1 - x0) * sizeof(uint16_t));
     }
 }
 
 inline uint8_t expand5(uint16_t v) {
-    return (uint8_t)(((v & 0x1F) << 3) | ((v & 0x1F) >> 2));
+    return static_cast<uint8_t>(((v & 0x1F) << 3) | ((v & 0x1F) >> 2));
 }
 inline uint8_t expand6(uint16_t v) {
-    const uint8_t c = (uint8_t)((v >> 5) & 0x3F);
-    return (uint8_t)((c << 2) | (c >> 4));
+    const uint8_t c = static_cast<uint8_t>((v >> 5) & 0x3F);
+    return static_cast<uint8_t>((c << 2) | (c >> 4));
 }
 inline uint16_t pack565(int r, int g, int b) {
-    return (uint16_t)(((r >> 3) << 11) | (((g >> 2) & 0x3F) << 5) | (b >> 3));
+    return static_cast<uint16_t>(((r >> 3) << 11) | (((g >> 2) & 0x3F) << 5) | (b >> 3));
 }
 
 // (dx, dy) is the look shift. Opaque runs copy with memcpy; only semi-transparent edge pixels blend per pixel.
@@ -191,9 +193,9 @@ void draw_part(std::span<uint16_t> fb, int w, int h, int ox, int oy, const Sprit
     for (int sy = 0; sy < p.h; ++sy) {
         const int y = oy + p.y + dy + sy;
         if (y < 0 || y >= h) continue;
-        uint16_t* row = fb.data() + (size_t)y * (size_t)w;
-        const uint8_t* arow = p.alpha.data() + (size_t)sy * (size_t)p.w;
-        const uint16_t* srow = p.rgb.data() + (size_t)sy * (size_t)p.w;
+        uint16_t* row = fb.data() + static_cast<size_t>(y) * static_cast<size_t>(w);
+        const uint8_t* arow = p.alpha.data() + static_cast<size_t>(sy) * static_cast<size_t>(p.w);
+        const uint16_t* srow = p.rgb.data() + static_cast<size_t>(sy) * static_cast<size_t>(p.w);
         const int dst_x = ox + p.x + dx;
         const int sx0 = std::max(0, -dst_x);
         const int sx1 = std::min(p.w, w - dst_x);
@@ -209,7 +211,7 @@ void draw_part(std::span<uint16_t> fb, int w, int h, int ox, int oy, const Sprit
                 int run = sx + 1;
                 while (run < sx1 && arow[run] == 255)
                     ++run;
-                std::memcpy(row + x, srow + sx, (size_t)(run - sx) * sizeof(uint16_t));
+                std::memcpy(row + x, srow + sx, static_cast<size_t>(run - sx) * sizeof(uint16_t));
                 sx = run;
                 continue;
             }
@@ -248,7 +250,7 @@ bool face_sprites_to_ram(std::span<std::byte> dst) {
 }
 
 void render_face(std::span<uint16_t> fb, int w, int h, const FaceParams& p) {
-    if (w <= 0 || h <= 0 || fb.size() < (size_t)w * (size_t)h) return;
+    if (w <= 0 || h <= 0 || fb.size() < static_cast<size_t>(w) * static_cast<size_t>(h)) return;
     const int ox = (w - kHeadW) / 2, oy = (h - kHeadH) / 2;
     // bg only outside the head rect: a full-frame fill cost 1.65 ms of PSRAM writes on target.
     for (int y = 0; y < h; ++y) {
@@ -261,8 +263,8 @@ void render_face(std::span<uint16_t> fb, int w, int h, const FaceParams& p) {
     }
     blit_head(fb, w, h, ox, oy);
 
-    const int eye_dx = (int)p.look_x * 3, eye_dy = (int)p.look_y * 2; // eyes lead the look
-    const int feature_dx = p.look_x, feature_dy = p.look_y;           // features follow at 1/3
+    const int eye_dx = static_cast<int>(p.look_x) * 3, eye_dy = static_cast<int>(p.look_y) * 2; // eyes lead the look
+    const int feature_dx = p.look_x, feature_dy = p.look_y; // features follow at 1/3
     const auto draw = [&](Part part, int dx, int dy) {
         draw_part(fb, w, h, ox, oy, g_sprites[static_cast<std::size_t>(part)], dx, dy);
     };

@@ -60,7 +60,7 @@ EspUartBus::open(uart_port_t uart, gpio_num_t tx_pin, gpio_num_t rx_pin, gpio_nu
     if (tx_en_n == GPIO_NUM_NC) return std::unexpected(bny::bus_failure(bny::BusError::InvalidArgument));
 
     gpio_config_t en{};
-    en.pin_bit_mask = 1ULL << (int)tx_en_n;
+    en.pin_bit_mask = 1ULL << static_cast<int>(tx_en_n);
     en.mode = GPIO_MODE_OUTPUT;
     en.pull_up_en = GPIO_PULLUP_DISABLE;
     en.pull_down_en = GPIO_PULLDOWN_DISABLE;
@@ -81,7 +81,9 @@ EspUartBus::open(uart_port_t uart, gpio_num_t tx_pin, gpio_num_t rx_pin, gpio_nu
     if (uart_driver_install(uart, kUartRxBuf, kUartTxBuf, 0, nullptr, 0) != ESP_OK) {
         return std::unexpected(bny::bus_failure(bny::BusError::Nack));
     }
-    if (uart_set_pin(uart, (int)tx_pin, (int)rx_pin, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE) != ESP_OK) {
+    if (uart_set_pin(
+            uart, static_cast<int>(tx_pin), static_cast<int>(rx_pin), UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE) !=
+        ESP_OK) {
         return std::unexpected(bny::bus_failure(bny::BusError::Nack));
     }
     return EspUartBus(uart, tx_en_n);
@@ -99,7 +101,7 @@ bny::BusResult<void> EspUartBus::write(std::span<const std::byte> data) {
     if (wait_ticks == 0) wait_ticks = 1;
     const esp_err_t tx_rc = uart_wait_tx_done(uart_, wait_ticks);
     gpio_set_level(tx_en_n_, 1); // back to RX before any reply can arrive
-    if (written != (int)data.size() || tx_rc != ESP_OK) {
+    if (written != static_cast<int>(data.size()) || tx_rc != ESP_OK) {
         return std::unexpected(bny::bus_failure(bny::BusError::ShortTransfer));
     }
     return {};
@@ -112,11 +114,13 @@ bny::BusResult<std::size_t> EspUartBus::read(std::span<std::byte> data, bny::Mic
         const int64_t remaining_us = deadline_us - esp_timer_get_time();
         if (remaining_us <= 0) break;
         // Round up to whole ticks (at least one); a wake with no bytes loops until the deadline.
-        uint32_t ticks = static_cast<uint32_t>((((uint64_t)remaining_us * configTICK_RATE_HZ) + 999999u) / 1000000u);
+        uint32_t ticks =
+            static_cast<uint32_t>(((static_cast<uint64_t>(remaining_us) * configTICK_RATE_HZ) + 999999u) / 1000000u);
         if (ticks == 0) ticks = 1;
-        const int got = uart_read_bytes(uart_, bytes_of(data) + filled, (uint32_t)(data.size() - filled), ticks);
+        const int got =
+            uart_read_bytes(uart_, bytes_of(data) + filled, static_cast<uint32_t>(data.size() - filled), ticks);
         if (got < 0) break;
-        filled += (std::size_t)got;
+        filled += static_cast<std::size_t>(got);
     }
     return filled; // short count is data for the driver, not a failure here
 }

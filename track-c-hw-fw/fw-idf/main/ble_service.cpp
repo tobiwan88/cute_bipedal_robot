@@ -67,7 +67,10 @@ int BleService::access(uint16_t /*conn_handle*/, uint16_t /*attr_handle*/, struc
     if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
         const uint16_t length = os_mbuf_len(ctxt->om);
         if (length != sizeof(bny_cmd_t)) {
-            ESP_LOGW(kTag, "cmd write has %u B, need %u", (unsigned)length, (unsigned)sizeof(bny_cmd_t));
+            ESP_LOGW(kTag,
+                     "cmd write has %u B, need %u",
+                     static_cast<unsigned>(length),
+                     static_cast<unsigned>(sizeof(bny_cmd_t)));
             return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
         }
         bny_cmd_t wire{};
@@ -190,7 +193,7 @@ bool BleService::notify_subscriber() {
     const uint16_t conn = subscriber_.load(std::memory_order_acquire);
     if (conn == BLE_HS_CONN_HANDLE_NONE || telem_val_handle_ == 0) return true;
     const bny_telem_t t = shared_.build_telem();
-    struct os_mbuf* om = ble_hs_mbuf_from_flat(&t, (uint16_t)sizeof(t));
+    struct os_mbuf* om = ble_hs_mbuf_from_flat(&t, static_cast<uint16_t>(sizeof(t)));
     // NimBLE consumes om regardless of outcome.
     return om && ble_gatts_notify_custom(conn, telem_val_handle_, om) == 0;
 }

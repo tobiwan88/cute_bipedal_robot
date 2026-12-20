@@ -31,7 +31,7 @@ struct ReplayNet {
     }
     void set_action(const float (&action)[10]) {
         for (int i = 0; i < 10; ++i)
-            bias[(size_t)i] = std::atanh(action[i]);
+            bias[static_cast<size_t>(i)] = std::atanh(action[i]);
     }
 };
 
@@ -39,10 +39,10 @@ struct ReplayNet {
 
 int main() {
     for (int i = 0; i < 10; ++i) {
-        if (!(std::fabs(kContractQ0[i] - cfg::kNeutralPose[(size_t)i].value) <= 1e-5f)) {
+        if (!(std::fabs(kContractQ0[i] - cfg::kNeutralPose[static_cast<size_t>(i)].value) <= 1e-5f)) {
             std::printf("neutral pose differs from the sim keyframe at joint %d: %g vs %g\n",
                         i,
-                        cfg::kNeutralPose[(size_t)i].value,
+                        cfg::kNeutralPose[static_cast<size_t>(i)].value,
                         kContractQ0[i]);
             return 1;
         }

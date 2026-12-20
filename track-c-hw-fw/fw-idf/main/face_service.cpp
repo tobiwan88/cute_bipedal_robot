@@ -56,7 +56,8 @@ esp_err_t FaceDisplay::init_panel() {
     io.trans_queue_depth = 10;
     io.lcd_cmd_bits = 8;
     io.lcd_param_bits = 8;
-    ESP_RETURN_ON_ERROR(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)SPI2_HOST, &io, &io_), kTag, "panel setup");
+    ESP_RETURN_ON_ERROR(
+        esp_lcd_new_panel_io_spi(static_cast<esp_lcd_spi_bus_handle_t>(SPI2_HOST), &io, &io_), kTag, "panel setup");
     esp_lcd_panel_dev_config_t dev{};
     dev.reset_gpio_num = bny_pins::PIN_DISP_RST;
     dev.rgb_ele_order = LCD_RGB_ELEMENT_ORDER_RGB;
@@ -74,22 +75,24 @@ esp_err_t FaceDisplay::init_panel() {
     const size_t sprite_bytes = bny::face_sprite_storage_bytes();
     sprite_blob_.reset(static_cast<std::byte*>(heap_caps_malloc(sprite_bytes, MALLOC_CAP_SPIRAM)));
     if (sprite_blob_ && bny::face_sprites_to_ram(std::span<std::byte>(sprite_blob_.get(), sprite_bytes))) {
-        ESP_LOGI(kTag, "sprites %u B copied to PSRAM", (unsigned)sprite_bytes);
+        ESP_LOGI(kTag, "sprites %u B copied to PSRAM", static_cast<unsigned>(sprite_bytes));
     } else {
-        ESP_LOGW(kTag, "sprites stay in flash (%u B)", (unsigned)sprite_bytes);
+        ESP_LOGW(kTag, "sprites stay in flash (%u B)", static_cast<unsigned>(sprite_bytes));
     }
 
     fb_.reset(static_cast<uint16_t*>(heap_caps_malloc(kFrameBytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA)));
     ESP_RETURN_ON_FALSE(fb_, ESP_ERR_NO_MEM, kTag, "framebuffer alloc");
     prev_.reset(static_cast<uint16_t*>(heap_caps_malloc(kFrameBytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA)));
     if (!prev_) {
-        ESP_LOGE(kTag, "prev frame alloc failed (%u B), falling back to full-frame flush", (unsigned)kFrameBytes);
+        ESP_LOGE(kTag,
+                 "prev frame alloc failed (%u B), falling back to full-frame flush",
+                 static_cast<unsigned>(kFrameBytes));
     }
     ESP_LOGI(kTag,
              "display up (ST7789, PSRAM fb %u B, psram total %u B, cpu %u MHz)",
-             (unsigned)kFrameBytes,
-             (unsigned)heap_caps_get_total_size(MALLOC_CAP_SPIRAM),
-             (unsigned)(esp_clk_cpu_freq() / 1000000));
+             static_cast<unsigned>(kFrameBytes),
+             static_cast<unsigned>(heap_caps_get_total_size(MALLOC_CAP_SPIRAM)),
+             static_cast<unsigned>(esp_clk_cpu_freq() / 1000000));
     return ESP_OK;
 }
 
@@ -103,9 +106,9 @@ esp_err_t FaceDisplay::flush_frame(bool previous_shown) {
     constexpr int kStripeH = 40; // 6 stripes over 240 rows; one dirty stripe is ~5 ms SPI at 40 MHz
     if (!prev_) return esp_lcd_panel_draw_bitmap(panel_, 0, 0, bny::kFaceW, bny::kFaceH, fb_.get());
     for (int y0 = 0; y0 < bny::kFaceH; y0 += kStripeH) {
-        const int y1 = std::min(y0 + kStripeH, (int)bny::kFaceH);
-        const size_t off = (size_t)y0 * (size_t)bny::kFaceW;
-        const size_t bytes = (size_t)(y1 - y0) * (size_t)bny::kFaceW * 2;
+        const int y1 = std::min(y0 + kStripeH, static_cast<int>(bny::kFaceH));
+        const size_t off = static_cast<size_t>(y0) * static_cast<size_t>(bny::kFaceW);
+        const size_t bytes = static_cast<size_t>(y1 - y0) * static_cast<size_t>(bny::kFaceW) * 2;
         if (previous_shown && memcmp(fb_.get() + off, prev_.get() + off, bytes) == 0) continue;
         if (const esp_err_t rc = esp_lcd_panel_draw_bitmap(panel_, 0, y0, bny::kFaceW, y1, fb_.get() + off);
             rc != ESP_OK)
@@ -126,7 +129,7 @@ void FaceDisplay::run() {
         bny::FaceParams p;
         p.expr = bny::expr_for_mode(command.effective.mode);
         p.blink = (command.checked_at.value % 3000) > 2880 ? 100 : 0;
-        p.look_x = (int8_t)((tick / 40) % 3 - 1);
+        p.look_x = static_cast<int8_t>((tick / 40) % 3 - 1);
         p.look_y = 0;
         ++tick;
         if (prev_valid && p == prev_p) { // the panel already shows this frame
@@ -134,7 +137,7 @@ void FaceDisplay::run() {
             continue;
         }
         prev_p = p;
-        bny::render_face({fb_.get(), (size_t)bny::kFaceW * bny::kFaceH}, bny::kFaceW, bny::kFaceH, p);
+        bny::render_face({fb_.get(), static_cast<size_t>(bny::kFaceW) * bny::kFaceH}, bny::kFaceW, bny::kFaceH, p);
         const esp_err_t rc = flush_frame(prev_valid);
         if (rc != ESP_OK) {
             if (failures++ % kLogEveryFailures == 0) ESP_LOGW(kTag, "panel flush failed: %s", esp_err_to_name(rc));

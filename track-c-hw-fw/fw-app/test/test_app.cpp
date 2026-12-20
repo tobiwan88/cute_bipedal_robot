@@ -13,7 +13,7 @@
 using namespace bny;
 
 static uint16_t pix(const std::array<uint16_t, kFaceW * kFaceH>& fb, int x, int y) {
-    return fb[(size_t)y * kFaceW + (size_t)x];
+    return fb[static_cast<size_t>(y) * kFaceW + static_cast<size_t>(x)];
 }
 
 consteval bool valid_wire_modes() {
@@ -105,7 +105,8 @@ int main() {
     const int nose_cx = hox + kPartNoseX + kPartNoseW / 2, nose_cy = hoy + kPartNoseY + kPartNoseH / 2;
     render_face(fb, kFaceW, kFaceH, fp);
     assert(pix(fb, 2, 2) == fp.bg); // outside the head
-    assert(pix(fb, head_top_x, head_top_y) == kHead[(size_t)4 * (size_t)kHeadW + (size_t)(kHeadW / 2)]);
+    assert(pix(fb, head_top_x, head_top_y) ==
+           kHead[static_cast<size_t>(4) * static_cast<size_t>(kHeadW) + static_cast<size_t>(kHeadW / 2)]);
     assert(pix(fb, eye_cx, eye_cy) != pix(fb, head_top_x, head_top_y)); // iris, not bare head
     const auto idle_fb = fb;
     const uint16_t idle_eye = pix(fb, eye_cx, eye_cy), idle_nose = pix(fb, nose_cx, nose_cy);
@@ -164,9 +165,10 @@ int main() {
         for (int y = 0; y < kFaceH; ++y)
             for (int col = 0; col < 3; ++col)
                 for (int x = 0; x < kFaceW; ++x) {
-                    const uint16_t v = frames[row * 3 + col][(size_t)y * kFaceW + (size_t)x];
-                    const uint8_t rgb[3] = {
-                        (uint8_t)((v >> 11) << 3), (uint8_t)(((v >> 5) & 0x3F) << 2), (uint8_t)((v & 0x1F) << 3)};
+                    const uint16_t v = frames[row * 3 + col][static_cast<size_t>(y) * kFaceW + static_cast<size_t>(x)];
+                    const uint8_t rgb[3] = {static_cast<uint8_t>((v >> 11) << 3),
+                                            static_cast<uint8_t>(((v >> 5) & 0x3F) << 2),
+                                            static_cast<uint8_t>((v & 0x1F) << 3)};
                     std::fwrite(rgb, 1, 3, f);
                 }
     std::fclose(f);

@@ -13,7 +13,7 @@ constexpr const char* kTag = "board";
 namespace bnyfw {
 esp_err_t Board::init_servo_en() {
     gpio_config_t en{};
-    en.pin_bit_mask = 1ULL << (int)bny_pins::PIN_SERVO_EN;
+    en.pin_bit_mask = 1ULL << static_cast<int>(bny_pins::PIN_SERVO_EN);
     en.mode = GPIO_MODE_OUTPUT;
     en.pull_up_en = GPIO_PULLUP_DISABLE;
     en.pull_down_en = GPIO_PULLDOWN_DISABLE;
@@ -34,7 +34,7 @@ esp_err_t Board::init_ears() {
     const ledc_channel_t chans[2] = {LEDC_CHANNEL_0, LEDC_CHANNEL_1};
     for (int i = 0; i < 2; ++i) {
         ledc_channel_config_t ch{};
-        ch.gpio_num = (int)pins[i];
+        ch.gpio_num = static_cast<int>(pins[i]);
         ch.speed_mode = LEDC_LOW_SPEED_MODE;
         ch.channel = chans[i];
         ch.timer_sel = LEDC_TIMER_0;
@@ -59,7 +59,7 @@ bny::BusResult<void> Board::init_imu() {
     spi_device_interface_config_t dev{};
     dev.clock_speed_hz = 4'000'000;
     dev.mode = 3; // LSM6DSV16X: CPOL=1, CPHA=1
-    dev.spics_io_num = (int)bny_pins::PIN_IMU_CS;
+    dev.spics_io_num = static_cast<int>(bny_pins::PIN_IMU_CS);
     dev.queue_size = 1;
     if (const esp_err_t rc = spi_bus_add_device(SPI3_HOST, &dev, &imu_dev_); rc != ESP_OK) {
         return std::unexpected(failure_from(rc));

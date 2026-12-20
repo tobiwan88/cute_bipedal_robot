@@ -54,14 +54,14 @@ struct Timer {
         const auto cycles = bny::elapsed_cycles(start_cycles, esp_cpu_get_cycle_count());
         const int64_t us = esp_timer_get_time() - start_us;
         if (!bny::cycle_count_fits(us, kFixedCpuMHz)) {
-            ESP_LOGW(kTag, "%s: %.1f us/call, cycle count unavailable", what, (double)us / iterations);
+            ESP_LOGW(kTag, "%s: %.1f us/call, cycle count unavailable", what, static_cast<double>(us) / iterations);
             return;
         }
         ESP_LOGI(kTag,
                  "%s: %.1f us/call, %llu cycles/call (sink %.4f)",
                  what,
-                 (double)us / iterations,
-                 (unsigned long long)(cycles / (uint64_t)iterations),
+                 static_cast<double>(us) / iterations,
+                 static_cast<unsigned long long>(cycles / static_cast<uint64_t>(iterations)),
                  sink);
     }
 };
@@ -157,7 +157,7 @@ void bench_controller(const bny::PolicyNetwork& net, const bny::JointAngles& pos
 
 void bench_face() {
     CapsPtr<uint16_t> fb(static_cast<uint16_t*>(
-        heap_caps_malloc((size_t)bny::kFaceW * bny::kFaceH * 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA)));
+        heap_caps_malloc(static_cast<size_t>(bny::kFaceW) * bny::kFaceH * 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA)));
     if (!fb) return;
     const std::array<std::pair<bny::Expr, const char*>, 6> faces{{{bny::Expr::Idle, "face idle"},
                                                                   {bny::Expr::Happy, "face happy"},
@@ -172,10 +172,11 @@ void bench_face() {
         uint64_t sink = 0;
         const Timer timer;
         for (int i = 0; i < kFaceIters; ++i) {
-            bny::render_face({fb.get(), (size_t)bny::kFaceW * bny::kFaceH}, bny::kFaceW, bny::kFaceH, params);
+            bny::render_face(
+                {fb.get(), static_cast<size_t>(bny::kFaceW) * bny::kFaceH}, bny::kFaceW, bny::kFaceH, params);
             sink += fb[i * 977 % (bny::kFaceW * bny::kFaceH)];
         }
-        timer.log(name, kFaceIters, (double)sink);
+        timer.log(name, kFaceIters, static_cast<double>(sink));
         let_idle_run();
     }
 }
@@ -196,13 +197,14 @@ void bench_cpu_load() {
     const int64_t start_us = esp_timer_get_time();
     vTaskDelay(pdMS_TO_TICKS(kWindowMs));
     uxTaskGetSystemState(after.get(), n, &total);
-    const double window_us = (double)(esp_timer_get_time() - start_us);
+    const double window_us = static_cast<double>(esp_timer_get_time() - start_us);
     double idle_us[2] = {0.0, 0.0};
     for (UBaseType_t i = 0; i < n; ++i) {
         double delta = 0.0;
         for (UBaseType_t j = 0; j < n; ++j)
             if (before[j].xHandle == after[i].xHandle)
-                delta = (double)(uint32_t)(after[i].ulRunTimeCounter - before[j].ulRunTimeCounter);
+                delta =
+                    static_cast<double>(static_cast<uint32_t>(after[i].ulRunTimeCounter - before[j].ulRunTimeCounter));
         const char* name = after[i].pcTaskName;
         if (strncmp(name, "IDLE", 4) == 0 && (name[4] == '0' || name[4] == '1')) idle_us[name[4] - '0'] = delta;
         if (100.0 * delta / window_us >= 0.05) ESP_LOGI(kTag, "cpu %s %.2f%%", name, 100.0 * delta / window_us);

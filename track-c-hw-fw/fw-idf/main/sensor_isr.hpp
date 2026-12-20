@@ -21,7 +21,7 @@ inline void IRAM_ATTR wake_task_isr(void* arg) {
 inline bool
 install_gpio_event_isr(gpio_num_t pin, gpio_int_type_t intr_type, gpio_isr_t handler, void* arg, bool pull_up) {
     gpio_config_t cfg{};
-    cfg.pin_bit_mask = 1ULL << (unsigned)pin;
+    cfg.pin_bit_mask = 1ULL << static_cast<unsigned>(pin);
     cfg.mode = GPIO_MODE_INPUT;
     cfg.pull_up_en = pull_up ? GPIO_PULLUP_ENABLE : GPIO_PULLUP_DISABLE;
     cfg.pull_down_en = GPIO_PULLDOWN_DISABLE;

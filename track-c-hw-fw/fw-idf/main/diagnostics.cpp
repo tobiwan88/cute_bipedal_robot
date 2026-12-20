@@ -16,9 +16,9 @@ constexpr const char* kImuTag = "imu";
 void log_report(const CtrlReport& r) {
     ESP_LOGI(kCtrlTag,
              "busy avg/max %lld/%lld us, max period jitter %lld us, overruns %u, policy %s, blocked %s",
-             (long long)r.timing.avg_busy_us(),
-             (long long)r.timing.max_busy_us,
-             (long long)r.timing.max_jitter_us,
+             static_cast<long long>(r.timing.avg_busy_us()),
+             static_cast<long long>(r.timing.max_busy_us),
+             static_cast<long long>(r.timing.max_jitter_us),
              r.overruns,
              r.policy_ran ? "ran" : "idle",
              bny::block_name(r.blocked_by));
@@ -28,12 +28,12 @@ void log_report(const ImuReport& r) {
     ESP_LOGI(kImuTag,
              "read attempts %u, samples %u, not ready %u, max loop period jitter %lld us, bus errors %u, "
              "coalesced INT1 notifications %u",
-             (unsigned)r.timing.count,
-             (unsigned)r.counts.samples,
-             (unsigned)r.counts.not_ready,
-             (long long)r.timing.max_jitter_us,
-             (unsigned)r.counts.read_failures,
-             (unsigned)r.counts.coalesced_notifications);
+             static_cast<unsigned>(r.timing.count),
+             static_cast<unsigned>(r.counts.samples),
+             static_cast<unsigned>(r.counts.not_ready),
+             static_cast<long long>(r.timing.max_jitter_us),
+             static_cast<unsigned>(r.counts.read_failures),
+             static_cast<unsigned>(r.counts.coalesced_notifications));
 }
 
 } // namespace

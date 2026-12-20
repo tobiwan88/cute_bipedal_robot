@@ -35,7 +35,7 @@ bool ImuTask::install_int1_isr() {
 
 void ImuTask::run() {
     if (auto rc = board_.init_imu(); !rc) {
-        ESP_LOGE(kTag, "SPI3 init failed (kind %d)", (int)rc.error().kind);
+        ESP_LOGE(kTag, "SPI3 init failed (kind %d)", static_cast<int>(rc.error().kind));
         vTaskDelete(nullptr);
         return;
     }
@@ -46,16 +46,17 @@ void ImuTask::run() {
         ESP_LOGW(kTag, "WHO_AM_I read failed (expected while mainboard unpowered)");
     }
     if (auto init = imu.init(); !init) {
-        ESP_LOGE(kTag, "imu init failed kind=%d, reboot after checking power", (int)init.error().kind);
+        ESP_LOGE(kTag, "imu init failed kind=%d, reboot after checking power", static_cast<int>(init.error().kind));
         vTaskDelete(nullptr);
         return;
     }
 
     // A latched data-ready line raises no new edge while still high, so the wait also polls at the IMU rate.
     if (install_int1_isr()) {
-        ESP_LOGI(kTag, "INT1 GPIO%d ISR installed (event wake, poll fallback)", (int)bny_pins::PIN_IMU_INT1);
+        ESP_LOGI(
+            kTag, "INT1 GPIO%d ISR installed (event wake, poll fallback)", static_cast<int>(bny_pins::PIN_IMU_INT1));
     } else {
-        ESP_LOGW(kTag, "INT1 GPIO%d ISR install failed, polling fallback", (int)bny_pins::PIN_IMU_INT1);
+        ESP_LOGW(kTag, "INT1 GPIO%d ISR install failed, polling fallback", static_cast<int>(bny_pins::PIN_IMU_INT1));
     }
 
     bny::LoopTiming timing(1'000'000 / bny::cfg::kImuHz);

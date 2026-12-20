@@ -29,7 +29,7 @@ void BusService::start() {
 
 void BusService::run() {
     if (auto rc = board_.init_servo_buses(); !rc) {
-        ESP_LOGE(kTag, "UART init failed (kind %d)", (int)rc.error().kind);
+        ESP_LOGE(kTag, "UART init failed (kind %d)", static_cast<int>(rc.error().kind));
         vTaskDelete(nullptr);
         return;
     }
@@ -50,8 +50,8 @@ void BusService::run() {
             }
         }
         shared_.set_servo_fault_mask(mask);
-        ESP_LOGI(kTag, "bus L replies %d/%u", replies[0], (unsigned)bny_pins::kServosPerBus);
-        ESP_LOGI(kTag, "bus R replies %d/%u", replies[1], (unsigned)bny_pins::kServosPerBus);
+        ESP_LOGI(kTag, "bus L replies %d/%u", replies[0], static_cast<unsigned>(bny_pins::kServosPerBus));
+        ESP_LOGI(kTag, "bus R replies %d/%u", replies[1], static_cast<unsigned>(bny_pins::kServosPerBus));
         (void)xTaskDelayUntil(&last_wake, pdMS_TO_TICKS(1000));
     }
 }
