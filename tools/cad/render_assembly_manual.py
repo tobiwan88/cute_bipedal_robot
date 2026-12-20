@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the 26 assembly step illustrations and part thumbnails for docs/assembly-manual via Blender 5.x.
+"""Render the 27 assembly step illustrations and part thumbnails for docs/assembly-manual via Blender 5.x.
 
 Usage:
     blender --background --python tools/cad/render_assembly_manual.py
@@ -513,12 +513,12 @@ def main() -> None:
     )
 
     # ------------------------------------------------------------------
-    # STEP 19: Display -> P07 Front Frame + PH2.0 Cable OVER top edge (NOT through window!) + Visible Blue Arrow!
+    # STEP 20: Display -> P07 Front Frame + PH2.0 Cable OVER top edge (NOT through window!) + Visible Blue Arrow!
     # ------------------------------------------------------------------
     render_step(
         scene,
         z,
-        "step_19.png",
+        "step_20.png",
         base_parts=pelvis_core + ["P07_stack_carrier", "mainboard"],
         new_parts=[
             ("face_board", C_NEW_PRIMARY, (0.042, 0, 0)),
@@ -545,12 +545,12 @@ def main() -> None:
     )
 
     # ------------------------------------------------------------------
-    # STEP 24: Clamshell P08a + P08b + Ears — VISIBLE blue closure arrows outside shell!
+    # STEP 25: Clamshell P08a + P08b + Ears — VISIBLE blue closure arrows outside shell!
     # ------------------------------------------------------------------
     render_step(
         scene,
         z,
-        "step_24.png",
+        "step_25.png",
         base_parts=pelvis_core
         + [
             "P07_stack_carrier",
