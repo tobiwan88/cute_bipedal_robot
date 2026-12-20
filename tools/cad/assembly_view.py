@@ -424,11 +424,12 @@ class AssemblyBuilder:
         )
 
         face_t = ph.get("face_board_thickness", 6.0)
+        disp_sz = self.cfg.get("display", {}).get("size", [58.0, 35.0])
         self.add_box(
             "torso",
             "face_board",
             [55.0 + face_t / 2.0, 0, 62.0],
-            [face_t, 60.0, 38.0],
+            [face_t, disp_sz[0], disp_sz[1]],
             "face",
             "face_board",
         )
@@ -463,8 +464,8 @@ class AssemblyBuilder:
                 self.add_box(
                     "torso",
                     f"{prefix}_ear_servo",
-                    [-4.0, side * y_off, 92.0],
-                    sv,
+                    [-4.0, side * y_off, 86.0],
+                    [sv[1], sv[0], sv[2]],
                     "ear_servo",
                     "ear_servos",
                 )
