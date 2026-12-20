@@ -7,9 +7,12 @@
 #include "sensor_isr.hpp"
 #include "task_util.hpp"
 
+namespace bnyfw {
+namespace {
+
 constexpr const char* kTag = "ina226";
 
-namespace bnyfw {
+} // namespace
 
 InaTask::InaTask(SharedState& shared, Board& board) : shared_(shared), board_(board) {}
 

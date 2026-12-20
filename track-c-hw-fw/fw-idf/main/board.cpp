@@ -10,9 +10,12 @@
 #include "tasks.hpp"
 #include <utility>
 
+namespace bnyfw {
+namespace {
+
 constexpr const char* kTag = "board";
 
-namespace bnyfw {
+} // namespace
 esp_err_t Board::init_servo_en() {
     gpio_config_t en{};
     en.pin_bit_mask = 1ULL << static_cast<int>(pins::kServoEn);

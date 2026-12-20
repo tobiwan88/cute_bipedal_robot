@@ -105,7 +105,7 @@ int main() {
     const int head_top_x = hox + kHeadW / 2, head_top_y = hoy + 4;
     const int eye_cx = hox + kPartEyeOpenLX + kPartEyeOpenLW / 2, eye_cy = hoy + kPartEyeOpenLY + kPartEyeOpenLH / 2;
     const int nose_cx = hox + kPartNoseX + kPartNoseW / 2, nose_cy = hoy + kPartNoseY + kPartNoseH / 2;
-    render_face(fb, kFaceW, kFaceH, fp);
+    render_face(fb, fp);
     assert(pix(fb, 2, 2) == fp.bg); // outside the head
     assert(
         pix(fb, head_top_x, head_top_y) ==
@@ -115,33 +115,33 @@ int main() {
     const std::uint16_t idle_eye = pix(fb, eye_cx, eye_cy), idle_nose = pix(fb, nose_cx, nose_cy);
     FaceParams happy = fp;
     happy.expr = Expression::Happy;
-    render_face(fb, kFaceW, kFaceH, happy);
+    render_face(fb, happy);
     assert(fb != idle_fb);
     assert(pix(fb, head_top_x, head_top_y) == pix(idle_fb, head_top_x, head_top_y)); // same head
     FaceParams focus = fp;
     focus.expr = Expression::Focus;
-    render_face(fb, kFaceW, kFaceH, focus);
+    render_face(fb, focus);
     assert(fb != idle_fb);
     assert(pix(fb, nose_cx, nose_cy) == idle_nose); // only eyes differ
     FaceParams err = fp;
     err.expr = Expression::Error;
-    render_face(fb, kFaceW, kFaceH, err);
+    render_face(fb, err);
     assert(pix(fb, eye_cx, eye_cy) == err.accent); // red X centered on the open-eye spot
     assert(pix(fb, head_top_x, head_top_y) == pix(idle_fb, head_top_x, head_top_y)); // still the same head
     FaceParams low = fp;
     low.expr = Expression::LowBatt;
-    render_face(fb, kFaceW, kFaceH, low);
+    render_face(fb, low);
     assert(pix(fb, kFaceW - 62, 24) == low.accent);
     FaceParams blink = fp;
     blink.blink = 100;
-    render_face(fb, kFaceW, kFaceH, blink);
+    render_face(fb, blink);
     assert(fb != idle_fb); // blink swaps in the closed eyes...
     assert(pix(fb, eye_cx, eye_cy) != idle_eye);
     assert(pix(fb, nose_cx, nose_cy) == idle_nose); // ...and nothing else
     assert(pix(fb, head_top_x, head_top_y) == pix(idle_fb, head_top_x, head_top_y));
     FaceParams look = fp;
     look.look_x = 1; // eyes +3 px, features +1 px, head stays
-    render_face(fb, kFaceW, kFaceH, look);
+    render_face(fb, look);
     assert(fb != idle_fb);
     assert(pix(fb, eye_cx + 3, eye_cy) == idle_eye);
     assert(pix(fb, head_top_x, head_top_y) == pix(idle_fb, head_top_x, head_top_y));
@@ -149,7 +149,7 @@ int main() {
         static std::uint8_t blob[200 * 1024];
         assert(face_sprite_storage_bytes() <= sizeof(blob));
         assert(face_sprites_to_ram(std::span<std::byte>(reinterpret_cast<std::byte*>(blob), sizeof(blob))));
-        render_face(fb, kFaceW, kFaceH, fp);
+        render_face(fb, fp);
         assert(fb == idle_fb);
     }
 
@@ -164,7 +164,7 @@ int main() {
     for (int i = 0; i < 6; ++i) {
         FaceParams p = fp;
         p.expr = sheet[i];
-        render_face(frames[i], kFaceW, kFaceH, p);
+        render_face(frames[i], p);
     }
     FILE* f = std::fopen("build/faces.ppm", "wb");
     assert(f);

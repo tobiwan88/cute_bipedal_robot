@@ -4,17 +4,15 @@
 #include "pins.hpp"
 #include "task_util.hpp"
 
-constexpr const char* kTag = "diag";
-
 namespace bnyfw {
 namespace {
 
+constexpr const char* kTag = "diag";
+
 constexpr UBaseType_t kQueueDepth = 4;
-constexpr const char* kCtrlTag = "ctrl";
-constexpr const char* kImuTag = "imu";
 
 void log_report(const ControlReport& r) {
-    ESP_LOGI(kCtrlTag,
+    ESP_LOGI(tasks::kControl.name,
              "busy avg/max %lld/%lld us, max period jitter %lld us, overruns %u, policy %s, blocked %s",
              static_cast<long long>(r.timing.avg_busy_us()),
              static_cast<long long>(r.timing.max_busy_us),
@@ -25,7 +23,7 @@ void log_report(const ControlReport& r) {
 }
 
 void log_report(const ImuReport& r) {
-    ESP_LOGI(kImuTag,
+    ESP_LOGI(tasks::kImu.name,
              "read attempts %u, samples %u, not ready %u, max loop period jitter %lld us, bus errors %u, "
              "coalesced INT1 notifications %u",
              static_cast<unsigned>(r.timing.count),

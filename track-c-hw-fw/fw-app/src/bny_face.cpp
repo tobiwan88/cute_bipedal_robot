@@ -252,8 +252,9 @@ bool face_sprites_to_ram(std::span<std::byte> dst) {
     return true;
 }
 
-void render_face(std::span<std::uint16_t> fb, int w, int h, const FaceParams& p) {
-    if (w <= 0 || h <= 0 || fb.size() < static_cast<std::size_t>(w) * static_cast<std::size_t>(h)) return;
+void render_face(std::span<std::uint16_t> fb, const FaceParams& p) {
+    constexpr int w = kFaceW, h = kFaceH;
+    if (fb.size() < static_cast<std::size_t>(w) * static_cast<std::size_t>(h)) return;
     const int ox = (w - kHeadW) / 2, oy = (h - kHeadH) / 2;
     // bg only outside the head rect: a full-frame fill cost 1.65 ms of PSRAM writes on target.
     for (int y = 0; y < h; ++y) {

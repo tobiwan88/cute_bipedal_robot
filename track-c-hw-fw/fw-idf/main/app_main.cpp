@@ -25,20 +25,22 @@
 #include "boot_bench.hpp"
 #endif
 
+namespace {
+
 constexpr const char* kTag = "main";
 
-static bny::CommandState g_cmd;
-static bnyfw::SharedState g_shared;
-static bnyfw::Board g_board;
-static bnyfw::BleTask g_ble(g_cmd, g_shared);
-static bnyfw::FaceTask g_face(g_cmd);
-static bnyfw::DiagnosticsTask g_diagnostics;
-static bnyfw::ImuTask g_imu(g_shared, g_board, g_diagnostics);
-static bnyfw::InaTask g_ina(g_shared, g_board);
-static bnyfw::BusTask g_bus(g_shared, g_board);
-static bnyfw::ControlTask g_ctrl(g_cmd, g_shared, g_ble, g_diagnostics);
+bny::CommandState g_cmd;
+bnyfw::SharedState g_shared;
+bnyfw::Board g_board;
+bnyfw::BleTask g_ble(g_cmd, g_shared);
+bnyfw::FaceTask g_face(g_cmd);
+bnyfw::DiagnosticsTask g_diagnostics;
+bnyfw::ImuTask g_imu(g_shared, g_board, g_diagnostics);
+bnyfw::InaTask g_ina(g_shared, g_board);
+bnyfw::BusTask g_bus(g_shared, g_board);
+bnyfw::ControlTask g_ctrl(g_cmd, g_shared, g_ble, g_diagnostics);
 
-static esp_err_t start_ble() {
+esp_err_t start_ble() {
     esp_err_t nvs = nvs_flash_init();
     if (nvs == ESP_ERR_NVS_NO_FREE_PAGES || nvs == ESP_ERR_NVS_NEW_VERSION_FOUND) {
         ESP_RETURN_ON_ERROR(nvs_flash_erase(), kTag, "nvs erase");
@@ -52,6 +54,8 @@ static esp_err_t start_ble() {
     nimble_port_freertos_init(&bnyfw::BleTask::host_task);
     return ESP_OK;
 }
+
+} // namespace
 
 extern "C" void app_main(void) {
     // The rail stays off through boot (external pull-down) even when its pin fails to configure.

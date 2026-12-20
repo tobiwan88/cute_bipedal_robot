@@ -23,10 +23,10 @@
 #include <memory>
 #include <span>
 
-constexpr const char* kTag = "bench";
-
 namespace bnyfw {
 namespace {
+
+constexpr const char* kTag = "bench";
 
 constexpr int kIters = 300;
 constexpr int kWarm = 20;
@@ -172,8 +172,7 @@ void bench_face() {
         std::uint64_t sink = 0;
         const Timer timer;
         for (int i = 0; i < kFaceIters; ++i) {
-            bny::render_face(
-                {fb.get(), static_cast<std::size_t>(bny::kFaceW) * bny::kFaceH}, bny::kFaceW, bny::kFaceH, params);
+            bny::render_face({fb.get(), static_cast<std::size_t>(bny::kFaceW) * bny::kFaceH}, params);
             sink += fb[i * 977 % (bny::kFaceW * bny::kFaceH)];
         }
         timer.log(name, kFaceIters, static_cast<double>(sink));

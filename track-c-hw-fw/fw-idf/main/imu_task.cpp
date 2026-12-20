@@ -10,10 +10,10 @@
 #include "task_util.hpp"
 #include <cstdint>
 
-constexpr const char* kTag = "imu";
-
 namespace bnyfw {
 namespace {
+
+constexpr const char* kTag = "imu";
 
 constexpr TickType_t kPollTimeoutTicks = pdMS_TO_TICKS(1000 / bny::cfg::kImuHz);
 static_assert(kPollTimeoutTicks >= 1, "FreeRTOS tick (CONFIG_FREERTOS_HZ) is too slow for the IMU rate");

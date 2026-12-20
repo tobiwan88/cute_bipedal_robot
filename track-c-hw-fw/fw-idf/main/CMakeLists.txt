@@ -31,7 +31,7 @@ idf_component_register(
     INCLUDE_DIRS "." ${BNY_FW_DIR}/fw-app/include ${BNY_FW_DIR}/fw-common/include
     PRIV_REQUIRES esp_lcd driver bt nvs_flash heap esp_hw_support esp_driver_i2c esp_driver_ledc esp_driver_uart)
 
-target_compile_options(${COMPONENT_LIB} PRIVATE -Wold-style-cast -Wno-error=old-style-cast)
+target_compile_options(${COMPONENT_LIB} PRIVATE -Wold-style-cast -Wshadow -Wno-error=old-style-cast)
 # The PIE dot product in fw-common (bny_policy_pie.cpp) is compiled in only on cores that have the extension.
 if(CONFIG_SOC_CPU_HAS_PIE)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE BNY_POLICY_HAS_PIE=1)

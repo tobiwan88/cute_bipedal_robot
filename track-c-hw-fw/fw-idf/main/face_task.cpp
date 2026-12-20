@@ -19,10 +19,10 @@
 #include <cstdint>
 #include <cstring>
 
-constexpr const char* kTag = "face";
-
 namespace bnyfw {
 namespace {
+
+constexpr const char* kTag = "face";
 
 constexpr std::size_t kFrameBytes = static_cast<std::size_t>(bny::kFaceW) * bny::kFaceH * sizeof(std::uint16_t);
 
@@ -119,8 +119,9 @@ esp_err_t FaceTask::flush_frame(bool previous_shown) {
 
 void FaceTask::run() {
     constexpr unsigned kLogEveryFailures = 50;
+    constexpr TickType_t kFramePeriod = pdMS_TO_TICKS(50); // the blink window is 120 ms
     unsigned failures = 0;
-    std::uint32_t tick = 0;
+    TickType_t last_wake = xTaskGetTickCount();
     bool prev_valid = false;  // first frame: every stripe is dirty
     bny::FaceParams prev_p{}; // params of the last rendered frame
     for (;;) {
@@ -128,21 +129,19 @@ void FaceTask::run() {
         bny::FaceParams p;
         p.expr = bny::expr_for_mode(command.effective.mode);
         p.blink = (command.checked_at.value % 3000) > 2880 ? 100 : 0;
-        p.look_x = static_cast<std::int8_t>((tick / 40) % 3 - 1);
-        p.look_y = 0;
-        ++tick;
+        p.look_x = static_cast<std::int8_t>(static_cast<int>((command.checked_at.value / 8000) % 3) - 1);
         if (prev_valid && p == prev_p) { // the panel already shows this frame
-            vTaskDelay(pdMS_TO_TICKS(200));
+            xTaskDelayUntil(&last_wake, kFramePeriod);
             continue;
         }
         prev_p = p;
-        bny::render_face({fb_.get(), static_cast<std::size_t>(bny::kFaceW) * bny::kFaceH}, bny::kFaceW, bny::kFaceH, p);
+        bny::render_face({fb_.get(), static_cast<std::size_t>(bny::kFaceW) * bny::kFaceH}, p);
         const esp_err_t rc = flush_frame(prev_valid);
         if (rc != ESP_OK) {
             if (failures++ % kLogEveryFailures == 0) ESP_LOGW(kTag, "panel flush failed: %s", esp_err_to_name(rc));
         }
         prev_valid = rc == ESP_OK;
-        vTaskDelay(pdMS_TO_TICKS(200));
+        xTaskDelayUntil(&last_wake, kFramePeriod);
     }
 }
 

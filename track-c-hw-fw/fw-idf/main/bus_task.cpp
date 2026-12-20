@@ -8,10 +8,10 @@
 #include <array>
 #include <cstdint>
 
-constexpr const char* kTag = "bus";
-
 namespace bnyfw {
 namespace {
+
+constexpr const char* kTag = "bus";
 
 // Servo ids per bus; fault-bit offset per bus (L -> bits 0..4, R -> bits 5..9).
 constexpr std::array<bny::ServoId, pins::kServosPerBus> kServoIds{

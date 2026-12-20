@@ -10,17 +10,20 @@
 #include <cstdint>
 #include <string_view>
 
+namespace bnyfw {
+namespace {
+
 constexpr const char* kTag = "ble";
 
 // BLE_UUID16_DECLARE takes the address of a compound literal (invalid in C++);
 // BLE_UUID16_INIT + a named object is the C++-safe form.
 constexpr std::string_view kDeviceName = "BUNNY"; // string literal: data() is NUL-terminated
 
-static const ble_uuid16_t kUuidSvc = BLE_UUID16_INIT(0xFFF0);
-static const ble_uuid16_t kUuidCommand = BLE_UUID16_INIT(0xFFF1); // write bny_cmd_t (16 B)
-static const ble_uuid16_t kUuidTelem = BLE_UUID16_INIT(0xFFF2);   // read/notify bny_telem_t (32 B)
+const ble_uuid16_t kUuidSvc = BLE_UUID16_INIT(0xFFF0);
+const ble_uuid16_t kUuidCommand = BLE_UUID16_INIT(0xFFF1); // write bny_cmd_t (16 B)
+const ble_uuid16_t kUuidTelem = BLE_UUID16_INIT(0xFFF2);   // read/notify bny_telem_t (32 B)
 
-namespace bnyfw {
+} // namespace
 
 BleTask* BleTask::self_ = nullptr;
 

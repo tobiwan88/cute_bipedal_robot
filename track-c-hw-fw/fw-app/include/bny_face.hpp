@@ -26,7 +26,7 @@ struct FaceParams {
     bool operator==(const FaceParams&) const = default;
 };
 
-void render_face(std::span<std::uint16_t> fb, int w, int h, const FaceParams& p);
+void render_face(std::span<std::uint16_t> fb, const FaceParams& p);
 
 // Sprite storage: flash reads are ~15 MB/s on S31 vs ~93 MB/s PSRAM, and every
 // render streams the full sprite set. face_sprites_to_ram copies all arrays

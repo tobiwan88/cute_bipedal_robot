@@ -11,10 +11,10 @@
 #include <algorithm>
 #include <cstdint>
 
-constexpr const char* kTag = "ctrl";
-
 namespace bnyfw {
 namespace {
+
+constexpr const char* kTag = "ctrl";
 
 constexpr std::uint32_t kControlPeriodMs = 1000u / static_cast<std::uint32_t>(bny::cfg::kPolicyHz);
 constexpr std::uint32_t kTelemetryHz = 10;
