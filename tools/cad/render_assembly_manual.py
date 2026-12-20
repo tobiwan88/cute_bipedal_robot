@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Render the assembly step illustrations and part thumbnails for docs/assembly-manual via Blender 5.x.
 
-Prerequisite (per-geom world STLs in zero + neutral pose):
+Prerequisite (rebuild the servo and mating parts before exporting the poses):
+    .venv/bin/python .agents/skills/solidcraft-cad/scripts/sc_build.py ST3215 P04 P05 P06
     .venv/bin/python tools/cad/assembly_view.py --no-checks --no-png --no-glb \\
         --manual-meshes /tmp/bunny_manual_meshes
 
@@ -224,6 +225,14 @@ def frame_and_render(
 ) -> None:
     bpy.context.view_layer.update()
     targets = [o for o in scene.collection.objects if o.type in ("MESH", "CURVE")]
+    if scene.get("detail_materials"):
+        for obj in targets:
+            if not obj.data.materials:
+                mat = bpy.data.materials.new(obj.name)
+                mat.diffuse_color = obj.color
+                obj.data.materials.append(mat)
+            elif len(obj.data.materials) == 1:
+                obj.data.materials[0].diffuse_color = obj.color
     corners: list[Vector] = []
     for obj in targets:
         for c in obj.bound_box:
@@ -502,17 +511,49 @@ def render_details(scene, meshes):
     wall = cfg["print"]["wall"]
     rim = link["clevis_inner"] / 2 + wall
     foot_rim = link["clevis_inner"] / 2 + foot["tab_wall"]
-    cheek = (
-        servo["main_body_height"] / 2 + cfg["print"]["clearance"] + link["cheek_wall"]
-    )
-    dz = servo["connector_window_z"]
-    mz = servo["mount_grid_axis_offset"] + servo["mount_grid_top"][0]
-    mx = servo["mount_grid_top"][1] / 2
+    half = servo["case_height"] / 2
+    cheek = half + cfg["print"]["clearance"] + link["cheek_wall"]
+    dz = servo["connector_socket_z"]
+    socket_x = -servo["connector_socket"][0] / 4
+    plug_y = -half - 3
+    near = servo["mount_grid_axis_offset"]
+    rear_z = near + servo["mount_grid_bottom"][0]
+    front_z = near + servo["mount_grid_top"][0]
     knee = legs["shin"]
     pitch = knee + legs["thigh"]
     roll = pitch + legs["roll_above_pitch"]
-    lo, hi = _mesh_bounds(meshes["l_ankle_servo"])
-    origin = Vector((0, (lo.y + hi.y) / 2, lo.z + servo["axis_from_shaft_end"] / 1000))
+    mesh = meshes["l_ankle_servo"]
+    lo, hi = _mesh_bounds(mesh)
+    if (
+        len(mesh.polygons) <= 12
+        or abs((hi.y - lo.y) * 1000 - servo["main_body_height"]) < 0.01
+    ):
+        raise ValueError(
+            "Missing ST3215 CAD mesh. Rebuild ST3215_servo and export both poses."
+        )
+    # The horn and rear boss protrude by different amounts. Use the symmetric link datum.
+    left, right = _mesh_bounds(meshes["l_P05_shin"])
+    origin = Vector(
+        (0, (left.y + right.y) / 2, lo.z + servo["axis_from_shaft_end"] / 1000)
+    )
+    scene.display.shading.color_type = "MATERIAL"
+    scene["detail_materials"] = True
+    for color in ("#3B4051", "#B6C5D3", "#596F86", "#172337"):
+        mat = bpy.data.materials.new("ST3215")
+        mat.diffuse_color = hex_rgba(color)
+        mesh.materials.append(mat)
+    for face in mesh.polygons:
+        x, y, z = (face.center - origin) * 1000
+        if y > half + 0.01 or (y < -half - 0.01 and z < servo["rear_boss_d"] / 2):
+            face.material_index = 1
+        elif y < -half - 0.01:
+            face.material_index = 2
+        elif (
+            abs(z - dz) <= servo["connector_socket"][1] / 2
+            and y < 0
+            and abs(x) <= servo["connector_socket"][0] / 2
+        ):
+            face.material_index = 3
     scene.render.resolution_x, scene.render.resolution_y = 1200, 860
 
     def mm(p):
@@ -613,22 +654,15 @@ def render_details(scene, meshes):
 
     def motor(z=0):
         part("l_ankle_servo", (0, 0, z), C_SERVO)
-        ring(
-            (0, servo["main_body_height"] / 2 + servo["horn_thickness"] / 2, z),
-            (0, 1, 0),
-            1.6,
-            servo["horn_diameter"] / 2,
-            servo["horn_thickness"],
-            "#8294A6",
-        )
-        add_marker_cyl(scene, mm((0, -18, z)), (0, 1, 0), 0.0025, 0.004, "#A6B7C7")
+        # The single recess in the reference solid represents two adjacent sockets.
+        box((0, -half + 1, dz + z), (0.45, 2, servo["connector_socket"][1]), "#CAD8DB")
 
     def routed():
-        plug((0, -19, dz))
+        plug((socket_x, plug_y, dz))
         wire(
             [
-                (0, -21, dz),
-                (0, -26, dz + 3),
+                (socket_x, plug_y - 3, dz),
+                (socket_x, -26, dz + 3),
                 (-7, -23, 41),
                 (-10, -24, 57),
                 (-10, -28, 61),
@@ -652,7 +686,11 @@ def render_details(scene, meshes):
         plug((x, 0, 0))
     shot("thumb_5264", -72, 22)
     motor()
-    shot("thumb_servo", 55, 22)
+    shot("thumb_servo", 63, 18)
+    motor()
+    shot("servo_rear", -64, 17)
+    motor()
+    shot("servo_profile", -15, 10)
     part("l_P06_foot", color=C_NEW_PRIMARY)
     bearing((0, -foot_rim - 24, 0))
     arrow((0, -foot_rim - 19, 0), (0, -foot_rim - 2, 0))
@@ -678,36 +716,29 @@ def render_details(scene, meshes):
     arrow((0, -rim - 19, knee), (0, -rim - 2, knee))
     shot("detail_bearing", -39, 18, (0, -22, knee - 2), 83)
     motor()
-    plug((0, -39, dz))
-    wire([(0, -42, dz), (-2, -51, dz), (-12, -52, dz + 10), (-13, -52, dz + 28)])
+    plug((socket_x, -39, dz))
+    wire([(socket_x, -42, dz), (-6, -51, dz), (-12, -52, dz + 10), (-13, -52, dz + 28)])
     plug((-13, -52, dz + 28))
-    box((0, -16, dz), (10, 1, 6), "#CAD8DB")
-    box((0, -16.6, dz), (8, 0.4, 4), C_INK)
-    arrow((0, -34, dz), (0, -18, dz))
+    arrow((socket_x, -34, dz), (socket_x, -half - 1, dz))
     shot("detail_plug", -35, 23)
     part("l_P05_shin")
     motor(-42)
-    plug((0, -19, dz - 42))
-    wire([(0, -21, dz - 42), (0, -30, -12), (0, -32, 7), (0, -32, dz)])
+    plug((socket_x, plug_y, dz - 42))
+    wire([(socket_x, plug_y - 3, dz - 42), (0, -30, -12), (0, -32, 7), (0, -32, dz)])
     plug((0, -32, dz))
     arrow((21, 0, -37), (21, 0, 1), 1.5)
     shot("detail_slide", -58, 13, (0, -5, 0), 151)
-    part("l_P05_shin")
-    motor()
-    routed()
-    for sign in (-1, 1):
-        for x in (-mx, mx):
+    # Show each screw pair on its own. The unplugged view exposes the recess.
+    for sign, grid, mz, name, az in (
+        (-1, servo["mount_grid_bottom"], rear_z, "detail_m2", -63),
+        (1, servo["mount_grid_top"], front_z, "detail_m2_back", 117),
+    ):
+        part("l_P05_shin")
+        motor()
+        for x in (-grid[1] / 2, grid[1] / 2):
             bolt((x, sign * (cheek + 19), mz), (0, sign, 0))
             arrow((x, sign * (cheek + 10), mz), (x, sign * (cheek + 1), mz), 0.52)
-    frame_and_render(
-        scene,
-        OUT_IMG / "detail_m2_back.png",
-        124,
-        16,
-        focus=mm((0, cheek + 6, mz)),
-        width=0.071,
-    )
-    shot("detail_m2", -54, 16, (0, -cheek - 6, mz), 71)
+        shot(name, az, 17, (0, sign * (cheek + 6), mz - 7), 79)
     for key, name, shift in (
         ("l_P05_shin", "step_05", 0),
         ("l_P04_thigh", "step_07", -knee),
@@ -716,8 +747,9 @@ def render_details(scene, meshes):
         motor()
         routed()
         bearing((0, -rim + 2, knee))
+        mx = servo["mount_grid_bottom"][1] / 2
         for x in (-mx, mx):
-            bolt((x, -cheek, mz), (0, -1, 0))
+            bolt((x, -cheek, rear_z), (0, -1, 0))
         shot(name, -64, 12)
     part("l_P03_hip_roll_bracket")
     part("l_pitch_servo", (0, 0, -40), C_SERVO)
@@ -749,7 +781,7 @@ def render_details(scene, meshes):
         part(key, color=C_PLA if "P15" in key else C_PETG)
     motor(knee)
     bearing((0, -rim + 2, knee))
-    plug((0, -19, knee + dz))
+    plug((-socket_x, plug_y, knee + dz))
     wire(
         [
             (-10, -22, knee - 27),
@@ -757,7 +789,7 @@ def render_details(scene, meshes):
             (-20, -32, knee + 9),
             (-15, -35, knee + dz + 8),
             (0, -25, knee + dz),
-            (0, -21, knee + dz),
+            (-socket_x, plug_y - 3, knee + dz),
         ]
     )
     shot("detail_loop", -70, 12, (-3, -8, knee + 4), 135)
@@ -1306,7 +1338,6 @@ def main() -> None:
         "P12": "l_P12_arm",
         "P14": "P14_tail",
         "P15": "l_P15_shin_cover",
-        "servo": "l_yaw_servo",
         "mainboard": "mainboard",
         "battery": "battery",
     }
@@ -1332,6 +1363,7 @@ def main() -> None:
         if code == "mainboard":
             scene.display.shading.color_type = "OBJECT"
 
+    scene.display.shading.color_type = "OBJECT"
     render_details(scene, z)
     print("ALL REVIEW-UPDATED RENDERS COMPLETE!")
 

@@ -7,10 +7,13 @@ followed by the 26 mechanical/electrical build steps (01-26).
 
 from __future__ import annotations
 
+import json
+import math
 from html import escape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+CFG = json.loads((ROOT / "config/bunny.json").read_text())
 OUT_HTML = ROOT / "docs" / "assembly-manual" / "index.html"
 
 TRMK_WORDMARK_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160" role="img" aria-label="TRMK Wordmark">
@@ -373,6 +376,206 @@ BOM_PARTS = [
 ]
 
 
+def mm(value: float) -> str:
+    return f"{value:.2f}".replace(".", ",")
+
+
+def servo_sheet(cfg: dict, boss: float) -> str:
+    """Orthographic inspection views. Datum Z=0 is the output shaft, units mm."""
+    s = cfg["servo_sts3215"]
+    length, width, _ = s["body"]
+    case = s["case_height"]
+    offset = s["axis_from_shaft_end"]
+    sw, sh, rise = s["rear_step"]
+    pw, ph = s["connector_socket"]
+    near = s["mount_grid_axis_offset"]
+    front, rear = s["mount_grid_top"], s["mount_grid_bottom"]
+    scale, top = 8, 135
+    bottom = top + length * scale
+    axis = bottom - offset * scale
+    blue, ink, pale = "#0064B9", "#192B40", "#EFF4F8"
+    out = [
+        """<svg xmlns="http://www.w3.org/2000/svg" class="diagram-svg" viewBox="0 0 1160 625" role="img" aria-label="ST3215 · Hornseite, Anschlussseite und Profil mit Prüfmaßen in Millimetern" font-family="Arial,sans-serif" text-anchor="middle">
+    <rect width="1160" height="625" rx="14" fill="white"/>
+    <path d="M22 64H1138 M22 562H1138 M384 80V542 M762 80V542" stroke="#C9D6DF"/>"""
+    ]
+
+    def label(x, y, t, size=17, color=ink, angle=0):
+        out.append(
+            f'<text transform="translate({x} {y}) rotate({angle})" fill="{color}" font-size="{size}" font-weight="600">{t}</text>'
+        )
+
+    def line(x, y, u, v, dash="none", color=blue):
+        out.append(
+            f'<path d="M{x} {y}L{u} {v}" stroke="{color}" stroke-width="1.25" stroke-dasharray="{dash}"/>'
+        )
+
+    def rect(x, y, w, h, fill=pale):
+        out.append(
+            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" stroke="{ink}" stroke-width="2" fill="{fill}"/>'
+        )
+
+    def circle(x, y, d, fill="white", dash="none"):
+        out.append(
+            f'<circle cx="{x}" cy="{y}" r="{d * scale / 2}" stroke="{ink}" fill="{fill}" stroke-width="1.7" stroke-dasharray="{dash}"/>'
+        )
+
+    def dimension(a, b, base, pos, vertical=False):
+        # Local horizontal dimension axis, rotated into the vertical for heights.
+        out.append(
+            f'<g transform="translate({pos} 0) rotate(90)">'
+            if vertical
+            else f'<g transform="translate(0 {pos})">'
+        )
+        ext = (pos - base) if vertical else (base - pos)
+        line(a, ext, a, 0)
+        line(b, ext, b, 0)
+        line(a, 0, b, 0)
+        out.append(f'<path d="M{a} 0l9 -3v6Z M{b} 0l-9 -3v6Z" fill="{blue}"/>')
+        label((a + b) / 2, -7, mm((b - a) / scale), 17, blue)
+        out.append("</g>")
+
+    label(190, 41, "A   /   Hornseite", 21)
+    label(575, 41, "B   /   Anschlussseite", 21)
+    label(963, 41, "C   /   Gehäuseprofil", 21)
+    for x, grid in ((190, front), (575, rear)):
+        half = width * scale / 2
+        rect(x - half, top, 2 * half, length * scale)
+        y1, y2 = axis - (near + grid[0]) * scale, axis - near * scale
+        dx = grid[1] * scale / 2
+        if x == 190:
+            circle(x, axis, s["horn_diameter"], "#D2DDE8")
+            circle(x, axis, s["horn_bolt_circle"], "none", "7 4")
+            circle(x, axis, s["horn_inner_bore"])
+            h = s["horn_bolt_circle"] * scale / math.sqrt(8)
+            for i in (-h, h):
+                for j in (-h, h):
+                    circle(x + i, axis + j, 3)
+            dimension(x - half, x + half, top, 98)
+            dimension(top, bottom, x - half, 38, True)
+            dimension(axis, bottom, x + half, 344, True)
+        else:
+            rect(
+                x - sw * scale / 2,
+                axis - (s["rear_step_z"] + sh / 2) * scale,
+                sw * scale,
+                sh * scale,
+                "#FFE3A1",
+            )
+            rect(
+                x - pw * scale / 2,
+                axis - (s["connector_socket_z"] + ph / 2) * scale,
+                pw * scale,
+                ph * scale,
+                "#ACE3F4",
+            )
+            circle(x, axis, s["rear_boss_d"], "#D2DDE8")
+            circle(x, axis, boss)
+            dimension(x - dx, x + dx, y1, 98)
+            dimension(y1, axis, x - dx, 425, True)
+        for xx in (x - dx, x + dx):
+            for yy in (y1, y2):
+                circle(xx, yy, 2)
+                line(xx - 11, yy, xx + 11, yy)
+                line(xx, yy - 11, xx, yy + 11)
+        dimension(y1, y2, x + dx, x + half + 41, True)
+        line(x - half - 12, axis, x + half + 12, axis, "11 4 2 4")
+        line(x, axis - 43, x, axis + 43, "11 4 2 4")
+    x = 960
+    a, b = x - case * scale / 2, x + case * scale / 2
+    rect(a, top, b - a, length * scale)
+    rect(
+        a - rise * scale,
+        axis - (s["rear_step_z"] + sh / 2) * scale,
+        rise * scale,
+        sh * scale,
+        "#FFE3A1",
+    )
+    dimension(a, b, top, 98)
+    dimension(a - rise * scale, b, axis - s["rear_step_z"] * scale, 527)
+    label(x, 365, "ohne Horn", 16)
+    label(x, 388, "und Zapfen", 16)
+    line(a - 12, axis, b + 12, axis, "11 4 2 4")
+    label(
+        190,
+        536,
+        f"Horn Ø {mm(s['horn_diameter'])} · Lochkreis Ø {mm(s['horn_bolt_circle'])}",
+        16,
+    )
+    label(575, 536, f"Absatz {mm(sw)} × {mm(sh)} · Buchsen {mm(pw)} × {mm(ph)}", 16)
+    label(
+        580,
+        600,
+        "ST3215     /     CAD-Sollmaße in mm     /     Strichpunktlinie = Wellenachse     /     Nicht am Bildschirm abmessen",
+        17,
+    )
+    return "".join(out) + "</svg>"
+
+
+def servo_check(cfg: dict) -> str:
+    s = cfg["servo_sts3215"]
+    clearance = cfg["print"]["clearance"]
+    sw, sh, rise = s["rear_step"]
+    ww, wh = s["connector_window"]
+    near = s["mount_grid_axis_offset"]
+    horn = near + s["mount_grid_top"][0]
+    rear = near + s["mount_grid_bottom"][0]
+    recipe = json.loads((ROOT / "track-a-cad/solidcraft/ST3215_servo.json").read_text())
+    boss = next(
+        step["params"]["diameter"]
+        for step in recipe["steps"]
+        if step["params"].get("name") == "RearIdlerBoss"
+    )
+    boss_d = float(boss.removesuffix(" mm"))
+    views = [
+        ("thumb_servo", "A · Horn und Lochkreis"),
+        ("servo_rear", "B · Absatz und Buchsen"),
+        ("servo_profile", "C · Profil mit Anbauteilen"),
+    ]
+    photos = "".join(
+        f'<figure><div class="lens"><img src="img/{file}.png" alt="{name}"></div><figcaption>{name}</figcaption></figure>'
+        for file, name in views
+    )
+    rows = [
+        (
+            "Gehäusebreite",
+            s["body"][1],
+            "Freie Taschenbreite",
+            s["body"][1] + 2 * clearance,
+        ),
+        (
+            "Flache Gehäusedicke",
+            s["case_height"],
+            "Innenabstand der Wangen",
+            s["case_height"] + 2 * clearance,
+        ),
+        ("Breite des Absatzes", sw, "Breite des Fensters", ww),
+        ("Höhe des Absatzes", sh, "Höhe des CAD-Ausschnitts", wh),
+        ("A · Achse bis fernes M2-Paar", horn, "Hornseite · Lochhöhe", horn),
+        ("B · Achse bis fernes M2-Paar", rear, "Fensterseite · Lochhöhe", rear),
+    ]
+    table = "".join(
+        f'<tr><td>{l}</td><td>{mm(v)}</td><td><input aria-label="Istmaß {l}" inputmode="decimal" placeholder="–"></td>'
+        f'<td>{r}</td><td>{mm(w)}</td><td><input aria-label="Istmaß {r}" inputmode="decimal" placeholder="–"></td>'
+        "<td><output>–</output></td></tr>"
+        for l, v, r, w in rows
+    )
+    return f"""<section class="section-block" id="servo-check">
+      <h2 class="section-title">Maßcheck · ST3215 und P04 / P05</h2>
+      <p>Servo stromlos neben das Druckteil legen. Welle nach unten, Anschlussseite zum Fenster. Jede Ansicht lässt sich einzeln vergrößern.</p>
+      <div class="servo-photos">{photos}</div>
+      {servo_sheet(cfg, boss_d)}
+      <p><strong>Am Servo messen.</strong> Messschieber an den ebenen Gehäuseflächen anlegen. Der Absatz steht {mm(rise)} mm vor. Für das Profilmaß mit Absatz weder Horn noch Gegenlagerzapfen mitmessen. Die Hornscheibe ist {mm(s["horn_thickness"])} mm dick.</p>
+      <p><strong>Lochbild prüfen.</strong> Bei gleich großen Löchern von gleicher Kante zu gleicher Kante messen. Das erste Paar liegt auf beiden Seiten {mm(near)} mm von der Wellenachse entfernt. P04 und P05 greifen nur am jeweils weiter entfernten Paar. Die beiden Höhen unterscheiden sich um <strong>{mm(rear - horn)} mm</strong>.</p>
+      <div class="fit-scroll"><table><caption>Passprobe · Istmaße in mm eintragen</caption>
+        <thead><tr><th>Servo</th><th>Soll</th><th>Ist</th><th>Druckteil</th><th>Soll</th><th>Ist</th><th>Differenz</th></tr></thead>
+        <tbody>{table}</tbody></table></div>
+      <p class="diagram-note">Differenz = Druckteil minus Servo. Ein negativer Wert bei Breite oder Dicke zeigt eine Engstelle. Bei den Lochhöhen zählt der Versatz. Die Eingaben gelten nur für diese Ansicht und lassen sich mitdrucken.</p>
+      <p><strong>Am Druckteil prüfen.</strong> Miss die engste Stelle zwischen den Wangen. Der Absatz muss im offenen Ausschnitt laufen. Die Fensterhöhe ist das Maß des CAD-Schnitts. Bei offener Unterkante prüfst du die Oberkante bei {mm(s["connector_window_z"] + wh / 2)} mm über der Wellenachse. Der Stecker sitzt tiefer, seine Buchsenmitte liegt bei {mm(s["connector_socket_z"])} mm.</p>
+      <div class="hold"><strong>Gegenlager vor dem Einsetzen prüfen.</strong> Im Servomodell hat der schmale Zapfen Ø {mm(boss_d)} mm. Das MF105ZZ ist mit 5 mm Innendurchmesser angegeben. Miss beide Durchmesser am Original. Wenn der Zapfen größer ist, nicht zusammenpressen. Die reale Passung ist offen.</div>
+    </section>"""
+
+
 def link_step(num: str, part: str, joint: str, ids: str, target: str) -> dict:
     """P04 and P05 share one CAD template and assembly sequence."""
     return {
@@ -398,7 +601,7 @@ def link_step(num: str, part: str, joint: str, ids: str, target: str) -> dict:
             (
                 "detail_bearing",
                 "Lagersitz finden",
-                "Die Lasche mit nur einem Loch stützen. Lager mit dem breiten Rand zur Außenseite lose anlegen. Die vier kleinen Löcher gegenüber gehören zum Horn. Prüfe, ob der Zapfen fluchtet und der Rand Platz hat.",
+                "Zuerst Zapfen und Lagerbohrung im Maßcheck vergleichen. Die Lasche mit nur einem Loch stützen. Lager mit dem breiten Rand zur Außenseite lose anlegen. Die vier kleinen Löcher gegenüber gehören zum Horn. Prüfe, ob der Zapfen fluchtet und der Rand Platz hat.",
             ),
             (
                 "detail_plug",
@@ -418,12 +621,12 @@ def link_step(num: str, part: str, joint: str, ids: str, target: str) -> dict:
             (
                 "detail_m2",
                 "Fensterseite prüfen",
-                "Die beiden kleinen Löcher links und rechts vom Fenster müssen vor den Gewinden liegen. Das Kabel darf weder unter den Schraubenkopf noch zwischen Servo und Wand geraten.",
+                "Die zwei kleinen Löcher oberhalb des Fensters müssen mit dem weiter von der Welle entfernten Gewindepaar fluchten. Der Absatz liegt im Ausschnitt, die Buchsen darunter. Das Kabel ist zur Sichtkontrolle ausgeblendet. Das Kabel darf weder unter den Schraubenkopf noch zwischen Servo und Wand geraten.",
             ),
             (
                 "detail_m2_back",
                 "Umdrehen und Rückseite prüfen",
-                "Auch hier müssen beide Gewinde fluchten. Schraubenlänge und nutzbare Gewindetiefe vor dem Ansetzen vergleichen. Bei Widerstand stoppen. Keine Löcher aufweiten.",
+                "Auf der Hornseite liegt das Schraubenpaar näher an der Welle. Beide Gewinde müssen fluchten. Schraubenlänge und nutzbare Gewindetiefe vor dem Ansetzen vergleichen. Bei Widerstand stoppen. Keine Löcher aufweiten.",
             ),
             (
                 f"step_{num}",
@@ -446,9 +649,9 @@ STEPS = [
         "chapter": "prep",
         "chapter_label": "0 · Werkbank-Vorbereitung",
         "title": "Servos IDs 1–10 vergeben & auf 2048 zentrieren",
-        "subtitle": "Alle 10 STS3215-Servos erhalten vor dem Einbau ihre feste Bus-ID, Return Delay = 0 und die mechanische Mittelstellung 2048.",
+        "subtitle": "Alle 10 ST3215-Servos erhalten vor dem Einbau ihre feste Bus-ID, Return Delay = 0 und die mechanische Mittelstellung 2048.",
         "svg": SERVO_ID_MAP_SVG,
-        "parts": [("servo", "10×", "STS3215 12 V")],
+        "parts": [("servo", "10×", "ST3215 12 V")],
         "hardware": [
             "USB-TTL Bus-Adapter",
             "12 V Netzteil",
@@ -456,10 +659,10 @@ STEPS = [
             "Etiketten 1–10",
         ],
         "actions": [
-            "Immer nur <strong>ein einzelnes STS3215-Servo</strong> gleichzeitig an den Bus-Adapter stecken.",
+            "Immer nur <strong>ein einzelnes ST3215-Servo</strong> gleichzeitig an den Bus-Adapter stecken.",
             "Mit <code>sts_bench.py --port ... setid 1 &lt;NEU&gt;</code> die IDs <strong>1–5</strong> (Linkes Bein) und <strong>6–10</strong> (Rechtes Bein) vergeben, danach <code>sts_bench.py --port ... delay0 &lt;ID&gt;</code> ausführen.",
             "Jedes Servo direkt beschriften (<strong>1–10</strong>) und über das Feetech FD-Debug-Tool (oder ein kurzes Bench-Skript) exakt auf Position <strong>2048 (0°)</strong> fahren.",
-            "Die 25T-Metallhörner (Ø19.2 mm) für Knie (4/9), Sprunggelenk (5/10), Hip-Pitch (3/8) und Hip-Roll (2/7) gerade (0°) aufstecken. <strong>Die Hip-Yaw-Hörner (ID 1 &amp; 6) noch NICHT montieren</strong> — sie werden erst in Schritt 13 von unten auf den Zapfen unterhalb von P01 gesetzt.",
+            f"Die 25T-Metallhörner (Ø{mm(CFG['servo_sts3215']['horn_diameter'])} mm) für Knie (4/9), Sprunggelenk (5/10), Hip-Pitch (3/8) und Hip-Roll (2/7) gerade (0°) aufstecken. <strong>Die Hip-Yaw-Hörner (ID 1 &amp; 6) noch NICHT montieren</strong> — sie werden erst in Schritt 13 von unten auf den Zapfen unterhalb von P01 gesetzt.",
         ],
         "warn": "Niemals zwei unkonfigurierte Servos (Werks-ID 1) gleichzeitig am Bus konfigurieren!",
         "tip": "Jedes Servo auf der Werkbank kurz um ±100 Ticks testen, bevor es im Bein verschraubt wird.",
@@ -534,7 +737,7 @@ STEPS = [
             (
                 "step_04",
                 "Lager am Fuß ansetzen",
-                "Die Lasche mit einem Loch abstützen. Die schmale Seite des Lagers von außen ansetzen. Der breite Rand bleibt außen. Bei schiefem Sitz stoppen.",
+                "Vorher den Zapfen mit der Lagerbohrung vergleichen. Die Lasche mit einem Loch abstützen. Die schmale Seite des Lagers von außen ansetzen. Der breite Rand bleibt außen. Bei schiefem Sitz stoppen.",
             ),
             (
                 "detail_sole",
@@ -716,16 +919,16 @@ STEPS = [
         "chapter": "pelvis",
         "chapter_label": "2 · Becken & Hochzeit",
         "title": "Beide Hip-Yaw-Servos (ID 1 & 6) in P01 einsetzen & Hörner aufstecken",
-        "subtitle": "Die Hüft-Yaw-Servos sitzen Welle-nach-unten im Becken. Die 25T-Hörner werden anschließend von unten auf den Vielzahn-Zapfen gesetzt.",
+        "subtitle": "Die Hüft-Yaw-Servos sitzen mit der Welle nach unten im Becken. Das CAD zeigt das Horn bereits montiert. Die 25T-Hörner werden anschließend von unten auf den Vielzahn-Zapfen gesetzt.",
         "img": "img/step_13.png",
         "parts": [
             ("P01", "1×", "Pelvis Base (mit Inserts)"),
             ("servo", "2×", "ID 1 (L) & ID 6 (R)"),
         ],
         "actions": [
-            "<strong>STS3215 ID 1</strong> (links, <code>+Y</code>) und <strong>ID 6</strong> (rechts, <code>-Y</code>) mit der <strong>Welle nach unten</strong> in die Taschen von <strong>P01_pelvis_base</strong> einsetzen (blaue Pfeile).",
+            "<strong>ST3215 ID 1</strong> (links, <code>+Y</code>) und <strong>ID 6</strong> (rechts, <code>-Y</code>) mit der <strong>Welle nach unten</strong> in die Taschen von <strong>P01_pelvis_base</strong> einsetzen (blaue Pfeile).",
             "Beide Servos <strong>von unten</strong> durch die Bodenplatte mit je <code>4× M2 × 8</code> verschrauben.",
-            "Erst danach die beiden 25T-Hörner (<code>Ø19.2 mm</code>) <strong>unterhalb der P01-Bodenplatte</strong> direkt auf den durch die <code>Ø13 mm</code> Bohrung ragenden Vielzahn-Zapfen (Position <code>2048</code>) aufsetzen und mit der Mittelschraube sichern.",
+            f"Erst danach die beiden 25T-Hörner (<code>Ø{mm(CFG['servo_sts3215']['horn_diameter'])} mm</code>) <strong>unterhalb der P01-Bodenplatte</strong> direkt auf den durch die <code>Ø13 mm</code> Bohrung ragenden Vielzahn-Zapfen (Position <code>2048</code>) aufsetzen und mit der Mittelschraube sichern.",
         ],
         "gate": "Stopp O52 · Nur am losen Aufbau prüfen, ob der Vielzahn durch P01 vollständig ins Horn greift. Die Passung ist noch offen.",
         "warn": "Das Horn darf weder auf der Bodenplatte schleifen noch nur mit der Spitze des Vielzahns greifen. Bei unklarer Überdeckung nicht verschrauben oder nachsenken.",
@@ -1177,7 +1380,7 @@ def render_step_card(s: dict) -> str:
             <a class="lens" href="{src}"><img src="{src}" alt="{escape(label)}" /></a>
             <div class="part-pill-text">
               <span class="part-qty">{qty}</span>
-              <span class="part-code mono">{code if code != "servo" else "STS3215"}</span>
+              <span class="part-code mono">{code if code != "servo" else "ST3215"}</span>
               <span class="part-label">{label}</span>
             </div>
           </div>""")
@@ -1238,6 +1441,11 @@ def render_step_card(s: dict) -> str:
             f'<div class="callout callout-tip"><strong>💡 PRO-TIPP</strong><span>{s["tip"]}</span></div>'
         )
 
+    check_link = (
+        '<a href="#servo-check">↗ Maßzeichnung und Passprobe</a>'
+        if num in {"01", "04", "05", "06", "07", "09", "10", "11", "13", "16"}
+        else ""
+    )
     return f"""
     <article class="step-card" id="step-{num}" data-step="{num}" data-chapter="{s["chapter"]}">
       <header class="step-header">
@@ -1267,6 +1475,7 @@ def render_step_card(s: dict) -> str:
           <div class="hw-list">
             {hw_chips}
           </div>
+          {check_link}
           <div class="diagram-note zoom-help">Bild antippen zum Vergrößern · Blättern mit ← → · Esc zum Schließen</div>
         </aside>
 
@@ -2057,6 +2266,26 @@ def build_html() -> str:
       .guide img {{ max-height:45mm; }}
       .guide figcaption {{ padding:7px; font-size:9pt; }}
     }}
+    #servo-check {{ scroll-margin-top:100px; }}
+    #servo-check .diagram-svg {{ border:1px solid #cad6df; border-radius:14px; }}
+    .servo-photos {{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:18px 0; }}
+    .servo-photos figure {{ margin:0; text-align:center; font-weight:700; font-size:.9rem; }}
+    .servo-photos img {{ width:100%; display:block; }}
+    .fit-scroll {{ overflow-x:auto; }}
+    #servo-check table {{ width:100%; border-collapse:collapse; font-size:.94rem; }}
+    #servo-check caption {{ text-align:left; font-weight:700; padding:10px 0; }}
+    #servo-check :is(th,td) {{ text-align:left; padding:9px 14px; border-bottom:1px solid #ccd6e0; }}
+    #servo-check th {{ color:white; background:#22182c; }}
+    #servo-check input {{ width:5.2em; border:1px solid #aebdcb; padding:6px; border-radius:6px; font:inherit; }}
+    #servo-check output {{ white-space:nowrap; font-weight:bold; }}
+    #servo-check td:nth-child(2), #servo-check td:nth-child(5) {{ font-family:var(--font-mono); color:#005BAA; font-weight:bold; }}
+    #servo-check tr:nth-child(even) {{ background:#edf3f7; }}
+    @media print {{
+      #servo-check {{ break-before:page; break-after:page; font-size:9pt; }}
+      #servo-check .servo-photos img {{ height:28mm; object-fit:contain; }}
+      #servo-check :is(th,td) {{ padding:2px 6px; font-size:9pt; }}
+      #servo-check .diagram-svg {{ max-height:84mm; }}
+    }}
   </style>
 </head>
 <body>
@@ -2068,6 +2297,7 @@ def build_html() -> str:
         <span class="pill-tag">B.U.N.N.Y. · v1.3</span>
       </a>
       <nav class="nav-pills" aria-label="Kapitel">
+        <a href="#servo-check">Maßcheck</a>
         <a href="#bom">Teileliste</a>
         <a href="#ch-prep">0 · Prep &amp; Inserts</a>
         <a href="#ch-legs">1 · Beine</a>
@@ -2120,7 +2350,7 @@ def build_html() -> str:
         </div>
       </div>
 
-      <p class="diagram-note">Kabel, Stecker, Servo, Schrauben und Lager sind schematisch dargestellt. Die Farben zeigen die Funktion. Für Abmessungen, Polung und Passung zählt das reale Teil. Bei offenen Punkten ist der weitere Ablauf nur zur Planung dargestellt.</p>
+      <p class="diagram-note">Der ST3215 folgt dem CAD-Modell. Kabel, Stecker, Schrauben und Lager sind schematisch dargestellt. Die Farben zeigen die Funktion. Für Abmessungen, Polung und Passung zählt das reale Teil. Bei offenen Punkten ist der weitere Ablauf nur zur Planung dargestellt.</p>
       <div class="preflight-grid">
         <div class="info-panel">
           <h3 class="panel-title">🎨 Farblegende der 3D-Ansichten</h3>
@@ -2135,6 +2365,7 @@ def build_html() -> str:
         <div class="info-panel">
           <h3 class="panel-title">🛠️ Werkzeug-Checkliste</h3>
           <div class="tool-tags">
+            <span class="tool-tag">Messschieber</span>
             <span class="tool-tag">Inbus 1.5 mm (M2)</span>
             <span class="tool-tag">Kugelkopf-Inbus 2.5 mm (M3)</span>
             <span class="tool-tag">Lötkolben + M3 Insert-Spitze</span>
@@ -2147,6 +2378,8 @@ def build_html() -> str:
         </div>
       </div>
     </section>
+
+    {servo_check(CFG)}
 
     <section class="section-block" id="gauge">
       <h2 class="section-title">Schrauben, Inserts &amp; Normteile auf einen Blick</h2>
@@ -2184,6 +2417,15 @@ def build_html() -> str:
   </dialog>
   <script>
     (function() {{
+      document.querySelectorAll('#servo-check tbody tr').forEach(row => {{
+        const fields = [...row.querySelectorAll('input')];
+        row.addEventListener('input', () => {{
+          const values = fields.map(field => field.value.trim().replace(',', '.'));
+          const complete = values.every(v => /^\\d+(?:\\.\\d+)?$/.test(v) && Number.isFinite(+v) && +v > 0);
+          row.querySelector('output').textContent = complete ?
+            (+values[1] - +values[0]).toLocaleString('de-DE', {{minimumFractionDigits:2,maximumFractionDigits:2}}) : '–';
+        }});
+      }});
       const viewer = document.getElementById('viewer');
       const stage = viewer.querySelector('section');
       const caption = viewer.querySelector('p');
@@ -2199,7 +2441,7 @@ def build_html() -> str:
         stage.replaceChildren(src);
         stage.scrollTo(0,0);
         const fig = el.closest('figure');
-        caption.textContent = fig ? fig.querySelector('strong').textContent + ' · ' + fig.querySelector('span').textContent : el.alt || el.getAttribute('aria-label');
+        caption.textContent = fig?.querySelector('strong') ? fig.querySelector('strong').textContent + ' · ' + fig.querySelector('span').textContent : el.alt || el.getAttribute('aria-label');
         viewer.querySelector('output').textContent = (index+1) + ' / ' + gallery.length;
       }}
       function magnify(event) {{
@@ -2221,8 +2463,8 @@ def build_html() -> str:
         }}
       }});
       viewer.addEventListener('click', e => {{ if (e.target === viewer) viewer.close(); }});
-      document.querySelectorAll('.step-card, .hero-card, .bom-card, #gauge').forEach(card => {{
-        const images = [...card.querySelectorAll('img, .step-main svg, .gauge-svg')];
+      document.querySelectorAll('.step-card, .hero-card, .bom-card, #gauge, #servo-check').forEach(card => {{
+        const images = [...card.querySelectorAll('img, .step-main svg, .gauge-svg, #servo-check svg')];
         images.forEach((el,i) => {{
           const trigger = el.closest('a') || el;
           trigger.classList.add('zoomable');
