@@ -20,7 +20,7 @@ void assemble_obs(const ObsInputs& inputs, std::span<float, cfg::kBaseObservatio
     observation[cfg::kObservationGaitPhaseSineIndex] = std::sin(inputs.gait_phase.value);
     observation[cfg::kObservationGaitPhaseCosineIndex] = std::cos(inputs.gait_phase.value);
     observation[cfg::kObservationCommandHeightOffsetIndex] = inputs.command_height_offset.value;
-    observation[cfg::kObservationCommandBounceIndex] = inputs.command_bounce;
+    observation[cfg::kObservationCommandBounceIndex] = inputs.command_bounce.value;
     observation[cfg::kObservationSpareIndex] = 0.0f; // spare slots 43/44
     observation[cfg::kObservationSpareIndex + 1] = 0.0f;
 }

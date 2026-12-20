@@ -25,7 +25,7 @@ struct ObsInputs {
     std::array<float, cfg::kActionCount> last_action{}; // dimensionless policy output
     Radians gait_phase{};
     Metres command_height_offset{};
-    float command_bounce = 0.0f; // dimensionless
+    Metres command_bounce{};
 };
 
 // Writes every entry; joint_position - neutral_joint_position is computed here.

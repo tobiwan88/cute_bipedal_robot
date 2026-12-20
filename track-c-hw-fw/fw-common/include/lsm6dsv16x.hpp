@@ -3,7 +3,7 @@
 // bny_bus.hpp): the ESP-IDF SPI adapter on target, a fake register file in
 // host tests. Full-duplex SPI: first byte is reg|0x80 (read) or reg (write),
 // data follows from the second byte, address auto-increments per byte.
-// CS (and SPI mode/clock) is the bus's job. No FIFO, interrupts or filtering.
+// CS (and SPI mode/clock) is the bus's job. No FIFO or filtering; data-ready is routed to INT1.
 //
 // ST DS13510 Rev 4 §§9.14–9.16, 9.19, 9.21, 9.28. Live board behavior remains UNVERIFIED.
 #include "bny_bus.hpp"
@@ -20,6 +20,7 @@ enum class LsmReg : std::uint8_t {
     WhoAmI = 0x0F,
     Ctrl1 = 0x10,
     Ctrl2 = 0x11,
+    Int1Ctrl = 0x0D,
     Ctrl3 = 0x12,
     Ctrl6 = 0x15,
     Ctrl8 = 0x17,
@@ -30,7 +31,8 @@ enum class LsmReg : std::uint8_t {
 
 inline constexpr std::uint8_t kLsmWhoAmIId = 0x70;
 inline constexpr std::uint8_t kLsmOdr960Hz = 0x09;
-inline constexpr std::uint8_t kLsmBothReady = 0x03; // GDA and XLDA
+inline constexpr std::uint8_t kLsmBothReady = 0x03;     // GDA and XLDA
+inline constexpr std::uint8_t kLsmInt1BothReady = 0x03; // INT1_DRDY_G and INT1_DRDY_XL
 inline constexpr float kLsmAccelMps2PerLsb = 61.0e-6f * 9.80665f;
 inline constexpr float kLsmGyroRadPerSPerLsb = 8.75e-3f * 0.01745329252f;
 
@@ -56,6 +58,7 @@ template <SpiBus Bus> class Lsm6dsv16x {
         if (!id) return std::unexpected(id.error());
         if (*id != kLsmWhoAmIId) return std::unexpected(bus_failure(BusError::BadId));
         if (auto rc = write_reg(LsmReg::Ctrl3, 0x44); !rc) return rc; // BDU and auto-increment
+        if (auto rc = write_reg(LsmReg::Int1Ctrl, kLsmInt1BothReady); !rc) return rc;
         if (auto rc = write_reg(LsmReg::Ctrl6, 0x01); !rc) return rc; // ±250 dps
         if (auto rc = write_reg(LsmReg::Ctrl8, 0x00); !rc) return rc; // ±2 g
         if (auto rc = write_reg(LsmReg::Ctrl1, kLsmOdr960Hz); !rc) return rc;

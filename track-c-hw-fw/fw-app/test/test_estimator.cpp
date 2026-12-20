@@ -33,15 +33,6 @@ int main() {
     assert(resumed && resumed->dt == Seconds{0.001f} && resumed->earliest == Milliseconds{after_gap / 1000});
     const auto delayed = clock.accept(after_gap + 1000 + kMaxEstimateAge.value * 1000);
     assert(delayed && delayed->earliest == Milliseconds{(after_gap + 1000) / 1000});
-    {
-        Estimator est;
-        est_init(est, acc3(0, 0, kG));
-        const Seconds gap{(kMaxEstimateAge.value + 1) / 1000.0f};
-        est_update(est, acc3(kG, 0, 0), gyro3(1, 2, 3), gap);
-        assert(est.initialized && close(est.gravity_direction[0], -1, 1e-6f));
-        est_update(est, {}, gyro3(1, 2, 3), gap);
-        assert(!est.initialized);
-    }
     constexpr Seconds kDt{0.001f}; // 1 ms IMU step
 
     // 1. Level static: accel (0,0,+g) -> sim gravity (0,0,-1), stable under gyro=0 updates.
@@ -136,7 +127,7 @@ int main() {
         }
         in.gait_phase = Radians{0.7f};
         in.command_height_offset = Metres{-0.035f};
-        in.command_bounce = 0.028f;
+        in.command_bounce = Metres{0.028f};
         float obs[cfg::kBaseObservationCount] = {};
         assemble_obs(in, obs);
         assert(close(obs[0], 0.11f, 1e-6f) && close(obs[1], -0.22f, 1e-6f));

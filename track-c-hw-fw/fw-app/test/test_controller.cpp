@@ -156,7 +156,6 @@ void test_motion_gate() {
     emergency.send(Mode::Walk, 200, 0, 0);
     Controller stopped(&model.net, cfg::kNeutralPose);
     assert(emergency.step(stopped).blocked_by == MotionBlock::Estop);
-    assert(stopped.tick(rig.estimate, walk, kDt).blocked_by == MotionBlock::Estop);
     assert(controller.tick(rig.estimate, walk, Seconds{3 * kDt.value}).blocked_by == MotionBlock::Timing);
     const auto recovered = tick();
     assert(recovered.gait_phase.value == 0 && recovered.q_target == first.q_target);

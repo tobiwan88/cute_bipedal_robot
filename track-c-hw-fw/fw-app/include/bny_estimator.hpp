@@ -51,7 +51,7 @@ struct EstSnapshot {
 void est_init(Estimator& estimator, const Acceleration& accelerometer);
 
 // Rodrigues gyro prediction + accelerometer correction; dt <= 0 is a no-op, a zero accelerometer skips the
-// correction, a gap beyond the freshness window restarts from acceleration.
+// correction; the caller restarts after a gap (SampleClock).
 void est_update(Estimator& estimator, const Acceleration& accelerometer, const AngularVelocity& gyroscope, Seconds dt);
 
 } // namespace bny

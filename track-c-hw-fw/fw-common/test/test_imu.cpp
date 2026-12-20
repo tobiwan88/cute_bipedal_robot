@@ -75,7 +75,7 @@ int main() {
     bus.regs[static_cast<std::size_t>(LsmReg::WhoAmI)] = kLsmWhoAmIId;
     assert(lsm.init());
 
-    assert(bus.regs[0x12] == 0x44 && bus.regs[0x15] == 0x01 && bus.regs[0x17] == 0);
+    assert(bus.regs[0x12] == 0x44 && bus.regs[0x0D] == 0x03 && bus.regs[0x15] == 0x01 && bus.regs[0x17] == 0);
     for (uint8_t flags : {0, 1, 2, 4}) {
         bus.regs[0x1e] = flags;
         const auto pending = lsm.read();

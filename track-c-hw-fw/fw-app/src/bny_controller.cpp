@@ -56,18 +56,14 @@ ControlResult Controller::tick(const EstSnapshot& estimate,
         bny_ctrl_init(&ctrl_, cfg::kDefaultHistoryLength, &cfg::kActionMap, nullptr);
         return ControlResult{.blocked_by = reason, .q_target = neutral_pose_, .telemetry = result.telemetry};
     };
-    if (mode_to_wire(effective_command.mode) == BNY_MODE_ESTOP) estop_latched_ = true;
     // Stop immediately, latch only on a second distinct, consecutive tilted estimate.
     const bool tilted = valid_estimate && estimate.gravity_direction[2] > kFallenGravityZ;
     if (tilted && first_fall_ && *estimate.sampled_at > *first_fall_ &&
         elapsed_milliseconds(*estimate.sampled_at, *first_fall_) <= Milliseconds{2 * kMaxEstimateAge.value})
         fall_latched_ = true;
     first_fall_ = tilted ? estimate.sampled_at : std::nullopt;
-    if (include_telemetry) {
-        if (estop_latched_) result.telemetry.mode = BNY_MODE_ESTOP;
-        result.telemetry.fallen = tilted || fall_latched_;
-    }
-    if (estop_latched_) return reject(MotionBlock::Estop);
+    if (include_telemetry) result.telemetry.fallen = tilted || fall_latched_;
+    if (effective_command.mode == Mode::Estop) return reject(MotionBlock::Estop); // CmdState keeps it latched
     if (tilted || fall_latched_) return reject(MotionBlock::Fallen);
     if (!command.fresh) return reject(MotionBlock::Command);
     if (!valid_estimate) return reject(MotionBlock::Estimate);
@@ -99,7 +95,7 @@ ControlResult Controller::tick(const EstSnapshot& estimate,
     std::copy(ctrl_.last_act, ctrl_.last_act + cfg::kActionCount, inputs.last_action.begin());
     inputs.gait_phase = gait_phase_;
     if (effective_command.mode == Mode::Squat) inputs.command_height_offset = Metres{cfg::kSquatHeightMetres};
-    if (effective_command.mode == Mode::Bounce) inputs.command_bounce = cfg::kBounceAmplitudeMetres;
+    if (effective_command.mode == Mode::Bounce) inputs.command_bounce = Metres{cfg::kBounceAmplitudeMetres};
     assemble_obs(inputs, observation_);
 
     if (!std::ranges::all_of(observation_, finite)) return reject(MotionBlock::Policy);

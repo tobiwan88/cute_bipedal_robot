@@ -57,7 +57,7 @@ void ImuTask::run() {
         return;
     }
 
-    // The LSM data-ready routing to INT1 is unverified, so the wait below also polls at the IMU rate.
+    // A latched data-ready line raises no new edge while still high, so the wait also polls at the IMU rate.
     if (install_int1_isr()) {
         ESP_LOGI(TAG, "INT1 GPIO8 ISR installed (event wake, poll fallback)");
     } else {

@@ -104,7 +104,6 @@ class Controller {
     JointAngles neutral_pose_;
     PolicyJointRadians neutral_radians_{};
     Radians gait_phase_{};
-    bool estop_latched_ = false;
     bool fall_latched_ = false;
     std::optional<Milliseconds> first_fall_;
     PolicyObservation observation_{};
