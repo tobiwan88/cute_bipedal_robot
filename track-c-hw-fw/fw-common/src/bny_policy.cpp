@@ -1,4 +1,5 @@
 #include "bny_policy.h"
+#include "policy_shape.hpp"
 #include <math.h>
 #include <string.h>
 
@@ -14,12 +15,14 @@ void bny_obs_stack_init(bny_obs_stack_t* st, uint8_t history) {
     if (history == 0u) history = 1u;
     if (history > BNY_MAX_HISTORY) history = BNY_MAX_HISTORY;
     st->history = history;
+    st->initialized = false;
     st->obs_dim = (uint16_t)(history * BNY_OBS_BASE_DIM);
     memset(st->buf, 0, sizeof(st->buf));
 }
 
 const float* bny_obs_stack_reset(bny_obs_stack_t* st, const float* raw_obs) {
     if (!st || !raw_obs) return NULL;
+    st->initialized = true;
     for (uint8_t h = 0; h < st->history; h++) {
         memcpy(st->buf + (size_t)h * BNY_OBS_BASE_DIM, raw_obs, BNY_OBS_BASE_DIM * sizeof(float));
     }
@@ -28,6 +31,7 @@ const float* bny_obs_stack_reset(bny_obs_stack_t* st, const float* raw_obs) {
 
 const float* bny_obs_stack_push(bny_obs_stack_t* st, const float* raw_obs) {
     if (!st || !raw_obs) return NULL;
+    if (!st->initialized) return bny_obs_stack_reset(st, raw_obs);
     if (st->history > 1u) {
         memmove(st->buf + BNY_OBS_BASE_DIM, st->buf, (size_t)(st->history - 1u) * BNY_OBS_BASE_DIM * sizeof(float));
     }
@@ -45,16 +49,7 @@ void bny_ctrl_init(bny_ctrl_state_t* ctrl, uint8_t history, const bny_action_map
     }
 }
 
-bool bny_policy_eval_i8(const bny_policy_i8_t* net, const float* obs, float* out_act) {
-    if (!net || !obs || !out_act || net->num_layers == 0u || net->num_layers > BNY_MAX_LAYERS) {
-        return false;
-    }
-    if (net->obs_dim > BNY_MAX_WIDTH || net->act_dim > BNY_ACT_DIM) {
-        return false;
-    }
-    if (net->layers[net->num_layers - 1u].out_dim != net->act_dim) {
-        return false;
-    }
+static void eval_valid_i8(const bny_policy_i8_t* net, const float* obs, float* out_act) {
     float buf_a[BNY_MAX_WIDTH];
     float buf_b[BNY_MAX_WIDTH];
     memcpy(buf_a, obs, net->obs_dim * sizeof(float));
@@ -66,15 +61,9 @@ bool bny_policy_eval_i8(const bny_policy_i8_t* net, const float* obs, float* out
     const float* x_in = buf_a;
     float* x_out = buf_b;
 
-    uint16_t expect_in = net->obs_dim; /* validate layer chaining: never read past the initialized prefix */
     for (uint8_t li = 0; li < net->num_layers; li++) {
         const bny_layer_i8_t* L = &net->layers[li];
         const uint16_t stride = L->stride ? L->stride : L->in_dim;
-        if (!L->w || !L->scale || !L->bias || L->in_dim != expect_in || L->out_dim > BNY_MAX_WIDTH ||
-            stride < L->in_dim || stride > BNY_MAX_WIDTH) {
-            return false;
-        }
-        expect_in = L->out_dim;
         bool is_last = (li + 1u == net->num_layers);
         for (uint16_t r = 0; r < L->out_dim; r++) {
             const int8_t* wr = L->w + (size_t)r * stride;
@@ -89,6 +78,11 @@ bool bny_policy_eval_i8(const bny_policy_i8_t* net, const float* obs, float* out
         x_out = (x_out == buf_a) ? buf_b : buf_a;
     }
     memcpy(out_act, x_in, net->act_dim * sizeof(float));
+}
+
+bool bny_policy_eval_i8(const bny_policy_i8_t* net, const float* obs, float* out_act) {
+    if (!net || !obs || !out_act || !bny::detail::valid_shape(*net)) return false;
+    eval_valid_i8(net, obs, out_act);
     return true;
 }
 
@@ -113,9 +107,11 @@ bool bny_policy_step_i8(const bny_policy_i8_t* net,
                         const float q0[BNY_ACT_DIM],
                         float out_q_target[BNY_ACT_DIM]) {
     if (!net || !ctrl || !raw_obs || !q0 || !out_q_target) return false;
+    if (net->act_dim != BNY_ACT_DIM || net->obs_dim != ctrl->stack.obs_dim || !bny::detail::valid_shape(*net))
+        return false;
     const float* obs = bny_obs_stack_push(&ctrl->stack, raw_obs);
     float act_raw[BNY_ACT_DIM];
-    if (!bny_policy_eval_i8(net, obs, act_raw)) return false;
+    eval_valid_i8(net, obs, act_raw);
     bny_action_to_target(ctrl, act_raw, q0, out_q_target);
     return true;
 }

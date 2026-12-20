@@ -30,6 +30,7 @@ from export_onnx import export_mlp
 from terrain import TERRAIN_MODES
 from torch import nn
 from torch.distributions import Normal
+from walk_gen import POLICY
 
 HERE = Path(__file__).resolve().parent
 
@@ -118,7 +119,7 @@ class VecBunnyEnv:
         task,
         dr_scale,
         dr_mask=None,
-        history=3,
+        history=POLICY["history"],
         max_s=20.0,
         reward_config=None,
         terrain="flat",
@@ -756,7 +757,10 @@ def main():
         help="comma-separated DR axes (default: all)",
     )
     p.add_argument(
-        "--history", type=int, default=3, help="observation history stack length"
+        "--history",
+        type=int,
+        default=POLICY["history"],
+        help="observation history stack length",
     )
     p.add_argument(
         "--actor-hidden",

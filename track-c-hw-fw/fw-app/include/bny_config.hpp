@@ -12,7 +12,7 @@ namespace bny::cfg {
 
 inline constexpr int kBaseObservationCount = 45;
 inline constexpr int kActionCount = 10;
-inline constexpr int kDefaultHistoryLength = 3;
+inline constexpr int kStackedObservationCount = kBaseObservationCount * kDefaultHistoryLength;
 
 inline constexpr int kObservationVelocityCommandIndex = 6;      // m/s, m/s, rad/s
 inline constexpr int kObservationJointPositionIndex = 9;        // q - q0, 10 joints
@@ -27,7 +27,7 @@ static_assert(kObservationCommandHeightOffsetIndex == kObservationLastActionInde
 static_assert(kObservationCommandHeightOffsetIndex + 4 == kBaseObservationCount);
 static_assert(kBaseObservationCount == (int)BNY_OBS_BASE_DIM);
 static_assert(kActionCount == (int)BNY_ACT_DIM);
-static_assert(kDefaultHistoryLength <= (int)BNY_MAX_HISTORY);
+static_assert(kDefaultHistoryLength > 0 && kDefaultHistoryLength <= (int)BNY_MAX_HISTORY);
 
 } // namespace bny::cfg
 

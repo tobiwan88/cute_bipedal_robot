@@ -12,7 +12,7 @@ extern "C" {
 
 typedef struct {
     float act[2][BNY_MAX_WIDTH]; /* ping-pong float activations, one row per layer */
-    int8_t q[BNY_MAX_WIDTH];     /* quantized input of the current layer */
+    int8_t q[BNY_MAX_STRIDE];    /* quantized input of the current layer */
 } bny_policy_pie_ctx_t;
 
 /* Exact INT32 dot of two s8 rows; integer MAC is associative, so the PIE and portable versions are identical. */

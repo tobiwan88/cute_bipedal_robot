@@ -1,6 +1,6 @@
 // Sim -> firmware contract: replays track-b-sim's BunnyEnv rollout (stand, squat, bounce, walk, the speeds either side of the run threshold, turn, stop) through
 // the real bny::Controller. The inputs the firmware sees (IMU, joints, command, policy action) come from the sim;
-// the firmware's 45-dim observation, including gait phase, must equal the sim's at every step.
+// the firmware's full observation history, including gait phase, must equal the sim's at every step.
 #include "bny_cmd.hpp"
 #include "bny_config.hpp"
 #include "bny_controller.hpp"
@@ -17,7 +17,7 @@ constexpr float kTolerance = 1e-4f;
 
 // One layer, zero weights: the action is tanh(bias), so setting bias = atanh(action) replays the sim's policy output.
 struct ReplayNet {
-    std::array<int8_t, 10 * 135> weights{};
+    std::array<int8_t, 10 * cfg::kStackedObservationCount> weights{};
     std::array<float, 10> scale{};
     std::array<float, 10> bias{};
     bny_policy_i8_t net{};
@@ -25,9 +25,9 @@ struct ReplayNet {
     ReplayNet() {
         scale.fill(1.0f);
         net.num_layers = 1;
-        net.obs_dim = 135;
+        net.obs_dim = cfg::kStackedObservationCount;
         net.act_dim = 10;
-        net.layers[0] = {135, 10, weights.data(), scale.data(), bias.data(), 0};
+        net.layers[0] = {cfg::kStackedObservationCount, 10, weights.data(), scale.data(), bias.data(), 0};
     }
     void set_action(const float (&action)[10]) {
         for (int i = 0; i < 10; ++i)
@@ -39,7 +39,7 @@ struct ReplayNet {
 
 int main() {
     for (int i = 0; i < 10; ++i) {
-        if (std::fabs(kContractQ0[i] - cfg::kNeutralPose[(size_t)i].value) > 1e-5f) {
+        if (!(std::fabs(kContractQ0[i] - cfg::kNeutralPose[(size_t)i].value) <= 1e-5f)) {
             std::printf("neutral pose differs from the sim keyframe at joint %d: %g vs %g\n",
                         i,
                         cfg::kNeutralPose[(size_t)i].value,
@@ -59,8 +59,8 @@ int main() {
                           MillimetresPerSecond{milli(s.command[1])},
                           MilliradiansPerSecond{milli(s.command[2])},
                           mode_from_wire(s.mode)};
-        const EstSnapshot estimate{.gravity_direction = GravityDirection{{s.obs[0], s.obs[1], s.obs[2]}},
-                                   .angular_velocity = AngularVelocity{{s.obs[3], s.obs[4], s.obs[5]}},
+        const EstSnapshot estimate{.gravity_direction = GravityDirection{{s.imu[0], s.imu[1], s.imu[2]}},
+                                   .angular_velocity = AngularVelocity{{s.imu[3], s.imu[4], s.imu[5]}},
                                    .initialized = true};
         JointFeedback joints;
         for (std::size_t j = 0; j < 10; ++j) {
@@ -70,17 +70,21 @@ int main() {
         if (mode_to_wire(command.mode) != s.mode && failures++ < 10)
             std::printf("step %d: wire mode %d does not round-trip\n", step, s.mode);
         replay.set_action(s.action);
-        (void)controller.tick(estimate, command, Seconds{1.0f / cfg::kPolicyHz}, &joints);
-
-        for (int i = 0; i < cfg::kBaseObservationCount; ++i) {
-            const float error = std::fabs(controller.observation()[(size_t)i] - s.obs[i]);
+        const auto result = controller.tick(estimate, command, Seconds{1.0f / cfg::kPolicyHz}, &joints);
+        const auto stack = controller.stacked_observation();
+        if (!result.policy_ran) {
+            std::printf("step %d: policy failed\n", step);
+            return 1;
+        }
+        if (stack.size() != std::size(s.obs)) {
+            std::printf("step %d: stack size %zu, expected %zu\n", step, stack.size(), std::size(s.obs));
+            return 1;
+        }
+        for (std::size_t i = 0; i < stack.size(); ++i) {
+            const float error = std::fabs(stack[i] - s.obs[i]);
             worst = std::fmax(worst, error);
-            if (error > kTolerance && failures++ < 10)
-                std::printf("step %d obs[%d]: firmware %.6f sim %.6f\n",
-                            step,
-                            i,
-                            controller.observation()[(size_t)i],
-                            s.obs[i]);
+            if (!(error <= kTolerance) && failures++ < 10)
+                std::printf("step %d stack[%zu]: firmware %.6f sim %.6f\n", step, i, stack[i], s.obs[i]);
         }
         ++step;
     }

@@ -1,4 +1,5 @@
 #include "bny_policy_pie.h"
+#include "policy_shape.hpp"
 #include <math.h>
 #include <string.h>
 
@@ -182,16 +183,7 @@ static float quantize_act_s8(const float* x, uint16_t n, int8_t* q) {
     return amax / 127.0f;
 }
 
-bool bny_policy_eval_pie(const bny_policy_i8_t* net, bny_policy_pie_ctx_t* ctx, const float* obs, float* out_act) {
-    if (!net || !ctx || !obs || !out_act || net->num_layers == 0u || net->num_layers > BNY_MAX_LAYERS) {
-        return false;
-    }
-    if (net->obs_dim > BNY_MAX_WIDTH || net->act_dim > BNY_ACT_DIM) {
-        return false;
-    }
-    if (net->layers[net->num_layers - 1u].out_dim != net->act_dim) {
-        return false;
-    }
+static void eval_valid_pie(const bny_policy_i8_t* net, bny_policy_pie_ctx_t* ctx, const float* obs, float* out_act) {
 #if defined(BNY_POLICY_HAS_PIE) && defined(__riscv)
     pie_unaligned_enable();
 #endif
@@ -204,15 +196,9 @@ bool bny_policy_eval_pie(const bny_policy_i8_t* net, bny_policy_pie_ctx_t* ctx, 
         }
     }
 
-    uint16_t expect_in = net->obs_dim; /* validate layer chaining before any read past the prefix */
     for (uint8_t li = 0; li < net->num_layers; li++) {
         const bny_layer_i8_t* L = &net->layers[li];
         const uint16_t stride = L->stride ? L->stride : L->in_dim;
-        if (!L->w || !L->scale || !L->bias || L->in_dim != expect_in || L->out_dim > BNY_MAX_WIDTH ||
-            stride < L->in_dim || stride > BNY_MAX_WIDTH) {
-            return false;
-        }
-        expect_in = L->out_dim;
         const bool is_last = (li + 1u == net->num_layers);
         const float sx = quantize_act_s8(act_in, L->in_dim, ctx->q);
         if (stride > L->in_dim) {
@@ -229,6 +215,11 @@ bool bny_policy_eval_pie(const bny_policy_i8_t* net, bny_policy_pie_ctx_t* ctx, 
         act_out = tmp;
     }
     memcpy(out_act, act_in, net->act_dim * sizeof(float));
+}
+
+bool bny_policy_eval_pie(const bny_policy_i8_t* net, bny_policy_pie_ctx_t* ctx, const float* obs, float* out_act) {
+    if (!net || !ctx || !obs || !out_act || !bny::detail::valid_shape(*net)) return false;
+    eval_valid_pie(net, ctx, obs, out_act);
     return true;
 }
 
@@ -239,9 +230,11 @@ bool bny_policy_step_pie(const bny_policy_i8_t* net,
                          const float q0[BNY_ACT_DIM],
                          float out_q_target[BNY_ACT_DIM]) {
     if (!net || !ctx || !ctrl || !raw_obs || !q0 || !out_q_target) return false;
+    if (net->act_dim != BNY_ACT_DIM || net->obs_dim != ctrl->stack.obs_dim || !bny::detail::valid_shape(*net))
+        return false;
     const float* obs = bny_obs_stack_push(&ctrl->stack, raw_obs);
     float act_raw[BNY_ACT_DIM];
-    if (!bny_policy_eval_pie(net, ctx, obs, act_raw)) return false;
+    eval_valid_pie(net, ctx, obs, act_raw);
     bny_action_to_target(ctrl, act_raw, q0, out_q_target);
     return true;
 }

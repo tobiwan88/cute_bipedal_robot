@@ -30,7 +30,7 @@ void ImuTask::int1_isr(void* arg) {
     auto* self = static_cast<ImuTask*>(arg);
     if (!self || !self->task_handle_) return;
     BaseType_t woken = pdFALSE;
-    xTaskNotifyFromISR(self->task_handle_, 0, eNoAction, &woken);
+    vTaskNotifyGiveFromISR(self->task_handle_, &woken);
     if (woken == pdTRUE) portYIELD_FROM_ISR();
 }
 

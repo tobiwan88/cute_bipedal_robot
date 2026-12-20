@@ -48,6 +48,10 @@ class Controller {
         return observation_;
     }
 
+    [[nodiscard]] std::span<const float> stacked_observation() const {
+        return {ctrl_.stack.buf, ctrl_.stack.obs_dim};
+    }
+
    private:
     const bny_policy_i8_t* net_;
     JointAngles neutral_pose_;

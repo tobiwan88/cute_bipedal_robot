@@ -49,21 +49,19 @@ struct Timer {
 };
 
 // Times kIters calls of step(obs, q_target); q_targets land in out (kIters x kActCount) when given.
-template <typename Step> void time_runner(const char* what, const float* obs_seq, float* out, Step step) {
+template <typename Step> bool time_runner(const char* what, const float* obs_seq, float* out, Step step) {
     std::array<float, kActCount> q_target{};
     float sink = 0.0f; // keeps every step from being optimized away
     for (int i = 0; i < kWarm; ++i)
-        (void)step(obs_seq + (size_t)i * kObsCount, q_target.data());
+        if (!step(obs_seq + (size_t)i * kObsCount, q_target.data())) return false;
     const Timer timer;
-    int ok = 0;
     for (int i = 0; i < kIters; ++i) {
-        if (!step(obs_seq + (size_t)i * kObsCount, q_target.data())) continue;
-        ++ok;
+        if (!step(obs_seq + (size_t)i * kObsCount, q_target.data())) return false;
         sink += q_target[0];
-        if (out) std::copy(q_target.begin(), q_target.end(), out + (size_t)i * kActCount);
+        std::copy(q_target.begin(), q_target.end(), out + (size_t)i * kActCount);
     }
-    if (ok != kIters) ESP_LOGE(TAG, "%s: only %d/%d steps ok", what, ok, kIters);
     timer.log(what, kIters, sink);
+    return true;
 }
 
 void bench_policy(const bny_policy_i8_t& net, const float* q0, const float* obs_seq) {
@@ -78,25 +76,29 @@ void bench_policy(const bny_policy_i8_t& net, const float* q0, const float* obs_
     bny_ctrl_state_t ctrl_i8, ctrl_pie;
     bny_ctrl_init(&ctrl_i8, bny::cfg::kDefaultHistoryLength, &bny::cfg::kActionMap, obs_seq);
     bny_ctrl_init(&ctrl_pie, bny::cfg::kDefaultHistoryLength, &bny::cfg::kActionMap, obs_seq);
-    time_runner("policy i8", obs_seq, out_i8.get(), [&](const float* obs, float* q_target) {
+    const bool scalar_ok = time_runner("policy i8", obs_seq, out_i8.get(), [&](const float* obs, float* q_target) {
         return bny_policy_step_i8(&net, &ctrl_i8, obs, q0, q_target);
     });
-    time_runner("policy pie", obs_seq, out_pie.get(), [&](const float* obs, float* q_target) {
+    const bool pie_ok = time_runner("policy pie", obs_seq, out_pie.get(), [&](const float* obs, float* q_target) {
         return bny_policy_step_pie(&net, &pie, &ctrl_pie, obs, q0, q_target);
     });
+    if (!scalar_ok || !pie_ok) {
+        ESP_LOGE(TAG, "policy benchmark rejected the model");
+        return;
+    }
     float max_diff = 0.0f;
     for (size_t i = 0; i < (size_t)kIters * kActCount; ++i)
         max_diff = std::max(max_diff, std::abs(out_pie[i] - out_i8[i]));
     ESP_LOGI(TAG, "pie vs i8: max |dq| = %.4f rad over %d steps", (double)max_diff, kIters);
 
-    alignas(16) static int8_t activations[BNY_MAX_WIDTH];
-    for (unsigned i = 0; i < BNY_MAX_WIDTH; ++i)
+    alignas(16) static int8_t activations[BNY_MAX_STRIDE];
+    for (unsigned i = 0; i < BNY_MAX_STRIDE; ++i)
         activations[i] = (int8_t)(i * 37);
     for (uint8_t layer = 0; layer < net.num_layers; ++layer) {
         const bny_layer_i8_t& l = net.layers[layer];
         const uint32_t n = l.stride ? l.stride : l.in_dim;
         constexpr int kDotIters = 20000;
-        int32_t sink = 0;
+        int64_t sink = 0;
         const Timer timer;
         for (int i = 0; i < kDotIters; ++i)
             sink += bny_policy_pie_dot_s8(activations, l.w + (size_t)(i % l.out_dim) * n, n) >> 8;
@@ -112,8 +114,14 @@ void bench_controller(const bny_policy_i8_t& net, const bny::JointAngles& pose) 
     walk.forward_speed = bny::MillimetresPerSecond{200};
     float sink = 0.0f;
     const Timer timer;
-    for (int i = 0; i < kIters; ++i)
-        sink += controller.tick(level, walk, bny::Seconds{0.02f}).q_target[0].value;
+    for (int i = 0; i < kIters; ++i) {
+        const auto result = controller.tick(level, walk, bny::Seconds{1.0f / bny::cfg::kPolicyHz});
+        if (!result.policy_ran) {
+            ESP_LOGE(TAG, "controller benchmark rejected the model");
+            return;
+        }
+        sink += result.q_target[0].value;
+    }
     timer.log("controller tick", kIters, sink);
 }
 
@@ -131,7 +139,7 @@ void bench_face() {
         bny::FaceParams params;
         params.expr = expr;
         constexpr int kFaceIters = 100;
-        uint32_t sink = 0;
+        uint64_t sink = 0;
         const Timer timer;
         for (int i = 0; i < kFaceIters; ++i) {
             bny::render_face({fb.get(), (size_t)bny::kFaceW * bny::kFaceH}, bny::kFaceW, bny::kFaceH, params);

@@ -2,7 +2,7 @@
 """Sim -> firmware contract: roll BunnyEnv through every command class and write what the firmware sees.
 
 Per policy step: command (as the BLE client sends it), IMU gravity/gyro, joint q/qd, the policy action, and the
-sim's 45-dim observation. fw-app/test/test_contract.cpp replays the inputs through bny::Controller and compares.
+sim's stacked observation. fw-app/test/test_contract.cpp replays the inputs through bny::Controller and compares.
 Usage: export_contract.py OUT.h
 """
 
@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from bunny_env import ACT_DIM, CONTROL_DT, OBS_DIM, BunnyEnv
+from bunny_env import ACT_DIM, CONTROL_DT, OBS_DIM, BunnyEnv, ObsStack
 from gen_mjcf import build
 from walk_gen import (
     BOUNCE_FREQ_HZ,
@@ -67,6 +67,7 @@ def _freq(mode, vx, vy):
 def rollout(xml):
     env = BunnyEnv(xml=xml, seed=0, randomize=False, task="stand")
     env.reset()
+    stack = ObsStack(history=POLICY["history"])
     rows, step = [], 0
     for name, mode, vx, vy, wz, steps in SEGMENTS:
         dh = SQUAT_DH if mode == MODE_SQUAT else 0.0
@@ -82,7 +83,8 @@ def rollout(xml):
                     env.d.qpos[7:].copy(),
                     env.d.qvel[6:].copy(),
                     action,
-                    obs,
+                    obs[:6].copy(),
+                    stack.reset(obs) if step == 0 else stack.push(obs),
                 )
             )
             env.step(action, auto_cmd=False)
@@ -103,15 +105,16 @@ def write_header(path, q0, rows):
         "#include <cstdint>",
         "struct ContractStep {",
         "    uint8_t mode;",
-        "    float command[3], q[10], qd[10], action[10], obs[45]; // gravity/gyro: obs[0..5]",
+        "    float command[3], q[10], qd[10], action[10], imu[6];",
+        f"    float obs[{len(rows[0][-1])}];",
         "};",
         f"inline constexpr float kContractQ0[10] = {_floats(q0)};",
         f"inline constexpr ContractStep kContract[{len(rows)}] = {{",
     ]
-    for mode, command, q, qd, action, obs in rows:
+    for mode, command, q, qd, action, imu, obs in rows:
         lines.append(
             f"    {{{mode}, {_floats(command)}, {_floats(q)}, {_floats(qd)}, "
-            f"{_floats(action)}, {_floats(obs)}}},"
+            f"{_floats(action)}, {_floats(imu)}, {_floats(obs)}}},"
         )
     lines.append("};")
     Path(path).write_text("\n".join(lines) + "\n")
@@ -123,6 +126,6 @@ if __name__ == "__main__":
     xml = out.with_suffix(".xml")
     xml.write_text(build())
     q0_, rows_ = rollout(xml)
-    assert len(rows_[0][5]) == OBS_DIM
+    assert len(rows_[0][-1]) % OBS_DIM == 0
     write_header(out, q0_, rows_)
     print(f"wrote {out} ({len(rows_)} steps)")

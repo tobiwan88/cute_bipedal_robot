@@ -102,6 +102,58 @@ int main(void) {
         assert(fabsf(qt[j] - (q0[j] + map.scale[j] * expected_ema)) < 1e-6f);
     }
 
+    for (int pie = 0; pie < 2; ++pie) {
+        bny_policy_pie_ctx_t ctx{};
+        bny_policy_i8_t net = pi8;
+        const auto step = [&](const float* obs) {
+            return pie ? bny_policy_step_pie(&net, &ctx, &ctrl, obs, q0, qt)
+                       : bny_policy_step_i8(&net, &ctrl, obs, q0, qt);
+        };
+        bny_ctrl_init(&ctrl, 3, &map, nullptr);
+        const auto before = ctrl;
+        float previous[BNY_ACT_DIM];
+        memcpy(previous, qt, sizeof(qt));
+        for (int delta = -1; delta <= 1; delta += 2) {
+            net.act_dim = net.layers[3].out_dim = (uint16_t)(pi8.act_dim + delta);
+            assert(!step(o2));
+            net = pi8;
+            net.obs_dim = net.layers[0].in_dim = (uint16_t)(pi8.obs_dim + delta);
+            assert(!step(o2));
+            net = pi8;
+            assert(memcmp(&ctrl, &before, sizeof(ctrl)) == 0);
+            assert(memcmp(qt, previous, sizeof(qt)) == 0);
+        }
+        ++net.layers[1].in_dim;
+        assert(!step(o2));
+        assert(memcmp(&ctrl, &before, sizeof(ctrl)) == 0);
+        assert(memcmp(qt, previous, sizeof(qt)) == 0);
+        net = pi8;
+        assert(step(o0));
+        for (size_t h = 0; h < ctrl.stack.history; ++h)
+            assert(memcmp(ctrl.stack.buf + h * BNY_OBS_BASE_DIM, o0, sizeof(o0)) == 0);
+        bny_ctrl_init(&ctrl, 3, &map, o0);
+        assert(step(o1));
+        assert(memcmp(ctrl.stack.buf, o1, sizeof(o1)) == 0);
+        assert(memcmp(ctrl.stack.buf + BNY_OBS_BASE_DIM, o0, sizeof(o0)) == 0);
+    }
+
+    {
+        static int8_t padded[BNY_MAX_STRIDE * BNY_ACT_DIM]{};
+        float values[BNY_ACT_DIM]{};
+        bny_policy_i8_t net{};
+        net.num_layers = 1;
+        net.obs_dim = BNY_MAX_OBS_DIM;
+        net.act_dim = BNY_ACT_DIM;
+        net.layers[0] = {net.obs_dim, net.act_dim, padded, values, values, BNY_MAX_STRIDE};
+        bny_policy_pie_ctx_t ctx{};
+        bny_ctrl_init(&ctrl, BNY_MAX_HISTORY, &map, nullptr);
+        assert(bny_policy_step_i8(&net, &ctrl, o0, q0, qt));
+        assert(bny_policy_step_pie(&net, &ctx, &ctrl, o0, q0, qt));
+        ++net.layers[0].stride;
+        assert(!bny_policy_step_i8(&net, &ctrl, o0, q0, qt));
+        assert(!bny_policy_step_pie(&net, &ctx, &ctrl, o0, q0, qt));
+    }
+
     /* 4. PIE dot identity vs naive scalar (host portable dot; target asm dot is
      * exact-int32, so identical by construction for the same quantized inputs). */
     {

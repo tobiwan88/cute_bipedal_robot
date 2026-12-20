@@ -48,6 +48,7 @@ lines = [
     "namespace bny::cfg {",
     "inline constexpr float deg = 3.141592653589793f / 180.0f;",
     f"inline constexpr int kImuHz = {b['rates_hz']['imu']};",
+    f"inline constexpr int kDefaultHistoryLength = {policy['history']};",
     f"inline constexpr int kPolicyHz = {b['rates_hz']['policy']};",
     f"inline constexpr uint32_t kCommandWatchdogTimeoutMilliseconds = {r['timing_ms']['cmd_watchdog']}u;",
     "// Policy action order: left leg then right leg, each hip_yaw, hip_roll, hip_pitch, knee, ankle.",

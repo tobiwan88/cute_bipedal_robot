@@ -18,10 +18,10 @@ namespace {
 constexpr Seconds kDt{1.0f / cfg::kPolicyHz};
 constexpr float kTwoPi = 6.28318530718f;
 
-// Synthetic INT8 nets (production shape is 135 -> ... -> 10; weights here only need to be deterministic).
+// Synthetic INT8 nets (production shape is cfg::kStackedObservationCount -> ... -> 10; weights here only need to be deterministic).
 struct TestNet {
     static constexpr int kHidden = 32;
-    std::array<int8_t, kHidden * 135> w0{};
+    std::array<int8_t, kHidden * cfg::kStackedObservationCount> w0{};
     std::array<int8_t, 10 * kHidden> w1{};
     std::array<float, kHidden> scale0{}, bias0{};
     std::array<float, 10> scale1{}, bias1{};
@@ -41,9 +41,9 @@ struct TestNet {
         scale1.fill(0.01f);
         bias1 = output_bias;
         net.num_layers = 2;
-        net.obs_dim = 135;
+        net.obs_dim = cfg::kStackedObservationCount;
         net.act_dim = 10;
-        net.layers[0] = {135, kHidden, w0.data(), scale0.data(), bias0.data(), 0};
+        net.layers[0] = {cfg::kStackedObservationCount, kHidden, w0.data(), scale0.data(), bias0.data(), 0};
         net.layers[1] = {kHidden, 10, w1.data(), scale1.data(), bias1.data(), 0};
     }
 };

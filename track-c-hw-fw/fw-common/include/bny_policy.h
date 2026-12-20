@@ -12,6 +12,7 @@
 #define BNY_MAX_OBS_DIM (BNY_OBS_BASE_DIM * BNY_MAX_HISTORY)
 #define BNY_MAX_LAYERS 4u
 #define BNY_MAX_WIDTH 180u
+#define BNY_MAX_STRIDE ((BNY_MAX_WIDTH + 15u) / 16u * 16u)
 
 _Static_assert(BNY_MAX_WIDTH == BNY_MAX_OBS_DIM, "scratch width covers the max stacked observation");
 
@@ -45,6 +46,7 @@ typedef struct {
 /* Newest-first stacked observation buffer matching bunny_env.ObsStack */
 typedef struct {
     uint8_t history;
+    bool initialized;
     uint16_t obs_dim;
     float buf[BNY_MAX_OBS_DIM];
 } bny_obs_stack_t;
@@ -59,7 +61,7 @@ void bny_obs_stack_init(bny_obs_stack_t* st, uint8_t history);
 const float* bny_obs_stack_reset(bny_obs_stack_t* st, const float* raw_obs);
 const float* bny_obs_stack_push(bny_obs_stack_t* st, const float* raw_obs);
 
-/* raw_obs may be NULL: stack and last action start zeroed. */
+/* With NULL raw_obs, the first push fills the entire history. Last action always starts at zero. */
 void bny_ctrl_init(bny_ctrl_state_t* ctrl, uint8_t history, const bny_action_map_t* action_map, const float* raw_obs);
 
 /* Hidden layers ELU(alpha=1), output layer tanh. Returns false on invalid dims. */
