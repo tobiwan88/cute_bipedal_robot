@@ -4,6 +4,7 @@
 #include "esp_log.h"
 #include "freertos/task.h"
 #include "nimble/nimble_port.h"
+#include "pins.hpp"
 #include "services/gap/ble_svc_gap.h"
 #include "task_util.hpp"
 
@@ -38,12 +39,16 @@ BleService::BleService(bny::CmdState& cmd, SharedState& shared) : cmd_(cmd), sha
     svcs_[0].characteristics = chrs_;
 }
 
-void BleService::register_gatt() {
-    ESP_ERROR_CHECK(ble_gatts_count_cfg(svcs_));
-    ESP_ERROR_CHECK(ble_gatts_add_svcs(svcs_));
-    ESP_ERROR_CHECK(ble_svc_gap_device_name_set("BUNNY"));
+bool BleService::register_gatt() {
+    for (const int rc : {ble_gatts_count_cfg(svcs_), ble_gatts_add_svcs(svcs_), ble_svc_gap_device_name_set("BUNNY")}) {
+        if (rc != 0) {
+            ESP_LOGE(TAG, "GATT registration failed (rc %d), BLE disabled", rc);
+            return false;
+        }
+    }
     self_ = this;
     ble_hs_cfg.sync_cb = &BleService::on_sync_cb;
+    return true;
 }
 
 int BleService::ble_access_cb(uint16_t conn_handle,
@@ -56,20 +61,14 @@ int BleService::ble_access_cb(uint16_t conn_handle,
 
 int BleService::access(uint16_t /*conn_handle*/, uint16_t /*attr_handle*/, struct ble_gatt_access_ctxt* ctxt) {
     if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
-        bny_cmd_t wire{};
-        const int rc = os_mbuf_copydata(ctxt->om, 0, (int)sizeof(wire), &wire);
-        if (rc == 0) {
-            bny::Cmd c{};
-            c.forward_speed = bny::MillimetresPerSecond{wire.vx_mm_s};
-            c.lateral_speed = bny::MillimetresPerSecond{wire.vy_mm_s};
-            c.yaw_rate = bny::MilliradiansPerSecond{wire.yaw_mrad_s};
-            c.mode = bny::mode_from_wire(wire.mode);
-            c.ear_angles = {bny::Degrees{wire.ear_deg[0]}, bny::Degrees{wire.ear_deg[1]}};
-            c.received_at = now_milliseconds();
-            cmd_.set(c);
-        } else {
-            ESP_LOGW(TAG, "cmd write too short (%d B, need %u)", rc, (unsigned)sizeof(wire));
+        const uint16_t length = os_mbuf_len(ctxt->om);
+        if (length != sizeof(bny_cmd_t)) {
+            ESP_LOGW(TAG, "cmd write has %u B, need %u", (unsigned)length, (unsigned)sizeof(bny_cmd_t));
+            return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
         }
+        bny_cmd_t wire{};
+        if (os_mbuf_copydata(ctxt->om, 0, sizeof(wire), &wire) != 0) return BLE_ATT_ERR_UNLIKELY;
+        cmd_.set(bny::cmd_from_wire(wire, now_milliseconds()));
     }
     return 0;
 }
@@ -124,7 +123,10 @@ void BleService::on_sync_cb() {
 }
 
 void BleService::on_sync() {
-    ESP_ERROR_CHECK(ble_hs_id_infer_auto(0, &addr_type_));
+    if (const int rc = ble_hs_id_infer_auto(0, &addr_type_); rc != 0) {
+        ESP_LOGE(TAG, "no BLE address (rc %d), not advertising", rc);
+        return;
+    }
     ESP_LOGI(TAG, "telem val_handle=%u (nonzero = GATT registered)", telem_val_handle_);
     ble_gatts_show_local();
     start_adv();
@@ -139,25 +141,56 @@ void BleService::start_adv() {
     // Phones scan by service UUID.
     fields.uuids16 = &kUuidSvc;
     fields.num_uuids16 = 1;
-    ESP_ERROR_CHECK(ble_gap_adv_set_fields(&fields));
+    if (const int rc = ble_gap_adv_set_fields(&fields); rc != 0) {
+        ESP_LOGE(TAG, "advertising fields rejected (rc %d)", rc);
+        return;
+    }
     ble_gap_adv_params params{};
     params.conn_mode = BLE_GAP_CONN_MODE_UND;
     params.disc_mode = BLE_GAP_DISC_MODE_GEN;
     params.itvl_min = 100; // 62.5 ms: default (0) adv interval makes macOS scans flaky
     params.itvl_max = 100;
-    ESP_ERROR_CHECK(ble_gap_adv_start(addr_type_, nullptr, BLE_HS_FOREVER, &params, &BleService::gap_event_cb, this));
+    if (const int rc = ble_gap_adv_start(addr_type_, nullptr, BLE_HS_FOREVER, &params, &BleService::gap_event_cb, this);
+        rc != 0 && rc != BLE_HS_EALREADY) {
+        ESP_LOGE(TAG, "advertising start failed (rc %d)", rc);
+        return;
+    }
     ESP_LOGI(TAG, "BLE advertising as BUNNY");
 }
 
-bool BleService::notify_telem() {
-    const uint16_t conn = subscriber_.load(std::memory_order_acquire);
-    if (conn != BLE_HS_CONN_HANDLE_NONE && telem_val_handle_ != 0) {
-        const bny_telem_t t = shared_.build_telem();
-        struct os_mbuf* om = ble_hs_mbuf_from_flat(&t, (uint16_t)sizeof(t));
-        // NimBLE consumes om regardless of outcome.
-        return om && ble_gatts_notify_custom(conn, telem_val_handle_, om) == 0;
+void BleService::start() {
+    TaskHandle_t handle = nullptr;
+    constexpr UBaseType_t kPriority = 3;
+    if (xTaskCreatePinnedToCore(
+            &detail::task_trampoline<BleService>, "telem", 4096, this, kPriority, &handle, bny_pins::kCoreIo) !=
+        pdPASS) {
+        ESP_LOGE(TAG, "telemetry task create failed");
+        return;
     }
-    return true;
+    telem_task_.store(handle, std::memory_order_release);
+}
+
+void BleService::request_telemetry() {
+    if (const TaskHandle_t task = telem_task_.load(std::memory_order_acquire)) xTaskNotifyGive(task);
+}
+
+void BleService::run() {
+    constexpr unsigned kLogEveryFailures = 50;
+    unsigned failures = 0;
+    for (;;) {
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        if (!notify_subscriber() && failures++ % kLogEveryFailures == 0)
+            ESP_LOGW(TAG, "telemetry notify failed (%u so far)", failures);
+    }
+}
+
+bool BleService::notify_subscriber() {
+    const uint16_t conn = subscriber_.load(std::memory_order_acquire);
+    if (conn == BLE_HS_CONN_HANDLE_NONE || telem_val_handle_ == 0) return true;
+    const bny_telem_t t = shared_.build_telem();
+    struct os_mbuf* om = ble_hs_mbuf_from_flat(&t, (uint16_t)sizeof(t));
+    // NimBLE consumes om regardless of outcome.
+    return om && ble_gatts_notify_custom(conn, telem_val_handle_, om) == 0;
 }
 
 void BleService::host_task(void* /*arg*/) {

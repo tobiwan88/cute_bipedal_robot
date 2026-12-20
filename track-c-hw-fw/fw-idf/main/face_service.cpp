@@ -3,6 +3,7 @@
 #include "bny_face.hpp"
 #include "driver/gpio.h"
 #include "driver/spi_master.h"
+#include "esp_check.h"
 #include "esp_err.h"
 #include "esp_heap_caps.h"
 #include "esp_lcd_panel_ops.h"
@@ -13,6 +14,7 @@
 #include "freertos/task.h"
 #include "pins.hpp"
 #include "task_util.hpp"
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -23,7 +25,16 @@ namespace bnyfw {
 
 FaceDisplay::FaceDisplay(bny::CmdState& cmd) : cmd_(cmd) {}
 
-void FaceDisplay::init_display() {
+esp_err_t FaceDisplay::init_display() {
+    if (const esp_err_t rc = init_panel(); rc != ESP_OK) {
+        ESP_LOGE(TAG, "display unavailable: %s", esp_err_to_name(rc));
+        return rc;
+    }
+    ready_ = true;
+    return ESP_OK;
+}
+
+esp_err_t FaceDisplay::init_panel() {
     spi_bus_config_t bus{};
     bus.mosi_io_num = bny_pins::PIN_DISP_MOSI;
     bus.miso_io_num = GPIO_NUM_NC;
@@ -31,7 +42,7 @@ void FaceDisplay::init_display() {
     bus.quadwp_io_num = GPIO_NUM_NC;
     bus.quadhd_io_num = GPIO_NUM_NC;
     bus.max_transfer_sz = bny::kFaceW * bny::kFaceH * 2;
-    ESP_ERROR_CHECK(spi_bus_initialize(SPI2_HOST, &bus, SPI_DMA_CH_AUTO));
+    ESP_RETURN_ON_ERROR(spi_bus_initialize(SPI2_HOST, &bus, SPI_DMA_CH_AUTO), TAG, "panel setup");
     esp_lcd_panel_io_spi_config_t io{};
     io.cs_gpio_num = bny_pins::PIN_DISP_CS;
     io.dc_gpio_num = bny_pins::PIN_DISP_DC;
@@ -40,16 +51,16 @@ void FaceDisplay::init_display() {
     io.trans_queue_depth = 10;
     io.lcd_cmd_bits = 8;
     io.lcd_param_bits = 8;
-    ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)SPI2_HOST, &io, &io_));
+    ESP_RETURN_ON_ERROR(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)SPI2_HOST, &io, &io_), TAG, "panel setup");
     esp_lcd_panel_dev_config_t dev{};
     dev.reset_gpio_num = bny_pins::PIN_DISP_RST;
     dev.rgb_ele_order = LCD_RGB_ELEMENT_ORDER_RGB;
     dev.bits_per_pixel = 16;
-    ESP_ERROR_CHECK(esp_lcd_new_panel_st7789(io_, &dev, &panel_));
-    ESP_ERROR_CHECK(esp_lcd_panel_reset(panel_));
-    ESP_ERROR_CHECK(esp_lcd_panel_init(panel_));
-    ESP_ERROR_CHECK(esp_lcd_panel_swap_xy(panel_, true)); // logical 320x240 landscape (visor)
-    ESP_ERROR_CHECK(esp_lcd_panel_mirror(panel_, false, false));
+    ESP_RETURN_ON_ERROR(esp_lcd_new_panel_st7789(io_, &dev, &panel_), TAG, "panel setup");
+    ESP_RETURN_ON_ERROR(esp_lcd_panel_reset(panel_), TAG, "panel setup");
+    ESP_RETURN_ON_ERROR(esp_lcd_panel_init(panel_), TAG, "panel setup");
+    ESP_RETURN_ON_ERROR(esp_lcd_panel_swap_xy(panel_, true), TAG, "panel setup"); // logical 320x240 landscape (visor)
+    ESP_RETURN_ON_ERROR(esp_lcd_panel_mirror(panel_, false, false), TAG, "panel setup");
     gpio_set_direction(bny_pins::PIN_DISP_BL, GPIO_MODE_OUTPUT);
     gpio_set_level(bny_pins::PIN_DISP_BL, 1);
 
@@ -65,7 +76,7 @@ void FaceDisplay::init_display() {
 
     fb_.reset(static_cast<uint16_t*>(
         heap_caps_malloc((size_t)bny::kFaceW * bny::kFaceH * 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA)));
-    ESP_ERROR_CHECK(fb_ ? ESP_OK : ESP_ERR_NO_MEM);
+    ESP_RETURN_ON_FALSE(fb_, ESP_ERR_NO_MEM, TAG, "framebuffer alloc");
     prev_.reset(static_cast<uint16_t*>(
         heap_caps_malloc((size_t)bny::kFaceW * bny::kFaceH * 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_DMA)));
     if (!prev_) {
@@ -77,15 +88,34 @@ void FaceDisplay::init_display() {
              bny::kFaceW * bny::kFaceH * 2,
              (unsigned)heap_caps_get_total_size(MALLOC_CAP_SPIRAM),
              (unsigned)(esp_clk_cpu_freq() / 1000000));
+    return ESP_OK;
 }
 
 void FaceDisplay::start() {
+    if (!ready_) return;
     if (!detail::start_pinned_task("face", &detail::task_trampoline<FaceDisplay>, this, 4096, 4, bny_pins::kCoreIo))
         ESP_LOGE(TAG, "task create failed");
 }
 
-void FaceDisplay::run() {
+esp_err_t FaceDisplay::flush_frame(bool previous_shown) {
     constexpr int kStripeH = 40; // 6 stripes over 240 rows; one dirty stripe is ~5 ms SPI at 40 MHz
+    if (!prev_) return esp_lcd_panel_draw_bitmap(panel_, 0, 0, bny::kFaceW, bny::kFaceH, fb_.get());
+    for (int y0 = 0; y0 < bny::kFaceH; y0 += kStripeH) {
+        const int y1 = std::min(y0 + kStripeH, (int)bny::kFaceH);
+        const size_t off = (size_t)y0 * (size_t)bny::kFaceW;
+        const size_t bytes = (size_t)(y1 - y0) * (size_t)bny::kFaceW * 2;
+        if (previous_shown && memcmp(fb_.get() + off, prev_.get() + off, bytes) == 0) continue;
+        if (const esp_err_t rc = esp_lcd_panel_draw_bitmap(panel_, 0, y0, bny::kFaceW, y1, fb_.get() + off);
+            rc != ESP_OK)
+            return rc;
+        memcpy(prev_.get() + off, fb_.get() + off, bytes);
+    }
+    return ESP_OK;
+}
+
+void FaceDisplay::run() {
+    constexpr unsigned kLogEveryFailures = 50;
+    unsigned failures = 0;
     uint32_t tick = 0;
     bool prev_valid = false;  // first frame: every stripe is dirty
     bny::FaceParams prev_p{}; // params of the last rendered frame
@@ -103,20 +133,11 @@ void FaceDisplay::run() {
         }
         prev_p = p;
         bny::render_face({fb_.get(), (size_t)bny::kFaceW * bny::kFaceH}, bny::kFaceW, bny::kFaceH, p);
-        if (prev_) {
-            for (int y0 = 0; y0 < bny::kFaceH; y0 += kStripeH) {
-                const int y1 = y0 + kStripeH < bny::kFaceH ? y0 + kStripeH : bny::kFaceH;
-                const size_t off = (size_t)y0 * (size_t)bny::kFaceW;
-                const size_t bytes = (size_t)(y1 - y0) * (size_t)bny::kFaceW * 2;
-                if (!prev_valid || memcmp(fb_.get() + off, prev_.get() + off, bytes) != 0) {
-                    ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(panel_, 0, y0, bny::kFaceW, y1, fb_.get() + off));
-                    memcpy(prev_.get() + off, fb_.get() + off, bytes);
-                }
-            }
-            prev_valid = true;
-        } else { // no previous-frame buffer: flush the whole frame
-            ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(panel_, 0, 0, bny::kFaceW, bny::kFaceH, fb_.get()));
+        const esp_err_t rc = flush_frame(prev_valid);
+        if (rc != ESP_OK) {
+            if (failures++ % kLogEveryFailures == 0) ESP_LOGW(TAG, "panel flush failed: %s", esp_err_to_name(rc));
         }
+        prev_valid = rc == ESP_OK;
         vTaskDelay(pdMS_TO_TICKS(200));
     }
 }

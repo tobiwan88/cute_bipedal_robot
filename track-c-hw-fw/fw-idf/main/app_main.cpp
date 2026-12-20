@@ -5,6 +5,7 @@
 #include "board.hpp"
 #include "bus_service.hpp"
 #include "control_task.hpp"
+#include "esp_check.h"
 #include "esp_err.h"
 #include "esp_log.h"
 #include "face_service.hpp"
@@ -35,30 +36,36 @@ static bnyfw::InaTask g_ina(g_shared, g_board);
 static bnyfw::BusService g_bus(g_shared, g_board);
 static bnyfw::CtrlTask g_ctrl(g_cmd, g_shared, g_ble);
 
+static esp_err_t start_ble() {
+    esp_err_t nvs = nvs_flash_init();
+    if (nvs == ESP_ERR_NVS_NO_FREE_PAGES || nvs == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        ESP_RETURN_ON_ERROR(nvs_flash_erase(), TAG, "nvs erase");
+        nvs = nvs_flash_init();
+    }
+    ESP_RETURN_ON_ERROR(nvs, TAG, "nvs init");
+    ESP_RETURN_ON_ERROR(nimble_port_init(), TAG, "nimble init");
+    ble_svc_gap_init();
+    ble_svc_gatt_init();
+    ESP_RETURN_ON_FALSE(g_ble.register_gatt(), ESP_FAIL, TAG, "GATT registration"); // before nimble_port_freertos_init
+    nimble_port_freertos_init(&bnyfw::BleService::host_task);
+    return ESP_OK;
+}
+
 extern "C" void app_main(void) {
-    g_board.init_servo_en(); // rail stays off through boot
-    g_face.init_display();
+    g_board.init_servo_en();     // rail stays off through boot
+    (void)g_face.init_display(); // logs its own failure
     g_board.init_ears();
     // Core 1: imu (prio 6), ctrl (5). Core 0: face (4), ina and bus (3), plus this task and the NimBLE host.
 #ifdef CONFIG_BNY_BOOT_BENCH
     bnyfw::boot_bench_start();
 #endif
     g_face.start();
+    g_ble.start();
     g_imu.start();
     g_ina.start();
     g_bus.start();
     g_ctrl.start();
 
-    esp_err_t nv = nvs_flash_init();
-    if (nv == ESP_ERR_NVS_NO_FREE_PAGES || nv == ESP_ERR_NVS_NEW_VERSION_FOUND) {
-        ESP_ERROR_CHECK(nvs_flash_erase());
-        nv = nvs_flash_init();
-    }
-    ESP_ERROR_CHECK(nv);
-    ESP_ERROR_CHECK(nimble_port_init());
-    ble_svc_gap_init();
-    ble_svc_gatt_init();
-    g_ble.register_gatt(); // must precede nimble_port_freertos_init
-    nimble_port_freertos_init(&bnyfw::BleService::host_task);
+    if (const esp_err_t rc = start_ble(); rc != ESP_OK) ESP_LOGE(TAG, "BLE unavailable: %s", esp_err_to_name(rc));
     ESP_LOGI(TAG, "boot done (motion disabled, hardware gate)");
 }

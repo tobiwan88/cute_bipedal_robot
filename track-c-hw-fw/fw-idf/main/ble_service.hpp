@@ -1,6 +1,8 @@
 #pragma once
 // BLE GATT service: bny_cmd_t write -> CmdState; bny_telem_t read/notify from SharedState.
 #include "bny_cmd.hpp"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "host/ble_gap.h"
 #include "host/ble_gatt.h"
 #include "host/ble_hs.h"
@@ -20,9 +22,11 @@ class BleService : public TelemetrySink {
     BleService& operator=(BleService&&) = delete;
 
     // Register after GAP/GATT init and before nimble_port_freertos_init. The server starts before sync.
-    void register_gatt();
+    [[nodiscard]] bool register_gatt();
     static void host_task(void* arg);
-    bool notify_telem() override;
+    void request_telemetry() override;
+    void start();
+    void run();
 
    private:
     // The gatt/gap callbacks get `this` via their arg; sync_cb takes none, so it goes through self_.
@@ -39,6 +43,7 @@ class BleService : public TelemetrySink {
     void on_sync();
     void start_adv();
     void clear_subscriber(uint16_t conn);
+    [[nodiscard]] bool notify_subscriber();
 
     bny::CmdState& cmd_;
     SharedState& shared_;
@@ -47,6 +52,7 @@ class BleService : public TelemetrySink {
     // telem_val_handle_: assigned by NimBLE at GATT registration, read-only afterwards.
     std::atomic<uint16_t> subscriber_{BLE_HS_CONN_HANDLE_NONE};
     uint16_t telem_val_handle_ = 0;
+    std::atomic<TaskHandle_t> telem_task_{nullptr};
     // NimBLE retains both arrays and stops at the zero-initialized final entries.
     ble_gatt_chr_def chrs_[3] = {};
     ble_gatt_svc_def svcs_[2] = {};

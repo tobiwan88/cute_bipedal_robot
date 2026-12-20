@@ -27,6 +27,16 @@ consteval bool valid_wire_modes() {
 }
 static_assert(valid_wire_modes());
 
+consteval bool wire_command_is_bounded() {
+    const bny_cmd_t wire{
+        .vx_mm_s = 200, .vy_mm_s = -50, .yaw_mrad_s = 30, .mode = BNY_MODE_WALK, .ear_deg = {127, -128}};
+    const Cmd cmd = cmd_from_wire(wire, Milliseconds{7});
+    return cmd.forward_speed == MillimetresPerSecond{200} && cmd.mode == Mode::Walk &&
+           cmd.ear_angles[0] == Degrees{kEarLimitDegrees} && cmd.ear_angles[1] == Degrees{-kEarLimitDegrees} &&
+           cmd.received_at == Milliseconds{7};
+}
+static_assert(wire_command_is_bounded());
+
 int main() {
     // 1. Generated config matches bunny.json spot values.
     assert(cfg::kImuHz == 1000 && cfg::kPolicyHz == 50);

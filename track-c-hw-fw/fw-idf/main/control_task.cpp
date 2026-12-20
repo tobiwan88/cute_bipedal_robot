@@ -45,7 +45,6 @@ void CtrlTask::run() {
     uint32_t tick = 0;
     bny::LoopTiming timing(kControlPeriodMs * 1000);
     unsigned overruns = 0;
-    unsigned notify_failures = 0;
     int64_t prev_us = esp_timer_get_time();
     TickType_t last_wake = xTaskGetTickCount();
     for (;;) {
@@ -61,21 +60,19 @@ void CtrlTask::run() {
             controller_.tick(estimate, cmd_.snapshot_with_clock(now_milliseconds), dt, nullptr, publish);
         if (report) {
             ESP_LOGI(TAG,
-                     "busy avg/max %lld/%lld us, max period jitter %lld us, overruns %u, notify failures %u, policy "
-                     "%s, blocked %s",
+                     "busy avg/max %lld/%lld us, max period jitter %lld us, overruns %u, policy %s, blocked %s",
                      (long long)report->avg_busy_us(),
                      (long long)report->max_busy_us,
                      (long long)report->max_jitter_us,
                      overruns,
-                     notify_failures,
                      result.policy_ran ? "ran" : "idle",
                      bny::block_name(result.blocked_by));
-            overruns = notify_failures = 0;
+            overruns = 0;
         }
         if (publish) {
             tick = 0;
             shared_.publish_control_telemetry(result.telemetry);
-            if (!telem_.notify_telem()) ++notify_failures;
+            telem_.request_telemetry();
         }
         timing.finish(esp_timer_get_time());
         if (xTaskDelayUntil(&last_wake, pdMS_TO_TICKS(kControlPeriodMs)) == pdFALSE) {

@@ -3,6 +3,7 @@
 #include "bny_config_gen.hpp"
 #include "bny_link.h"
 #include "bny_units.hpp"
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <mutex>
@@ -35,6 +36,21 @@ constexpr Mode mode_from_wire(uint8_t wire) {
 
 constexpr uint8_t mode_to_wire(Mode mode) {
     return static_cast<uint8_t>(mode <= Mode::Bounce ? mode : Mode::Estop);
+}
+
+inline constexpr int8_t kEarLimitDegrees = 40;
+
+constexpr Degrees clamp_ear(int8_t wire) {
+    return Degrees{std::clamp<int8_t>(wire, -kEarLimitDegrees, kEarLimitDegrees)};
+}
+
+constexpr Cmd cmd_from_wire(const bny_cmd_t& wire, Milliseconds received_at) {
+    return {.forward_speed = MillimetresPerSecond{wire.vx_mm_s},
+            .lateral_speed = MillimetresPerSecond{wire.vy_mm_s},
+            .yaw_rate = MilliradiansPerSecond{wire.yaw_mrad_s},
+            .mode = mode_from_wire(wire.mode),
+            .ear_angles = {clamp_ear(wire.ear_deg[0]), clamp_ear(wire.ear_deg[1])},
+            .received_at = received_at};
 }
 
 struct CmdSnapshot {
