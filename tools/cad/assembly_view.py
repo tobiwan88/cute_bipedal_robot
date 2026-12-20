@@ -693,6 +693,23 @@ def export_glb(world_meshes: dict, out_path: Path) -> None:
     print(f"wrote {out_path.relative_to(ROOT)} ({mb:.1f} MB{note})")
 
 
+def export_manual_meshes(model, data, cfg: dict, out_dir: Path) -> None:
+    """Dump per-geom world STLs in zero + neutral pose for render_assembly_manual.py.
+
+    File stems are the MJCF geom names (e.g. l_P05_shin, mainboard); the Blender
+    manual renderer loads them as its mesh caches. Re-pose afterwards is the
+    caller's problem (main re-applies args.pose via set_pose before checks).
+    """
+    for pose in ("zero", "neutral"):
+        set_pose(model, data, cfg, pose)
+        meshes = extract_world_meshes(model, data)
+        pose_dir = out_dir / pose
+        pose_dir.mkdir(parents=True, exist_ok=True)
+        for name, (tm, _rgba) in meshes.items():
+            tm.export(pose_dir / f"{name}.stl")
+        print(f"wrote {len(meshes)} manual meshes ({pose}) to {pose_dir}")
+
+
 def parse_args() -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument(
@@ -738,6 +755,13 @@ def parse_args() -> argparse.Namespace:
     )
     ap.add_argument("--png-prefix", default="assembly", help="PNG filename prefix")
     ap.add_argument(
+        "--manual-meshes",
+        type=Path,
+        default=None,
+        help="also dump per-geom world STLs for the assembly manual renders "
+        "(<DIR>/zero/*.stl and <DIR>/neutral/*.stl, consumed by render_assembly_manual.py)",
+    )
+    ap.add_argument(
         "--pitch", type=float, default=0.5, help="grid pitch (mm) for overlap checks"
     )
     ap.add_argument(
@@ -777,6 +801,10 @@ def main() -> int:
     model = mujoco.MjModel.from_xml_path(str(XML_OUT))
     data = mujoco.MjData(model)
     set_pose(model, data, cfg, args.pose)
+
+    if args.manual_meshes:
+        export_manual_meshes(model, data, cfg, args.manual_meshes)
+        set_pose(model, data, cfg, args.pose)
 
     if args.view:
         import mujoco.viewer

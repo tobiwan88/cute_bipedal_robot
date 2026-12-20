@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Render the 27 assembly step illustrations and part thumbnails for docs/assembly-manual via Blender 5.x.
 
+Prerequisite (per-geom world STLs in zero + neutral pose):
+    .venv/bin/python tools/cad/assembly_view.py --no-checks --no-png --no-glb \\
+        --manual-meshes /tmp/bunny_manual_meshes
+
 Usage:
     blender --background --python tools/cad/render_assembly_manual.py
 """
@@ -8,6 +12,7 @@ Usage:
 from __future__ import annotations
 
 import math
+import sys
 from importlib import import_module
 from pathlib import Path
 
@@ -294,10 +299,26 @@ def main() -> None:
     scene = setup_scene(1280, 800)
     z = load_all_meshes(MESH_ZERO)
     n = load_all_meshes(MESH_NEUT)
+    if not z or not n:
+        print(
+            f"ERROR: no manual meshes found under {MESH_ZERO} and {MESH_NEUT}.\n"
+            "Generate them first (also builds P04/P05 STLs if missing):\n"
+            "  .venv/bin/python .agents/skills/solidcraft-cad/scripts/sc_build.py P04 P05\n"
+            "  .venv/bin/python tools/cad/assembly_view.py --no-checks --no-png --no-glb"
+            " --manual-meshes /tmp/bunny_manual_meshes"
+        )
+        sys.exit(1)
 
-    # HERO RENDER (neutral pose, full robot)
+    # HERO RENDER (neutral pose, full robot; obs_* are keep-out volumes, not parts)
     render_step(
-        scene, n, "hero_bunny.png", list(n.keys()), [], az=32, el=16, margin=1.14
+        scene,
+        n,
+        "hero_bunny.png",
+        [k for k in n if not k.startswith("obs_")],
+        [],
+        az=32,
+        el=16,
+        margin=1.14,
     )
 
     # ------------------------------------------------------------------
@@ -579,6 +600,279 @@ def main() -> None:
         el=20,
         margin=1.16,
     )
+
+    # ------------------------------------------------------------------
+    # REMAINING STEPS: assembled sub-state in zero-pose world coordinates
+    # (new part of the step highlighted marigold, context in default colors)
+    # ------------------------------------------------------------------
+    torso_core = pelvis_core + [
+        "P07_stack_carrier",
+        "mainboard",
+        "face_board",
+        "P07b_ear_bridge",
+        "l_ear_servo",
+        "r_ear_servo",
+    ]
+    leg_lower = [
+        "l_P15_shin_cover",
+        "l_ankle_servo",
+        "l_P06_foot",
+    ]
+    leg_upper = ["l_P04_thigh", "l_knee_servo", "l_P15_thigh_cover"]
+
+    # STEP 03: Heat-set inserts into P07 / P07b / P14
+    render_step(
+        scene,
+        z,
+        "step_03.png",
+        base_parts=["P07_stack_carrier"],
+        new_parts=[
+            ("P07b_ear_bridge", C_NEW_PRIMARY, (0, 0, 0)),
+            ("P14_tail", C_NEW_PRIMARY, (0, 0, 0)),
+        ],
+        az=38,
+        el=28,
+        margin=1.2,
+    )
+    # STEP 04: Foot P06 prep (bearing seat + EPDM sole pocket)
+    render_step(
+        scene,
+        z,
+        "step_04.png",
+        base_parts=[],
+        new_parts=[("l_P06_foot", C_NEW_PRIMARY, (0, 0, 0))],
+        az=35,
+        el=20,
+        margin=1.25,
+    )
+    # STEP 05: Shin P05 + ankle servo
+    render_step(
+        scene,
+        z,
+        "step_05.png",
+        base_parts=["l_ankle_servo"],
+        new_parts=[("l_P05_shin", C_NEW_PRIMARY, (0, 0, 0))],
+        az=38,
+        el=20,
+        margin=1.2,
+    )
+    # STEP 06: Foot P06 coupled to shin P05 (ankle joint)
+    render_step(
+        scene,
+        z,
+        "step_06.png",
+        base_parts=["l_P05_shin", "l_ankle_servo"],
+        new_parts=[("l_P06_foot", C_NEW_PRIMARY, (0, 0, 0))],
+        az=38,
+        el=20,
+        margin=1.2,
+    )
+    # STEP 07: Thigh P04 + knee servo
+    render_step(
+        scene,
+        z,
+        "step_07.png",
+        base_parts=["l_knee_servo"],
+        new_parts=[("l_P04_thigh", C_NEW_PRIMARY, (0, 0, 0))],
+        az=38,
+        el=20,
+        margin=1.2,
+    )
+    # STEP 09: Knee joint coupled (P05 -> P04)
+    render_step(
+        scene,
+        z,
+        "step_09.png",
+        base_parts=leg_upper + leg_lower,
+        new_parts=[("l_P05_shin", C_NEW_PRIMARY, (0, 0, 0))],
+        az=38,
+        el=20,
+        margin=1.18,
+    )
+    # STEP 10: Hip-pitch saddle P03 + pitch servo
+    render_step(
+        scene,
+        z,
+        "step_10.png",
+        base_parts=["l_pitch_servo"],
+        new_parts=[("l_P03_hip_roll_bracket", C_NEW_PRIMARY, (0, 0, 0))],
+        az=40,
+        el=22,
+        margin=1.25,
+    )
+    # STEP 11: Leg coupled to P03 saddle
+    render_step(
+        scene,
+        z,
+        "step_11.png",
+        base_parts=leg_upper + leg_lower + ["l_P05_shin"],
+        new_parts=[
+            ("l_P03_hip_roll_bracket", C_NEW_PRIMARY, (0, 0, 0)),
+            ("l_pitch_servo", C_NEW_PRIMARY, (0, 0, 0)),
+        ],
+        az=38,
+        el=20,
+        margin=1.18,
+    )
+    # STEP 17: Stack carrier P07 onto pelvis P01
+    render_step(
+        scene,
+        z,
+        "step_17.png",
+        base_parts=pelvis_core,
+        new_parts=[("P07_stack_carrier", C_NEW_PRIMARY, (0, 0, 0))],
+        az=38,
+        el=28,
+        margin=1.2,
+    )
+    # STEP 19: Mainboard onto P07 (THT parts already soldered in step 18)
+    render_step(
+        scene,
+        z,
+        "step_19.png",
+        base_parts=pelvis_core + ["P07_stack_carrier"],
+        new_parts=[("mainboard", C_NEW_PRIMARY, (0, 0, 0))],
+        az=40,
+        el=26,
+        margin=1.2,
+    )
+    # STEP 21: Ear bridge P07b + ear servos
+    render_step(
+        scene,
+        z,
+        "step_21.png",
+        base_parts=pelvis_core + ["P07_stack_carrier", "mainboard", "face_board"],
+        new_parts=[
+            ("P07b_ear_bridge", C_NEW_PRIMARY, (0, 0, 0)),
+            ("l_ear_servo", C_NEW_PRIMARY, (0, 0, 0)),
+            ("r_ear_servo", C_NEW_PRIMARY, (0, 0, 0)),
+        ],
+        az=40,
+        el=24,
+        margin=1.2,
+    )
+    # STEP 23: Open-core bench test (full robot without shells, legs built)
+    render_step(
+        scene,
+        z,
+        "step_23.png",
+        base_parts=pelvis_core
+        + [
+            "l_P02_hip_yaw_bracket",
+            "r_P02_hip_yaw_bracket",
+            "l_roll_servo",
+            "r_roll_servo",
+            "P07_stack_carrier",
+            "mainboard",
+            "face_board",
+            "P07b_ear_bridge",
+            "l_ear_servo",
+            "r_ear_servo",
+        ]
+        + leg_p03
+        + right_leg_p03,
+        new_parts=[],
+        az=38,
+        el=18,
+        margin=1.18,
+    )
+    # STEP 24: Two-tone ears P10 + P10i (inlays shown approaching from front)
+    render_step(
+        scene,
+        z,
+        "step_24.png",
+        base_parts=[],
+        new_parts=[
+            ("l_P10_ear", C_PLA, (0, 0, 0)),
+            ("r_P10_ear", C_PLA, (0, 0, 0)),
+            ("l_P10i_ear_inner", C_PINK, (0.03, 0, 0)),
+            ("r_P10i_ear_inner", C_PINK, (0.03, 0, 0)),
+        ],
+        az=38,
+        el=22,
+        margin=1.25,
+    )
+    # STEP 26: Passive paw arms P12 (shown slightly outboard)
+    shell_core = torso_core + [
+        "P08a_shell_front",
+        "P08b_shell_rear",
+        "l_P10_ear",
+        "r_P10_ear",
+        "l_P10i_ear_inner",
+        "r_P10i_ear_inner",
+    ]
+    render_step(
+        scene,
+        z,
+        "step_26.png",
+        base_parts=shell_core,
+        new_parts=[
+            ("l_P12_arm", C_NEW_PRIMARY, (0, 0.015, 0)),
+            ("r_P12_arm", C_NEW_PRIMARY, (0, -0.015, 0)),
+        ],
+        az=44,
+        el=20,
+        margin=1.18,
+    )
+    # STEP 27: Battery, rear hatch + tail (shown exploded rearward, rear view)
+    render_step(
+        scene,
+        z,
+        "step_27.png",
+        base_parts=shell_core + ["l_P12_arm", "r_P12_arm"],
+        new_parts=[
+            ("battery", C_BATT, (-0.09, 0, 0)),
+            ("P08c_rear_hatch", C_NEW_PRIMARY, (-0.09, 0, 0)),
+            ("P14_tail", C_NEW_PRIMARY, (-0.09, 0, 0)),
+        ],
+        az=140,
+        el=18,
+        margin=1.2,
+    )
+
+    # ------------------------------------------------------------------
+    # PART THUMBNAILS: one isolated render per manual part code
+    # (BOM cards + step parts trays reference img/thumb_<CODE>.png).
+    # Zero-pose world meshes, one representative instance per code.
+    # ------------------------------------------------------------------
+    thumbs = {
+        "P01": "P01_pelvis_base",
+        "P01c": "l_P01c_yaw_servo_cap",
+        "P02": "l_P02_hip_yaw_bracket",
+        "P03": "l_P03_hip_roll_bracket",
+        "P04": "l_P04_thigh",
+        "P05": "l_P05_shin",
+        "P06": "l_P06_foot",
+        "P07": "P07_stack_carrier",
+        "P07b": "P07b_ear_bridge",
+        "P08a": "P08a_shell_front",
+        "P08b": "P08b_shell_rear",
+        "P08c": "P08c_rear_hatch",
+        "P10": "l_P10_ear",
+        "P10i": "l_P10i_ear_inner",
+        "P12": "l_P12_arm",
+        "P14": "P14_tail",
+        "P15": "l_P15_shin_cover",
+        "servo": "l_yaw_servo",
+        "mainboard": "mainboard",
+        "battery": "battery",
+    }
+    scene.render.resolution_x = 512
+    scene.render.resolution_y = 512
+    for code, mesh_name in thumbs.items():
+        if mesh_name not in z:
+            print(f"WARN thumb_{code}: mesh {mesh_name} missing from zero cache")
+            continue
+        render_step(
+            scene,
+            z,
+            f"thumb_{code}.png",
+            [],
+            [(mesh_name, default_color(mesh_name), (0, 0, 0))],
+            az=35,
+            el=25,
+            margin=1.3,
+        )
 
     print("ALL REVIEW-UPDATED RENDERS COMPLETE!")
 
