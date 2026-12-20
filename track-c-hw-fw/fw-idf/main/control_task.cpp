@@ -1,5 +1,6 @@
 #include "control_task.hpp"
 
+#include "bny_timing.hpp"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -42,7 +43,9 @@ void CtrlTask::run() {
     if (!bny_weights_i8()) ESP_LOGW(TAG, "no generated weights, holding the neutral pose");
 
     uint32_t tick = 0;
-    float tick_avg_us = 0.0f;
+    bny::LoopTiming timing(kControlPeriodMs * 1000);
+    unsigned overruns = 0;
+    unsigned notify_failures = 0;
     int64_t prev_us = esp_timer_get_time();
     TickType_t last_wake = xTaskGetTickCount();
     for (;;) {
@@ -50,18 +53,32 @@ void CtrlTask::run() {
         const bny::Seconds dt{static_cast<float>(start_us - prev_us) / 1.0e6f};
         prev_us = start_us;
 
-        const bny::ControlResult result =
-            controller_.tick(shared_.estimate(), cmd_.effective(now_milliseconds()), dt); // q_target is never sent
-        shared_.publish_control_telemetry(result.telemetry);
-
-        const float tick_us = static_cast<float>(esp_timer_get_time() - start_us);
-        tick_avg_us = tick == 0 ? tick_us : tick_avg_us + 0.1f * (tick_us - tick_avg_us);
-        ++tick;
-        if (tick % (uint32_t)bny::cfg::kPolicyHz == 0) {
-            ESP_LOGI(TAG, "tick avg %u us, policy %s", (unsigned)tick_avg_us, result.policy_ran ? "ran" : "idle");
+        const auto report = timing.begin(start_us);
+        const bool publish = ++tick == kTicksPerTelemetry;
+        // q_target is never sent.
+        const auto result =
+            controller_.tick(shared_.estimate(), cmd_.effective(now_milliseconds()), dt, nullptr, publish);
+        if (report) {
+            ESP_LOGI(TAG,
+                     "busy avg/max %lld/%lld us, max period jitter %lld us, overruns %u, notify failures %u, policy %s",
+                     (long long)report->avg_busy_us(),
+                     (long long)report->max_busy_us,
+                     (long long)report->max_jitter_us,
+                     overruns,
+                     notify_failures,
+                     result.policy_ran ? "ran" : "idle");
+            overruns = notify_failures = 0;
         }
-        if (tick % kTicksPerTelemetry == 0) telem_.notify_telem();
-        if (xTaskDelayUntil(&last_wake, pdMS_TO_TICKS(kControlPeriodMs)) == pdFALSE) shared_.inc_loop_overrun();
+        if (publish) {
+            tick = 0;
+            shared_.publish_control_telemetry(result.telemetry);
+            if (!telem_.notify_telem()) ++notify_failures;
+        }
+        timing.finish(esp_timer_get_time());
+        if (xTaskDelayUntil(&last_wake, pdMS_TO_TICKS(kControlPeriodMs)) == pdFALSE) {
+            ++overruns;
+            shared_.inc_loop_overrun();
+        }
     }
 }
 

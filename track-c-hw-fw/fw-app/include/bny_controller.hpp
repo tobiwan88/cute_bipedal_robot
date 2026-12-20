@@ -41,8 +41,11 @@ class Controller {
     // net may be null (no generated weights); neutral_pose is q0, also used as the measured pose until servos report.
     Controller(const bny_policy_i8_t* net, const JointAngles& neutral_pose);
 
-    [[nodiscard]] ControlResult
-    tick(const EstSnapshot& estimate, const Cmd& effective_command, Seconds dt, const JointFeedback* joints = nullptr);
+    [[nodiscard]] ControlResult tick(const EstSnapshot& estimate,
+                                     const Cmd& effective_command,
+                                     Seconds dt,
+                                     const JointFeedback* joints = nullptr,
+                                     bool include_telemetry = true);
 
     [[nodiscard]] std::span<const float, cfg::kBaseObservationCount> observation() const {
         return observation_;

@@ -54,8 +54,7 @@ int BleService::ble_access_cb(uint16_t conn_handle,
     return self ? self->access(conn_handle, attr_handle, ctxt) : 0;
 }
 
-int BleService::access(uint16_t conn_handle, uint16_t /*attr_handle*/, struct ble_gatt_access_ctxt* ctxt) {
-    conn_handle_.store(conn_handle, std::memory_order_relaxed);
+int BleService::access(uint16_t /*conn_handle*/, uint16_t /*attr_handle*/, struct ble_gatt_access_ctxt* ctxt) {
     if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
         bny_cmd_t wire{};
         const int rc = os_mbuf_copydata(ctxt->om, 0, (int)sizeof(wire), &wire);
@@ -96,12 +95,24 @@ int BleService::gap_event_cb(struct ble_gap_event* ev, void* arg) {
     return self ? self->gap_event(ev) : 0;
 }
 
+void BleService::clear_subscriber(uint16_t conn) {
+    subscriber_.compare_exchange_strong(conn, BLE_HS_CONN_HANDLE_NONE, std::memory_order_release);
+}
+
 int BleService::gap_event(struct ble_gap_event* ev) {
     if (ev->type == BLE_GAP_EVENT_CONNECT) {
-        conn_handle_.store(ev->connect.conn_handle, std::memory_order_relaxed);
-        ESP_LOGI(TAG, "BLE connected (handle %u)", ev->connect.conn_handle);
+        if (ev->connect.status != 0) {
+            start_adv();
+        } else {
+            ESP_LOGI(TAG, "BLE connected (handle %u)", ev->connect.conn_handle);
+        }
+    } else if (ev->type == BLE_GAP_EVENT_SUBSCRIBE && ev->subscribe.attr_handle == telem_val_handle_) {
+        if (ev->subscribe.cur_notify)
+            subscriber_.store(ev->subscribe.conn_handle, std::memory_order_release);
+        else
+            clear_subscriber(ev->subscribe.conn_handle);
     } else if (ev->type == BLE_GAP_EVENT_DISCONNECT) {
-        conn_handle_.store(BLE_HS_CONN_HANDLE_NONE, std::memory_order_relaxed);
+        clear_subscriber(ev->disconnect.conn.conn_handle);
         ESP_LOGI(TAG, "BLE disconnected, restarting advertising");
         start_adv();
     }
@@ -138,16 +149,15 @@ void BleService::start_adv() {
     ESP_LOGI(TAG, "BLE advertising as BUNNY");
 }
 
-void BleService::notify_telem() {
-    const uint16_t conn = conn_handle_.load(std::memory_order_relaxed);
+bool BleService::notify_telem() {
+    const uint16_t conn = subscriber_.load(std::memory_order_acquire);
     if (conn != BLE_HS_CONN_HANDLE_NONE && telem_val_handle_ != 0) {
         const bny_telem_t t = shared_.build_telem();
         struct os_mbuf* om = ble_hs_mbuf_from_flat(&t, (uint16_t)sizeof(t));
-        if (om) {
-            // ble_gatts_notify_custom consumes om regardless of outcome: do not free.
-            (void)ble_gatts_notify_custom(conn, telem_val_handle_, om);
-        }
+        // NimBLE consumes om regardless of outcome.
+        return om && ble_gatts_notify_custom(conn, telem_val_handle_, om) == 0;
     }
+    return true;
 }
 
 void BleService::host_task(void* /*arg*/) {

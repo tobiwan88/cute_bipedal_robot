@@ -5,7 +5,8 @@ namespace bnyfw {
 
 struct TelemetrySink {
     virtual ~TelemetrySink() = default;
-    virtual void notify_telem() = 0;
+    // False only when an attempted notification failed.
+    virtual bool notify_telem() = 0;
 };
 
 } // namespace bnyfw

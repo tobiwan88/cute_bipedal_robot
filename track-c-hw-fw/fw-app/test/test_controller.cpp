@@ -270,6 +270,19 @@ int main() {
     tilted.estimate.initialized = false; // no IMU sample yet: never report a fall
     assert(!tilted.step(no_policy).telemetry.fallen);
 
+    // Skipping telemetry must leave the policy history and gait unchanged.
+    Controller full(&gentle.net, cfg::kNeutralPose), decimated(&gentle.net, cfg::kNeutralPose);
+    Cmd walk;
+    walk.mode = Mode::Walk;
+    walk.forward_speed = MillimetresPerSecond{200};
+    for (int i = 1; i <= 20; ++i) {
+        const bool publish = i % 5 == 0;
+        const auto expected = full.tick(tilted.estimate, walk, kDt);
+        const auto actual = decimated.tick(tilted.estimate, walk, kDt, nullptr, publish);
+        assert(actual.policy_ran && actual.q_target == expected.q_target && actual.gait_phase == expected.gait_phase);
+        assert(actual.telemetry == (publish ? expected.telemetry : ControlTelemetry{}));
+    }
+
     std::printf("test_controller: all passed\n");
     return 0;
 }

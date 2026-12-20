@@ -1,5 +1,6 @@
 #include "imu_task.hpp"
 
+#include "bny_timing.hpp"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -64,9 +65,14 @@ void ImuTask::run() {
         ESP_LOGW(TAG, "INT1 GPIO8 ISR install failed, polling fallback");
     }
 
+    bny::LoopTiming timing(1'000'000 / bny::cfg::kImuHz);
+    bny::ImuCounts counts;
+    uint32_t notifications = 0;
     int64_t prev_sample_us = esp_timer_get_time();
     for (;;) {
-        if (auto sample = imu.read()) {
+        const auto report = timing.begin(esp_timer_get_time());
+        const auto sample = imu.read();
+        if (sample) {
             const int64_t now_us = esp_timer_get_time();
             bny::Seconds dt{static_cast<float>(now_us - prev_sample_us) / 1.0e6f};
             prev_sample_us = now_us;
@@ -76,7 +82,18 @@ void ImuTask::run() {
                                                       .angular_velocity = sample->angular_velocity,
                                                       .initialized = estimator_.initialized});
         }
-        (void)ulTaskNotifyTake(pdTRUE, kPollTimeoutTicks);
+        if (report) {
+            ESP_LOGI(TAG,
+                     "read attempts %u, max loop period jitter %lld us, SPI read failures %u, coalesced INT1 "
+                     "notifications %u",
+                     (unsigned)report->count,
+                     (long long)report->max_jitter_us,
+                     (unsigned)counts.read_failures,
+                     (unsigned)counts.coalesced_notifications);
+            counts = {};
+        }
+        counts.record(bool(sample), notifications);
+        notifications = ulTaskNotifyTake(pdTRUE, kPollTimeoutTicks);
     }
 }
 

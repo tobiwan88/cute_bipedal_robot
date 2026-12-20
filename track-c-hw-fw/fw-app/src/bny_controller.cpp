@@ -31,8 +31,11 @@ Controller::Controller(const bny_policy_i8_t* net, const JointAngles& neutral_po
     bny_ctrl_init(&ctrl_, cfg::kDefaultHistoryLength, &cfg::kActionMap, nullptr);
 }
 
-ControlResult
-Controller::tick(const EstSnapshot& estimate, const Cmd& effective_command, Seconds dt, const JointFeedback* joints) {
+ControlResult Controller::tick(const EstSnapshot& estimate,
+                               const Cmd& effective_command,
+                               Seconds dt,
+                               const JointFeedback* joints,
+                               bool include_telemetry) {
     ControlResult result;
     result.gait_frequency_hz = gait_frequency_hz(effective_command);
     if (!(result.gait_frequency_hz > 0.0f)) gait_phase_ = Radians{0.0f}; // the sim restarts the clock when it stops
@@ -62,7 +65,7 @@ Controller::tick(const EstSnapshot& estimate, const Cmd& effective_command, Seco
         result.q_target[i] = Radians{std::clamp(q_target[i], cfg::kJointLimitRad[i][0], cfg::kJointLimitRad[i][1])};
 
     gait_phase_ = advance_gait_phase(gait_phase_, result.gait_frequency_hz, dt); // the sim steps the clock after obs
-    result.telemetry = make_telemetry(estimate, effective_command.mode);
+    if (include_telemetry) result.telemetry = make_telemetry(estimate, effective_command.mode);
     return result;
 }
 

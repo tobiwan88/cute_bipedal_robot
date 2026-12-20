@@ -1,0 +1,41 @@
+#include "bny_timing.hpp"
+#include <cassert>
+
+static_assert(bny::elapsed_cycles(100, 120) == 20);
+static_assert(bny::elapsed_cycles(UINT32_MAX - 9, 10) == 20);
+
+static_assert(!bny::cycle_count_fits(100, 0));
+static_assert(bny::cycle_count_fits(UINT32_MAX / 320 - 1, 320));
+static_assert(!bny::cycle_count_fits(UINT32_MAX / 320, 320));
+
+int main() {
+    bny::LoopTiming control(20'000);
+    control.finish(0);
+    constexpr int64_t start = 6'000'000'000;
+    for (int i = 0; i < 50; ++i) {
+        const auto now = start + i * 20'000 + (i == 2 ? 150 : 0);
+        assert(!control.begin(now));
+        control.finish(now + (i == 4 ? 600 : 100));
+    }
+    const auto report = control.begin(start + 1'000'500);
+    assert(report && report->count == 50 && report->avg_busy_us() == 110);
+    assert(report->max_busy_us == 600 && report->max_jitter_us == 150);
+    control.finish(start + 1'000'800);
+    // Retain the interval across a window boundary. A stall triggers just one report.
+    const auto next = control.begin(start + 5'000'000);
+    assert(next && next->count == 1 && next->max_jitter_us == 500);
+    assert(next->avg_busy_us() == 300 && next->max_busy_us == 300);
+    assert(!control.begin(start + 5'020'000));
+
+    bny::LoopTiming imu(1000);
+    bny::ImuCounts counts;
+    for (int i = 0; i < 1000; ++i) {
+        assert(!imu.begin(i * 1000));
+        counts.record(false, i == 0 ? 4 : 0);
+    }
+    const auto failed = imu.begin(1'000'000);
+    assert(failed && failed->count == counts.read_failures && failed->max_jitter_us == 0);
+    assert(counts.coalesced_notifications == 3);
+    counts.record(true, 1);
+    assert(counts.read_failures == 1000 && counts.coalesced_notifications == 3);
+}

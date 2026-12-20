@@ -3,6 +3,7 @@
 #include "bny_controller.hpp"
 #include "bny_face.hpp"
 #include "bny_policy_pie.h"
+#include "bny_timing.hpp"
 #include "esp_cpu.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -32,13 +33,23 @@ constexpr size_t kActCount = bny::cfg::kActionCount;
 
 template <typename T> using CapsPtr = std::unique_ptr<T[], decltype([](T* ptr) { heap_caps_free(ptr); })>;
 
+#ifdef CONFIG_PM_ENABLE
+constexpr uint32_t kFixedCpuMHz = 0;
+#else
+constexpr uint32_t kFixedCpuMHz = CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ;
+#endif
+
 struct Timer {
     int64_t start_us = esp_timer_get_time();
-    uint64_t start_cycles = esp_cpu_get_cycle_count();
+    esp_cpu_cycle_count_t start_cycles = esp_cpu_get_cycle_count();
 
     void log(const char* what, int iterations, double sink) const {
+        const auto cycles = bny::elapsed_cycles(start_cycles, esp_cpu_get_cycle_count());
         const int64_t us = esp_timer_get_time() - start_us;
-        const uint64_t cycles = esp_cpu_get_cycle_count() - start_cycles;
+        if (!bny::cycle_count_fits(us, kFixedCpuMHz)) {
+            ESP_LOGW(TAG, "%s: %.1f us/call, cycle count unavailable", what, (double)us / iterations);
+            return;
+        }
         ESP_LOGI(TAG,
                  "%s: %.1f us/call, %llu cycles/call (sink %.4f)",
                  what,
