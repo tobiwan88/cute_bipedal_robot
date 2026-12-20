@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Generate the 27-step HTML assembly manual (docs/assembly-manual/index.html) for B.U.N.N.Y."""
+"""Generate the HTML assembly manual (docs/assembly-manual/index.html) for B.U.N.N.Y.
+
+Structure: Part 1 (PCBA acceptance + hand-soldered THT parts, steps 1.1-1.2)
+followed by the 26 mechanical/electrical build steps (01-26).
+"""
 
 from __future__ import annotations
 
@@ -192,6 +196,32 @@ WIRING_SVG = """<svg viewBox="0 0 920 390" class="diagram-svg" xmlns="http://www
   <text x="48" y="322" font-family="Fira Code,monospace" font-size="11" fill="#007A40">Kabelbinder bündig abschneiden (Schale P08)</text>
 </svg>"""
 
+ANNAHME_SVG = """<svg viewBox="0 0 920 300" class="diagram-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="B.U.N.N.Y. PCBA Acceptance Checklist">
+  <rect width="920" height="300" rx="16" fill="#F7F6F2"/>
+  <rect x="24" y="18" width="872" height="264" rx="16" fill="#22182C"/>
+  <text x="48" y="54" font-family="Sora,sans-serif" font-weight="800" font-size="16" fill="#F7F6F2">PCBA-ANNAHME · EINGANGSPRÜFUNG</text>
+  <text x="48" y="76" font-family="Fira Code,monospace" font-size="11" fill="#FFB703">JLCPCB PCBA · UNBESTROMT · VOR JEDEM LÖTEN</text>
+
+  <rect x="48" y="92" width="824" height="38" rx="10" fill="#2E223B" stroke="rgba(247,246,242,0.18)" stroke-width="1.5"/>
+  <text x="68" y="117" font-family="Fira Code,monospace" font-weight="700" font-size="13" fill="#F7F6F2">1 · SICHTPRÜFUNG</text>
+  <text x="360" y="117" font-size="12.5" fill="#F7F6F2">Lötstellen, Brücken, fehlende Teile (Lupe)</text>
+  <text x="846" y="117" text-anchor="end" font-family="Fira Code,monospace" font-weight="700" font-size="12" fill="#FFB703">OK?</text>
+
+  <rect x="48" y="140" width="824" height="38" rx="10" fill="#2E223B" stroke="rgba(247,246,242,0.18)" stroke-width="1.5"/>
+  <text x="68" y="165" font-family="Fira Code,monospace" font-weight="700" font-size="13" fill="#F7F6F2">2 · VOLLSTÄNDIGKEIT</text>
+  <text x="360" y="165" font-size="12.5" fill="#F7F6F2">SMD lt. BOM bestückt · 9 THT-Teile lose zählen</text>
+  <text x="846" y="165" text-anchor="end" font-family="Fira Code,monospace" font-weight="700" font-size="12" fill="#FFB703">OK?</text>
+
+  <rect x="48" y="188" width="824" height="38" rx="10" fill="#2E223B" stroke="rgba(247,246,242,0.18)" stroke-width="1.5"/>
+  <text x="68" y="213" font-family="Fira Code,monospace" font-weight="700" font-size="13" fill="#F7F6F2">3 · UNBESTROMT MESSEN</text>
+  <text x="360" y="213" font-size="12.5" fill="#F7F6F2">VBAT / 5 V / 3V3 ↔ GND: kein Kurzschluss</text>
+  <text x="846" y="213" text-anchor="end" font-family="Fira Code,monospace" font-weight="700" font-size="12" fill="#FFB703">OK?</text>
+
+  <rect x="48" y="236" width="824" height="38" rx="10" fill="#0077E6"/>
+  <text x="68" y="261" font-family="Fira Code,monospace" font-weight="700" font-size="13" fill="#FFFFFF">4 · FREIGABE</text>
+  <text x="360" y="261" font-size="12.5" fill="#FFFFFF">OK → Schritt 1.2 · Fehler → reklamieren, NICHT bestromen</text>
+</svg>"""
+
 THT_SVG = """<svg viewBox="0 0 920 330" class="diagram-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="B.U.N.N.Y. Mainboard THT Soldering List">
   <rect width="920" height="330" rx="16" fill="#F7F6F2"/>
   <rect x="24" y="18" width="872" height="294" rx="16" fill="#22182C"/>
@@ -328,7 +358,7 @@ STEPS = [
             "Jedes Servo direkt beschriften (<strong>1–10</strong>) und über das Feetech FD-Debug-Tool (oder ein kurzes Bench-Skript) exakt auf Position <strong>2048 (0°)</strong> fahren.",
             "Die 25T-Metallhörner (Ø19.2 mm) für Knie (4/9), Sprunggelenk (5/10), Hip-Pitch (3/8) und Hip-Roll (2/7) gerade (0°) aufstecken. <strong>Die Hip-Yaw-Hörner (ID 1 &amp; 6) noch NICHT montieren</strong> — sie werden erst in Schritt 13 von unten auf den Zapfen unterhalb von P01 gesetzt.",
         ],
-        "warn": "Niemals zwei unkonfigurierte Servos (Werks-ID 1) gleichzeitig am Bus konfigurieren! Auch den Bench-Testständer P11a/P11b (Platte petg_25_bench) bereits für Schritt 23 bereitlegen.",
+        "warn": "Niemals zwei unkonfigurierte Servos (Werks-ID 1) gleichzeitig am Bus konfigurieren! Auch den Bench-Testständer P11a/P11b (Platte petg_25_bench) bereits für Schritt 22 bereitlegen.",
         "tip": "Jedes Servo auf der Werkbank kurz um ±100 Ticks testen, bevor es im Bein verschraubt wird.",
     },
     {
@@ -369,7 +399,7 @@ STEPS = [
             "<strong>P14 Cotton-Tail (1× korall, Matte PLA ~195 °C):</strong> 1× M3 Insert senkrecht in die flache Rückseite des Watte-Schwanzes pressen.",
         ],
         "warn": "Bei Matte PLA (P14) unbedingt auf ~195 °C reduzieren! Zu hohe Temperatur verformt die dünne Kugeloberfläche.",
-        "tip": "Damit sind alle 19 M3 Heat-Set Inserts im gesamten Roboter fertig eingesetzt. Den Lötkolben danach NICHT wegräumen: In Schritt 18 werden damit noch die THT-Teile auf dem Mainboard gelötet.",
+        "tip": "Damit sind alle 19 M3 Heat-Set Inserts im gesamten Roboter fertig eingesetzt — für die THT-Lötarbeiten in Teil 1 (Schritt 1.2) wird der Lötkolben noch einmal gebraucht.",
     },
     # ================= CHAPTER 1: LEGS (2x L + R MIRRORED, UP TO P03) =================
     {
@@ -622,11 +652,36 @@ STEPS = [
             "Die <code>4× M3 × 12</code> Schrauben in die Füße einsetzen und mit dem <strong>2.5 mm Inbus senkrecht von oben durch die 4 Ø4.5 mm Zugangsbohrungen im P07-Deck</strong> in die M3-Inserts festziehen.",
         ],
     },
+    # ================= PART 1: PCBA ACCEPTANCE + HAND THT =================
     {
-        "num": "18",
-        "chapter": "elec",
-        "chapter_label": "3 · Elektronik-Kern · Mainboard löten",
-        "title": "Mainboard: alle THT-Teile löten (vor dem Einbau!)",
+        "num": "1.1",
+        "chapter": "pcba",
+        "chapter_label": "Teil 1 · PCBA-Annahme & THT-Handbestückung",
+        "title": "PCBA-Annahme: Lieferung prüfen & freigeben",
+        "subtitle": "Die JLCPCB-PCBA wird unbestromt gegen die BOM geprüft — erst nach der Freigabe werden die THT-Teile von Hand gelötet und das Board in Betrieb genommen.",
+        "svg": ANNAHME_SVG,
+        "parts": [("mainboard", "1×", "4-Layer PCBA 60×90 mm (SMD bestückt)")],
+        "hardware": [
+            "JLCPCB-Paket (PCBA + lose THT-Teile)",
+            "jlcpcb_bom.csv + CPL/Bestückungsplan",
+            "Multimeter (Durchgang / Diodenprüfung)",
+            "Lupe oder Mikroskop + ESD-Matte",
+            "Handy-Kamera (Board-Foto)",
+        ],
+        "actions": [
+            "<strong>Umfang gegen <code>jlcpcb_bom.csv</code> prüfen:</strong> Alle SMD-Positionen der Klassen <code>Basic/Extended</code> müssen bestückt sein — Kern-ICs stichprobenartig kontrollieren (<code>U_BUCK5</code> TPS62933, <code>U_LDO3V3</code> AP2112K, <code>U_INA226</code>, <code>U_IMU</code> LSM6DSV16X, <code>Q_LOAD</code> IPD50P04P4L, <code>U_TX_BUF/U_RX_BUF</code> SN74LV4T125). Die 5 <code>THT/Hand</code>-Positionen sind bewusst <strong>NICHT</strong> bestückt: die <strong>9 losen Teile</strong> (<code>C_BULK</code>, <code>2× B3B-XH-A</code>, <code>3× PinHeader 1×03</code>, <code>1× PinHeader 2×08</code>, <code>2× FEMH-1×31</code>) einzeln abzählen — was fehlt (generische Header ohne LCSC-Nummer), hier nachbestellen.",
+            "<strong>Sichtprüfung:</strong> Lötstellen glänzend und vollständig, keine Brücken (besonders <code>U_INA226</code> MSOP-10, <code>U_IMU</code> LGA-14, <code>U_TX_BUF/U_RX_BUF</code> TSSOP-14), keine fehlenden oder verdrehten Bauteile, Polarität bei Elkos und Dioden prüfen, Silkscreen lesbar, Bohrungen <code>H1–H4</code> frei, keine Kratzer bis auf Kupfer.",
+            "<strong>Unbestromt elektrisch messen:</strong> Mit dem Multimeter die Schienen <code>VBAT</code>, <code>5V</code> und <code>3V3</code> jeweils gegen <code>GND</code> auf Kurzschluss prüfen. Keramik-Kondensatoren lassen den Messwert kurz schwanken — ein stabiler ≈0-Ω-Wert ist ein echter Kurzschluss und ein Annahme-Fehler.",
+            "<strong>Dokumentieren:</strong> Board von oben und unten fotografieren (Bestückungszustand für die spätere Fehlersuche) und das Ergebnis notieren. <strong>Abweichungen jetzt an JLCPCB melden</strong> — nach dem Handlöten ist eine Reklamation praktisch nicht mehr durchsetzbar.",
+        ],
+        "warn": "Die PCBA in diesem Zustand NIEMALS bestromen — weder mit 12 V noch über das DevKit (die Buchsenleisten sind noch nicht eingelötet)! Freigabe erst nach bestandener Prüfung oben; bei Fehlern Board reklamieren statt zu löten.",
+        "tip": "Dieser Teil 1 lässt sich ideal parallel zu den Drucken erledigen: PCBA annehmen und die THT-Teile löten, während die Mechanik-Teile auf dem Drucker laufen.",
+    },
+    {
+        "num": "1.2",
+        "chapter": "pcba",
+        "chapter_label": "Teil 1 · PCBA-Annahme & THT-Handbestückung",
+        "title": "Mainboard: alle THT-Teile per Hand löten",
         "subtitle": "SMD-Teile kamen fertig bestückt von JLCPCB — die 5 THT-Positionen (9 Bauteile, Klasse THT/Hand in jlcpcb_bom.csv) lötest du jetzt von Hand, BEVOR das Board auf P07 kommt.",
         "svg": THT_SVG,
         "parts": [("mainboard", "1×", "Mainboard (SMD bestückt, THT offen)")],
@@ -646,16 +701,16 @@ STEPS = [
             "<strong>J_DEVKIT_A / J_DEVKIT_B (2× Buchsenleiste 1×31, FEMH-1×40 gekürzt):</strong> Beide Leisten ins Board stecken und das <strong>ESP32-S31-DevKitC-3 als Ausrichtlehre in beide Leisten eindrücken</strong> (Reihenabstand <code>33.02 mm</code>) — erst mit gestecktem DevKit alle <code>62 Pins</code> verlöten, dann das DevKit wieder abziehen. So stehen die Buchsen garantiert fluchtend zueinander.",
             "<strong>Nacharbeit:</strong> Überstehende Beinchen bündig abschneiden (keine scharfen Spitzen <code>&gt;1 mm</code>), Lötstellen sichten (glänzend, keine Brücken, keine kalten Stellen) und mit dem Multimeter auf Kurzschluss zwischen Nachbarpins und gegen GND prüfen — <strong>noch ohne 12 V und ohne DevKit</strong>.",
         ],
-        "warn": "Kein Strom auf das Board, solange die THT-Lötarbeiten nicht fertig geprüft sind! Verpolter C_BULK-Elko oder eine Lötbrücke an J_BUS/J_DEVKIT kann beim ersten Einschalten Bauteile zerstören. Die 18-AWG-Drähte an die SolderPad-Anschlüsse (VSERVO/GND) werden erst in Schritt 22 (Verkabelung) angelötet — hier werden nur die bestückten THT-Teile gelötet.",
-        "tip": "Nach dem Löten das DevKit testweise in die beiden frischen Buchsenleisten stecken (Schritt 19): Es muss ohne Druck sitzen und gerade stehen, bevor das Board auf P07 geschraubt wird.",
+        "warn": "Kein Strom auf das Board, solange die THT-Lötarbeiten nicht fertig geprüft sind! Verpolter C_BULK-Elko oder eine Lötbrücke an J_BUS/J_DEVKIT kann beim ersten Einschalten Bauteile zerstören. Die 18-AWG-Drähte an die SolderPad-Anschlüsse (VSERVO/GND) werden erst in Schritt 21 (Verkabelung) angelötet — hier werden nur die bestückten THT-Teile gelötet.",
+        "tip": "Nach dem Löten das DevKit testweise in die beiden frischen Buchsenleisten stecken (Schritt 18): Es muss ohne Druck sitzen und gerade stehen, bevor das Board auf P07 geschraubt wird.",
     },
     {
-        "num": "19",
+        "num": "18",
         "chapter": "elec",
         "chapter_label": "3 · Elektronik-Kern",
         "title": "Mainboard (60×90 mm) montieren & ESP32-S31 aufstecken",
         "subtitle": "Das 4-Layer-Mainboard sitzt auf den 4 grünen M3-Inserts von P07 — mit USB-C nach hinten zur Service-Klappe.",
-        "img": "img/step_19.png",
+        "img": "img/step_18.png",
         "parts": [("mainboard", "1×", "60×90 mm 4-Layer PCB")],
         "hardware": ["4× M3 × 8 SHCS", "ESP32-S31-DevKitC-3"],
         "actions": [
@@ -667,12 +722,12 @@ STEPS = [
         "warn": "Alle 62 Pins vor dem Eindrücken optisch prüfen! Verkehrt herum oder versetzt aufgesteckt wird das ESP32-S31-DevKit zerstört.",
     },
     {
-        "num": "20",
+        "num": "19",
         "chapter": "elec",
         "chapter_label": "3 · Elektronik-Kern · inkl. Kabelführung",
         "title": '2.0" IPS-Display verschrauben & 8-Pin PH2.0-Kabel verlegen',
         "subtitle": "Das Display wird mit 4× M2.5 am Front-Rahmen von P07 befestigt und über die Oberkante sauber mit dem Mainboard verbunden.",
-        "img": "img/step_20.png",
+        "img": "img/step_19.png",
         "parts": [("mainboard", "1×", '2.0" ST7789V IPS LCD')],
         "hardware": ["8-Pin PH2.0 Kabel", "4× M2.5 × 8 + Muttern"],
         "actions": [
@@ -682,12 +737,12 @@ STEPS = [
         ],
     },
     {
-        "num": "21",
+        "num": "20",
         "chapter": "elec",
         "chapter_label": "3 · Elektronik-Kern · inkl. Kabelführung",
         "title": "Ohren-Brücke P07b, Mikro-Servos & Ohren-Kabel montieren",
         "subtitle": "P07b wird von unten durch den äußeren P07-Deckrand direkt in die beiden M3-Inserts aus Schritt 03 verschraubt.",
-        "img": "img/step_21.png",
+        "img": "img/step_20.png",
         "parts": [("P07b", "1×", "Ear Servo Bridge (mit 2 Inserts)")],
         "hardware": ["2× M3 × 10 SHCS", "2× DM-S0020 Mikro-Servo"],
         "actions": [
@@ -698,7 +753,7 @@ STEPS = [
         "warn": "WARN · O59 offen: Die exakte Baugröße und Schraubbohrung der DM-S0020 Mikro-Servos ist noch UNVERIFIED (O59) — nach Ankunft vermessen und ggf. Servo-Sitze auf P07b anpassen.",
     },
     {
-        "num": "22",
+        "num": "21",
         "chapter": "elec",
         "chapter_label": "3 · Elektronik-Kern · VERKABELUNG",
         "title": "Komplette Torso-Verkabelung & Zugentlastung",
@@ -717,15 +772,15 @@ STEPS = [
             "<strong>Power-Harness (18 AWG):</strong> Den <code>XT60</code>-Loop-Key-Kabelbaum vom hinteren <code>VSERVO</code>-Anschluss sauber unter <strong>P07</strong> nach hinten (<code>-X</code>) verlegen. Für den <code>3S 2200 mAh OVONIC</code> Akku den <strong>Deans-zu-XT60 Adapter (D16)</strong> bereitlegen.",
             "Alle losen Kabelschlaufen mit Mini-Kabelbindern an den Streben von <strong>P07</strong> zugentlasten und überstehende Enden bündig abschneiden.",
         ],
-        "warn": "Polung am 18 AWG Power-Eingang doppelt prüfen (+12 V rot / GND schwarz)! Der XT60 Loop-Key bleibt bis zum kontrollierten Bench-Test (Schritt 23) abgezogen.",
+        "warn": "Polung am 18 AWG Power-Eingang doppelt prüfen (+12 V rot / GND schwarz)! Der XT60 Loop-Key bleibt bis zum kontrollierten Bench-Test (Schritt 22) abgezogen.",
     },
     {
-        "num": "23",
+        "num": "22",
         "chapter": "elec",
         "chapter_label": "3 · Elektronik-Kern · STOP & TEST",
         "title": "Open-Core-Funktionstest (Pflicht-Gate vor Schalen-Schluss)",
         "subtitle": "Solange noch alles offen liegt, prüfen wir Elektronik, Sensoren und alle 12 Servos auf dem Bench-Ständer.",
-        "img": "img/step_23.png",
+        "img": "img/step_22.png",
         "parts": [("mainboard", "1×", "Offener Roboter auf P11-Ständer")],
         "hardware": [
             "P11a + P11b Bench-Ständer",
@@ -742,12 +797,12 @@ STEPS = [
     },
     # ================= CHAPTER 4: SHELL & FINALE =================
     {
-        "num": "24",
+        "num": "23",
         "chapter": "shell",
         "chapter_label": "4 · Bunny-Schale & Finale",
         "title": "Zweifarbige Bunny-Ohren (P10 + P10i) zusammensetzen",
         "subtitle": "Die pastellrosa Inlays werden bündig in die cremefarbenen Ohrenschalen eingesetzt.",
-        "img": "img/step_24.png",
+        "img": "img/step_23.png",
         "parts": [
             ("P10", "2×", "Outer Ear (Matte PLA)"),
             ("P10i", "2×", "Inner Ear Pink (Matte PLA)"),
@@ -759,12 +814,12 @@ STEPS = [
         ],
     },
     {
-        "num": "25",
+        "num": "24",
         "chapter": "shell",
         "chapter_label": "4 · Bunny-Schale & Finale",
         "title": "Zweiteilige Schale (P08a + P08b) verschrauben & Ohren aufsetzen",
         "subtitle": "Front- und Heckschale verschrauben sich an den 4 inneren Bodenlaschen direkt in die 4 Eck-Inserts von P01 (Darstellung ohne Beine).",
-        "img": "img/step_25.png",
+        "img": "img/step_24.png",
         "parts": [
             ("P08a", "1×", "Shell Front (Matte PLA)"),
             ("P08b", "1×", "Shell Rear (Matte PLA)"),
@@ -779,12 +834,12 @@ STEPS = [
         "warn": "WARN · O59 offen: P10_ear erhält die exakte Servohorn-Aufnahme erst nach Vermessung der DM-S0020 Hörner (O59).",
     },
     {
-        "num": "26",
+        "num": "25",
         "chapter": "shell",
         "chapter_label": "4 · Bunny-Schale & Finale",
         "title": "Passive Pfoten-Arme P12 seitlich montieren",
         "subtitle": "Die Pfoten schwingen leichtgängig an einer M3×16 Achsschraube durch die Ø3.4 mm Bohrungen von P08a — die Innenmutter wird vor dem Akku durch die Heckklappe gegengehalten.",
-        "img": "img/step_26.png",
+        "img": "img/step_25.png",
         "parts": [("P12", "2×", "Passive Paw Arm (Matte PLA)")],
         "hardware": ["2× M3 × 16 SHCS", "2× Nylon-Scheibe", "2× M3 Nyloc-Mutter"],
         "actions": [
@@ -794,12 +849,12 @@ STEPS = [
         ],
     },
     {
-        "num": "27",
+        "num": "26",
         "chapter": "shell",
         "chapter_label": "4 · Bunny-Schale & Finale",
         "title": "Watte-Schwanz, 3S-LiPo, Heckklappe & XT60 Loop-Key → Fertig",
         "subtitle": "Der Watte-Schwanz dient als Griff für die Heckklappe. Der XT60 Loop-Key wird als allerletztes auf dem Bench-Ständer gesteckt.",
-        "img": "img/step_27.png",
+        "img": "img/step_26.png",
         "parts": [
             ("battery", "1×", "3S 2200 mAh LiPo + Deans→XT60"),
             ("P08c", "1×", "Rear Hatch (Matte PLA)"),
@@ -933,6 +988,11 @@ def build_html() -> str:
     total = len(STEPS)
     chapters = [
         (
+            "pcba",
+            "Teil 1 · PCBA-Annahme & THT-Handbestückung",
+            "PCBA unbestromt gegen die BOM prüfen und freigeben, dann alle THT-Teile von Hand löten",
+        ),
+        (
             "prep",
             "0 · Vorbereitung & Gewindeeinsätze",
             "Servos IDs 1–10 zentrieren + alle M3 Heat-Set Inserts sauber einpressen",
@@ -985,7 +1045,7 @@ def build_html() -> str:
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>B.U.N.N.Y. v1.3 · 27-Schritte Bauanleitung · TRMK</title>
+  <title>B.U.N.N.Y. v1.3 · Teil 1 PCBA + 26 Schritte Bauanleitung · TRMK</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -1402,7 +1462,7 @@ def build_html() -> str:
       font-weight: 800;
       font-size: 2.3rem;
       line-height: 1;
-      min-width: 68px;
+      min-width: 92px;
       height: 68px;
       display: flex;
       align-items: center;
@@ -1735,7 +1795,7 @@ def build_html() -> str:
         {render_bom_cards()}
       </div>
       <div class="bench-note">
-        <strong>Werkstatt-Hilfsmittel (Platte <code>petg_25_bench</code>):</strong> Zusätzlich <code>1× P11a_bench_clamp</code> + <code>1× P11b_bench_leg_mount</code> (PETG 4w/25%) auf einem 2020-Aluprofil für den sicheren Open-Core-Test in Schritt 23 und die Inbetriebnahme in Schritt 27 bereitlegen.
+        <strong>Werkstatt-Hilfsmittel (Platte <code>petg_25_bench</code>):</strong> Zusätzlich <code>1× P11a_bench_clamp</code> + <code>1× P11b_bench_leg_mount</code> (PETG 4w/25%) auf einem 2020-Aluprofil für den sicheren Open-Core-Test in Schritt 22 und die Inbetriebnahme in Schritt 26 bereitlegen.
       </div>
     </section>
 
@@ -1756,7 +1816,7 @@ def build_html() -> str:
 
   <script>
     (function() {{
-      const KEY = 'bunny_assembly_v13_27_done';
+      const KEY = 'bunny_assembly_v13_28_done';
       const checks = Array.from(document.querySelectorAll('.step-check'));
       const bar = document.getElementById('progressBar');
       const txt = document.getElementById('progressText');

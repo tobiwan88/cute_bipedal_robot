@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the 27 assembly step illustrations and part thumbnails for docs/assembly-manual via Blender 5.x.
+"""Render the assembly step illustrations and part thumbnails for docs/assembly-manual via Blender 5.x.
 
 Prerequisite (per-geom world STLs in zero + neutral pose):
     .venv/bin/python tools/cad/assembly_view.py --no-checks --no-png --no-glb \\
@@ -642,12 +642,12 @@ def main() -> None:
     )
 
     # ------------------------------------------------------------------
-    # STEP 20: Display -> P07 Front Frame + PH2.0 Cable OVER top edge (NOT through window!) + Visible Blue Arrow!
+    # STEP 19: Display -> P07 Front Frame + PH2.0 Cable OVER top edge (NOT through window!) + Visible Blue Arrow!
     # ------------------------------------------------------------------
     render_step(
         scene,
         z,
-        "step_20.png",
+        "step_19.png",
         base_parts=pelvis_core + ["P07_stack_carrier", "mainboard"],
         new_parts=[
             ("face_board", C_NEW_PRIMARY, (0.042, 0, 0)),
@@ -674,12 +674,12 @@ def main() -> None:
     )
 
     # ------------------------------------------------------------------
-    # STEP 25: Clamshell P08a + P08b + Ears — VISIBLE blue closure arrows outside shell!
+    # STEP 24: Clamshell P08a + P08b + Ears — VISIBLE blue closure arrows outside shell!
     # ------------------------------------------------------------------
     render_step(
         scene,
         z,
-        "step_25.png",
+        "step_24.png",
         base_parts=pelvis_core
         + [
             "P07_stack_carrier",
@@ -833,22 +833,22 @@ def main() -> None:
         el=28,
         margin=1.2,
     )
-    # STEP 19: Mainboard onto P07 (THT parts already soldered in step 18)
+    # STEP 18: Mainboard onto P07 (THT parts soldered in Part 1, step 1.2)
     render_step(
         scene,
         z,
-        "step_19.png",
+        "step_18.png",
         base_parts=pelvis_core + ["P07_stack_carrier"],
         new_parts=[("mainboard", C_NEW_PRIMARY, (0, 0, 0))],
         az=40,
         el=26,
         margin=1.2,
     )
-    # STEP 21: Ear bridge P07b + ear servos
+    # STEP 20: Ear bridge P07b + ear servos
     render_step(
         scene,
         z,
-        "step_21.png",
+        "step_20.png",
         base_parts=pelvis_core + ["P07_stack_carrier", "mainboard", "face_board"],
         new_parts=[
             ("P07b_ear_bridge", C_NEW_PRIMARY, (0, 0, 0)),
@@ -859,11 +859,11 @@ def main() -> None:
         el=24,
         margin=1.2,
     )
-    # STEP 23: Open-core bench test (full robot without shells, legs built)
+    # STEP 22: Open-core bench test (full robot without shells, legs built)
     render_step(
         scene,
         z,
-        "step_23.png",
+        "step_22.png",
         base_parts=pelvis_core
         + [
             "l_P02_hip_yaw_bracket",
@@ -884,11 +884,11 @@ def main() -> None:
         el=18,
         margin=1.18,
     )
-    # STEP 24: Two-tone ears P10 + P10i (inlays shown approaching from front)
+    # STEP 23: Two-tone ears P10 + P10i (inlays shown approaching from front)
     render_step(
         scene,
         z,
-        "step_24.png",
+        "step_23.png",
         base_parts=[],
         new_parts=[
             ("l_P10_ear", C_PLA, (0, 0, 0)),
@@ -900,7 +900,7 @@ def main() -> None:
         el=22,
         margin=1.25,
     )
-    # STEP 26: Passive paw arms P12 (shown slightly outboard)
+    # STEP 25: Passive paw arms P12 (shown slightly outboard)
     shell_core = torso_core + [
         "P08a_shell_front",
         "P08b_shell_rear",
@@ -912,7 +912,7 @@ def main() -> None:
     render_step(
         scene,
         z,
-        "step_26.png",
+        "step_25.png",
         base_parts=shell_core,
         new_parts=[
             ("l_P12_arm", C_NEW_PRIMARY, (0, 0.015, 0)),
@@ -922,11 +922,11 @@ def main() -> None:
         el=20,
         margin=1.18,
     )
-    # STEP 27: Battery, rear hatch + tail (shown exploded rearward, rear view)
+    # STEP 26: Battery, rear hatch + tail (shown exploded rearward, rear view)
     render_step(
         scene,
         z,
-        "step_27.png",
+        "step_26.png",
         base_parts=shell_core + ["l_P12_arm", "r_P12_arm"],
         new_parts=[
             ("battery", C_BATT, (-0.09, 0, 0)),
