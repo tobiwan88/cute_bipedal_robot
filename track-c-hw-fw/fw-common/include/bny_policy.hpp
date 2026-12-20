@@ -39,11 +39,15 @@ struct PolicyNetwork {
     std::uint8_t num_layers;
     std::uint16_t obs_dim;
     std::uint16_t act_dim;
-    std::span<const float> in_scale; // optional column pre-scale (obs_rms invariance), empty if none
+    std::span<const float> in_scale;  // optional column pre-scale (obs_rms invariance), empty if none
+    std::span<const float> in_offset; // optional column offset, subtracted before in_scale, empty if none
     std::array<PolicyLayer, kMaxLayers> layers;
 
     // Dimensions chain, pointers are set and every size fits the scratch buffers.
     [[nodiscard]] bool valid() const;
+    // Layer-0 input: (observation - in_offset) * in_scale. The exporter folds W0 * in_offset into the layer-0 bias, so
+    // a near-constant column (gravity z ~ -1) no longer sets the per-tensor INT8 activation range.
+    void prepare_input(std::span<const float> observation, std::span<float> input) const;
 };
 
 // q_target = q0 + scale * filtered action; filtered = filter_new * a + (1 - filter_new) * last.

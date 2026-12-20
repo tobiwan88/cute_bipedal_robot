@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <functional>
 #include <vector>
 
 using namespace bny;
@@ -302,6 +303,48 @@ void test_pie_parity(const SyntheticNet& synthetic) {
     assert(step_dq <= 0.10f);
 }
 
+// in_offset with the exporter's bias fold (b0 + W0 * offset) keeps the float network and takes the near-constant
+// gravity z column out of the layer-0 INT8 activation range, so PIE tracks the reference more closely.
+void test_input_offset(const SyntheticNet& synthetic) {
+    std::array<float, kStacked> offset{};
+    for (std::size_t h = 0; h < kHistory; ++h)
+        offset[h * kPolicyObservationCount + 2] = -1.0f;
+    const PolicyLayer& first = synthetic.net.layers[0];
+    std::vector<float> bias(first.bias.begin(), first.bias.end());
+    for (std::size_t row = 0; row < first.out_dim; ++row)
+        for (std::size_t column = 0; column < first.in_dim; ++column)
+            bias[row] +=
+                first.scale[row] * static_cast<float>(first.weights[row * first.row_pitch() + column]) * offset[column];
+    auto net = synthetic.net;
+    net.in_offset = offset;
+    net.layers[0].bias = bias;
+    PieEvaluator pie;
+    Rng rng{3};
+    std::array<float, kStacked> raw{};
+    float plain_error = 0.0f;
+    float offset_error = 0.0f;
+    for (int t = 0; t < 200; ++t) {
+        std::ranges::generate(raw, [&] { return 0.5f * rng.unit(); });
+        std::ranges::transform(raw, offset, raw.begin(), std::plus{});
+        std::array<float, 10> plain_reference{}, offset_reference{}, plain_pie{}, offset_pie{};
+        assert(evaluate_reference(synthetic.net, raw, plain_reference));
+        assert(evaluate_reference(net, raw, offset_reference));
+        assert(pie.evaluate(synthetic.net, raw, plain_pie));
+        assert(pie.evaluate(net, raw, offset_pie));
+        for (std::size_t j = 0; j < 10; ++j) {
+            assert(near(plain_reference[j], offset_reference[j], 1e-4f));
+            plain_error += std::fabs(plain_pie[j] - plain_reference[j]);
+            offset_error += std::fabs(offset_pie[j] - plain_reference[j]);
+        }
+    }
+    std::printf("pie offset: sum|da| %.4f without, %.4f with gravity offset\n",
+                static_cast<double>(plain_error),
+                static_cast<double>(offset_error));
+    assert(offset_error < plain_error);
+    net.in_offset = std::span(offset).first(kStacked - 1);
+    assert(!net.valid());
+}
+
 void test_nonfinite_action() {
     PolicyState state(kHistory, ActionMap{kMap.scale, 1.0f});
     PolicyJointRadians actions{};
@@ -335,6 +378,7 @@ int main() {
     test_dot_identity();
     test_padded_stride(synthetic);
     test_pie_parity(synthetic);
+    test_input_offset(synthetic);
     test_nonfinite_action();
     std::printf("test_policy: all passed\n");
     return 0;

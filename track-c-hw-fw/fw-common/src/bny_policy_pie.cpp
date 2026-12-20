@@ -184,11 +184,7 @@ bool PieEvaluator::evaluate(const PolicyNetwork& net, std::span<const float> obs
 #endif
     float* input = activations_[0].data();
     float* output = activations_[1].data();
-    std::ranges::copy(observation, input);
-    if (!net.in_scale.empty()) { // column pre-scale before quantization
-        for (std::size_t i = 0; i < net.obs_dim; ++i)
-            input[i] *= net.in_scale[i];
-    }
+    net.prepare_input(observation, {input, net.obs_dim});
     for (std::size_t layer_index = 0; layer_index < net.num_layers; ++layer_index) {
         const PolicyLayer& layer = net.layers[layer_index];
         const std::size_t pitch = layer.row_pitch();

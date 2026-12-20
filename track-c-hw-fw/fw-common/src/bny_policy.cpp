@@ -16,7 +16,15 @@ bool PolicyNetwork::valid() const {
             return false;
         width = layer.out_dim;
     }
-    return width == act_dim && (in_scale.empty() || in_scale.size() >= obs_dim);
+    return width == act_dim && (in_scale.empty() || in_scale.size() >= obs_dim) &&
+           (in_offset.empty() || in_offset.size() >= obs_dim);
+}
+
+void PolicyNetwork::prepare_input(std::span<const float> observation, std::span<float> input) const {
+    for (std::size_t i = 0; i < obs_dim; ++i) {
+        const float centered = in_offset.empty() ? observation[i] : observation[i] - in_offset[i];
+        input[i] = in_scale.empty() ? centered : centered * in_scale[i];
+    }
 }
 
 std::span<const float> ObservationStack::reset(const PolicyObservation& raw) {

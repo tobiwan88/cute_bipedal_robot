@@ -16,11 +16,7 @@ bool evaluate_reference(const PolicyNetwork& net, std::span<const float> observa
     if (!net.valid() || observation.size() != net.obs_dim || action.size() < net.act_dim) return false;
     std::array<float, kMaxWidth> buffer_a{};
     std::array<float, kMaxWidth> buffer_b{};
-    std::ranges::copy(observation, buffer_a.begin());
-    if (!net.in_scale.empty()) {
-        for (std::size_t i = 0; i < net.obs_dim; ++i)
-            buffer_a[i] *= net.in_scale[i];
-    }
+    net.prepare_input(observation, buffer_a);
     float* input = buffer_a.data();
     float* output = buffer_b.data();
     for (std::size_t layer_index = 0; layer_index < net.num_layers; ++layer_index) {
