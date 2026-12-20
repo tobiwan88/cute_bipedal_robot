@@ -468,7 +468,8 @@ void render_sprite_face(std::span<uint16_t> fb, int w, int h, const FaceParams& 
 #if BNY_FACE_HAS_SPRITES
 size_t face_sprite_storage_bytes() {
     auto A = [](size_t n) { return (n + 3) & ~(size_t)3; }; // per-array 4 B alignment, as in the copy below
-    return A(kHead.size() * sizeof(uint16_t)) + A(kPartEyeOpenL.size() * sizeof(uint16_t)) +
+    constexpr size_t kUnalignedStartSlack = 3;
+    return kUnalignedStartSlack + A(kHead.size() * sizeof(uint16_t)) + A(kPartEyeOpenL.size() * sizeof(uint16_t)) +
            A(kPartEyeOpenLAlpha.size()) + A(kPartEyeOpenR.size() * sizeof(uint16_t)) + A(kPartEyeOpenRAlpha.size()) +
            A(kPartEyeHalfL.size() * sizeof(uint16_t)) + A(kPartEyeHalfLAlpha.size()) +
            A(kPartEyeHalfR.size() * sizeof(uint16_t)) + A(kPartEyeHalfRAlpha.size()) +
@@ -485,10 +486,10 @@ size_t face_sprite_storage_bytes() {
 
 // Copies every sprite array into dst (face_sprite_storage_bytes() bytes, e.g. a
 // PSRAM allocation) in the order below and repoints the renderers at the copy.
-// Undersized dst is refused before anything is written (3 B slack covers the
-// per-array 4 B alignment padding from an unaligned dst start).
+// Undersized dst is refused before anything is written (the storage size
+// includes 3 B slack for an unaligned dst start).
 bool face_sprites_to_ram(std::span<std::byte> dst) {
-    if (dst.size() < face_sprite_storage_bytes() + 3) return false;
+    if (dst.size() < face_sprite_storage_bytes()) return false;
     uint8_t* p = reinterpret_cast<uint8_t*>(dst.data());
     auto alignp = [&]() { p = reinterpret_cast<uint8_t*>((reinterpret_cast<uintptr_t>(p) + 3) & ~(uintptr_t)3); };
     auto put16 = [&](std::span<const uint16_t> src, std::span<const uint16_t>& slot) {
