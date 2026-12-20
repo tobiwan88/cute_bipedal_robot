@@ -5,6 +5,7 @@
 #include "board.hpp"
 #include "bus_service.hpp"
 #include "control_task.hpp"
+#include "diagnostics.hpp"
 #include "esp_check.h"
 #include "esp_err.h"
 #include "esp_log.h"
@@ -31,10 +32,11 @@ static bnyfw::SharedState g_shared;
 static bnyfw::Board g_board;
 static bnyfw::BleService g_ble(g_cmd, g_shared);
 static bnyfw::FaceDisplay g_face(g_cmd);
-static bnyfw::ImuTask g_imu(g_shared, g_board);
+static bnyfw::Diagnostics g_diagnostics;
+static bnyfw::ImuTask g_imu(g_shared, g_board, g_diagnostics);
 static bnyfw::InaTask g_ina(g_shared, g_board);
 static bnyfw::BusService g_bus(g_shared, g_board);
-static bnyfw::CtrlTask g_ctrl(g_cmd, g_shared, g_ble);
+static bnyfw::CtrlTask g_ctrl(g_cmd, g_shared, g_ble, g_diagnostics);
 
 static esp_err_t start_ble() {
     esp_err_t nvs = nvs_flash_init();
@@ -59,6 +61,7 @@ extern "C" void app_main(void) {
 #ifdef CONFIG_BNY_BOOT_BENCH
     bnyfw::boot_bench_start();
 #endif
+    g_diagnostics.start();
     g_face.start();
     g_ble.start();
     g_imu.start();

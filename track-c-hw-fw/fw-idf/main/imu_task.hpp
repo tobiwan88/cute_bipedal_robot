@@ -3,6 +3,7 @@
 // the estimate to CtrlTask. Wakes on IMU_INT1 and polls at the IMU rate when the interrupt never fires.
 #include "bny_estimator.hpp"
 #include "board.hpp"
+#include "diagnostics.hpp"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "shared_state.hpp"
@@ -11,7 +12,7 @@ namespace bnyfw {
 
 class ImuTask {
    public:
-    ImuTask(SharedState& shared, Board& board);
+    ImuTask(SharedState& shared, Board& board, Diagnostics& diagnostics);
     ImuTask(const ImuTask&) = delete;
     ImuTask(ImuTask&&) = delete;
     ImuTask& operator=(const ImuTask&) = delete;
@@ -26,6 +27,7 @@ class ImuTask {
 
     SharedState& shared_;
     Board& board_;
+    Diagnostics& diagnostics_;
     bny::Estimator estimator_{};
     TaskHandle_t task_handle_ = nullptr;
 };

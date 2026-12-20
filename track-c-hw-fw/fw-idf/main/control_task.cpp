@@ -31,8 +31,9 @@ bny::JointAngles initial_pose() {
 
 } // namespace
 
-CtrlTask::CtrlTask(bny::CmdState& cmd, SharedState& shared, TelemetrySink& telem)
-    : cmd_(cmd), shared_(shared), telem_(telem), controller_(bny_weights_i8(), initial_pose()) {}
+CtrlTask::CtrlTask(bny::CmdState& cmd, SharedState& shared, TelemetrySink& telem, Diagnostics& diagnostics)
+    : cmd_(cmd), shared_(shared), telem_(telem), diagnostics_(diagnostics),
+      controller_(bny_weights_i8(), initial_pose()) {}
 
 void CtrlTask::start() {
     if (!detail::start_pinned_task("ctrl", &detail::task_trampoline<CtrlTask>, this, 8192, 5, bny_pins::kCoreControl))
@@ -59,14 +60,7 @@ void CtrlTask::run() {
         const auto result =
             controller_.tick(estimate, cmd_.snapshot_with_clock(now_milliseconds), dt, nullptr, publish);
         if (report) {
-            ESP_LOGI(TAG,
-                     "busy avg/max %lld/%lld us, max period jitter %lld us, overruns %u, policy %s, blocked %s",
-                     (long long)report->avg_busy_us(),
-                     (long long)report->max_busy_us,
-                     (long long)report->max_jitter_us,
-                     overruns,
-                     result.policy_ran ? "ran" : "idle",
-                     bny::block_name(result.blocked_by));
+            diagnostics_.post(CtrlReport{*report, overruns, result.policy_ran, result.blocked_by});
             overruns = 0;
         }
         if (publish) {

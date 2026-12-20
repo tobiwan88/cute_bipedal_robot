@@ -19,7 +19,8 @@ static_assert(kPollTimeoutTicks >= 1, "FreeRTOS tick (CONFIG_FREERTOS_HZ) is too
 
 } // namespace
 
-ImuTask::ImuTask(SharedState& shared, Board& board) : shared_(shared), board_(board) {}
+ImuTask::ImuTask(SharedState& shared, Board& board, Diagnostics& diagnostics)
+    : shared_(shared), board_(board), diagnostics_(diagnostics) {}
 
 void ImuTask::start() {
     if (!detail::start_pinned_task("imu", &detail::task_trampoline<ImuTask>, this, 4096, 6, bny_pins::kCoreControl))
@@ -85,16 +86,7 @@ void ImuTask::run() {
             }
         }
         if (report) {
-            ESP_LOGI(TAG,
-                     "read attempts %u, samples %u, not ready %u, max loop period jitter %lld us, bus errors %u, "
-                     "coalesced INT1 "
-                     "notifications %u",
-                     (unsigned)report->count,
-                     (unsigned)counts.samples,
-                     (unsigned)counts.not_ready,
-                     (long long)report->max_jitter_us,
-                     (unsigned)counts.read_failures,
-                     (unsigned)counts.coalesced_notifications);
+            diagnostics_.post(ImuReport{*report, counts});
             counts = {};
         }
         counts.record(bny::imu_read_status(sample), notifications);

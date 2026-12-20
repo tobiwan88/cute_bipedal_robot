@@ -115,8 +115,7 @@ bny::BusResult<std::size_t> EspUartBus::read(std::span<std::byte> data, bny::Mic
     while (filled < data.size()) {
         const int64_t remaining_us = deadline_us - esp_timer_get_time();
         if (remaining_us <= 0) break;
-        // timeout_us -> ticks, rounded up, at least 1 tick (the STS driver
-        // asks 600 us; at the 1 kHz tick that is 1 tick = 1 ms).
+        // Round up to whole ticks (at least one); a wake with no bytes loops until the deadline.
         uint32_t ticks = static_cast<uint32_t>((((uint64_t)remaining_us * configTICK_RATE_HZ) + 999999u) / 1000000u);
         if (ticks == 0) ticks = 1;
         const int got = uart_read_bytes(uart_, bytes_of(data) + filled, (uint32_t)(data.size() - filled), ticks);

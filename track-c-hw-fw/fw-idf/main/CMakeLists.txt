@@ -9,6 +9,7 @@ set(bny_srcs
     "board.cpp"
     "bus_service.cpp"
     "control_task.cpp"
+    "diagnostics.cpp"
     "face_service.cpp"
     "imu_task.cpp"
     "ina_task.cpp"
