@@ -3,6 +3,7 @@
 #include "bny_controller.hpp"
 #include "bny_face.hpp"
 #include "bny_policy_pie.h"
+#include "bny_policy_reference.h"
 #include "bny_timing.hpp"
 #include "esp_cpu.h"
 #include "esp_heap_caps.h"

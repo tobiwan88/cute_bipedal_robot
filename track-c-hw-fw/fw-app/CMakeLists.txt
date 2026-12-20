@@ -36,6 +36,7 @@ add_library(bny_app
     src/bny_gait.cpp
     src/bny_obs.cpp
     ../fw-common/src/bny_policy.cpp
+    ../fw-common/src/bny_policy_reference.cpp
     ../fw-common/src/bny_policy_pie.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/include/bny_config_gen.hpp
     ${CMAKE_CURRENT_SOURCE_DIR}/include/bny_face_assets_gen.hpp)

@@ -22,7 +22,6 @@ struct FaceParams {
     uint8_t blink = 0;        // 0 open .. 100 closed
     uint16_t bg = 0x1082;     // deep blue-grey
     uint16_t fg = 0xFFFF;     // white eyes
-    uint16_t blush = 0xF9B2;  // pastel pink
     uint16_t accent = 0xF800; // red (error / low battery)
     bool operator==(const FaceParams&) const = default;
 };
@@ -33,7 +32,7 @@ void render_face(std::span<uint16_t> fb, int w, int h, const FaceParams& p);
 // render streams the full sprite set. face_sprites_to_ram copies all arrays
 // into dst (face_sprite_storage_bytes() bytes, 4 B-aligned per array) and
 // repoints the renderer at the copy; dst must outlive every later render.
-// Returns false (flash spans kept) when dst is undersized or no-assets.
+// Returns false (flash spans kept) when dst is undersized.
 size_t face_sprite_storage_bytes();
 bool face_sprites_to_ram(std::span<std::byte> dst);
 

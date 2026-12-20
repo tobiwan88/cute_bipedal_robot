@@ -64,21 +64,11 @@ const float* bny_obs_stack_push(bny_obs_stack_t* st, const float* raw_obs);
 /* With NULL raw_obs, the first push fills the entire history. Last action always starts at zero. */
 void bny_ctrl_init(bny_ctrl_state_t* ctrl, uint8_t history, const bny_action_map_t* action_map, const float* raw_obs);
 
-/* Hidden layers ELU(alpha=1), output layer tanh. Returns false on invalid dims. */
-bool bny_policy_eval_i8(const bny_policy_i8_t* net, const float* obs, float* out_act);
-
 /* Clamp the raw action to [-1, 1], filter it into ctrl->last_act and map it to joint targets. */
 bool bny_action_to_target(bny_ctrl_state_t* ctrl,
                           const float act_raw[BNY_ACT_DIM],
                           const float q0[BNY_ACT_DIM],
                           float out_q_target[BNY_ACT_DIM]);
-
-/* One control step: stack push -> INT8 eval -> bny_action_to_target. */
-bool bny_policy_step_i8(const bny_policy_i8_t* net,
-                        bny_ctrl_state_t* ctrl,
-                        const float* raw_obs,
-                        const float q0[BNY_ACT_DIM],
-                        float out_q_target[BNY_ACT_DIM]);
 
 #ifdef __cplusplus
 }

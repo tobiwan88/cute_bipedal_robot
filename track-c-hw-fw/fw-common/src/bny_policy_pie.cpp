@@ -3,38 +3,51 @@
 #include <math.h>
 #include <string.h>
 
-/* ELU negative branch without libm expm1f (~260 cycles/call on S31, bench row):
- * LUT over y in [-16, 0] at step 1/32 with linear interpolation (max abs err
- * 1.2e-4, well under the next layer's INT8 step), saturating to -1 below -16.
- * Table entries are expm1(-i/32), i = 0..512. Same alpha=1 ELU as bny_policy.cpp. */
-static float sEluNegLut[513];
-static bool sEluNegLutReady;
+// ELU negative branch: LUT over y in [-16, 0] at step 1/32 with linear interpolation (max abs error 1.2e-4, below
+// the next layer's INT8 step), -1 below. Built at compile time from a double-precision series; libm expm1f costs
+// ~260 cycles/call on the S31.
+namespace {
 
-static inline __attribute__((always_inline)) float elu_fast(float y) {
-    if (y >= 0.0f) {
-        return y;
+constexpr int kEluLutSteps = 512;
+constexpr float kEluLutPerUnit = 32.0f;
+
+struct EluLut {
+    float value[kEluLutSteps + 1];
+};
+
+consteval EluLut make_elu_lut() {
+    double step = 0.0; // expm1(-1/32) by Taylor series
+    double term = 1.0;
+    for (int n = 1; n < 20; ++n) {
+        term *= -1.0 / kEluLutPerUnit / n;
+        step += term;
     }
-    if (y <= -16.0f) {
-        return -1.0f;
+    EluLut lut{};
+    double power = 1.0; // exp(-i/32)
+    for (int i = 0; i <= kEluLutSteps; ++i) {
+        lut.value[i] = static_cast<float>(power - 1.0);
+        power *= 1.0 + step;
     }
-    /* Table lives in BSS (internal SRAM): a flash-resident LUT measured
-     * +24k cycles/eval on target (cache thrash against the weight stream),
-     * while libm expm1f costs ~260 cycles/call. Filled once on first use
-     * (513 expm1f calls); eval only runs on the control core (ctrl task +
-     * bench), and a preempted re-fill writes identical values. */
-    if (!sEluNegLutReady) {
-        for (int i = 0; i <= 512; ++i)
-            sEluNegLut[i] = expm1f(-(float)i / 32.0f);
-        sEluNegLutReady = true;
-    }
-    const float x = -y * 32.0f; /* [0, 512) */
-    const int idx = (int)x;
-    const float frac = x - (float)idx;
-    const float a = sEluNegLut[idx];
-    return a + (sEluNegLut[idx + 1] - a) * frac;
+    return lut;
 }
 
-/* Same float activation as bny_policy.cpp (ELU hidden, tanh output). */
+// Not const on purpose: .data stays in internal SRAM, a flash-resident table cost +24k cycles/eval (cache thrash
+// against the weight stream).
+constinit EluLut g_elu_lut = make_elu_lut();
+
+} // namespace
+
+static inline __attribute__((always_inline)) float elu_fast(float y) {
+    if (y >= 0.0f) return y;
+    if (y <= -16.0f) return -1.0f;
+    const float x = -y * kEluLutPerUnit;
+    const int idx = (int)x;
+    const float frac = x - (float)idx;
+    const float lower = g_elu_lut.value[idx];
+    return lower + (g_elu_lut.value[idx + 1] - lower) * frac;
+}
+
+/* Same float activation as bny_policy_reference.cpp (ELU hidden, tanh output). */
 static inline __attribute__((always_inline)) float act_fn_pie(float y, bool is_last) {
     if (is_last) {
         return tanhf(y);
@@ -51,21 +64,12 @@ static inline __attribute__((always_inline)) int32_t dot_s8_portable(const int8_
 }
 
 #if defined(BNY_POLICY_HAS_PIE) && defined(__riscv)
-/* Target dot (ESP32-S31 PIE, mirrors the ESP-NN riscv_pie enable condition:
- * esp-nn CMake compiles its PIE sources for CONFIG_IDF_TARGET_ESP32P4/S31 and
- * sdkconfig has CONFIG_SOC_CPU_HAS_PIE=y; fw-idf defines BNY_POLICY_HAS_PIE from
- * that same config). Technique: zero the xacc, stream both operands through
- * 128-bit registers two blocks at a time (32 MACs/iter), fuse the next input
- * load into vmulas.ld.ip so MAC latency overlaps the following vector load,
- * run the body in an esp.lp.setup hardware loop, drain the primed pair, then
- * an optional single 16-wide block and a scalar tail. Written for this runner:
- * pointer registers x28/x29, result via x30, private nop padding so the loop
- * body is 24 bytes and ends on a non-PIE instruction. */
+/* ESP32-S31 PIE dot: 32 MACs per hardware-loop iteration, the next operand load fused into vmulas.ld.ip so MAC
+ * latency overlaps the load; then one optional 16-wide block and a scalar tail. Pointers live in x28/x29, the result
+ * in x30; nop padding makes the loop body 24 bytes ending on a non-PIE instruction. */
 static inline void pie_unaligned_enable(void) {
-    /* PIE registers themselves are enabled/context-saved by FreeRTOS on the
-     * first PIE instruction (IDF >= 5.3); never hand-enable via CSR 0x7f2.
-     * This only sets CFG bits 1+0 (unaligned 128-bit loads/stores), which is
-     * per-core state other code may clear, so call it at every eval entry. */
+    /* FreeRTOS enables and saves the PIE registers on first use; only the per-core unaligned-access bits are set here,
+     * and other code may clear them, so every eval sets them again. */
     asm volatile("esp.movx.r.cfg x29\n\t"
                  "ori x29, x29, 3\n\t"
                  "esp.movx.w.cfg x29\n\t" ::
@@ -143,8 +147,7 @@ int32_t bny_policy_pie_dot_s8(const int8_t* a, const int8_t* b, uint32_t n) {
 #endif
 }
 
-/* Inlined dispatch for the eval row loop (330 rows/eval; a call per row cost
- * several k cycles at -Os). The public wrapper above stays for bench/tests. */
+/* Inlined for the eval row loop (330 rows/eval); a call per row cost several k cycles at -Os. */
 static inline __attribute__((always_inline)) int32_t dot_s8_fast(const int8_t* a, const int8_t* b, uint32_t n) {
 #if defined(BNY_POLICY_HAS_PIE) && defined(__riscv)
     return dot_s8_pie_asm(a, b, n);
@@ -153,10 +156,9 @@ static inline __attribute__((always_inline)) int32_t dot_s8_fast(const int8_t* a
 #endif
 }
 
-/* Per-tensor symmetric activation quantization: q = round_half_away(x * 127/max|x|),
- * clamped to [-127, 127]. Returns the dequant scale max|x|/127 (0 when x is all
- * zero, in which case q is all zero and every dot is 0). Plain IEEE float ops
- * only, so host and target quantize bit-identically. */
+/* Per-tensor symmetric activation quantization: q = round(x * 127/max|x|), ties to even. Returns the dequant
+ * scale max|x|/127 (0 for an all-zero input), or NaN for non-finite input. Plain IEEE float ops only, so host and
+ * target quantize bit-identically. */
 static float quantize_act_s8(const float* x, uint16_t n, int8_t* q) {
     float amax = 0.0f;
     for (uint16_t i = 0; i < n; i++) {
@@ -172,10 +174,7 @@ static float quantize_act_s8(const float* x, uint16_t n, int8_t* q) {
     }
     const float inv = 127.0f / amax;
     if (!isfinite(inv)) return NAN;
-    /* Round-to-nearest via the 2^23 magic add + bitcast extract: |v| <= 127
-     * (x is bounded by amax), so v + 1.5*2^23 lands in [2^23, 2^24) where the
-     * float mantissa holds round(v) + 2^22 — no fcvt, no clamp branches (the
-     * clamp was provably dead), ties-to-even instead of half-away. */
+    /* |x*inv| <= 127, so adding 1.5*2^23 leaves round(v) + 2^22 in the mantissa: no fcvt and no clamp. */
     for (uint16_t i = 0; i < n; i++) {
         const float f = x[i] * inv + 12582912.0f;
         uint32_t bits;

@@ -8,6 +8,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # Drivers (lsm6dsv16x, ina226, sts_bus) are header-only templates over the bus concepts in bny_bus.hpp.
 add_library(bny_common
     src/bny_policy.cpp
+    src/bny_policy_reference.cpp
     src/bny_policy_pie.cpp)
 target_include_directories(bny_common PUBLIC include)
 if(NOT MSVC)

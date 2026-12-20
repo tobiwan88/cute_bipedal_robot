@@ -22,7 +22,7 @@ set(bny_srcs
     ${BNY_FW_DIR}/fw-common/src/bny_policy.cpp
     ${BNY_FW_DIR}/fw-common/src/bny_policy_pie.cpp)
 if(CONFIG_BNY_BOOT_BENCH)
-    list(APPEND bny_srcs "boot_bench.cpp")
+    list(APPEND bny_srcs "boot_bench.cpp" ${BNY_FW_DIR}/fw-common/src/bny_policy_reference.cpp)
 endif()
 
 idf_component_register(
