@@ -19,10 +19,6 @@ constexpr int kStsBaud = 1000000;
 constexpr int kUartRxBuf = 256;
 constexpr int kUartTxBuf = 256;
 
-bny::BusFailure failure_from(esp_err_t rc) {
-    return bny::bus_failure(rc == ESP_ERR_TIMEOUT ? bny::BusError::Timeout : bny::BusError::Nack);
-}
-
 // ESP-IDF APIs speak uint8_t*; std::byte has the same object representation.
 constexpr const uint8_t* bytes_of(std::span<const std::byte> s) {
     return reinterpret_cast<const uint8_t*>(s.data());
@@ -35,7 +31,7 @@ constexpr uint8_t* bytes_of(std::span<std::byte> s) {
 
 bny::BusResult<void> EspSpiBus::transfer(std::span<const std::byte> tx, std::span<std::byte> rx) {
     if (!dev_ || tx.empty() || tx.size() != rx.size()) {
-        return std::unexpected(bny::bus_failure(bny::BusError::ShortTransfer));
+        return std::unexpected(bny::bus_failure(bny::BusError::InvalidArgument));
     }
     spi_transaction_t t{};
     t.length = static_cast<int>(tx.size() * 8);
@@ -47,7 +43,7 @@ bny::BusResult<void> EspSpiBus::transfer(std::span<const std::byte> tx, std::spa
 }
 
 bny::BusResult<void> EspI2cBus::transfer(bny::I2cAddress addr, std::span<const std::byte> tx, std::span<std::byte> rx) {
-    if (!dev_ || tx.empty()) return std::unexpected(bny::bus_failure(bny::BusError::ShortTransfer));
+    if (!dev_ || tx.empty()) return std::unexpected(bny::bus_failure(bny::BusError::InvalidArgument));
     if (addr != address_) return std::unexpected(bny::bus_failure(bny::BusError::BadAddress));
     esp_err_t rc;
     if (rx.empty()) {

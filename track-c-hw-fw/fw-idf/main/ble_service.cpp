@@ -7,11 +7,14 @@
 #include "pins.hpp"
 #include "services/gap/ble_svc_gap.h"
 #include "task_util.hpp"
+#include <string_view>
 
-static const char* TAG = "ble";
+constexpr const char* kTag = "ble";
 
 // BLE_UUID16_DECLARE takes the address of a compound literal (invalid in C++);
 // BLE_UUID16_INIT + a named object is the C++-safe form.
+constexpr std::string_view kDeviceName = "BUNNY"; // string literal: data() is NUL-terminated
+
 static const ble_uuid16_t kUuidSvc = BLE_UUID16_INIT(0xFFF0);
 static const ble_uuid16_t kUuidCmd = BLE_UUID16_INIT(0xFFF1);   // write bny_cmd_t (16 B)
 static const ble_uuid16_t kUuidTelem = BLE_UUID16_INIT(0xFFF2); // read/notify bny_telem_t (32 B)
@@ -40,9 +43,10 @@ BleService::BleService(bny::CmdState& cmd, SharedState& shared) : cmd_(cmd), sha
 }
 
 bool BleService::register_gatt() {
-    for (const int rc : {ble_gatts_count_cfg(svcs_), ble_gatts_add_svcs(svcs_), ble_svc_gap_device_name_set("BUNNY")}) {
+    for (const int rc :
+         {ble_gatts_count_cfg(svcs_), ble_gatts_add_svcs(svcs_), ble_svc_gap_device_name_set(kDeviceName.data())}) {
         if (rc != 0) {
-            ESP_LOGE(TAG, "GATT registration failed (rc %d), BLE disabled", rc);
+            ESP_LOGE(kTag, "GATT registration failed (rc %d), BLE disabled", rc);
             return false;
         }
     }
@@ -63,7 +67,7 @@ int BleService::access(uint16_t /*conn_handle*/, uint16_t /*attr_handle*/, struc
     if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
         const uint16_t length = os_mbuf_len(ctxt->om);
         if (length != sizeof(bny_cmd_t)) {
-            ESP_LOGW(TAG, "cmd write has %u B, need %u", (unsigned)length, (unsigned)sizeof(bny_cmd_t));
+            ESP_LOGW(kTag, "cmd write has %u B, need %u", (unsigned)length, (unsigned)sizeof(bny_cmd_t));
             return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
         }
         bny_cmd_t wire{};
@@ -103,7 +107,7 @@ int BleService::gap_event(struct ble_gap_event* ev) {
         if (ev->connect.status != 0) {
             start_adv();
         } else {
-            ESP_LOGI(TAG, "BLE connected (handle %u)", ev->connect.conn_handle);
+            ESP_LOGI(kTag, "BLE connected (handle %u)", ev->connect.conn_handle);
         }
     } else if (ev->type == BLE_GAP_EVENT_SUBSCRIBE && ev->subscribe.attr_handle == telem_val_handle_) {
         if (ev->subscribe.cur_notify)
@@ -112,7 +116,7 @@ int BleService::gap_event(struct ble_gap_event* ev) {
             clear_subscriber(ev->subscribe.conn_handle);
     } else if (ev->type == BLE_GAP_EVENT_DISCONNECT) {
         clear_subscriber(ev->disconnect.conn.conn_handle);
-        ESP_LOGI(TAG, "BLE disconnected, restarting advertising");
+        ESP_LOGI(kTag, "BLE disconnected, restarting advertising");
         start_adv();
     }
     return 0;
@@ -124,10 +128,10 @@ void BleService::on_sync_cb() {
 
 void BleService::on_sync() {
     if (const int rc = ble_hs_id_infer_auto(0, &addr_type_); rc != 0) {
-        ESP_LOGE(TAG, "no BLE address (rc %d), not advertising", rc);
+        ESP_LOGE(kTag, "no BLE address (rc %d), not advertising", rc);
         return;
     }
-    ESP_LOGI(TAG, "telem val_handle=%u (nonzero = GATT registered)", telem_val_handle_);
+    ESP_LOGI(kTag, "telem val_handle=%u (nonzero = GATT registered)", telem_val_handle_);
     ble_gatts_show_local();
     start_adv();
 }
@@ -135,14 +139,14 @@ void BleService::on_sync() {
 void BleService::start_adv() {
     ble_hs_adv_fields fields{};
     fields.flags = BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP;
-    fields.name = (const uint8_t*)"BUNNY";
-    fields.name_len = 5;
+    fields.name = reinterpret_cast<const uint8_t*>(kDeviceName.data());
+    fields.name_len = kDeviceName.size();
     fields.name_is_complete = 1;
     // Phones scan by service UUID.
     fields.uuids16 = &kUuidSvc;
     fields.num_uuids16 = 1;
     if (const int rc = ble_gap_adv_set_fields(&fields); rc != 0) {
-        ESP_LOGE(TAG, "advertising fields rejected (rc %d)", rc);
+        ESP_LOGE(kTag, "advertising fields rejected (rc %d)", rc);
         return;
     }
     ble_gap_adv_params params{};
@@ -152,19 +156,17 @@ void BleService::start_adv() {
     params.itvl_max = 100;
     if (const int rc = ble_gap_adv_start(addr_type_, nullptr, BLE_HS_FOREVER, &params, &BleService::gap_event_cb, this);
         rc != 0 && rc != BLE_HS_EALREADY) {
-        ESP_LOGE(TAG, "advertising start failed (rc %d)", rc);
+        ESP_LOGE(kTag, "advertising start failed (rc %d)", rc);
         return;
     }
-    ESP_LOGI(TAG, "BLE advertising as BUNNY");
+    ESP_LOGI(kTag, "BLE advertising as %s", kDeviceName.data());
 }
 
 void BleService::start() {
     TaskHandle_t handle = nullptr;
-    constexpr UBaseType_t kPriority = 3;
-    if (xTaskCreatePinnedToCore(
-            &detail::task_trampoline<BleService>, "telem", 4096, this, kPriority, &handle, bny_pins::kCoreIo) !=
-        pdPASS) {
-        ESP_LOGE(TAG, "telemetry task create failed");
+    if (!detail::start_pinned_task(
+            "telem", &detail::task_trampoline<BleService>, this, 4096, 3, bny_pins::kCoreIo, &handle)) {
+        ESP_LOGE(kTag, "telemetry task create failed");
         return;
     }
     telem_task_.store(handle, std::memory_order_release);
@@ -180,7 +182,7 @@ void BleService::run() {
     for (;;) {
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
         if (!notify_subscriber() && failures++ % kLogEveryFailures == 0)
-            ESP_LOGW(TAG, "telemetry notify failed (%u so far)", failures);
+            ESP_LOGW(kTag, "telemetry notify failed (%u so far)", failures);
     }
 }
 

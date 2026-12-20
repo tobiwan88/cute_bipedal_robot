@@ -22,7 +22,7 @@
 #include <cstring>
 #include <memory>
 
-static const char* TAG = "bench";
+constexpr const char* kTag = "bench";
 
 namespace bnyfw {
 namespace {
@@ -53,10 +53,10 @@ struct Timer {
         const auto cycles = bny::elapsed_cycles(start_cycles, esp_cpu_get_cycle_count());
         const int64_t us = esp_timer_get_time() - start_us;
         if (!bny::cycle_count_fits(us, kFixedCpuMHz)) {
-            ESP_LOGW(TAG, "%s: %.1f us/call, cycle count unavailable", what, (double)us / iterations);
+            ESP_LOGW(kTag, "%s: %.1f us/call, cycle count unavailable", what, (double)us / iterations);
             return;
         }
-        ESP_LOGI(TAG,
+        ESP_LOGI(kTag,
                  "%s: %.1f us/call, %llu cycles/call (sink %.4f)",
                  what,
                  (double)us / iterations,
@@ -87,7 +87,7 @@ void bench_policy(const bny_policy_i8_t& net, const float* q0, const float* obs_
     CapsPtr<float> out_pie(
         static_cast<float*>(heap_caps_malloc(sizeof(float) * kIters * kActCount, MALLOC_CAP_SPIRAM)));
     if (!out_i8 || !out_pie) {
-        ESP_LOGE(TAG, "alloc failed");
+        ESP_LOGE(kTag, "alloc failed");
         return;
     }
     static bny_policy_pie_ctx_t pie;
@@ -101,13 +101,13 @@ void bench_policy(const bny_policy_i8_t& net, const float* q0, const float* obs_
         return bny_policy_step_pie(&net, &pie, &ctrl_pie, obs, q0, q_target);
     });
     if (!scalar_ok || !pie_ok) {
-        ESP_LOGE(TAG, "policy benchmark rejected the model");
+        ESP_LOGE(kTag, "policy benchmark rejected the model");
         return;
     }
     float max_diff = 0.0f;
     for (size_t i = 0; i < (size_t)kIters * kActCount; ++i)
         max_diff = std::max(max_diff, std::abs(out_pie[i] - out_i8[i]));
-    ESP_LOGI(TAG, "pie vs i8: max |dq| = %.4f rad over %d steps", (double)max_diff, kIters);
+    ESP_LOGI(kTag, "pie vs i8: max |dq| = %.4f rad over %d steps", (double)max_diff, kIters);
 
     alignas(16) static int8_t activations[BNY_MAX_STRIDE];
     for (unsigned i = 0; i < BNY_MAX_STRIDE; ++i)
@@ -136,7 +136,7 @@ void bench_controller(const bny_policy_i8_t& net, const bny::JointAngles& pose) 
     for (int i = 0; i < kIters; ++i) {
         const auto result = controller.tick(level, {walk, {}, true}, bny::Seconds{1.0f / bny::cfg::kPolicyHz});
         if (!result.policy_ran) {
-            ESP_LOGE(TAG, "controller benchmark rejected the model");
+            ESP_LOGE(kTag, "controller benchmark rejected the model");
             return;
         }
         sink += result.q_target[0].value;
@@ -195,10 +195,10 @@ void bench_cpu_load() {
                 delta = (double)(uint32_t)(after[i].ulRunTimeCounter - before[j].ulRunTimeCounter);
         const char* name = after[i].pcTaskName;
         if (strncmp(name, "IDLE", 4) == 0 && (name[4] == '0' || name[4] == '1')) idle_us[name[4] - '0'] = delta;
-        if (100.0 * delta / window_us >= 0.05) ESP_LOGI(TAG, "cpu %s %.2f%%", name, 100.0 * delta / window_us);
+        if (100.0 * delta / window_us >= 0.05) ESP_LOGI(kTag, "cpu %s %.2f%%", name, 100.0 * delta / window_us);
     }
     for (int core = 0; core < 2; ++core)
-        ESP_LOGI(TAG, "cpu core%d busy %.2f%%", core, 100.0 - 100.0 * idle_us[core] / window_us);
+        ESP_LOGI(kTag, "cpu core%d busy %.2f%%", core, 100.0 - 100.0 * idle_us[core] / window_us);
 }
 #endif
 
@@ -218,13 +218,13 @@ class BenchTask {
             }
             bench_controller(*net, bny::cfg::kNeutralPose);
         } else {
-            ESP_LOGW(TAG, "no generated weights, policy rows skipped");
+            ESP_LOGW(kTag, "no generated weights, policy rows skipped");
         }
         bench_face();
 #ifdef CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS
         bench_cpu_load();
 #endif
-        ESP_LOGI(TAG, "done");
+        ESP_LOGI(kTag, "done");
         vTaskDelete(nullptr);
     }
 };
@@ -236,7 +236,7 @@ BenchTask g_bench;
 void boot_bench_start() {
     if (!detail::start_pinned_task(
             "bench", &detail::task_trampoline<BenchTask>, &g_bench, 16384, 6, bny_pins::kCoreControl))
-        ESP_LOGE(TAG, "task create failed");
+        ESP_LOGE(kTag, "task create failed");
 }
 
 } // namespace bnyfw

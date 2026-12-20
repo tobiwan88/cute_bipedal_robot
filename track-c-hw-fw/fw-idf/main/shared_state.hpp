@@ -4,19 +4,17 @@
 #include "bny_estimator.hpp"
 #include "bny_link.h"
 #include "bny_mailbox.hpp"
+#include "immovable.hpp"
 #include "ina226.hpp"
+#include "pins.hpp"
 #include <atomic>
 #include <cstdint>
 
 namespace bnyfw {
 
-class SharedState {
+class SharedState : private Immovable {
    public:
     SharedState() = default;
-    SharedState(const SharedState&) = delete;
-    SharedState(SharedState&&) = delete;
-    SharedState& operator=(const SharedState&) = delete;
-    SharedState& operator=(SharedState&&) = delete;
 
     // Writer: InaTask.
     void publish_ina(const bny::InaSample& sample) {
@@ -48,7 +46,7 @@ class SharedState {
     bny::Mailbox<bny::InaSample> ina_slot_;
     bny::Mailbox<bny::EstSnapshot> estimate_slot_;
     bny::Mailbox<bny::ControlTelemetry> control_slot_;
-    std::atomic<uint16_t> servo_fault_mask_{0x3FF}; // all faulted until BusService reports
+    std::atomic<uint16_t> servo_fault_mask_{(1u << bny_pins::kServoCount) - 1}; // all faulted until BusService reports
     std::atomic<uint32_t> loop_overruns_{0};
 };
 

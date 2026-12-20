@@ -4,23 +4,19 @@
 #include "board.hpp"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "immovable.hpp"
 #include "shared_state.hpp"
 
 namespace bnyfw {
 
-class InaTask {
+class InaTask : private Immovable {
    public:
     InaTask(SharedState& shared, Board& board);
-    InaTask(const InaTask&) = delete;
-    InaTask(InaTask&&) = delete;
-    InaTask& operator=(const InaTask&) = delete;
-    InaTask& operator=(InaTask&&) = delete;
 
     void start(); // core 0, priority 3
     void run();
 
    private:
-    static void IRAM_ATTR alert_isr(void* arg);
     bool install_alert_isr();
 
     SharedState& shared_;

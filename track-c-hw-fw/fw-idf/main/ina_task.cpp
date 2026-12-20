@@ -7,7 +7,7 @@
 #include "sensor_isr.hpp"
 #include "task_util.hpp"
 
-static const char* TAG = "ina226";
+constexpr const char* kTag = "ina226";
 
 namespace bnyfw {
 
@@ -15,40 +15,33 @@ InaTask::InaTask(SharedState& shared, Board& board) : shared_(shared), board_(bo
 
 void InaTask::start() {
     if (!detail::start_pinned_task("ina", &detail::task_trampoline<InaTask>, this, 4096, 3, bny_pins::kCoreIo))
-        ESP_LOGE(TAG, "task create failed");
-}
-
-void InaTask::alert_isr(void* arg) {
-    auto* self = static_cast<InaTask*>(arg);
-    if (!self || !self->task_handle_) return;
-    BaseType_t woken = pdFALSE;
-    vTaskNotifyGiveFromISR(self->task_handle_, &woken);
-    if (woken == pdTRUE) portYIELD_FROM_ISR();
+        ESP_LOGE(kTag, "task create failed");
 }
 
 bool InaTask::install_alert_isr() {
     task_handle_ = xTaskGetCurrentTaskHandle();
     // ALERT is active-low; the internal pull-up keeps the line high while the board is unpowered.
-    return detail::install_gpio_event_isr(bny_pins::PIN_INA_ALERT, GPIO_INTR_NEGEDGE, &InaTask::alert_isr, this, true);
+    return detail::install_gpio_event_isr(
+        bny_pins::PIN_INA_ALERT, GPIO_INTR_NEGEDGE, &detail::wake_task_isr, &task_handle_, true);
 }
 
 void InaTask::run() {
     if (auto rc = board_.init_ina(); !rc) {
-        ESP_LOGE(TAG, "I2C init failed (kind %d)", (int)rc.error().kind);
+        ESP_LOGE(kTag, "I2C init failed (kind %d)", (int)rc.error().kind);
         vTaskDelete(nullptr);
         return;
     }
     auto& ina = board_.ina();
     if (auto rc = ina.init()) { // checks mfr/die IDs, writes cal + config
-        ESP_LOGI(TAG, "ina_init ok");
+        ESP_LOGI(kTag, "ina_init ok");
     } else {
-        ESP_LOGW(TAG, "ina_init failed kind=%d (expected until mainboard powered, continuing)", (int)rc.error().kind);
+        ESP_LOGW(kTag, "ina_init failed kind=%d (expected until mainboard powered, continuing)", (int)rc.error().kind);
     }
 
     if (install_alert_isr()) {
-        ESP_LOGI(TAG, "ALERT GPIO3 ISR installed (event wake, 100 ms poll fallback)");
+        ESP_LOGI(kTag, "ALERT GPIO%d ISR installed (event wake, 100 ms poll fallback)", (int)bny_pins::PIN_INA_ALERT);
     } else {
-        ESP_LOGW(TAG, "ALERT GPIO3 ISR install failed, polling fallback");
+        ESP_LOGW(kTag, "ALERT GPIO%d ISR install failed, polling fallback", (int)bny_pins::PIN_INA_ALERT);
     }
 
     for (;;) {

@@ -8,15 +8,15 @@
 #include <array>
 #include <cstdint>
 
-static const char* TAG = "bus";
+constexpr const char* kTag = "bus";
 
 namespace bnyfw {
 namespace {
 
 // Servo ids per bus; fault-bit offset per bus (L -> bits 0..4, R -> bits 5..9).
-constexpr std::array<bny::ServoId, 5> kServoIds{
+constexpr std::array<bny::ServoId, bny_pins::kServosPerBus> kServoIds{
     bny::ServoId{1}, bny::ServoId{2}, bny::ServoId{3}, bny::ServoId{4}, bny::ServoId{5}};
-constexpr std::array<uint16_t, 2> kFaultBitOffset{0, 5};
+constexpr std::array<uint16_t, 2> kFaultBitOffset{0, bny_pins::kServosPerBus};
 
 } // namespace
 
@@ -24,16 +24,16 @@ BusService::BusService(SharedState& shared, Board& board) : shared_(shared), boa
 
 void BusService::start() {
     if (!detail::start_pinned_task("bus", &detail::task_trampoline<BusService>, this, 4096, 3, bny_pins::kCoreIo))
-        ESP_LOGE(TAG, "task create failed");
+        ESP_LOGE(kTag, "task create failed");
 }
 
 void BusService::run() {
     if (auto rc = board_.init_servo_buses(); !rc) {
-        ESP_LOGE(TAG, "UART init failed (kind %d)", (int)rc.error().kind);
+        ESP_LOGE(kTag, "UART init failed (kind %d)", (int)rc.error().kind);
         vTaskDelete(nullptr);
         return;
     }
-    ESP_LOGI(TAG, "UART1/UART2 up at 1 Mbaud (ping only)");
+    ESP_LOGI(kTag, "UART1/UART2 up at 1 Mbaud (ping only)");
 
     auto& buses = board_.servo_buses(); // [0] = L, [1] = R
     TickType_t last_wake = xTaskGetTickCount();
@@ -50,8 +50,8 @@ void BusService::run() {
             }
         }
         shared_.set_servo_fault_mask(mask);
-        ESP_LOGI(TAG, "bus L replies %d/5", replies[0]);
-        ESP_LOGI(TAG, "bus R replies %d/5", replies[1]);
+        ESP_LOGI(kTag, "bus L replies %d/%u", replies[0], (unsigned)bny_pins::kServosPerBus);
+        ESP_LOGI(kTag, "bus R replies %d/%u", replies[1], (unsigned)bny_pins::kServosPerBus);
         (void)xTaskDelayUntil(&last_wake, pdMS_TO_TICKS(1000));
     }
 }

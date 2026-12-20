@@ -20,9 +20,14 @@ template <typename T> void task_trampoline(void* arg) {
     if (self) self->run();
 }
 
-inline bool start_pinned_task(
-    const char* name, TaskFunction_t entry, void* arg, uint32_t stack_depth, UBaseType_t priority, int core_id) {
-    return xTaskCreatePinnedToCore(entry, name, stack_depth, arg, priority, nullptr, core_id) == pdPASS;
+inline bool start_pinned_task(const char* name,
+                              TaskFunction_t entry,
+                              void* arg,
+                              uint32_t stack_depth,
+                              UBaseType_t priority,
+                              int core_id,
+                              TaskHandle_t* handle = nullptr) {
+    return xTaskCreatePinnedToCore(entry, name, stack_depth, arg, priority, handle, core_id) == pdPASS;
 }
 
 } // namespace detail

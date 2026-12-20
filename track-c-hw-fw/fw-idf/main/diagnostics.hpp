@@ -5,6 +5,8 @@
 #include "bny_timing.hpp"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
+#include "immovable.hpp"
+#include <type_traits>
 #include <variant>
 
 namespace bnyfw {
@@ -21,13 +23,9 @@ struct ImuReport {
     bny::ImuCounts counts;
 };
 
-class Diagnostics {
+class Diagnostics : private Immovable {
    public:
     Diagnostics() = default;
-    Diagnostics(const Diagnostics&) = delete;
-    Diagnostics(Diagnostics&&) = delete;
-    Diagnostics& operator=(const Diagnostics&) = delete;
-    Diagnostics& operator=(Diagnostics&&) = delete;
 
     void start(); // core 0, priority 1
     void run();
@@ -41,6 +39,7 @@ class Diagnostics {
 
    private:
     using Report = std::variant<CtrlReport, ImuReport>;
+    static_assert(std::is_trivially_copyable_v<Report>, "reports are copied through a FreeRTOS queue");
     void enqueue(const Report& report);
 
     QueueHandle_t queue_ = nullptr;

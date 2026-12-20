@@ -4,18 +4,15 @@
 #include "bny_cmd.hpp"
 #include "bny_controller.hpp"
 #include "diagnostics.hpp"
+#include "immovable.hpp"
 #include "shared_state.hpp"
 #include "telemetry_sink.hpp"
 
 namespace bnyfw {
 
-class CtrlTask {
+class CtrlTask : private Immovable {
    public:
     CtrlTask(bny::CmdState& cmd, SharedState& shared, TelemetrySink& telem, Diagnostics& diagnostics);
-    CtrlTask(const CtrlTask&) = delete;
-    CtrlTask(CtrlTask&&) = delete;
-    CtrlTask& operator=(const CtrlTask&) = delete;
-    CtrlTask& operator=(CtrlTask&&) = delete;
 
     void start(); // core 1, priority 5
     void run();

@@ -2,41 +2,34 @@
 
 #include "driver/gpio.h"
 #include "driver/ledc.h"
+#include "esp_check.h"
 #include "esp_err.h"
 #include "esp_log.h"
 #include "pins.hpp"
 #include <utility>
 
-static const char* TAG = "board";
+constexpr const char* kTag = "board";
 
 namespace bnyfw {
-namespace {
-
-bny::BusFailure failure_from(esp_err_t rc) {
-    return bny::bus_failure(rc == ESP_ERR_TIMEOUT ? bny::BusError::Timeout : bny::BusError::Nack);
-}
-
-} // namespace
-
-void Board::init_servo_en() {
+esp_err_t Board::init_servo_en() {
     gpio_config_t en{};
     en.pin_bit_mask = 1ULL << (int)bny_pins::PIN_SERVO_EN;
     en.mode = GPIO_MODE_OUTPUT;
     en.pull_up_en = GPIO_PULLUP_DISABLE;
     en.pull_down_en = GPIO_PULLDOWN_DISABLE;
     en.intr_type = GPIO_INTR_DISABLE;
-    ESP_ERROR_CHECK(gpio_config(&en));
-    gpio_set_level(bny_pins::PIN_SERVO_EN, 0);
+    ESP_RETURN_ON_ERROR(gpio_config(&en), kTag, "servo enable pin");
+    return gpio_set_level(bny_pins::PIN_SERVO_EN, 0);
 }
 
-void Board::init_ears() {
+esp_err_t Board::init_ears() {
     ledc_timer_config_t timer{};
     timer.speed_mode = LEDC_LOW_SPEED_MODE;
     timer.duty_resolution = LEDC_TIMER_10_BIT;
     timer.timer_num = LEDC_TIMER_0;
     timer.freq_hz = 50;
     timer.clk_cfg = LEDC_AUTO_CLK;
-    ESP_ERROR_CHECK(ledc_timer_config(&timer));
+    ESP_RETURN_ON_ERROR(ledc_timer_config(&timer), kTag, "ear timer");
     const gpio_num_t pins[2] = {bny_pins::PIN_EAR_L_PWM, bny_pins::PIN_EAR_R_PWM};
     const ledc_channel_t chans[2] = {LEDC_CHANNEL_0, LEDC_CHANNEL_1};
     for (int i = 0; i < 2; ++i) {
@@ -47,9 +40,10 @@ void Board::init_ears() {
         ch.timer_sel = LEDC_TIMER_0;
         ch.duty = 0;
         ch.hpoint = 0;
-        ESP_ERROR_CHECK(ledc_channel_config(&ch));
+        ESP_RETURN_ON_ERROR(ledc_channel_config(&ch), kTag, "ear channel");
     }
-    ESP_LOGI(TAG, "ears idle (duty 0)");
+    ESP_LOGI(kTag, "ears idle (duty 0)");
+    return ESP_OK;
 }
 
 bny::BusResult<void> Board::init_imu() {
@@ -87,7 +81,7 @@ bny::BusResult<void> Board::init_ina() {
         return std::unexpected(failure_from(rc));
     }
     const esp_err_t ack = i2c_master_probe(ina_i2c_bus_, bny::kInaAddress.value, 100);
-    ESP_LOGI(TAG, "ina226: addr 0x%02X %s", bny::kInaAddress.value, ack == ESP_OK ? "ACK" : "no ACK");
+    ESP_LOGI(kTag, "ina226: addr 0x%02X %s", bny::kInaAddress.value, ack == ESP_OK ? "ACK" : "no ACK");
 
     i2c_device_config_t dev{};
     dev.dev_addr_length = I2C_ADDR_BIT_LEN_7;
@@ -97,11 +91,7 @@ bny::BusResult<void> Board::init_ina() {
         return std::unexpected(failure_from(rc));
     }
     ina_bus_.emplace(ina_dev_, bny::kInaAddress);
-    // Mainboard shunt 2 mOhm, full-scale 16 A.
-    ina_.emplace(*ina_bus_,
-                 bny::InaConfig{.address = bny::kInaAddress,
-                                .full_scale_current = bny::Amps{16.0f},
-                                .shunt_resistance = bny::Ohms{0.002f}});
+    ina_.emplace(*ina_bus_, bny::InaConfig{});
     return {};
 }
 

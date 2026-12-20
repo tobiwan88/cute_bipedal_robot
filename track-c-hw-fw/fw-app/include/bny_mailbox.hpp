@@ -14,13 +14,13 @@ template <typename T> class Mailbox {
     };
 
     void publish(const T& value) {
-        const std::lock_guard<std::mutex> guard(mutex_);
+        const std::lock_guard guard(mutex_);
         snapshot_.value = value;
         ++snapshot_.version;
     }
 
     [[nodiscard]] Snapshot load_snapshot() const {
-        const std::lock_guard<std::mutex> guard(mutex_);
+        const std::lock_guard guard(mutex_);
         return snapshot_;
     }
 

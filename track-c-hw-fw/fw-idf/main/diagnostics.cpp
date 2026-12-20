@@ -4,15 +4,17 @@
 #include "pins.hpp"
 #include "task_util.hpp"
 
-static const char* TAG = "diag";
+constexpr const char* kTag = "diag";
 
 namespace bnyfw {
 namespace {
 
 constexpr UBaseType_t kQueueDepth = 4;
+constexpr const char* kCtrlTag = "ctrl";
+constexpr const char* kImuTag = "imu";
 
 void log_report(const CtrlReport& r) {
-    ESP_LOGI("ctrl",
+    ESP_LOGI(kCtrlTag,
              "busy avg/max %lld/%lld us, max period jitter %lld us, overruns %u, policy %s, blocked %s",
              (long long)r.timing.avg_busy_us(),
              (long long)r.timing.max_busy_us,
@@ -23,7 +25,7 @@ void log_report(const CtrlReport& r) {
 }
 
 void log_report(const ImuReport& r) {
-    ESP_LOGI("imu",
+    ESP_LOGI(kImuTag,
              "read attempts %u, samples %u, not ready %u, max loop period jitter %lld us, bus errors %u, "
              "coalesced INT1 notifications %u",
              (unsigned)r.timing.count,
@@ -40,7 +42,7 @@ void Diagnostics::start() {
     queue_ = xQueueCreate(kQueueDepth, sizeof(Report));
     if (!queue_ ||
         !detail::start_pinned_task("diag", &detail::task_trampoline<Diagnostics>, this, 3072, 1, bny_pins::kCoreIo)) {
-        ESP_LOGE(TAG, "diagnostics unavailable");
+        ESP_LOGE(kTag, "diagnostics unavailable");
         queue_ = nullptr;
     }
 }

@@ -5,19 +5,16 @@
 #include "esp_err.h"
 #include "esp_heap_caps.h"
 #include "esp_lcd_panel_io.h"
+#include "immovable.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 
 namespace bnyfw {
 
-class FaceDisplay {
+class FaceDisplay : private Immovable {
    public:
     explicit FaceDisplay(bny::CmdState& cmd);
-    FaceDisplay(const FaceDisplay&) = delete;
-    FaceDisplay(FaceDisplay&&) = delete;
-    FaceDisplay& operator=(const FaceDisplay&) = delete;
-    FaceDisplay& operator=(FaceDisplay&&) = delete;
 
     // A missing or faulty panel is reported, not fatal: boot continues without a face.
     [[nodiscard]] esp_err_t init_display();

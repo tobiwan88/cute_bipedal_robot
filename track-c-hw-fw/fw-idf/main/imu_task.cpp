@@ -9,7 +9,7 @@
 #include "sensor_isr.hpp"
 #include "task_util.hpp"
 
-static const char* TAG = "imu";
+constexpr const char* kTag = "imu";
 
 namespace bnyfw {
 namespace {
@@ -24,45 +24,38 @@ ImuTask::ImuTask(SharedState& shared, Board& board, Diagnostics& diagnostics)
 
 void ImuTask::start() {
     if (!detail::start_pinned_task("imu", &detail::task_trampoline<ImuTask>, this, 4096, 6, bny_pins::kCoreControl))
-        ESP_LOGE(TAG, "task create failed");
-}
-
-void ImuTask::int1_isr(void* arg) {
-    auto* self = static_cast<ImuTask*>(arg);
-    if (!self || !self->task_handle_) return;
-    BaseType_t woken = pdFALSE;
-    vTaskNotifyGiveFromISR(self->task_handle_, &woken);
-    if (woken == pdTRUE) portYIELD_FROM_ISR();
+        ESP_LOGE(kTag, "task create failed");
 }
 
 bool ImuTask::install_int1_isr() {
     task_handle_ = xTaskGetCurrentTaskHandle();
-    return detail::install_gpio_event_isr(bny_pins::PIN_IMU_INT1, GPIO_INTR_POSEDGE, &ImuTask::int1_isr, this, false);
+    return detail::install_gpio_event_isr(
+        bny_pins::PIN_IMU_INT1, GPIO_INTR_POSEDGE, &detail::wake_task_isr, &task_handle_, false);
 }
 
 void ImuTask::run() {
     if (auto rc = board_.init_imu(); !rc) {
-        ESP_LOGE(TAG, "SPI3 init failed (kind %d)", (int)rc.error().kind);
+        ESP_LOGE(kTag, "SPI3 init failed (kind %d)", (int)rc.error().kind);
         vTaskDelete(nullptr);
         return;
     }
     auto& imu = board_.imu();
     if (auto id = imu.who_am_i()) {
-        ESP_LOGI(TAG, "WHO_AM_I=0x%02X (expect 0x70 LSM6DSV16X)", *id);
+        ESP_LOGI(kTag, "WHO_AM_I=0x%02X (expect 0x%02X LSM6DSV16X)", *id, bny::kLsmWhoAmIId);
     } else {
-        ESP_LOGW(TAG, "WHO_AM_I read failed (expected while mainboard unpowered)");
+        ESP_LOGW(kTag, "WHO_AM_I read failed (expected while mainboard unpowered)");
     }
     if (auto init = imu.init(); !init) {
-        ESP_LOGE(TAG, "imu init failed kind=%d, reboot after checking power", (int)init.error().kind);
+        ESP_LOGE(kTag, "imu init failed kind=%d, reboot after checking power", (int)init.error().kind);
         vTaskDelete(nullptr);
         return;
     }
 
     // A latched data-ready line raises no new edge while still high, so the wait also polls at the IMU rate.
     if (install_int1_isr()) {
-        ESP_LOGI(TAG, "INT1 GPIO8 ISR installed (event wake, poll fallback)");
+        ESP_LOGI(kTag, "INT1 GPIO%d ISR installed (event wake, poll fallback)", (int)bny_pins::PIN_IMU_INT1);
     } else {
-        ESP_LOGW(TAG, "INT1 GPIO8 ISR install failed, polling fallback");
+        ESP_LOGW(kTag, "INT1 GPIO%d ISR install failed, polling fallback", (int)bny_pins::PIN_IMU_INT1);
     }
 
     bny::LoopTiming timing(1'000'000 / bny::cfg::kImuHz);

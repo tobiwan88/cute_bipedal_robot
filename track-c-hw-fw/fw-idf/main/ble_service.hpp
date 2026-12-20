@@ -6,6 +6,7 @@
 #include "host/ble_gap.h"
 #include "host/ble_gatt.h"
 #include "host/ble_hs.h"
+#include "immovable.hpp"
 #include "shared_state.hpp"
 #include "telemetry_sink.hpp"
 #include <atomic>
@@ -13,13 +14,9 @@
 
 namespace bnyfw {
 
-class BleService : public TelemetrySink {
+class BleService : public TelemetrySink, private Immovable {
    public:
     BleService(bny::CmdState& cmd, SharedState& shared);
-    BleService(const BleService&) = delete;
-    BleService(BleService&&) = delete;
-    BleService& operator=(const BleService&) = delete;
-    BleService& operator=(BleService&&) = delete;
 
     // Register after GAP/GATT init and before nimble_port_freertos_init. The server starts before sync.
     [[nodiscard]] bool register_gatt();

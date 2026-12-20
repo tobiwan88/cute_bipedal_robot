@@ -10,7 +10,7 @@
 #include "weights.hpp"
 #include <cstdint>
 
-static const char* TAG = "ctrl";
+constexpr const char* kTag = "ctrl";
 
 namespace bnyfw {
 namespace {
@@ -37,11 +37,11 @@ CtrlTask::CtrlTask(bny::CmdState& cmd, SharedState& shared, TelemetrySink& telem
 
 void CtrlTask::start() {
     if (!detail::start_pinned_task("ctrl", &detail::task_trampoline<CtrlTask>, this, 8192, 5, bny_pins::kCoreControl))
-        ESP_LOGE(TAG, "task create failed");
+        ESP_LOGE(kTag, "task create failed");
 }
 
 void CtrlTask::run() {
-    if (!bny_weights_i8()) ESP_LOGW(TAG, "no generated weights, holding the neutral pose");
+    if (!bny_weights_i8()) ESP_LOGW(kTag, "no generated weights, holding the neutral pose");
 
     uint32_t tick = 0;
     bny::LoopTiming timing(kControlPeriodMs * 1000);

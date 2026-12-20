@@ -6,10 +6,23 @@
 #include "driver/i2c_master.h"
 #include "driver/spi_master.h"
 #include "driver/uart.h"
+#include "esp_err.h"
 #include <cstddef>
 #include <span>
 
 namespace bnyfw {
+
+[[nodiscard]] inline bny::BusFailure failure_from(esp_err_t rc) {
+    switch (rc) {
+    case ESP_ERR_TIMEOUT:
+        return bny::bus_failure(bny::BusError::Timeout);
+    case ESP_ERR_INVALID_ARG:
+    case ESP_ERR_INVALID_SIZE:
+        return bny::bus_failure(bny::BusError::InvalidArgument);
+    default:
+        return bny::bus_failure(bny::BusError::Nack);
+    }
+}
 
 class EspSpiBus {
    public:

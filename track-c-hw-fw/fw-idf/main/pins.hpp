@@ -39,6 +39,9 @@ struct ServoBusPins {
     gpio_num_t tx_en_n; // active-low OE#
 };
 
+inline constexpr std::size_t kServosPerBus = 5;
+inline constexpr std::size_t kServoCount = 2 * kServosPerBus;
+
 // Bus L first (servo ids 1..5), then bus R (ids 1..5 mapped to fault bits 5..9).
 inline constexpr std::array<ServoBusPins, 2> kServoBuses{{
     {UART_NUM_1, PIN_BUS_L_TX, PIN_BUS_L_RX, PIN_BUS_L_TX_EN_N},

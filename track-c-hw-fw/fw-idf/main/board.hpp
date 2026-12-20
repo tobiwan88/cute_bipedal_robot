@@ -6,6 +6,8 @@
 #include "driver/i2c_master.h"
 #include "driver/spi_master.h"
 #include "esp_buses.hpp"
+#include "esp_err.h"
+#include "immovable.hpp"
 #include "ina226.hpp"
 #include "lsm6dsv16x.hpp"
 #include "sts_bus.hpp"
@@ -14,18 +16,14 @@
 
 namespace bnyfw {
 
-class Board {
+class Board : private Immovable {
    public:
     Board() = default;
-    Board(const Board&) = delete;
-    Board(Board&&) = delete;
-    Board& operator=(const Board&) = delete;
-    Board& operator=(Board&&) = delete;
 
     // SERVO_EN low first at boot: the servo rail stays off.
-    void init_servo_en();
+    [[nodiscard]] esp_err_t init_servo_en();
     // Ears: LEDC 50 Hz at duty 0 (idle); no ear motion until the engineer's go.
-    void init_ears();
+    [[nodiscard]] esp_err_t init_ears();
 
     // Build SPI3 + the bound IMU driver. Call once, before imu().
     [[nodiscard]] bny::BusResult<void> init_imu();
@@ -33,7 +31,7 @@ class Board {
         return *imu_;
     }
 
-    // Build the I2C bus + INA226 driver (2 mOhm mainboard shunt, 16 A full scale).
+    // Build the I2C bus + INA226 driver (mainboard shunt and range: bny::InaConfig defaults).
     [[nodiscard]] bny::BusResult<void> init_ina();
     [[nodiscard]] bny::Ina226<EspI2cBus>& ina() {
         return *ina_;

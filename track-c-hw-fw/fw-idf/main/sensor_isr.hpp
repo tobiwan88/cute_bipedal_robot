@@ -2,9 +2,21 @@
 // GPIO-event ISR installer for the sensor tasks. ESP_ERR_INVALID_STATE from the second install means the ISR
 // service already exists, which is fine. Any failure returns false; callers log and keep polling.
 #include "driver/gpio.h"
+#include "esp_attr.h"
 #include "esp_err.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 
 namespace bnyfw::detail {
+
+// ISR body shared by the sensor tasks: arg points at the waiting task's handle.
+inline void IRAM_ATTR wake_task_isr(void* arg) {
+    const TaskHandle_t task = *static_cast<TaskHandle_t*>(arg);
+    if (!task) return;
+    BaseType_t woken = pdFALSE;
+    vTaskNotifyGiveFromISR(task, &woken);
+    if (woken == pdTRUE) portYIELD_FROM_ISR();
+}
 
 inline bool
 install_gpio_event_isr(gpio_num_t pin, gpio_int_type_t intr_type, gpio_isr_t handler, void* arg, bool pull_up) {

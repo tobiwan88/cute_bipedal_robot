@@ -6,23 +6,19 @@
 #include "diagnostics.hpp"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "immovable.hpp"
 #include "shared_state.hpp"
 
 namespace bnyfw {
 
-class ImuTask {
+class ImuTask : private Immovable {
    public:
     ImuTask(SharedState& shared, Board& board, Diagnostics& diagnostics);
-    ImuTask(const ImuTask&) = delete;
-    ImuTask(ImuTask&&) = delete;
-    ImuTask& operator=(const ImuTask&) = delete;
-    ImuTask& operator=(ImuTask&&) = delete;
 
     void start(); // core 1, priority 6
     void run();
 
    private:
-    static void IRAM_ATTR int1_isr(void* arg);
     bool install_int1_isr();
 
     SharedState& shared_;
