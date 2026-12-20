@@ -288,7 +288,7 @@ BOM_PARTS = [
         "Hip-Roll-zu-Pitch-Sattel (L+R)",
         "2×",
         "PETG 4w/25%",
-        "14.6 g",
+        "14.7 g",
         "petg_25_hip_roll",
     ),
     ("P04", "Thigh Link (L+R)", "2×", "PETG 4w/15%", "37.4 g", "petg_15_support"),
