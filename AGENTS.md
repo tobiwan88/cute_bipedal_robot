@@ -23,6 +23,8 @@ firmware on ESP32, RL that runs on a Mac.
 ## Open (not in code/config)
 - Servo #1 unmeasured: STS3215 body, axes, M2 grids, spline, rear boss (idler MF105ZZ vs printed hub); DM-S0020 ear servo
   size and 5 V rating (runs 4.0 V until verified). Print P13 first, pick fits, set `print.*` keys, then P05+P06 fit print.
+- P03 hip roll bracket (photo match): the front horn cheek broke at the tie beam during support removal.
+  Check local support release and trial a wider, gusseted RollCheekF–TieBeam joint with servo and horn clearance verified.
 - Bench gates before motion: actuator kp/kv/deadband/latency, load-switch P-FET pick (measure servo input capacitance),
   mainboard power path verified before IMU/servo readback. STS register addresses UNVERIFIED; first servo-bus test confirms the driver's TX-echo handling (ping must return OK); servo RX only behind the
   10 k / 20 k divider (pins not 5 V tolerant).
