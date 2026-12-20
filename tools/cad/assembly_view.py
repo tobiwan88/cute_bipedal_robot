@@ -281,6 +281,36 @@ class AssemblyBuilder:
         ET.SubElement(self.bodies[body], "geom", attrs)
         self.placements[geom_name] = (body, np.array(pos_mm, float), mirror)
 
+    def add_servo(
+        self,
+        body: str,
+        geom_name: str,
+        pos_mm: list[float],
+        fallback_centre_mm: list[float],
+        fallback_size_mm: list[float],
+        mirror: bool = False,
+        xyaxes: str | None = None,
+    ) -> None:
+        if "servos" not in self.active or body not in self.bodies:
+            return
+        mesh_name = self._ensure_mesh_asset("ST3215_servo", mirror)
+        if mesh_name is None:
+            self.add_box(
+                body, geom_name, fallback_centre_mm, fallback_size_mm, "servo", "servos"
+            )
+            return
+        attrs = {
+            "class": "cad",
+            "name": geom_name,
+            "type": "mesh",
+            "mesh": mesh_name,
+            "pos": fmt_vec(*[mm_to_m(v) for v in pos_mm]),
+            "rgba": self.rgba.get("servo", "0.14 0.14 0.16 1"),
+        }
+        if xyaxes:
+            attrs["xyaxes"] = xyaxes
+        ET.SubElement(self.bodies[body], "geom", attrs)
+
     def add_box(
         self,
         body: str,
@@ -342,7 +372,9 @@ class AssemblyBuilder:
         plate_t = pelvis["thickness"]
         half_hip = legs["hip_spacing"] / 2.0
         body_len, body_wid, _ = servo["body"]
-        main_h, axis_off = servo["main_body_height"], servo["axis_from_shaft_end"]
+        main_h = servo["main_body_height"]
+        case_h = servo.get("case_height", main_h)
+        axis_off = servo["axis_from_shaft_end"]
         cap_z = main_h + prt["clearance"]
         servo_xc, servo_xl = span(-(body_len - axis_off), axis_off)
 
@@ -361,13 +393,13 @@ class AssemblyBuilder:
                 [0, side * half_hip, cap_z],
                 mirror=side < 0,
             )
-            self.add_box(
+            self.add_servo(
                 "torso",
                 f"{prefix}_yaw_servo",
+                [0, side * half_hip, case_h / 2.0],
                 [servo_xc, side * half_hip, main_h / 2.0],
                 [servo_xl, body_wid, main_h],
-                "servo",
-                "servos",
+                xyaxes="0 1 0 0 0 -1",
             )
 
         bat_l, bat_w, bat_h = ph["battery"]
@@ -486,13 +518,13 @@ class AssemblyBuilder:
                 [0, 0, 0],
                 mirror=side < 0,
             )
-            self.add_box(
+            self.add_servo(
                 f"{prefix}_hip_yaw",
                 f"{prefix}_roll_servo",
+                [0, 0, -yaw_to_roll],
                 [0, roll_yc, -yaw_to_roll],
                 [main_h, roll_yl, body_wid],
-                "servo",
-                "servos",
+                xyaxes="0 0 -1 1 0 0" if side > 0 else "0 0 1 1 0 0",
             )
 
             self.add_mesh(
@@ -502,13 +534,14 @@ class AssemblyBuilder:
                 [0, 0, 0],
                 mirror=side < 0,
             )
-            self.add_box(
+            self.add_servo(
                 f"{prefix}_hip_roll",
                 f"{prefix}_pitch_servo",
+                [0, 0, -roll_to_pitch],
                 [servo_xc, 0, -roll_to_pitch],
                 [servo_xl, main_h, body_wid],
-                "servo",
-                "servos",
+                mirror=side < 0,
+                xyaxes="0 0 1 0 1 0",
             )
 
             self.add_mesh(
@@ -525,13 +558,13 @@ class AssemblyBuilder:
                 [0, 0, -legs["thigh"]],
                 mirror=mir,
             )
-            self.add_box(
+            self.add_servo(
                 f"{prefix}_thigh",
                 f"{prefix}_knee_servo",
+                [0, 0, -legs["thigh"]],
                 [0, 0, -legs["thigh"] + link_zc],
                 [body_wid, main_h, link_zl],
-                "servo",
-                "servos",
+                mirror=mir,
             )
             self.add_mesh(
                 f"{prefix}_shin",
@@ -547,13 +580,13 @@ class AssemblyBuilder:
                 [0, 0, -legs["shin"]],
                 mirror=mir,
             )
-            self.add_box(
+            self.add_servo(
                 f"{prefix}_shin",
                 f"{prefix}_ankle_servo",
+                [0, 0, -legs["shin"]],
                 [0, 0, -legs["shin"] + link_zc],
                 [body_wid, main_h, link_zl],
-                "servo",
-                "servos",
+                mirror=mir,
             )
             self.add_mesh(
                 f"{prefix}_foot",
