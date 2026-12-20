@@ -63,7 +63,7 @@ struct GravityDirectionTag;
 
 using MillimetresPerSecond = StrongValue<MillimetresPerSecondTag, int16_t>;
 using MilliradiansPerSecond = StrongValue<MilliradiansPerSecondTag, int16_t>;
-using Milliseconds = StrongValue<MillisecondsTag, uint32_t>;
+using Milliseconds = StrongValue<MillisecondsTag, uint64_t>;
 using Microseconds = StrongValue<MicrosecondsTag, uint32_t>;
 using Degrees = StrongValue<DegreesTag, int8_t>;
 using Centidegrees = StrongValue<CentidegreesTag, int16_t>;
@@ -95,9 +95,9 @@ constexpr MetresPerSecond metres_per_second(MillimetresPerSecond speed) {
 constexpr RadiansPerSecond radians_per_second(MilliradiansPerSecond rate) {
     return RadiansPerSecond{static_cast<float>(rate.value) / 1000.0f};
 }
-// Unsigned wraparound subtraction: correct elapsed time across a 32-bit wrap.
+// Keep monotonic timestamps wide. Only the wire uptime wraps at 32 bits.
 constexpr Milliseconds elapsed_milliseconds(Milliseconds now, Milliseconds earlier) {
-    return Milliseconds{static_cast<uint32_t>(now.value - earlier.value)};
+    return Milliseconds{now.value - earlier.value};
 }
 
 // Saturating float -> int16 conversion for wire/telemetry fields.

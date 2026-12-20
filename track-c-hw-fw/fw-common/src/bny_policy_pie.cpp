@@ -161,6 +161,7 @@ static float quantize_act_s8(const float* x, uint16_t n, int8_t* q) {
     float amax = 0.0f;
     for (uint16_t i = 0; i < n; i++) {
         float v = fabsf(x[i]);
+        if (!isfinite(v)) return NAN;
         if (v > amax) {
             amax = v;
         }
@@ -170,6 +171,7 @@ static float quantize_act_s8(const float* x, uint16_t n, int8_t* q) {
         return 0.0f;
     }
     const float inv = 127.0f / amax;
+    if (!isfinite(inv)) return NAN;
     /* Round-to-nearest via the 2^23 magic add + bitcast extract: |v| <= 127
      * (x is bounded by amax), so v + 1.5*2^23 lands in [2^23, 2^24) where the
      * float mantissa holds round(v) + 2^22 — no fcvt, no clamp branches (the
@@ -183,7 +185,7 @@ static float quantize_act_s8(const float* x, uint16_t n, int8_t* q) {
     return amax / 127.0f;
 }
 
-static void eval_valid_pie(const bny_policy_i8_t* net, bny_policy_pie_ctx_t* ctx, const float* obs, float* out_act) {
+static bool eval_valid_pie(const bny_policy_i8_t* net, bny_policy_pie_ctx_t* ctx, const float* obs, float* out_act) {
 #if defined(BNY_POLICY_HAS_PIE) && defined(__riscv)
     pie_unaligned_enable();
 #endif
@@ -201,6 +203,7 @@ static void eval_valid_pie(const bny_policy_i8_t* net, bny_policy_pie_ctx_t* ctx
         const uint16_t stride = L->stride ? L->stride : L->in_dim;
         const bool is_last = (li + 1u == net->num_layers);
         const float sx = quantize_act_s8(act_in, L->in_dim, ctx->q);
+        if (!isfinite(sx)) return false;
         if (stride > L->in_dim) {
             memset(ctx->q + L->in_dim, 0, stride - L->in_dim); /* padded weight columns are zero */
         }
@@ -208,6 +211,7 @@ static void eval_valid_pie(const bny_policy_i8_t* net, bny_policy_pie_ctx_t* ctx
             const int8_t* wr = L->w + (size_t)r * stride;
             const int32_t dot = dot_s8_fast(ctx->q, wr, stride);
             const float y = (float)dot * (sx * L->scale[r]) + L->bias[r];
+            if (!isfinite(y)) return false; // Before ELU lookup or tanh saturation.
             act_out[r] = act_fn_pie(y, is_last);
         }
         float* tmp = act_in;
@@ -215,12 +219,12 @@ static void eval_valid_pie(const bny_policy_i8_t* net, bny_policy_pie_ctx_t* ctx
         act_out = tmp;
     }
     memcpy(out_act, act_in, net->act_dim * sizeof(float));
+    return true;
 }
 
 bool bny_policy_eval_pie(const bny_policy_i8_t* net, bny_policy_pie_ctx_t* ctx, const float* obs, float* out_act) {
     if (!net || !ctx || !obs || !out_act || !bny::detail::valid_shape(*net)) return false;
-    eval_valid_pie(net, ctx, obs, out_act);
-    return true;
+    return eval_valid_pie(net, ctx, obs, out_act);
 }
 
 bool bny_policy_step_pie(const bny_policy_i8_t* net,
@@ -234,7 +238,7 @@ bool bny_policy_step_pie(const bny_policy_i8_t* net,
         return false;
     const float* obs = bny_obs_stack_push(&ctrl->stack, raw_obs);
     float act_raw[BNY_ACT_DIM];
-    eval_valid_pie(net, ctx, obs, act_raw);
-    bny_action_to_target(ctrl, act_raw, q0, out_q_target);
-    return true;
+    if (eval_valid_pie(net, ctx, obs, act_raw) && bny_action_to_target(ctrl, act_raw, q0, out_q_target)) return true;
+    bny_ctrl_init(ctrl, ctrl->stack.history, &ctrl->action_map, nullptr);
+    return false;
 }

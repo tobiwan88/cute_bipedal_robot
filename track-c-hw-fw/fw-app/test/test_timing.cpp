@@ -31,11 +31,18 @@ int main() {
     bny::ImuCounts counts;
     for (int i = 0; i < 1000; ++i) {
         assert(!imu.begin(i * 1000));
-        counts.record(false, i == 0 ? 4 : 0);
+        counts.record(bny::ImuRead::Error, i == 0 ? 4 : 0);
     }
     const auto failed = imu.begin(1'000'000);
     assert(failed && failed->count == counts.read_failures && failed->max_jitter_us == 0);
     assert(counts.coalesced_notifications == 3);
-    counts.record(true, 1);
+    const bny::BusResult<int> pending = std::unexpected(bny::bus_failure(bny::BusError::NotReady));
+    const bny::BusResult<int> failed_read = std::unexpected(bny::bus_failure(bny::BusError::ShortTransfer));
+    assert(bny::imu_read_status(failed_read) == bny::ImuRead::Error);
+    counts.record(bny::imu_read_status(pending), 0);
+    assert(counts.not_ready == 1);
+    assert(counts.samples == 0 && counts.read_failures == 1000);
+    counts.record(bny::imu_read_status(bny::BusResult<int>{42}), 1);
+    assert(counts.samples == 1);
     assert(counts.read_failures == 1000 && counts.coalesced_notifications == 3);
 }

@@ -1,4 +1,5 @@
 #pragma once
+#include "bny_bus.hpp"
 #include <algorithm>
 #include <cstdint>
 #include <cstdlib>
@@ -64,12 +65,23 @@ class LoopTiming {
     TimingWindow window_;
 };
 
+enum class ImuRead { Sample, NotReady, Error };
+
+template <typename T> constexpr ImuRead imu_read_status(const BusResult<T>& sample) {
+    if (sample) return ImuRead::Sample;
+    return sample.error().kind == BusError::NotReady ? ImuRead::NotReady : ImuRead::Error;
+}
+
 struct ImuCounts {
+    uint32_t samples = 0;
+    uint32_t not_ready = 0;
     uint32_t read_failures = 0;
     uint32_t coalesced_notifications = 0;
 
-    void record(bool success, uint32_t notifications) {
-        if (!success) ++read_failures;
+    void record(ImuRead status, uint32_t notifications) {
+        if (status == ImuRead::Sample) ++samples;
+        if (status == ImuRead::NotReady) ++not_ready;
+        if (status == ImuRead::Error) ++read_failures;
         if (notifications > 1) coalesced_notifications += notifications - 1;
     }
 };

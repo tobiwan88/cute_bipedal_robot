@@ -29,7 +29,7 @@ void est_init(Estimator& est, const Acceleration& acc_m_s2) {
 
 void est_update(Estimator& est, const Acceleration& acc_m_s2, const AngularVelocity& gyro_rad_s, Seconds dt_s) {
     if (!(dt_s.value > 0.0f)) return; // dt <= 0 (or NaN): no-op
-    if (!est.initialized) {
+    if (!est.initialized || dt_s.value > kMaxEstimateAge.value / 1000.0f) {
         est_init(est, acc_m_s2);
         return;
     }

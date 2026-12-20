@@ -1,6 +1,7 @@
 #include "bny_policy.h"
 #include "bny_policy_pie.h"
 #include <assert.h>
+#include <initializer_list>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -309,6 +310,37 @@ int main(void) {
         printf(")\n");
         assert(fix_dq <= 0.10f);
     }
+
+    // A nonfinite value must never turn into a plausible action or partially update the filter.
+    bny_policy_pie_ctx_t scratch{};
+    in135[0] = NAN;
+    assert(!bny_policy_eval_i8(&pi8, in135, out_i8));
+    assert(!bny_policy_eval_pie(&pi8, &scratch, in135, out_i8));
+    bny_ctrl_state_t state{};
+    for (bool pie : {false, true}) {
+        bny_ctrl_init(&state, 3, &map, o0);
+        const auto step = [&](const float* raw) {
+            return pie ? bny_policy_step_pie(&pi8, &scratch, &state, raw, q0, qt)
+                       : bny_policy_step_i8(&pi8, &state, raw, q0, qt);
+        };
+        state.last_act[0] = 0.5f;
+        assert(!step(in135));
+        assert(!state.stack.initialized && state.last_act[0] == 0);
+        assert(step(o1));
+        for (size_t h = 0; h < state.stack.history; ++h)
+            assert(memcmp(state.stack.buf + h * BNY_OBS_BASE_DIM, o1, sizeof(o1)) == 0);
+    }
+    state = {};
+    state.action_map.filter_new = 1.0f;
+    float actions[BNY_ACT_DIM]{}, targets[BNY_ACT_DIM]{};
+    actions[0] = 1.0f;
+    actions[BNY_ACT_DIM - 1] = INFINITY;
+    assert(!bny_action_to_target(&state, actions, q0, targets));
+    assert(state.last_act[0] == 0.0f);
+    actions[BNY_ACT_DIM - 1] = 0.0f;
+    state.action_map.scale[0] = INFINITY;
+    assert(!bny_action_to_target(&state, actions, q0, targets));
+    assert(state.last_act[0] == 0.0f);
 
     printf("test_policy: all passed\n");
     return 0;

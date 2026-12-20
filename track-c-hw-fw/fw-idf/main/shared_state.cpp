@@ -19,7 +19,7 @@ bny_telem_t SharedState::build_telem() const {
     }
     t.max_servo_temp_c = 0; // the bus task only pings; no temperature reads yet
     t.servo_fault_mask = servo_fault_mask_.load(std::memory_order_relaxed);
-    t.uptime_ms = now_milliseconds().value;
+    t.uptime_ms = static_cast<uint32_t>(now_milliseconds().value);
     t.loop_overruns = static_cast<uint16_t>(std::min<uint32_t>(loop_overruns_.load(std::memory_order_relaxed), 0xFFFF));
     return t;
 }

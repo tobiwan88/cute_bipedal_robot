@@ -21,6 +21,7 @@ enum class BusError : std::uint8_t {
     BadEcho,         // half-duplex bus: received bytes differ from what was sent
     ServoError,      // servo answered with error bits (see BusFailure::servo_error)
     InvalidArgument, // bad config/lengths caught before touching the bus
+    NotReady,        // No new sensor sample yet.
 };
 
 struct BusFailure {

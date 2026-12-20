@@ -48,6 +48,15 @@ consteval JointAngles make_neutral_pose() {
 }
 inline constexpr JointAngles kNeutralPose = make_neutral_pose();
 
+constexpr bool within_joint_limits(const JointAngles& pose) {
+    for (std::size_t i = 0; i < pose.size(); ++i) {
+        const auto& limits = kJointLimitRad[i];
+        if (!(limits[0] <= pose[i].value && pose[i].value <= limits[1])) return false;
+    }
+    return true;
+}
+static_assert(within_joint_limits(kNeutralPose));
+
 consteval bny_action_map_t make_action_map() {
     bny_action_map_t map{};
     for (std::size_t i = 0; i < kActionCount; ++i)

@@ -8,6 +8,7 @@
 #include "bny_units.hpp"
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <span>
 
 namespace bny {
@@ -22,9 +23,51 @@ struct ControlTelemetry {
     bool operator==(const ControlTelemetry&) const = default;
 };
 
+// Every outcome inhibits physical output. Successful inference yields dry-run targets only.
+enum class MotionBlock {
+    Command,
+    Estop,
+    Estimate,
+    Fallen,
+    Timing,
+    Policy,
+    MissingFeedback,
+    StaleFeedback,
+    InvalidFeedback,
+    HardwareLock
+};
+
+constexpr const char* block_name(MotionBlock block) {
+    switch (block) {
+    case MotionBlock::Command:
+        return "command";
+    case MotionBlock::Estop:
+        return "estop";
+    case MotionBlock::Estimate:
+        return "estimate";
+    case MotionBlock::Fallen:
+        return "fallen";
+    case MotionBlock::Timing:
+        return "timing";
+    case MotionBlock::Policy:
+        return "policy";
+    case MotionBlock::MissingFeedback:
+        return "no-feedback";
+    case MotionBlock::StaleFeedback:
+        return "stale-feedback";
+    case MotionBlock::InvalidFeedback:
+        return "invalid-feedback";
+    case MotionBlock::HardwareLock:
+        return "hardware-lock";
+    }
+    return "unknown";
+}
+
 struct ControlResult {
-    JointAngles q_target{};  // within cfg::kJointLimitRad; the neutral pose while the policy is unavailable
-    bool policy_ran = false; // false: no weights, or the net rejected the observation
+    static constexpr bool output_allowed = false;
+    MotionBlock blocked_by = MotionBlock::Command;
+    JointAngles q_target{}; // within cfg::kJointLimitRad; the neutral pose while the policy is unavailable
+    bool policy_ran = false;
     float gait_frequency_hz = 0.0f;
     Radians gait_phase{};
     ControlTelemetry telemetry{};
@@ -34,6 +77,7 @@ struct ControlResult {
 struct JointFeedback {
     JointAngles position{};
     std::array<RadiansPerSecond, cfg::kActionCount> velocity{};
+    std::optional<Milliseconds> sampled_at{};
 };
 
 class Controller {
@@ -42,7 +86,7 @@ class Controller {
     Controller(const bny_policy_i8_t* net, const JointAngles& neutral_pose);
 
     [[nodiscard]] ControlResult tick(const EstSnapshot& estimate,
-                                     const Cmd& effective_command,
+                                     const CmdSnapshot& command,
                                      Seconds dt,
                                      const JointFeedback* joints = nullptr,
                                      bool include_telemetry = true);
@@ -60,6 +104,9 @@ class Controller {
     JointAngles neutral_pose_;
     PolicyJointRadians neutral_radians_{};
     Radians gait_phase_{};
+    bool estop_latched_ = false;
+    bool fall_latched_ = false;
+    std::optional<Milliseconds> first_fall_;
     PolicyObservation observation_{};
     bny_ctrl_state_t ctrl_{};
     bny_policy_pie_ctx_t pie_{};

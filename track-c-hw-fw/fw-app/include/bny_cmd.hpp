@@ -2,10 +2,11 @@
 // Latest command from the BLE client. No fresh command within the watchdog window -> zero velocity.
 #include "bny_config_gen.hpp"
 #include "bny_link.h"
-#include "bny_mailbox.hpp"
 #include "bny_units.hpp"
 #include <array>
 #include <cstdint>
+#include <mutex>
+#include <optional>
 
 namespace bny {
 
@@ -36,39 +37,49 @@ constexpr uint8_t mode_to_wire(Mode mode) {
     return static_cast<uint8_t>(mode <= Mode::Bounce ? mode : Mode::Estop);
 }
 
+struct CmdSnapshot {
+    Cmd effective{};
+    Milliseconds checked_at{};
+    bool fresh = false;
+};
+
 class CmdState {
    public:
     void set(const Cmd& command) {
-        slot_.publish(command);
+        const std::lock_guard lock(mutex_);
+        // Latch even a stop followed by a walk between control ticks. Only reboot clears it.
+        if (latest_ && latest_->mode == Mode::Estop) return;
+        latest_ = command;
+        if (command.mode > Mode::Bounce) latest_->mode = Mode::Estop;
     }
     [[nodiscard]] bool expired(Milliseconds now) const {
-        const auto snapshot = slot_.load_snapshot();
-        return expired(snapshot.value, snapshot.version != 0, now);
+        return !snapshot(now).fresh;
     }
-    // Effective command: expired or Estop -> zero velocities; an expired Bounce falls back to Stand.
     [[nodiscard]] Cmd effective(Milliseconds now) const {
-        const auto snapshot = slot_.load_snapshot();
-        return effective_of(snapshot.value, snapshot.version != 0, now);
+        return snapshot(now).effective;
     }
-
-   private:
-    static bool expired(const Cmd& command, bool seen, Milliseconds now) {
-        return !seen ||
-               elapsed_milliseconds(now, command.received_at) > Milliseconds{cfg::kCommandWatchdogTimeoutMilliseconds};
+    [[nodiscard]] CmdSnapshot snapshot(Milliseconds now) const {
+        return snapshot_with_clock([now] { return now; });
     }
-    static Cmd effective_of(const Cmd& command, bool seen, Milliseconds now) {
-        Cmd effective_command = command;
-        const bool silent = expired(command, seen, now);
+    template <typename Clock> [[nodiscard]] CmdSnapshot snapshot_with_clock(Clock clock) const {
+        const std::lock_guard lock(mutex_);
+        const Milliseconds now = clock();
+        Cmd effective_command = latest_.value_or(Cmd{});
+        const bool silent = !latest_ || elapsed_milliseconds(now, effective_command.received_at) >
+                                            Milliseconds{cfg::kCommandWatchdogTimeoutMilliseconds};
+        // The face and mode telemetry still use the effective command while inference is blocked.
         if (silent && effective_command.mode == Mode::Bounce) effective_command.mode = Mode::Stand;
         if (silent || effective_command.mode == Mode::Estop) {
             effective_command.forward_speed = {};
             effective_command.lateral_speed = {};
             effective_command.yaw_rate = {};
         }
-        return effective_command;
+        return {effective_command, now, !silent};
     }
 
-    Mailbox<Cmd> slot_;
+   private:
+    mutable std::mutex mutex_;
+    std::optional<Cmd> latest_;
 };
 
 } // namespace bny

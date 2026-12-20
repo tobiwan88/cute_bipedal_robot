@@ -56,17 +56,20 @@ void CtrlTask::run() {
         const auto report = timing.begin(start_us);
         const bool publish = ++tick == kTicksPerTelemetry;
         // q_target is never sent.
+        const auto estimate = shared_.estimate();
         const auto result =
-            controller_.tick(shared_.estimate(), cmd_.effective(now_milliseconds()), dt, nullptr, publish);
+            controller_.tick(estimate, cmd_.snapshot_with_clock(now_milliseconds), dt, nullptr, publish);
         if (report) {
             ESP_LOGI(TAG,
-                     "busy avg/max %lld/%lld us, max period jitter %lld us, overruns %u, notify failures %u, policy %s",
+                     "busy avg/max %lld/%lld us, max period jitter %lld us, overruns %u, notify failures %u, policy "
+                     "%s, blocked %s",
                      (long long)report->avg_busy_us(),
                      (long long)report->max_busy_us,
                      (long long)report->max_jitter_us,
                      overruns,
                      notify_failures,
-                     result.policy_ran ? "ran" : "idle");
+                     result.policy_ran ? "ran" : "idle",
+                     bny::block_name(result.blocked_by));
             overruns = notify_failures = 0;
         }
         if (publish) {

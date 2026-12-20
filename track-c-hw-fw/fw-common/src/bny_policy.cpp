@@ -49,7 +49,7 @@ void bny_ctrl_init(bny_ctrl_state_t* ctrl, uint8_t history, const bny_action_map
     }
 }
 
-static void eval_valid_i8(const bny_policy_i8_t* net, const float* obs, float* out_act) {
+static bool eval_valid_i8(const bny_policy_i8_t* net, const float* obs, float* out_act) {
     float buf_a[BNY_MAX_WIDTH];
     float buf_b[BNY_MAX_WIDTH];
     memcpy(buf_a, obs, net->obs_dim * sizeof(float));
@@ -72,33 +72,40 @@ static void eval_valid_i8(const bny_policy_i8_t* net, const float* obs, float* o
                 acc += x_in[c] * (float)wr[c];
             }
             float y = acc * L->scale[r] + L->bias[r];
+            if (!isfinite(y)) return false;
             x_out[r] = act_fn(y, is_last);
         }
         x_in = x_out;
         x_out = (x_out == buf_a) ? buf_b : buf_a;
     }
     memcpy(out_act, x_in, net->act_dim * sizeof(float));
+    return true;
 }
 
 bool bny_policy_eval_i8(const bny_policy_i8_t* net, const float* obs, float* out_act) {
     if (!net || !obs || !out_act || !bny::detail::valid_shape(*net)) return false;
-    eval_valid_i8(net, obs, out_act);
-    return true;
+    return eval_valid_i8(net, obs, out_act);
 }
 
-void bny_action_to_target(bny_ctrl_state_t* ctrl,
+bool bny_action_to_target(bny_ctrl_state_t* ctrl,
                           const float act_raw[BNY_ACT_DIM],
                           const float q0[BNY_ACT_DIM],
                           float out_q_target[BNY_ACT_DIM]) {
+    float next[BNY_ACT_DIM], targets[BNY_ACT_DIM];
     const float keep = 1.0f - ctrl->action_map.filter_new;
     for (uint8_t j = 0; j < BNY_ACT_DIM; j++) {
         float a = act_raw[j];
+        if (!isfinite(a)) return false;
         if (a > 1.0f) a = 1.0f;
         if (a < -1.0f) a = -1.0f;
         const float filtered = ctrl->action_map.filter_new * a + keep * ctrl->last_act[j];
-        ctrl->last_act[j] = filtered;
-        out_q_target[j] = q0[j] + ctrl->action_map.scale[j] * filtered;
+        next[j] = filtered;
+        targets[j] = q0[j] + ctrl->action_map.scale[j] * filtered;
+        if (!isfinite(filtered) || !isfinite(targets[j])) return false;
     }
+    memcpy(ctrl->last_act, next, sizeof(next));
+    memcpy(out_q_target, targets, sizeof(targets));
+    return true;
 }
 
 bool bny_policy_step_i8(const bny_policy_i8_t* net,
@@ -111,7 +118,7 @@ bool bny_policy_step_i8(const bny_policy_i8_t* net,
         return false;
     const float* obs = bny_obs_stack_push(&ctrl->stack, raw_obs);
     float act_raw[BNY_ACT_DIM];
-    eval_valid_i8(net, obs, act_raw);
-    bny_action_to_target(ctrl, act_raw, q0, out_q_target);
-    return true;
+    if (eval_valid_i8(net, obs, act_raw) && bny_action_to_target(ctrl, act_raw, q0, out_q_target)) return true;
+    bny_ctrl_init(ctrl, ctrl->stack.history, &ctrl->action_map, nullptr);
+    return false;
 }

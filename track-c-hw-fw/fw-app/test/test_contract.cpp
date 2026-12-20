@@ -61,8 +61,9 @@ int main() {
                           mode_from_wire(s.mode)};
         const EstSnapshot estimate{.gravity_direction = GravityDirection{{s.imu[0], s.imu[1], s.imu[2]}},
                                    .angular_velocity = AngularVelocity{{s.imu[3], s.imu[4], s.imu[5]}},
-                                   .initialized = true};
-        JointFeedback joints;
+                                   .initialized = true,
+                                   .sampled_at = bny::Milliseconds{}};
+        JointFeedback joints{.sampled_at = Milliseconds{}};
         for (std::size_t j = 0; j < 10; ++j) {
             joints.position[j] = Radians{s.q[j]};
             joints.velocity[j] = RadiansPerSecond{s.qd[j]};
@@ -70,7 +71,7 @@ int main() {
         if (mode_to_wire(command.mode) != s.mode && failures++ < 10)
             std::printf("step %d: wire mode %d does not round-trip\n", step, s.mode);
         replay.set_action(s.action);
-        const auto result = controller.tick(estimate, command, Seconds{1.0f / cfg::kPolicyHz}, &joints);
+        const auto result = controller.tick(estimate, {command, {}, true}, Seconds{1.0f / cfg::kPolicyHz}, &joints);
         const auto stack = controller.stacked_observation();
         if (!result.policy_ran) {
             std::printf("step %d: policy failed\n", step);

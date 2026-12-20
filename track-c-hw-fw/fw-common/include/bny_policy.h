@@ -68,7 +68,7 @@ void bny_ctrl_init(bny_ctrl_state_t* ctrl, uint8_t history, const bny_action_map
 bool bny_policy_eval_i8(const bny_policy_i8_t* net, const float* obs, float* out_act);
 
 /* Clamp the raw action to [-1, 1], filter it into ctrl->last_act and map it to joint targets. */
-void bny_action_to_target(bny_ctrl_state_t* ctrl,
+bool bny_action_to_target(bny_ctrl_state_t* ctrl,
                           const float act_raw[BNY_ACT_DIM],
                           const float q0[BNY_ACT_DIM],
                           float out_q_target[BNY_ACT_DIM]);

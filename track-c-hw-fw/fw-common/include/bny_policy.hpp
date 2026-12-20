@@ -8,7 +8,7 @@ namespace bny {
 using PolicyObservation = std::array<float, BNY_OBS_BASE_DIM>;
 using PolicyJointRadians = std::array<float, BNY_ACT_DIM>;
 
-// A rejected network leaves the observation history and filtered action unchanged.
+// A numerical fault resets history and the action filter. Invalid dimensions leave state untouched.
 [[nodiscard]] inline std::optional<PolicyJointRadians> policy_step(const bny_policy_i8_t& net,
                                                                    bny_policy_pie_ctx_t& pie,
                                                                    bny_ctrl_state_t& state,

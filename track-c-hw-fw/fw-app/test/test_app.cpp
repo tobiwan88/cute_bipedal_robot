@@ -68,6 +68,9 @@ int main() {
              {Degrees{10}, Degrees{-10}},
              Milliseconds{1000}};
     cs.set(walk);
+    const Milliseconds before_publish{999};
+    const auto fresh = cs.snapshot_with_clock([&] { return Milliseconds{before_publish.value + 1}; });
+    assert(fresh.checked_at == walk.received_at && fresh.fresh && fresh.effective == walk);
     Cmd e = cs.effective(Milliseconds{1150});
     assert(e.forward_speed == MillimetresPerSecond{200} && e.lateral_speed == MillimetresPerSecond{-50} &&
            e.yaw_rate == MilliradiansPerSecond{300} && e.mode == Mode::Walk);

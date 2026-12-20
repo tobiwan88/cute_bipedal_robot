@@ -90,10 +90,10 @@ void FaceDisplay::run() {
     bool prev_valid = false;  // first frame: every stripe is dirty
     bny::FaceParams prev_p{}; // params of the last rendered frame
     for (;;) {
-        const bny::Milliseconds t = now_milliseconds();
+        const auto command = cmd_.snapshot_with_clock(now_milliseconds);
         bny::FaceParams p;
-        p.expr = bny::expr_for_mode(cmd_.effective(t).mode);
-        p.blink = (t.value % 3000) > 2880 ? 100 : 0;
+        p.expr = bny::expr_for_mode(command.effective.mode);
+        p.blink = (command.checked_at.value % 3000) > 2880 ? 100 : 0;
         p.look_x = (int8_t)((tick / 40) % 3 - 1);
         p.look_y = 0;
         ++tick;

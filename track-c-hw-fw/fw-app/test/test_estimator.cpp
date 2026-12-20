@@ -23,6 +23,25 @@ static float dot3(const std::array<float, 3>& a, const std::array<float, 3>& b) 
 
 int main() {
     constexpr float kG = 9.80665f;
+    SampleClock clock;
+    assert(!clock.accept(0));
+    const auto first = clock.accept(1000);
+    assert(first && first->dt == Seconds{0.001f} && first->earliest == Milliseconds{});
+    constexpr int64_t after_gap = kMaxEstimateAge.value * 1000 + 1001;
+    assert(!clock.accept(after_gap));
+    const auto resumed = clock.accept(after_gap + 1000);
+    assert(resumed && resumed->dt == Seconds{0.001f} && resumed->earliest == Milliseconds{after_gap / 1000});
+    const auto delayed = clock.accept(after_gap + 1000 + kMaxEstimateAge.value * 1000);
+    assert(delayed && delayed->earliest == Milliseconds{(after_gap + 1000) / 1000});
+    {
+        Estimator est;
+        est_init(est, acc3(0, 0, kG));
+        const Seconds gap{(kMaxEstimateAge.value + 1) / 1000.0f};
+        est_update(est, acc3(kG, 0, 0), gyro3(1, 2, 3), gap);
+        assert(est.initialized && close(est.gravity_direction[0], -1, 1e-6f));
+        est_update(est, {}, gyro3(1, 2, 3), gap);
+        assert(!est.initialized);
+    }
     constexpr Seconds kDt{0.001f}; // 1 ms IMU step
 
     // 1. Level static: accel (0,0,+g) -> sim gravity (0,0,-1), stable under gyro=0 updates.

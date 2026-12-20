@@ -1,12 +1,36 @@
 #pragma once
 // Complementary-filter gravity estimator. Sim convention (level: (0,0,-1)) is the negation of the measured
 // specific force, hence gravity = -normalize(accelerometer).
+#include "bny_config_gen.hpp"
 #include "bny_units.hpp"
 #include <array>
+#include <optional>
 
 namespace bny {
 
+inline constexpr Milliseconds kMaxEstimateAge{1000u / cfg::kPolicyHz};
 inline constexpr Seconds kEstTau{0.05f}; // accelerometer correction time constant
+
+// With block data update, the first unread sample after a gap can predate the gap.
+class SampleClock {
+   public:
+    struct Interval {
+        Seconds dt;
+        Milliseconds earliest;
+    };
+    [[nodiscard]] std::optional<Interval> accept(int64_t now_us) {
+        const auto previous = previous_us_;
+        previous_us_ = now_us;
+        if (!previous || now_us <= *previous || now_us - *previous > static_cast<int64_t>(kMaxEstimateAge.value * 1000))
+            return std::nullopt;
+        // The last successful burst is the lower bound on when this sample became ready.
+        return Interval{Seconds{static_cast<float>(now_us - *previous) / 1.0e6f},
+                        Milliseconds{static_cast<uint64_t>(*previous / 1000)}};
+    }
+
+   private:
+    std::optional<int64_t> previous_us_;
+};
 
 struct Estimator {
     GravityDirection gravity_direction{std::array<float, 3>{0.0f, 0.0f, -1.0f}}; // placeholder until initialized
@@ -19,13 +43,15 @@ struct EstSnapshot {
     AngularVelocity angular_velocity{};
     bool initialized = false;
 
+    std::optional<Milliseconds> sampled_at{};
+
     bool operator==(const EstSnapshot&) const = default;
 };
 
 void est_init(Estimator& estimator, const Acceleration& accelerometer);
 
 // Rodrigues gyro prediction + accelerometer correction; dt <= 0 is a no-op, a zero accelerometer skips the
-// correction, an uninitialized estimator initializes.
+// correction, a gap beyond the freshness window restarts from acceleration.
 void est_update(Estimator& estimator, const Acceleration& accelerometer, const AngularVelocity& gyroscope, Seconds dt);
 
 } // namespace bny

@@ -119,14 +119,14 @@ void bench_policy(const bny_policy_i8_t& net, const float* q0, const float* obs_
 
 void bench_controller(const bny_policy_i8_t& net, const bny::JointAngles& pose) {
     bny::Controller controller(&net, pose);
-    const bny::EstSnapshot level{.initialized = true};
+    const bny::EstSnapshot level{.initialized = true, .sampled_at = bny::Milliseconds{}};
     bny::Cmd walk;
     walk.mode = bny::Mode::Walk;
     walk.forward_speed = bny::MillimetresPerSecond{200};
     float sink = 0.0f;
     const Timer timer;
     for (int i = 0; i < kIters; ++i) {
-        const auto result = controller.tick(level, walk, bny::Seconds{1.0f / bny::cfg::kPolicyHz});
+        const auto result = controller.tick(level, {walk, {}, true}, bny::Seconds{1.0f / bny::cfg::kPolicyHz});
         if (!result.policy_ran) {
             ESP_LOGE(TAG, "controller benchmark rejected the model");
             return;

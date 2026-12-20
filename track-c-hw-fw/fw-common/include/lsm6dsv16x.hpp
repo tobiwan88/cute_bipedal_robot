@@ -5,8 +5,7 @@
 // data follows from the second byte, address auto-increments per byte.
 // CS (and SPI mode/clock) is the bus's job. No FIFO, interrupts or filtering.
 //
-// UNVERIFIED: every register address, bit pattern and scale below except WHO_AM_I (0x0F = 0x70) awaits a live
-// board answer. Verify against the datasheet before trusting init.
+// ST DS13510 Rev 4 §§9.14–9.16, 9.19, 9.21, 9.28. Live board behavior remains UNVERIFIED.
 #include "bny_bus.hpp"
 #include "bny_bytes.hpp"
 #include "bny_units.hpp"
@@ -19,25 +18,19 @@ namespace bny {
 
 enum class LsmReg : std::uint8_t {
     WhoAmI = 0x0F,
-    Ctrl1 = 0x10,  // UNVERIFIED
-    Ctrl2 = 0x11,  // UNVERIFIED
-    OutXLG = 0x22, // UNVERIFIED, gyro burst starts here
-    OutXLA = 0x28, // UNVERIFIED, accel burst starts here
+    Ctrl1 = 0x10,
+    Ctrl2 = 0x11,
+    Ctrl3 = 0x12,
+    Ctrl6 = 0x15,
+    Ctrl8 = 0x17,
+    Status = 0x1E,
+    OutXLG = 0x22,
+    OutXLA = 0x28,
 };
 
 inline constexpr std::uint8_t kLsmWhoAmIId = 0x70;
-
-// CTRL1/CTRL2 field composition (bit layouts UNVERIFIED): ODR in bits 7:4,
-// FS in bits 3:2. 1001 ~ 1 kHz ODR (datasheet 960 Hz); FS_A 00 = +/-2 g,
-// FS_G 00 = +/-250 dps (FS_125 = 0 in bit 1).
-inline constexpr std::uint8_t kLsmOdrField960Hz = 0b1001;
-inline constexpr std::uint8_t kLsmCtrl1AccelCfg =
-    static_cast<std::uint8_t>((kLsmOdrField960Hz << 4u) | (0b00u << 2u)); // UNVERIFIED
-inline constexpr std::uint8_t kLsmCtrl2GyroCfg =
-    static_cast<std::uint8_t>((kLsmOdrField960Hz << 4u) | (0b00u << 2u)); // UNVERIFIED
-
-// Scales for the configs above (UNVERIFIED, follow the FS fields):
-// accel 61 ug/LSB (+/-2 g), gyro 8.75 mdps/LSB (+/-250 dps).
+inline constexpr std::uint8_t kLsmOdr960Hz = 0x09;
+inline constexpr std::uint8_t kLsmBothReady = 0x03; // GDA and XLDA
 inline constexpr float kLsmAccelMps2PerLsb = 61.0e-6f * 9.80665f;
 inline constexpr float kLsmGyroRadPerSPerLsb = 8.75e-3f * 0.01745329252f;
 
@@ -62,18 +55,25 @@ template <SpiBus Bus> class Lsm6dsv16x {
         auto id = who_am_i();
         if (!id) return std::unexpected(id.error());
         if (*id != kLsmWhoAmIId) return std::unexpected(bus_failure(BusError::BadId));
-        if (auto rc = write_reg(LsmReg::Ctrl1, kLsmCtrl1AccelCfg); !rc) return rc;
-        return write_reg(LsmReg::Ctrl2, kLsmCtrl2GyroCfg);
+        if (auto rc = write_reg(LsmReg::Ctrl3, 0x44); !rc) return rc; // BDU and auto-increment
+        if (auto rc = write_reg(LsmReg::Ctrl6, 0x01); !rc) return rc; // ±250 dps
+        if (auto rc = write_reg(LsmReg::Ctrl8, 0x00); !rc) return rc; // ±2 g
+        if (auto rc = write_reg(LsmReg::Ctrl1, kLsmOdr960Hz); !rc) return rc;
+        return write_reg(LsmReg::Ctrl2, kLsmOdr960Hz);
     }
 
     [[nodiscard]] BusResult<ImuSample> read() {
-        std::array<std::byte, 6> gyro{};
-        std::array<std::byte, 6> accel{};
-        if (auto rc = read_regs(LsmReg::OutXLG, gyro); !rc) return std::unexpected(rc.error());
-        if (auto rc = read_regs(LsmReg::OutXLA, accel); !rc) return std::unexpected(rc.error());
+        std::array<std::byte, 1> status{};
+        if (auto rc = read_regs(LsmReg::Status, status); !rc) return std::unexpected(rc.error());
+        const auto flags = std::to_integer<uint8_t>(status[0]);
+        if (flags == 0xff) return std::unexpected(bus_failure(BusError::BadHeader));
+        if ((flags & kLsmBothReady) != kLsmBothReady) return std::unexpected(bus_failure(BusError::NotReady));
+
+        std::array<std::byte, kMaxRead> data{};
+        if (auto rc = read_regs(LsmReg::OutXLG, data); !rc) return std::unexpected(rc.error());
         ImuSample sample;
-        const std::span<const std::byte> gyro_view(gyro);
-        const std::span<const std::byte> accel_view(accel);
+        const auto gyro_view = std::span(data).first(6);
+        const auto accel_view = std::span(data).last(6);
         for (std::size_t axis = 0; axis < 3; ++axis) {
             sample.angular_velocity[axis] =
                 static_cast<float>(from_le16s(gyro_view.subspan(axis * 2, 2))) * kLsmGyroRadPerSPerLsb;
@@ -84,12 +84,12 @@ template <SpiBus Bus> class Lsm6dsv16x {
     }
 
    private:
-    static constexpr std::size_t kMaxRead = 6; // one burst: 3 axes x int16
+    static constexpr std::size_t kMaxRead = 12; // gyro and accelerometer in one burst
 
     [[nodiscard]] BusResult<void> read_regs(LsmReg reg, std::span<std::byte> data) {
         if (data.empty() || data.size() > kMaxRead) return std::unexpected(bus_failure(BusError::InvalidArgument));
         std::array<std::byte, 1 + kMaxRead> tx{};
-        std::array<std::byte, 1 + kMaxRead> rx{};
+        alignas(4) std::array<std::byte, 16> rx{}; // SPI RX may write complete words
         tx[0] = static_cast<std::byte>(static_cast<std::uint8_t>(reg) | 0x80u);
         const std::size_t n = data.size() + 1;
         if (auto rc =
@@ -104,8 +104,8 @@ template <SpiBus Bus> class Lsm6dsv16x {
 
     [[nodiscard]] BusResult<void> write_reg(LsmReg reg, std::uint8_t value) {
         const std::array<std::byte, 2> tx{static_cast<std::byte>(reg), static_cast<std::byte>(value)};
-        std::array<std::byte, 2> rx{};
-        return bus_.transfer(tx, rx);
+        alignas(4) std::array<std::byte, 4> rx{};
+        return bus_.transfer(tx, std::span(rx).first(tx.size()));
     }
 
     Bus& bus_;
