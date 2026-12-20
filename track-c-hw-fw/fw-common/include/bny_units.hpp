@@ -18,9 +18,6 @@ template <typename Tag, typename T> struct StrongValue {
     [[nodiscard]] constexpr bool is_zero() const {
         return value == T{};
     }
-    friend constexpr StrongValue operator-(StrongValue a, StrongValue b) {
-        return StrongValue{static_cast<T>(a.value - b.value)};
-    }
     bool operator==(const StrongValue&) const = default;
     auto operator<=>(const StrongValue&) const = default;
 };
@@ -49,6 +46,7 @@ struct DegreesTag;
 struct CentidegreesTag;
 struct RadiansTag;
 struct RadiansPerSecondTag;
+struct MetresPerSecondTag;
 struct MetresTag;
 struct SecondsTag;
 struct VoltsTag;
@@ -71,6 +69,7 @@ using Degrees = StrongValue<DegreesTag, int8_t>;
 using Centidegrees = StrongValue<CentidegreesTag, int16_t>;
 using Radians = StrongValue<RadiansTag, float>;
 using RadiansPerSecond = StrongValue<RadiansPerSecondTag, float>;
+using MetresPerSecond = StrongValue<MetresPerSecondTag, float>;
 using Metres = StrongValue<MetresTag, float>;
 using Seconds = StrongValue<SecondsTag, float>;
 using Volts = StrongValue<VoltsTag, float>;
@@ -86,11 +85,15 @@ using Acceleration = Vec3Value<AccelerationTag>;         // m/s^2 per axis
 using AngularVelocity = Vec3Value<AngularVelocityTag>;   // rad/s per axis
 using GravityDirection = Vec3Value<GravityDirectionTag>; // unitless, magnitude ~1
 
-constexpr float metres_per_second(MillimetresPerSecond speed) {
-    return static_cast<float>(speed.value) / 1000.0f;
+constexpr Radians operator-(Radians a, Radians b) {
+    return Radians{a.value - b.value};
 }
-constexpr float radians_per_second(MilliradiansPerSecond rate) {
-    return static_cast<float>(rate.value) / 1000.0f;
+
+constexpr MetresPerSecond metres_per_second(MillimetresPerSecond speed) {
+    return MetresPerSecond{static_cast<float>(speed.value) / 1000.0f};
+}
+constexpr RadiansPerSecond radians_per_second(MilliradiansPerSecond rate) {
+    return RadiansPerSecond{static_cast<float>(rate.value) / 1000.0f};
 }
 // Unsigned wraparound subtraction: correct elapsed time across a 32-bit wrap.
 constexpr Milliseconds elapsed_milliseconds(Milliseconds now, Milliseconds earlier) {

@@ -9,17 +9,16 @@
 
 namespace bny {
 
-inline constexpr int kObservationGravityDirectionIndex = 0;
-inline constexpr int kObservationAngularVelocityIndex = 3;
-inline constexpr int kObservationGaitPhaseSineIndex = 39;
-inline constexpr int kObservationGaitPhaseCosineIndex = 40;
-inline constexpr int kObservationCommandBounceIndex = 42;
+struct VelocityCommand {
+    MetresPerSecond forward{};
+    MetresPerSecond lateral{};
+    RadiansPerSecond yaw_rate{};
+};
 
 struct ObsInputs {
     GravityDirection gravity_direction{};
     AngularVelocity angular_velocity{};
-    // Mixed units (m/s, m/s, rad/s), erased by the caller.
-    std::array<float, 3> velocity_command{};
+    VelocityCommand velocity_command{};
     JointAngles joint_position{};
     JointAngles neutral_joint_position{};
     std::array<RadiansPerSecond, cfg::kActionCount> joint_velocity{};

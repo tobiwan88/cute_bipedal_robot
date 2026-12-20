@@ -27,6 +27,7 @@ ControlTelemetry make_telemetry(const EstSnapshot& estimate, Mode mode) {
 
 Controller::Controller(const bny_policy_i8_t* net, const JointAngles& neutral_pose)
     : net_(net), neutral_pose_(neutral_pose) {
+    std::ranges::transform(neutral_pose_, neutral_radians_.begin(), &Radians::value);
     bny_ctrl_init(&ctrl_, cfg::kDefaultHistoryLength, &cfg::kActionMap, nullptr);
 }
 
@@ -54,13 +55,9 @@ Controller::tick(const EstSnapshot& estimate, const Cmd& effective_command, Seco
     if (effective_command.mode == Mode::Bounce) inputs.command_bounce = cfg::kBounceAmplitudeMetres;
     assemble_obs(inputs, observation_);
 
-    std::array<float, cfg::kActionCount> q0{};
-    std::array<float, cfg::kActionCount> q_target{};
-    for (std::size_t i = 0; i < q0.size(); ++i)
-        q0[i] = neutral_pose_[i].value;
-    result.policy_ran =
-        net_ && bny_policy_step_pie(net_, &pie_, &ctrl_, observation_.data(), q0.data(), q_target.data());
-    if (!result.policy_ran) q_target = q0;
+    const auto target = net_ ? policy_step(*net_, pie_, ctrl_, observation_, neutral_radians_) : std::nullopt;
+    result.policy_ran = target.has_value();
+    const auto& q_target = target ? *target : neutral_radians_;
     for (std::size_t i = 0; i < q_target.size(); ++i)
         result.q_target[i] = Radians{std::clamp(q_target[i], cfg::kJointLimitRad[i][0], cfg::kJointLimitRad[i][1])};
 

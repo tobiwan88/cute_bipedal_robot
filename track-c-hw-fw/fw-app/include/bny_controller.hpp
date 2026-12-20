@@ -4,7 +4,7 @@
 #include "bny_cmd.hpp"
 #include "bny_config.hpp"
 #include "bny_estimator.hpp"
-#include "bny_policy_pie.h"
+#include "bny_policy.hpp"
 #include "bny_units.hpp"
 #include <array>
 #include <cstdint>
@@ -55,8 +55,9 @@ class Controller {
    private:
     const bny_policy_i8_t* net_;
     JointAngles neutral_pose_;
+    PolicyJointRadians neutral_radians_{};
     Radians gait_phase_{};
-    std::array<float, cfg::kBaseObservationCount> observation_{};
+    PolicyObservation observation_{};
     bny_ctrl_state_t ctrl_{};
     bny_policy_pie_ctx_t pie_{};
 };

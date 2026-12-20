@@ -22,7 +22,8 @@ float schedule_frequency_hz(const cfg::GaitSchedule& schedule, float speed_m_s) 
 float gait_frequency_hz(const Cmd& command) {
     if (command.mode == Mode::Bounce) return cfg::kGaitBounceFrequencyHz;
     if (command.mode != Mode::Walk) return 0.0f;
-    const float speed = std::hypot(metres_per_second(command.forward_speed), metres_per_second(command.lateral_speed));
+    const float speed =
+        std::hypot(metres_per_second(command.forward_speed).value, metres_per_second(command.lateral_speed).value);
     if (speed > cfg::kGaitRunAboveMetresPerSecond) return schedule_frequency_hz(cfg::kRunGait, speed);
     if (speed > cfg::kGaitMovingAboveMetresPerSecond) return schedule_frequency_hz(cfg::kWalkGait, speed);
     if (!command.yaw_rate.is_zero()) return cfg::kGaitTurnFrequencyHz;

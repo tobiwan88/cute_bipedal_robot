@@ -14,17 +14,19 @@ inline constexpr int kBaseObservationCount = 45;
 inline constexpr int kActionCount = 10;
 inline constexpr int kStackedObservationCount = kBaseObservationCount * kDefaultHistoryLength;
 
-inline constexpr int kObservationVelocityCommandIndex = 6;      // m/s, m/s, rad/s
-inline constexpr int kObservationJointPositionIndex = 9;        // q - q0, 10 joints
-inline constexpr int kObservationJointVelocityIndex = 19;       // qd
-inline constexpr int kObservationLastActionIndex = 29;          // previous filtered action
-inline constexpr int kObservationCommandHeightOffsetIndex = 41; // cmd_dh; bounce 42, spare 43/44 follow
+inline constexpr int kObservationGravityDirectionIndex = 0;
+inline constexpr int kObservationAngularVelocityIndex = kObservationGravityDirectionIndex + 3;
+inline constexpr int kObservationVelocityCommandIndex = kObservationAngularVelocityIndex + 3;
+inline constexpr int kObservationJointPositionIndex = kObservationVelocityCommandIndex + 3;
+inline constexpr int kObservationJointVelocityIndex = kObservationJointPositionIndex + kActionCount;
+inline constexpr int kObservationLastActionIndex = kObservationJointVelocityIndex + kActionCount;
+inline constexpr int kObservationGaitPhaseSineIndex = kObservationLastActionIndex + kActionCount;
+inline constexpr int kObservationGaitPhaseCosineIndex = kObservationGaitPhaseSineIndex + 1;
+inline constexpr int kObservationCommandHeightOffsetIndex = kObservationGaitPhaseCosineIndex + 1;
+inline constexpr int kObservationCommandBounceIndex = kObservationCommandHeightOffsetIndex + 1;
+inline constexpr int kObservationSpareIndex = kObservationCommandBounceIndex + 1;
 
-static_assert(kObservationJointPositionIndex == kObservationVelocityCommandIndex + 3);
-static_assert(kObservationJointVelocityIndex == kObservationJointPositionIndex + kActionCount);
-static_assert(kObservationLastActionIndex == kObservationJointVelocityIndex + kActionCount);
-static_assert(kObservationCommandHeightOffsetIndex == kObservationLastActionIndex + kActionCount + 2); // gait sin/cos
-static_assert(kObservationCommandHeightOffsetIndex + 4 == kBaseObservationCount);
+static_assert(kObservationSpareIndex + 2 == kBaseObservationCount);
 static_assert(kBaseObservationCount == (int)BNY_OBS_BASE_DIM);
 static_assert(kActionCount == (int)BNY_ACT_DIM);
 static_assert(kDefaultHistoryLength > 0 && kDefaultHistoryLength <= (int)BNY_MAX_HISTORY);

@@ -10,11 +10,19 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <type_traits>
 
 using namespace bny;
 
 namespace {
 
+template <typename T>
+concept Subtractable = requires(T a) { a - a; };
+static_assert(Subtractable<Radians> && !Subtractable<I2cAddress>);
+static_assert(metres_per_second(MillimetresPerSecond{250}) == MetresPerSecond{0.25f});
+static_assert(radians_per_second(MilliradiansPerSecond{-500}) == RadiansPerSecond{-0.5f});
+static_assert(std::is_constructible_v<VelocityCommand, MetresPerSecond, MetresPerSecond, RadiansPerSecond>);
+static_assert(!std::is_constructible_v<VelocityCommand, MetresPerSecond, MetresPerSecond, MetresPerSecond>);
 constexpr Seconds kDt{1.0f / cfg::kPolicyHz};
 constexpr float kTwoPi = 6.28318530718f;
 
@@ -198,7 +206,7 @@ int main() {
     rig.send(Mode::Bounce, 250, 0, 300);
     const ControlResult bounce = rig.step(controller);
     assert(near(bounce.gait_frequency_hz, cfg::kGaitBounceFrequencyHz) && bounce.telemetry.mode == BNY_MODE_BOUNCE);
-    assert(near(controller.observation()[kObservationCommandBounceIndex], cfg::kBounceAmplitudeMetres));
+    assert(near(controller.observation()[cfg::kObservationCommandBounceIndex], cfg::kBounceAmplitudeMetres));
     for (int i = 0; i < 3; ++i)
         assert(controller.observation()[cfg::kObservationVelocityCommandIndex + i] == 0.0f);
     ControlResult silent;
@@ -227,6 +235,23 @@ int main() {
     Controller no_policy(nullptr, cfg::kNeutralPose);
     const ControlResult idle = rig2.step(no_policy);
     assert(!idle.policy_ran && idle.q_target == cfg::kNeutralPose);
+
+    // A present but incompatible network must not consume the observation or publish targets.
+    auto invalid = gentle.net;
+    --invalid.obs_dim;
+    auto custom_pose = cfg::kNeutralPose;
+    custom_pose[3] = Radians{0.4f};
+    Controller rejected(&invalid, custom_pose);
+    const auto fallback = rig2.step(rejected);
+    assert(!fallback.policy_ran && fallback.q_target == custom_pose);
+    assert(std::ranges::all_of(rejected.stacked_observation(), [](float v) { return v == 0.0f; }));
+
+    bny_ctrl_state_t state{};
+    bny_policy_pie_ctx_t pie{};
+    bny_ctrl_init(&state, cfg::kDefaultHistoryLength, &cfg::kActionMap, nullptr);
+    std::ranges::fill(state.last_act, 0.25f);
+    assert(!policy_step(invalid, pie, state, PolicyObservation{}, PolicyJointRadians{}));
+    assert(std::ranges::all_of(state.last_act, [](float v) { return v == 0.25f; }));
 
     // Telemetry from the estimate: 30 degrees nose-down pitch, 30 degrees roll, fall flag, uninitialized IMU.
     Rig tilted;

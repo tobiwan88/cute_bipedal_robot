@@ -108,9 +108,7 @@ int main() {
         in.angular_velocity[0] = 1.0f;
         in.angular_velocity[1] = 2.0f;
         in.angular_velocity[2] = 3.0f;
-        in.velocity_command[0] = 0.21f;
-        in.velocity_command[1] = -0.05f;
-        in.velocity_command[2] = 0.30f;
+        in.velocity_command = {MetresPerSecond{0.21f}, MetresPerSecond{-0.05f}, RadiansPerSecond{0.30f}};
         for (int i = 0; i < cfg::kActionCount; ++i) {
             in.joint_position[i] = Radians{1.0f + 0.01f * static_cast<float>(i)};
             in.neutral_joint_position[i] = Radians{0.5f};
@@ -138,12 +136,13 @@ int main() {
         assert(close(obs[cfg::kObservationLastActionIndex + 0], 0.0f, 1e-6f));
         assert(close(obs[cfg::kObservationLastActionIndex + 9], 2.25f, 1e-6f));
         // gait sin/cos at 39/40, dh at 41, bounce at 42, spares 43/44 zero
-        assert(close(obs[kObservationGaitPhaseSineIndex], std::sin(0.7f), 1e-6f));
-        assert(close(obs[kObservationGaitPhaseCosineIndex], std::cos(0.7f), 1e-6f));
-        assert(obs[kObservationGaitPhaseSineIndex] == obs[39] && obs[kObservationGaitPhaseCosineIndex] == obs[40]);
+        assert(close(obs[cfg::kObservationGaitPhaseSineIndex], std::sin(0.7f), 1e-6f));
+        assert(close(obs[cfg::kObservationGaitPhaseCosineIndex], std::cos(0.7f), 1e-6f));
+        assert(obs[cfg::kObservationGaitPhaseSineIndex] == obs[39] &&
+               obs[cfg::kObservationGaitPhaseCosineIndex] == obs[40]);
         assert(close(obs[cfg::kObservationCommandHeightOffsetIndex], -0.035f, 1e-6f));
         assert(obs[cfg::kObservationCommandHeightOffsetIndex] == obs[41]);
-        assert(close(obs[kObservationCommandBounceIndex], 0.028f, 1e-6f));
+        assert(close(obs[cfg::kObservationCommandBounceIndex], 0.028f, 1e-6f));
         assert(obs[43] == 0.0f && obs[44] == 0.0f);
     }
 

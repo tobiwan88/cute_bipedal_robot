@@ -4,23 +4,25 @@
 namespace bny {
 
 void assemble_obs(const ObsInputs& inputs, std::span<float, cfg::kBaseObservationCount> observation) {
-    for (int i = 0; i < 3; ++i) {
-        observation[kObservationGravityDirectionIndex + i] = inputs.gravity_direction[(size_t)i];
-        observation[kObservationAngularVelocityIndex + i] = inputs.angular_velocity[(size_t)i];
-        observation[cfg::kObservationVelocityCommandIndex + i] = inputs.velocity_command[(size_t)i];
+    for (std::size_t i = 0; i < inputs.gravity_direction.value.size(); ++i) {
+        observation[cfg::kObservationGravityDirectionIndex + i] = inputs.gravity_direction[i];
+        observation[cfg::kObservationAngularVelocityIndex + i] = inputs.angular_velocity[i];
     }
-    for (int i = 0; i < cfg::kActionCount; ++i) {
+    observation[cfg::kObservationVelocityCommandIndex] = inputs.velocity_command.forward.value;
+    observation[cfg::kObservationVelocityCommandIndex + 1] = inputs.velocity_command.lateral.value;
+    observation[cfg::kObservationVelocityCommandIndex + 2] = inputs.velocity_command.yaw_rate.value;
+    for (std::size_t i = 0; i < inputs.joint_position.size(); ++i) {
         observation[cfg::kObservationJointPositionIndex + i] =
-            (inputs.joint_position[(size_t)i] - inputs.neutral_joint_position[(size_t)i]).value;
-        observation[cfg::kObservationJointVelocityIndex + i] = inputs.joint_velocity[(size_t)i].value;
-        observation[cfg::kObservationLastActionIndex + i] = inputs.last_action[(size_t)i];
+            (inputs.joint_position[i] - inputs.neutral_joint_position[i]).value;
+        observation[cfg::kObservationJointVelocityIndex + i] = inputs.joint_velocity[i].value;
+        observation[cfg::kObservationLastActionIndex + i] = inputs.last_action[i];
     }
-    observation[kObservationGaitPhaseSineIndex] = std::sin(inputs.gait_phase.value);
-    observation[kObservationGaitPhaseCosineIndex] = std::cos(inputs.gait_phase.value);
+    observation[cfg::kObservationGaitPhaseSineIndex] = std::sin(inputs.gait_phase.value);
+    observation[cfg::kObservationGaitPhaseCosineIndex] = std::cos(inputs.gait_phase.value);
     observation[cfg::kObservationCommandHeightOffsetIndex] = inputs.command_height_offset.value;
-    observation[kObservationCommandBounceIndex] = inputs.command_bounce;
-    observation[cfg::kBaseObservationCount - 2] = 0.0f; // spare slots 43/44
-    observation[cfg::kBaseObservationCount - 1] = 0.0f;
+    observation[cfg::kObservationCommandBounceIndex] = inputs.command_bounce;
+    observation[cfg::kObservationSpareIndex] = 0.0f; // spare slots 43/44
+    observation[cfg::kObservationSpareIndex + 1] = 0.0f;
 }
 
 } // namespace bny
