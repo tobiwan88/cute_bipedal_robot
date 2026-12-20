@@ -91,6 +91,10 @@ EspUartBus::open(uart_port_t uart, gpio_num_t tx_pin, gpio_num_t rx_pin, gpio_nu
     return EspUartBus(uart, tx_en_n);
 }
 
+void EspUartBus::discard_input() {
+    uart_flush_input(uart_);
+}
+
 bny::BusResult<void> EspUartBus::write(std::span<const std::byte> data) {
     if (data.empty()) return std::unexpected(bny::bus_failure(bny::BusError::ShortTransfer));
     gpio_set_level(tx_en_n_, 0); // TX enabled (1OE# low)
@@ -117,7 +121,6 @@ bny::BusResult<std::size_t> EspUartBus::read(std::span<std::byte> data, bny::Mic
         if (ticks == 0) ticks = 1;
         const int got = uart_read_bytes(uart_, bytes_of(data) + filled, (uint32_t)(data.size() - filled), ticks);
         if (got < 0) break;
-        if (got == 0) break;
         filled += (std::size_t)got;
     }
     return filled; // short count is data for the driver, not a failure here

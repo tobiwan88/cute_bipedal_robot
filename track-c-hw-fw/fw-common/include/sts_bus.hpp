@@ -102,7 +102,7 @@ constexpr Radians ticks_to_radians(ServoTicks ticks) {
 
 // Bus time for one 250 Hz cycle at 1 Mbps (10 bits/byte), for budgeting.
 constexpr Microseconds sts_cycle_time(std::uint8_t n_servos) {
-    const uint32_t sw = 8u + 5u * n_servos;                           // sync write: hdr(7)+addr+len + n*(id+2) + chk
+    const uint32_t sw = 8u + 3u * n_servos;                           // sync write: hdr(7)+addr+len + n*(id+2) + chk
     const uint32_t srq = 8u + n_servos;                               // sync read request
     const uint32_t srp = static_cast<uint32_t>(n_servos) * (6u + 6u); // replies: hdr+id+len+err+6 data+chk
     return Microseconds{(sw + srq + srp) * 10u + static_cast<uint32_t>(n_servos) * 20u};
@@ -196,7 +196,7 @@ template <UartBus Bus> class StsBus {
         // costs its own slot and does not desynchronise the ones after it.
         std::array<std::byte, kStsMaxServos * 12> buf{};
         const Microseconds timeout{static_cast<uint32_t>(kStsReplyTimeout.value * ids.size())};
-        auto got = bus_.read(buf, timeout);
+        auto got = bus_.read(std::span<std::byte>(buf).first(ids.size() * 12), timeout);
         if (!got) return std::unexpected(got.error());
         for (std::size_t j = 0; j + 12 <= *got;) {
             if (buf[j] != std::byte{0xFF} || buf[j + 1] != std::byte{0xFF} || buf[j + 3] != std::byte{8}) {
@@ -249,6 +249,7 @@ template <UartBus Bus> class StsBus {
         const std::size_t n = sts_build_packet(id, instr, params, pkt);
         if (n == 0) return std::unexpected(bus_failure(BusError::InvalidArgument));
         const auto request = std::span<const std::byte>(pkt).first(n);
+        bus_.discard_input();
         if (auto rc = bus_.write(request); !rc) return rc;
         std::array<std::byte, 6 + 1 + kMaxData> echo{};
         const auto echoed = std::span<std::byte>(echo).first(n);

@@ -46,6 +46,7 @@ class EspUartBus {
 
     [[nodiscard]] bny::BusResult<void> write(std::span<const std::byte> data);
     [[nodiscard]] bny::BusResult<std::size_t> read(std::span<std::byte> data, bny::Microseconds timeout);
+    void discard_input();
 
    private:
     uart_port_t uart_ = UART_NUM_0;

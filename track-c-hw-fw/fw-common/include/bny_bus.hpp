@@ -58,6 +58,7 @@ template <typename T>
 concept UartBus = requires(T& bus, std::span<const std::byte> tx, std::span<std::byte> rx, Microseconds timeout) {
     { bus.write(tx) } -> std::same_as<BusResult<void>>;
     { bus.read(rx, timeout) } -> std::same_as<BusResult<std::size_t>>;
+    { bus.discard_input() } -> std::same_as<void>;
 };
 
 } // namespace bny

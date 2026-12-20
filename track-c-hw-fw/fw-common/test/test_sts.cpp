@@ -21,6 +21,8 @@ struct FakeUartBus {
     std::size_t bytes_on_bus = 0;
     bool echo = true;
     bool corrupt_echo = false;
+    std::uint8_t silent_id = 4;  // SYNC_READ never answers for this id
+    std::uint64_t waited_us = 0; // time a real bus would spend in read() waiting for bytes that never come
 
     void reply(std::uint8_t id, const std::uint8_t* data, std::uint8_t n) {
         std::array<std::byte, 40> p{};
@@ -71,7 +73,7 @@ struct FakeUartBus {
         }
         case StsInstr::SyncRead:
             for (std::uint8_t i = 2; i < np; i++) {
-                if (mem[prm[i]][static_cast<std::size_t>(StsReg::Id)] == prm[i] && prm[i] != 4) {
+                if (mem[prm[i]][static_cast<std::size_t>(StsReg::Id)] == prm[i] && prm[i] != silent_id) {
                     reply(prm[i], &mem[prm[i]][prm[0]], prm[1]);
                 }
             }
@@ -82,8 +84,13 @@ struct FakeUartBus {
         return {};
     }
 
-    BusResult<std::size_t> read(std::span<std::byte> data, Microseconds) {
+    void discard_input() {
+        rxr = rxn = 0;
+    }
+
+    BusResult<std::size_t> read(std::span<std::byte> data, Microseconds timeout) {
         const std::size_t k = std::min(rxn - rxr, data.size());
+        if (k < data.size()) waited_us += timeout.value;
         std::copy_n(rxq.begin() + static_cast<std::ptrdiff_t>(rxr), k, data.begin());
         rxr += k;
         if (rxr == rxn) rxr = rxn = 0;
@@ -155,7 +162,9 @@ int main() {
         bus.mem[id][static_cast<std::size_t>(StsReg::PresentLoad)] = static_cast<std::uint8_t>(load & 0xFFu);
         bus.mem[id][static_cast<std::size_t>(StsReg::PresentLoad) + 1] = static_cast<std::uint8_t>(load >> 8u);
     }
+    bus.waited_us = 0;
     auto states = sts.sync_read_state(ids);
+    assert(bus.waited_us == kStsReplyTimeout.value * ids.size()); // the silent servo costs the full window
     assert(states && states->count == 5 && states->answered == 4 && !states->servos[3].answered);
     for (int i = 0; i < 5; i++) {
         if (states->servos[i].answered) {
@@ -169,8 +178,16 @@ int main() {
         "at 250 Hz)\n",
         bus.bytes_on_bus,
         static_cast<unsigned>(sts_cycle_time(5).value));
-    assert(sts_cycle_time(5).value == 1160u);
+    assert(sts_cycle_time(5).value == 1060u);
     assert(sts_cycle_time(5).value < 4000u);
+    { // a complete sync read returns as soon as every reply is in; stale bytes never poison the next request
+        bus.silent_id = 0;
+        bus.waited_us = 0;
+        auto full = sts.sync_read_state(ids);
+        assert(full && full->answered == 5 && bus.waited_us == 0);
+        bus.reply(1, nullptr, 0);
+        assert(sts.ping(ServoId{2}));
+    }
     const float back = ticks_to_radians(radians_to_ticks(Radians{0.5236f})).value;
     assert(back > 0.520f && back < 0.527f);
     std::printf("test_sts: all passed\n");
