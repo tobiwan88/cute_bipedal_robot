@@ -36,7 +36,7 @@ CtrlTask::CtrlTask(bny::CmdState& cmd, SharedState& shared, TelemetrySink& telem
       controller_(policy_network(), initial_pose()) {}
 
 void CtrlTask::start() {
-    if (!detail::start_pinned_task("ctrl", &detail::task_trampoline<CtrlTask>, this, 8192, 5, bny_pins::kCoreControl))
+    if (!detail::start_pinned_task("ctrl", &detail::task_trampoline<CtrlTask>, this, 8192, 5, pins::kCoreControl))
         ESP_LOGE(kTag, "task create failed");
 }
 
@@ -57,8 +57,11 @@ void CtrlTask::run() {
         const bool publish = ++tick == kTicksPerTelemetry;
         // q_target is never sent.
         const auto estimate = shared_.estimate();
-        const auto result =
-            controller_.tick(estimate, cmd_.snapshot_with_clock(now_milliseconds), dt, nullptr, publish);
+        const auto result = controller_.tick(estimate,
+                                             cmd_.snapshot_with_clock(now_milliseconds),
+                                             dt,
+                                             nullptr,
+                                             publish ? bny::TelemetryUse::Publish : bny::TelemetryUse::Skip);
         if (report) {
             diagnostics_.post(CtrlReport{*report, overruns, result.policy_ran, result.blocked_by});
             overruns = 0;

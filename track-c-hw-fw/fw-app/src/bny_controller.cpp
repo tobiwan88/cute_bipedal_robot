@@ -16,7 +16,7 @@ ControlTelemetry make_telemetry(const EstSnapshot& estimate, Mode mode) {
     const float norm_xz = std::hypot(g[0], g[2]);
     const float norm_yz = std::hypot(g[1], g[2]);
     return ControlTelemetry{
-        .mode = mode_to_wire(mode),
+        .mode = mode,
         .pitch = Centidegrees{saturating_int16(std::atan2(-g[0], norm_yz) * kCentidegreesPerRadian)},
         .roll = Centidegrees{saturating_int16(std::atan2(g[1], norm_xz) * kCentidegreesPerRadian)},
         .yaw_rate = MilliradiansPerSecond{saturating_int16(estimate.angular_velocity[2] * 1000.0f)}};
@@ -37,7 +37,7 @@ ControlResult Controller::tick(const EstSnapshot& estimate,
                                const CmdSnapshot& command,
                                Seconds dt,
                                const JointFeedback* joints,
-                               bool include_telemetry) {
+                               TelemetryUse telemetry_use) {
     ControlResult result;
     const auto& effective_command = command.effective;
     const auto finite = [](float x) { return std::isfinite(x); };
@@ -45,8 +45,8 @@ ControlResult Controller::tick(const EstSnapshot& estimate,
                                 elapsed_milliseconds(command.checked_at, *estimate.sampled_at) <= kMaxEstimateAge &&
                                 std::ranges::all_of(estimate.gravity_direction.value, finite) &&
                                 std::ranges::all_of(estimate.angular_velocity.value, finite);
-    if (include_telemetry) {
-        result.telemetry.mode = mode_to_wire(effective_command.mode);
+    if (telemetry_use == TelemetryUse::Publish) {
+        result.telemetry.mode = effective_command.mode;
         if (valid_estimate) result.telemetry = make_telemetry(estimate, effective_command.mode);
     }
     const auto reject = [&](MotionBlock reason) {
@@ -61,7 +61,7 @@ ControlResult Controller::tick(const EstSnapshot& estimate,
         elapsed_milliseconds(*estimate.sampled_at, *first_fall_) <= Milliseconds{2 * kMaxEstimateAge.value})
         fall_latched_ = true;
     first_fall_ = tilted ? estimate.sampled_at : std::nullopt;
-    if (include_telemetry) result.telemetry.fallen = tilted || fall_latched_;
+    if (telemetry_use == TelemetryUse::Publish) result.telemetry.fallen = tilted || fall_latched_;
     if (effective_command.mode == Mode::Estop) return reject(MotionBlock::Estop); // CmdState keeps it latched
     if (tilted || fall_latched_) return reject(MotionBlock::Fallen);
     if (!command.fresh) return reject(MotionBlock::Command);

@@ -180,7 +180,7 @@ void test_motion_gate() {
     assert(tick().policy_ran);
     rig.estimate.gravity_direction.value[2] = -0.49f;
     Controller fallen(&model.net, cfg::kNeutralPose);
-    assert(fallen.tick(rig.estimate, walk, kDt, nullptr, false).blocked_by == MotionBlock::Fallen);
+    assert(fallen.tick(rig.estimate, walk, kDt, nullptr, TelemetryUse::Skip).blocked_by == MotionBlock::Fallen);
     assert(fallen.tick(rig.estimate, walk, kDt).blocked_by == MotionBlock::Fallen);
     assert(fallen.tick(level, walk, kDt).policy_ran); // duplicate timestamp never confirms a fall
     rig.estimate.sampled_at = Milliseconds{now.value - 1};
@@ -192,7 +192,7 @@ void test_motion_gate() {
     assert(upright.blocked_by == MotionBlock::Fallen && upright.telemetry.fallen && !upright.policy_ran);
 
     const auto both = fallen.tick({}, emergency.cmd.snapshot(now), kDt);
-    assert(both.telemetry.fallen && both.telemetry.mode == BNY_MODE_ESTOP);
+    assert(both.telemetry.fallen && both.telemetry.mode == Mode::Estop);
     assert(fallen.tick(level, walk, kDt).telemetry.fallen);
 
     JointFeedback feedback{.position = cfg::kNeutralPose};
@@ -239,7 +239,7 @@ int main() {
     for (int i = 0; i < 50; ++i) {
         const ControlResult r = rig.step(controller);
         assert(r.gait_frequency_hz == 0.0f && r.gait_phase.value == 0.0f && r.policy_ran);
-        assert(r.telemetry.mode == BNY_MODE_STAND && !r.telemetry.fallen);
+        assert(r.telemetry.mode == Mode::Stand && !r.telemetry.fallen);
         assert(gait_sin(controller) == 0.0f && gait_cos(controller) == 1.0f);
         assert_within_limits(r);
     }
@@ -287,8 +287,7 @@ int main() {
     for (int i = 0; i < 10; ++i)
         expired = rig.step(controller, false);
     assert(expired.gait_frequency_hz == 0.0f && expired.gait_phase.value == 0.0f);
-    assert(expired.telemetry.mode == BNY_MODE_WALK && !expired.policy_ran &&
-           expired.blocked_by == MotionBlock::Command);
+    assert(expired.telemetry.mode == Mode::Walk && !expired.policy_ran && expired.blocked_by == MotionBlock::Command);
     for (int i = 0; i < 3; ++i)
         assert(controller.observation()[cfg::kObservationVelocityCommandIndex + i] == 0.0f);
 
@@ -297,28 +296,28 @@ int main() {
     assert(rig.step(controller).gait_frequency_hz == 0.0f);
     rig.send(Mode::Squat, 250, 0, 0);
     const ControlResult squat = rig.step(controller);
-    assert(squat.gait_frequency_hz == 0.0f && squat.telemetry.mode == BNY_MODE_SQUAT);
+    assert(squat.gait_frequency_hz == 0.0f && squat.telemetry.mode == Mode::Squat);
     assert(near(controller.observation()[cfg::kObservationCommandHeightOffsetIndex], cfg::kSquatHeightMetres));
     assert(controller.observation()[cfg::kObservationVelocityCommandIndex] == 0.0f);
 
     // Bounce: fixed bounce frequency, amplitude command, zero velocities; a silent client drops it to Stand.
     rig.send(Mode::Bounce, 250, 0, 300);
     const ControlResult bounce = rig.step(controller);
-    assert(near(bounce.gait_frequency_hz, cfg::kGaitBounceFrequencyHz) && bounce.telemetry.mode == BNY_MODE_BOUNCE);
+    assert(near(bounce.gait_frequency_hz, cfg::kGaitBounceFrequencyHz) && bounce.telemetry.mode == Mode::Bounce);
     assert(near(controller.observation()[cfg::kObservationCommandBounceIndex], cfg::kBounceAmplitudeMetres));
     for (int i = 0; i < 3; ++i)
         assert(controller.observation()[cfg::kObservationVelocityCommandIndex + i] == 0.0f);
     ControlResult silent;
     for (int i = 0; i < 15; ++i)
         silent = rig.step(controller, false);
-    assert(silent.gait_frequency_hz == 0.0f && silent.telemetry.mode == BNY_MODE_STAND);
+    assert(silent.gait_frequency_hz == 0.0f && silent.telemetry.mode == Mode::Stand);
 
     // Estop zeroes velocities immediately and reports ESTOP.
     walk_for_two_seconds(rig, controller, 250, 0, 0.92f);
     rig.send(Mode::Estop, 250, 0, 300);
     const ControlResult estop = rig.step(controller);
     assert(!estop.policy_ran && estop.blocked_by == MotionBlock::Estop);
-    assert(estop.gait_frequency_hz == 0.0f && estop.gait_phase.value == 0.0f && estop.telemetry.mode == BNY_MODE_ESTOP);
+    assert(estop.gait_frequency_hz == 0.0f && estop.gait_phase.value == 0.0f && estop.telemetry.mode == Mode::Estop);
     for (int i = 0; i < 3; ++i)
         assert(controller.observation()[cfg::kObservationVelocityCommandIndex + i] == 0.0f);
 
@@ -390,7 +389,8 @@ int main() {
     for (int i = 1; i <= 20; ++i) {
         const bool publish = i % 5 == 0;
         const auto expected = full.tick(level, {walk, {}, true}, kDt);
-        const auto actual = decimated.tick(level, {walk, {}, true}, kDt, nullptr, publish);
+        const auto actual =
+            decimated.tick(level, {walk, {}, true}, kDt, nullptr, publish ? TelemetryUse::Publish : TelemetryUse::Skip);
         assert(actual.policy_ran && actual.q_target == expected.q_target && actual.gait_phase == expected.gait_phase);
         assert(actual.telemetry == (publish ? expected.telemetry : ControlTelemetry{}));
     }

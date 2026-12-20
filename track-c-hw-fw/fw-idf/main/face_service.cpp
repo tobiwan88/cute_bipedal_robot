@@ -41,16 +41,16 @@ esp_err_t FaceDisplay::init_display() {
 
 esp_err_t FaceDisplay::init_panel() {
     spi_bus_config_t bus{};
-    bus.mosi_io_num = bny_pins::PIN_DISP_MOSI;
+    bus.mosi_io_num = pins::kDispMosi;
     bus.miso_io_num = GPIO_NUM_NC;
-    bus.sclk_io_num = bny_pins::PIN_DISP_SCK;
+    bus.sclk_io_num = pins::kDispSck;
     bus.quadwp_io_num = GPIO_NUM_NC;
     bus.quadhd_io_num = GPIO_NUM_NC;
     bus.max_transfer_sz = kFrameBytes;
     ESP_RETURN_ON_ERROR(spi_bus_initialize(SPI2_HOST, &bus, SPI_DMA_CH_AUTO), kTag, "panel setup");
     esp_lcd_panel_io_spi_config_t io{};
-    io.cs_gpio_num = bny_pins::PIN_DISP_CS;
-    io.dc_gpio_num = bny_pins::PIN_DISP_DC;
+    io.cs_gpio_num = pins::kDispCs;
+    io.dc_gpio_num = pins::kDispDc;
     io.spi_mode = 0;
     io.pclk_hz = 40'000'000;
     io.trans_queue_depth = 10;
@@ -59,7 +59,7 @@ esp_err_t FaceDisplay::init_panel() {
     ESP_RETURN_ON_ERROR(
         esp_lcd_new_panel_io_spi(static_cast<esp_lcd_spi_bus_handle_t>(SPI2_HOST), &io, &io_), kTag, "panel setup");
     esp_lcd_panel_dev_config_t dev{};
-    dev.reset_gpio_num = bny_pins::PIN_DISP_RST;
+    dev.reset_gpio_num = pins::kDispRst;
     dev.rgb_ele_order = LCD_RGB_ELEMENT_ORDER_RGB;
     dev.bits_per_pixel = 16;
     ESP_RETURN_ON_ERROR(esp_lcd_new_panel_st7789(io_, &dev, &panel_), kTag, "panel setup");
@@ -67,8 +67,8 @@ esp_err_t FaceDisplay::init_panel() {
     ESP_RETURN_ON_ERROR(esp_lcd_panel_init(panel_), kTag, "panel setup");
     ESP_RETURN_ON_ERROR(esp_lcd_panel_swap_xy(panel_, true), kTag, "panel setup"); // logical 320x240 landscape (visor)
     ESP_RETURN_ON_ERROR(esp_lcd_panel_mirror(panel_, false, false), kTag, "panel setup");
-    gpio_set_direction(bny_pins::PIN_DISP_BL, GPIO_MODE_OUTPUT);
-    gpio_set_level(bny_pins::PIN_DISP_BL, 1);
+    gpio_set_direction(pins::kDispBl, GPIO_MODE_OUTPUT);
+    gpio_set_level(pins::kDispBl, 1);
 
     // Sprites flash->PSRAM once at boot (render streams them every frame;
     // flash reads ~15 MB/s vs PSRAM ~93 MB/s measured on target).
@@ -98,7 +98,7 @@ esp_err_t FaceDisplay::init_panel() {
 
 void FaceDisplay::start() {
     if (!ready_) return;
-    if (!detail::start_pinned_task("face", &detail::task_trampoline<FaceDisplay>, this, 4096, 4, bny_pins::kCoreIo))
+    if (!detail::start_pinned_task("face", &detail::task_trampoline<FaceDisplay>, this, 4096, 4, pins::kCoreIo))
         ESP_LOGE(kTag, "task create failed");
 }
 

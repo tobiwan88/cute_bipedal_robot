@@ -14,7 +14,7 @@ namespace bnyfw {
 InaTask::InaTask(SharedState& shared, Board& board) : shared_(shared), board_(board) {}
 
 void InaTask::start() {
-    if (!detail::start_pinned_task("ina", &detail::task_trampoline<InaTask>, this, 4096, 3, bny_pins::kCoreIo))
+    if (!detail::start_pinned_task("ina", &detail::task_trampoline<InaTask>, this, 4096, 3, pins::kCoreIo))
         ESP_LOGE(kTag, "task create failed");
 }
 
@@ -22,7 +22,7 @@ bool InaTask::install_alert_isr() {
     task_handle_ = xTaskGetCurrentTaskHandle();
     // ALERT is active-low; the internal pull-up keeps the line high while the board is unpowered.
     return detail::install_gpio_event_isr(
-        bny_pins::PIN_INA_ALERT, GPIO_INTR_NEGEDGE, &detail::wake_task_isr, &task_handle_, true);
+        pins::kInaAlert, GPIO_INTR_NEGEDGE, &detail::wake_task_isr, &task_handle_, true);
 }
 
 void InaTask::run() {
@@ -41,11 +41,10 @@ void InaTask::run() {
     }
 
     if (install_alert_isr()) {
-        ESP_LOGI(kTag,
-                 "ALERT GPIO%d ISR installed (event wake, 100 ms poll fallback)",
-                 static_cast<int>(bny_pins::PIN_INA_ALERT));
+        ESP_LOGI(
+            kTag, "ALERT GPIO%d ISR installed (event wake, 100 ms poll fallback)", static_cast<int>(pins::kInaAlert));
     } else {
-        ESP_LOGW(kTag, "ALERT GPIO%d ISR install failed, polling fallback", static_cast<int>(bny_pins::PIN_INA_ALERT));
+        ESP_LOGW(kTag, "ALERT GPIO%d ISR install failed, polling fallback", static_cast<int>(pins::kInaAlert));
     }
 
     for (;;) {

@@ -23,14 +23,14 @@ ImuTask::ImuTask(SharedState& shared, Board& board, Diagnostics& diagnostics)
     : shared_(shared), board_(board), diagnostics_(diagnostics) {}
 
 void ImuTask::start() {
-    if (!detail::start_pinned_task("imu", &detail::task_trampoline<ImuTask>, this, 4096, 6, bny_pins::kCoreControl))
+    if (!detail::start_pinned_task("imu", &detail::task_trampoline<ImuTask>, this, 4096, 6, pins::kCoreControl))
         ESP_LOGE(kTag, "task create failed");
 }
 
 bool ImuTask::install_int1_isr() {
     task_handle_ = xTaskGetCurrentTaskHandle();
     return detail::install_gpio_event_isr(
-        bny_pins::PIN_IMU_INT1, GPIO_INTR_POSEDGE, &detail::wake_task_isr, &task_handle_, false);
+        pins::kImuInt1, GPIO_INTR_POSEDGE, &detail::wake_task_isr, &task_handle_, false);
 }
 
 void ImuTask::run() {
@@ -53,10 +53,9 @@ void ImuTask::run() {
 
     // A latched data-ready line raises no new edge while still high, so the wait also polls at the IMU rate.
     if (install_int1_isr()) {
-        ESP_LOGI(
-            kTag, "INT1 GPIO%d ISR installed (event wake, poll fallback)", static_cast<int>(bny_pins::PIN_IMU_INT1));
+        ESP_LOGI(kTag, "INT1 GPIO%d ISR installed (event wake, poll fallback)", static_cast<int>(pins::kImuInt1));
     } else {
-        ESP_LOGW(kTag, "INT1 GPIO%d ISR install failed, polling fallback", static_cast<int>(bny_pins::PIN_IMU_INT1));
+        ESP_LOGW(kTag, "INT1 GPIO%d ISR install failed, polling fallback", static_cast<int>(pins::kImuInt1));
     }
 
     bny::LoopTiming timing(1'000'000 / bny::cfg::kImuHz);

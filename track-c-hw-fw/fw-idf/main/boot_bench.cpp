@@ -249,7 +249,7 @@ BenchTask g_bench;
 
 void boot_bench_start() {
     if (!detail::start_pinned_task(
-            "bench", &detail::task_trampoline<BenchTask>, &g_bench, 16384, 6, bny_pins::kCoreControl))
+            "bench", &detail::task_trampoline<BenchTask>, &g_bench, 16384, 6, pins::kCoreControl))
         ESP_LOGE(kTag, "task create failed");
 }
 

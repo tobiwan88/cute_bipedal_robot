@@ -11,7 +11,7 @@ bny_telem_t SharedState::build_telem() const {
     t.roll_cdeg = control.roll.value;
     t.yaw_rate_mrad_s = control.yaw_rate.value;
     t.fall_flag = control.fallen ? 1 : 0;
-    t.robot_state = control.mode;
+    t.robot_state = bny::mode_to_wire(control.mode);
     const auto ina = ina_slot_.load_snapshot();
     if (ina.version != 0) { // battery and current stay 0 until the first INA226 sample
         t.battery_mv = static_cast<uint16_t>(std::clamp(ina.value.bus_voltage.value * 1000.0f, 0.0f, 65535.0f));

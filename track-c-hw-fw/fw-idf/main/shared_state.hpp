@@ -46,7 +46,7 @@ class SharedState : private Immovable {
     bny::Mailbox<bny::InaSample> ina_slot_;
     bny::Mailbox<bny::EstSnapshot> estimate_slot_;
     bny::Mailbox<bny::ControlTelemetry> control_slot_;
-    std::atomic<uint16_t> servo_fault_mask_{(1u << bny_pins::kServoCount) - 1}; // all faulted until BusService reports
+    std::atomic<uint16_t> servo_fault_mask_{(1u << pins::kServoCount) - 1}; // all faulted until BusService reports
     std::atomic<uint32_t> loop_overruns_{0};
 };
 

@@ -41,7 +41,7 @@ void log_report(const ImuReport& r) {
 void Diagnostics::start() {
     queue_ = xQueueCreate(kQueueDepth, sizeof(Report));
     if (!queue_ ||
-        !detail::start_pinned_task("diag", &detail::task_trampoline<Diagnostics>, this, 3072, 1, bny_pins::kCoreIo)) {
+        !detail::start_pinned_task("diag", &detail::task_trampoline<Diagnostics>, this, 3072, 1, pins::kCoreIo)) {
         ESP_LOGE(kTag, "diagnostics unavailable");
         queue_ = nullptr;
     }

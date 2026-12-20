@@ -168,7 +168,7 @@ void BleService::start_adv() {
 void BleService::start() {
     TaskHandle_t handle = nullptr;
     if (!detail::start_pinned_task(
-            "telem", &detail::task_trampoline<BleService>, this, 4096, 3, bny_pins::kCoreIo, &handle)) {
+            "telem", &detail::task_trampoline<BleService>, this, 4096, 3, pins::kCoreIo, &handle)) {
         ESP_LOGE(kTag, "telemetry task create failed");
         return;
     }

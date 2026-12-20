@@ -13,13 +13,13 @@ constexpr const char* kTag = "board";
 namespace bnyfw {
 esp_err_t Board::init_servo_en() {
     gpio_config_t en{};
-    en.pin_bit_mask = 1ULL << static_cast<int>(bny_pins::PIN_SERVO_EN);
+    en.pin_bit_mask = 1ULL << static_cast<int>(pins::kServoEn);
     en.mode = GPIO_MODE_OUTPUT;
     en.pull_up_en = GPIO_PULLUP_DISABLE;
     en.pull_down_en = GPIO_PULLDOWN_DISABLE;
     en.intr_type = GPIO_INTR_DISABLE;
     ESP_RETURN_ON_ERROR(gpio_config(&en), kTag, "servo enable pin");
-    return gpio_set_level(bny_pins::PIN_SERVO_EN, 0);
+    return gpio_set_level(pins::kServoEn, 0);
 }
 
 esp_err_t Board::init_ears() {
@@ -30,7 +30,7 @@ esp_err_t Board::init_ears() {
     timer.freq_hz = 50;
     timer.clk_cfg = LEDC_AUTO_CLK;
     ESP_RETURN_ON_ERROR(ledc_timer_config(&timer), kTag, "ear timer");
-    const gpio_num_t pins[2] = {bny_pins::PIN_EAR_L_PWM, bny_pins::PIN_EAR_R_PWM};
+    const gpio_num_t pins[2] = {pins::kEarLPwm, pins::kEarRPwm};
     const ledc_channel_t chans[2] = {LEDC_CHANNEL_0, LEDC_CHANNEL_1};
     for (int i = 0; i < 2; ++i) {
         ledc_channel_config_t ch{};
@@ -48,9 +48,9 @@ esp_err_t Board::init_ears() {
 
 bny::BusResult<void> Board::init_imu() {
     spi_bus_config_t bus{};
-    bus.mosi_io_num = bny_pins::PIN_IMU_MOSI;
-    bus.miso_io_num = bny_pins::PIN_IMU_MISO;
-    bus.sclk_io_num = bny_pins::PIN_IMU_SCK;
+    bus.mosi_io_num = pins::kImuMosi;
+    bus.miso_io_num = pins::kImuMiso;
+    bus.sclk_io_num = pins::kImuSck;
     bus.quadwp_io_num = GPIO_NUM_NC;
     bus.quadhd_io_num = GPIO_NUM_NC;
     if (const esp_err_t rc = spi_bus_initialize(SPI3_HOST, &bus, SPI_DMA_CH_AUTO); rc != ESP_OK) {
@@ -59,7 +59,7 @@ bny::BusResult<void> Board::init_imu() {
     spi_device_interface_config_t dev{};
     dev.clock_speed_hz = 4'000'000;
     dev.mode = 3; // LSM6DSV16X: CPOL=1, CPHA=1
-    dev.spics_io_num = static_cast<int>(bny_pins::PIN_IMU_CS);
+    dev.spics_io_num = static_cast<int>(pins::kImuCs);
     dev.queue_size = 1;
     if (const esp_err_t rc = spi_bus_add_device(SPI3_HOST, &dev, &imu_dev_); rc != ESP_OK) {
         return std::unexpected(failure_from(rc));
@@ -71,9 +71,9 @@ bny::BusResult<void> Board::init_imu() {
 
 bny::BusResult<void> Board::init_ina() {
     i2c_master_bus_config_t cfg{};
-    cfg.i2c_port = bny_pins::kInaI2cPort;
-    cfg.sda_io_num = bny_pins::PIN_I2C_SDA;
-    cfg.scl_io_num = bny_pins::PIN_I2C_SCL;
+    cfg.i2c_port = pins::kInaI2cPort;
+    cfg.sda_io_num = pins::kI2cSda;
+    cfg.scl_io_num = pins::kI2cScl;
     cfg.clk_source = I2C_CLK_SRC_DEFAULT;
     cfg.glitch_ignore_cnt = 7;
     cfg.flags.enable_internal_pullup = true; // fallback if board pull-ups are unpowered
@@ -97,8 +97,8 @@ bny::BusResult<void> Board::init_ina() {
 
 bny::BusResult<void> Board::init_servo_buses() {
     std::array<EspUartBus, 2> buses;
-    for (std::size_t i = 0; i < bny_pins::kServoBuses.size(); ++i) {
-        const auto& pins = bny_pins::kServoBuses[i];
+    for (std::size_t i = 0; i < pins::kServoBuses.size(); ++i) {
+        const auto& pins = pins::kServoBuses[i];
         auto opened = EspUartBus::open(pins.uart, pins.tx, pins.rx, pins.tx_en_n);
         if (!opened) return std::unexpected(opened.error());
         buses[i] = std::move(*opened);

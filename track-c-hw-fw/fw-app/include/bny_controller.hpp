@@ -14,8 +14,11 @@
 
 namespace bny {
 
+// Computing telemetry costs two atan2; decimated callers skip it on ticks they do not publish.
+enum class TelemetryUse { Skip, Publish };
+
 struct ControlTelemetry {
-    uint8_t mode = BNY_MODE_STAND;
+    Mode mode = Mode::Stand;
     Centidegrees pitch{};
     Centidegrees roll{};
     MilliradiansPerSecond yaw_rate{};
@@ -90,7 +93,7 @@ class Controller {
                                      const CmdSnapshot& command,
                                      Seconds dt,
                                      const JointFeedback* joints = nullptr,
-                                     bool include_telemetry = true);
+                                     TelemetryUse telemetry_use = TelemetryUse::Publish);
 
     [[nodiscard]] std::span<const float, cfg::kBaseObservationCount> observation() const {
         return observation_;

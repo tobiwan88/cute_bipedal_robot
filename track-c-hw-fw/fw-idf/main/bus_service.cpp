@@ -14,16 +14,16 @@ namespace bnyfw {
 namespace {
 
 // Servo ids per bus; fault-bit offset per bus (L -> bits 0..4, R -> bits 5..9).
-constexpr std::array<bny::ServoId, bny_pins::kServosPerBus> kServoIds{
+constexpr std::array<bny::ServoId, pins::kServosPerBus> kServoIds{
     bny::ServoId{1}, bny::ServoId{2}, bny::ServoId{3}, bny::ServoId{4}, bny::ServoId{5}};
-constexpr std::array<uint16_t, 2> kFaultBitOffset{0, bny_pins::kServosPerBus};
+constexpr std::array<uint16_t, 2> kFaultBitOffset{0, pins::kServosPerBus};
 
 } // namespace
 
 BusService::BusService(SharedState& shared, Board& board) : shared_(shared), board_(board) {}
 
 void BusService::start() {
-    if (!detail::start_pinned_task("bus", &detail::task_trampoline<BusService>, this, 4096, 3, bny_pins::kCoreIo))
+    if (!detail::start_pinned_task("bus", &detail::task_trampoline<BusService>, this, 4096, 3, pins::kCoreIo))
         ESP_LOGE(kTag, "task create failed");
 }
 
@@ -50,8 +50,8 @@ void BusService::run() {
             }
         }
         shared_.set_servo_fault_mask(mask);
-        ESP_LOGI(kTag, "bus L replies %d/%u", replies[0], static_cast<unsigned>(bny_pins::kServosPerBus));
-        ESP_LOGI(kTag, "bus R replies %d/%u", replies[1], static_cast<unsigned>(bny_pins::kServosPerBus));
+        ESP_LOGI(kTag, "bus L replies %d/%u", replies[0], static_cast<unsigned>(pins::kServosPerBus));
+        ESP_LOGI(kTag, "bus R replies %d/%u", replies[1], static_cast<unsigned>(pins::kServosPerBus));
         (void)xTaskDelayUntil(&last_wake, pdMS_TO_TICKS(1000));
     }
 }
