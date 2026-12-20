@@ -1,6 +1,8 @@
 #pragma once
 // Pinmap (U6/U8 headers on DevKitC-3); pin intent in mainboard/kicad/bunny_mainboard.expected.json.
-#include "driver/gpio.h" // the only ESP header: keeps this includable from components without bus drivers
+#include "driver/gpio.h" // plus the HAL type headers: includable from components without bus drivers
+#include "hal/i2c_types.h"
+#include "hal/uart_types.h"
 #include <array>
 #include <cstddef>
 
@@ -31,7 +33,7 @@ inline constexpr gpio_num_t PIN_EAR_L_PWM = GPIO_NUM_44;     // LEDC 50 Hz
 inline constexpr gpio_num_t PIN_EAR_R_PWM = GPIO_NUM_45;     // LEDC 50 Hz
 
 struct ServoBusPins {
-    int uart; // uart_port_t value, cast by Board
+    uart_port_t uart;
     gpio_num_t tx;
     gpio_num_t rx;
     gpio_num_t tx_en_n; // active-low OE#
@@ -39,11 +41,11 @@ struct ServoBusPins {
 
 // Bus L first (servo ids 1..5), then bus R (ids 1..5 mapped to fault bits 5..9).
 inline constexpr std::array<ServoBusPins, 2> kServoBuses{{
-    {1, PIN_BUS_L_TX, PIN_BUS_L_RX, PIN_BUS_L_TX_EN_N}, // UART_NUM_1
-    {2, PIN_BUS_R_TX, PIN_BUS_R_RX, PIN_BUS_R_TX_EN_N}, // UART_NUM_2
+    {UART_NUM_1, PIN_BUS_L_TX, PIN_BUS_L_RX, PIN_BUS_L_TX_EN_N},
+    {UART_NUM_2, PIN_BUS_R_TX, PIN_BUS_R_RX, PIN_BUS_R_TX_EN_N},
 }};
 
-inline constexpr int kInaI2cPort = 0; // I2C_NUM_0, cast by Board
+inline constexpr i2c_port_t kInaI2cPort = I2C_NUM_0;
 
 // Core 0 hosts the main task and NimBLE; the control-critical tasks (IMU, control) run on core 1.
 inline constexpr int kCoreIo = 0;

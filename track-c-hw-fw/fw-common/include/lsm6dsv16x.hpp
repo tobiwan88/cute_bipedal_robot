@@ -66,17 +66,15 @@ template <SpiBus Bus> class Lsm6dsv16x {
     }
 
     [[nodiscard]] BusResult<ImuSample> read() {
-        std::array<std::byte, 1> status{};
-        if (auto rc = read_regs(LsmReg::Status, status); !rc) return std::unexpected(rc.error());
-        const auto flags = std::to_integer<uint8_t>(status[0]);
+        std::array<std::byte, kBurstBytes> burst{};
+        if (auto rc = read_regs(LsmReg::Status, burst); !rc) return std::unexpected(rc.error());
+        const auto flags = std::to_integer<uint8_t>(burst[0]);
         if (flags == 0xff) return std::unexpected(bus_failure(BusError::BadHeader));
         if ((flags & kLsmBothReady) != kLsmBothReady) return std::unexpected(bus_failure(BusError::NotReady));
 
-        std::array<std::byte, kMaxRead> data{};
-        if (auto rc = read_regs(LsmReg::OutXLG, data); !rc) return std::unexpected(rc.error());
         ImuSample sample;
-        const auto gyro_view = std::span(data).first(6);
-        const auto accel_view = std::span(data).last(6);
+        const auto gyro_view = std::span(burst).subspan(kGyroOffset, 6);
+        const auto accel_view = std::span(burst).last(6);
         for (std::size_t axis = 0; axis < 3; ++axis) {
             sample.angular_velocity[axis] =
                 static_cast<float>(from_le16s(gyro_view.subspan(axis * 2, 2))) * kLsmGyroRadPerSPerLsb;
@@ -87,12 +85,15 @@ template <SpiBus Bus> class Lsm6dsv16x {
     }
 
    private:
-    static constexpr std::size_t kMaxRead = 12; // gyro and accelerometer in one burst
+    // One burst from STATUS_REG: status, reserved, temperature (2), gyroscope (6), accelerometer (6).
+    static constexpr std::size_t kBurstBytes = 16;
+    static constexpr std::size_t kGyroOffset = 4;
+    static constexpr std::size_t kMaxRead = kBurstBytes;
 
     [[nodiscard]] BusResult<void> read_regs(LsmReg reg, std::span<std::byte> data) {
         if (data.empty() || data.size() > kMaxRead) return std::unexpected(bus_failure(BusError::InvalidArgument));
         std::array<std::byte, 1 + kMaxRead> tx{};
-        alignas(4) std::array<std::byte, 16> rx{}; // SPI RX may write complete words
+        alignas(4) std::array<std::byte, 20> rx{}; // SPI RX may write complete words
         tx[0] = static_cast<std::byte>(static_cast<std::uint8_t>(reg) | 0x80u);
         const std::size_t n = data.size() + 1;
         if (auto rc =

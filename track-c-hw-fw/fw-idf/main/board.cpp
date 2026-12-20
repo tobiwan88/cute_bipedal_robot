@@ -63,7 +63,7 @@ bny::BusResult<void> Board::init_imu() {
         return std::unexpected(failure_from(rc));
     }
     spi_device_interface_config_t dev{};
-    dev.clock_speed_hz = 1000000;
+    dev.clock_speed_hz = 4'000'000;
     dev.mode = 3; // LSM6DSV16X: CPOL=1, CPHA=1
     dev.spics_io_num = (int)bny_pins::PIN_IMU_CS;
     dev.queue_size = 1;
@@ -77,7 +77,7 @@ bny::BusResult<void> Board::init_imu() {
 
 bny::BusResult<void> Board::init_ina() {
     i2c_master_bus_config_t cfg{};
-    cfg.i2c_port = static_cast<i2c_port_t>(bny_pins::kInaI2cPort);
+    cfg.i2c_port = bny_pins::kInaI2cPort;
     cfg.sda_io_num = bny_pins::PIN_I2C_SDA;
     cfg.scl_io_num = bny_pins::PIN_I2C_SCL;
     cfg.clk_source = I2C_CLK_SRC_DEFAULT;
@@ -109,7 +109,7 @@ bny::BusResult<void> Board::init_servo_buses() {
     std::array<EspUartBus, 2> buses;
     for (std::size_t i = 0; i < bny_pins::kServoBuses.size(); ++i) {
         const auto& pins = bny_pins::kServoBuses[i];
-        auto opened = EspUartBus::open(static_cast<uart_port_t>(pins.uart), pins.tx, pins.rx, pins.tx_en_n);
+        auto opened = EspUartBus::open(pins.uart, pins.tx, pins.rx, pins.tx_en_n);
         if (!opened) return std::unexpected(opened.error());
         buses[i] = std::move(*opened);
     }

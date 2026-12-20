@@ -41,7 +41,7 @@ bny::BusResult<void> EspSpiBus::transfer(std::span<const std::byte> tx, std::spa
     t.length = static_cast<int>(tx.size() * 8);
     t.tx_buffer = bytes_of(tx);
     t.rx_buffer = bytes_of(rx);
-    const esp_err_t rc = spi_device_transmit(dev_, &t);
+    const esp_err_t rc = spi_device_polling_transmit(dev_, &t); // short frames: cheaper than the interrupt round trip
     if (rc != ESP_OK) return std::unexpected(failure_from(rc));
     return {};
 }

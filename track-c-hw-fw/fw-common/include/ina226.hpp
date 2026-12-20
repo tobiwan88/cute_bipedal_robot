@@ -40,7 +40,7 @@ inline constexpr float kInaPowerPerCurrentLsb = 25.0f; // power LSB = 25 * curre
 struct InaConfig {
     I2cAddress address{kInaAddress};
     Amps full_scale_current{16.0f}; // calibration is scaled for this full-scale current
-    Ohms shunt_resistance{0.002f};  // e.g. 0.002 on the mainboard
+    Ohms shunt_resistance{0.002f};
 
     bool operator==(const InaConfig&) const = default;
 };

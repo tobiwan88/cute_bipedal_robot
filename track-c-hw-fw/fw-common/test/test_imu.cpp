@@ -31,8 +31,8 @@ struct FakeSpiBus {
                 regs[addr] = std::to_integer<std::uint8_t>(tx[i]);
             }
         }
-        if (is_read && reg == 0x22) {
-            assert(tx.size() == 13);
+        if (is_read && reg == 0x1e) {
+            assert(tx.size() == 17);
             regs[0x1e] &= ~0x03u;
         }
         return {};
