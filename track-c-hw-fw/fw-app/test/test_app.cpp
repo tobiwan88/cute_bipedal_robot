@@ -16,6 +16,17 @@ static uint16_t pix(const std::array<uint16_t, kFaceW * kFaceH>& fb, int x, int 
     return fb[(size_t)y * kFaceW + (size_t)x];
 }
 
+consteval bool valid_wire_modes() {
+    constexpr std::array modes{Mode::Stand, Mode::Walk, Mode::Sit, Mode::Estop, Mode::Squat, Mode::Bounce};
+    for (unsigned wire = 0; wire <= UINT8_MAX; ++wire) {
+        const auto expected = wire < modes.size() ? modes[wire] : Mode::Estop;
+        if (mode_from_wire(static_cast<uint8_t>(wire)) != expected) return false;
+        if (mode_to_wire(static_cast<Mode>(wire)) != static_cast<uint8_t>(expected)) return false;
+    }
+    return true;
+}
+static_assert(valid_wire_modes());
+
 int main() {
     // 1. Generated config matches bunny.json spot values.
     assert(cfg::kImuHz == 1000 && cfg::kPolicyHz == 50);
@@ -68,9 +79,6 @@ int main() {
     cs.set(stop);
     e = cs.effective(Milliseconds{2050});
     assert(e.forward_speed.is_zero() && e.mode == Mode::Estop);
-    assert(mode_from_wire(0xFF) == Mode::Estop && mode_from_wire(6) == Mode::Estop);
-    for (const Mode m : {Mode::Stand, Mode::Walk, Mode::Squat, Mode::Sit, Mode::Estop, Mode::Bounce})
-        assert(mode_from_wire(mode_to_wire(m)) == m);
 
     // 4. Face renderer pixel checks + PPM dump for visual review.
     // All expressions compose generated parts (head + eyes/nose/mouth/blush);

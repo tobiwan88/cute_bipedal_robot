@@ -9,7 +9,14 @@
 
 namespace bny {
 
-enum class Mode : uint8_t { Stand = 0, Walk = 1, Squat = 2, Sit = 3, Estop = 4, Bounce = 5 };
+enum class Mode : uint8_t {
+    Stand = BNY_MODE_STAND,
+    Walk = BNY_MODE_WALK,
+    Sit = BNY_MODE_SIT,
+    Estop = BNY_MODE_ESTOP,
+    Squat = BNY_MODE_SQUAT,
+    Bounce = BNY_MODE_BOUNCE,
+};
 
 struct Cmd {
     MillimetresPerSecond forward_speed{};
@@ -21,40 +28,12 @@ struct Cmd {
     bool operator==(const Cmd&) const = default;
 };
 
-// Unknown wire values -> Estop.
-inline Mode mode_from_wire(uint8_t wire) {
-    switch (wire) {
-    case BNY_MODE_STAND:
-        return Mode::Stand;
-    case BNY_MODE_WALK:
-        return Mode::Walk;
-    case BNY_MODE_SIT:
-        return Mode::Sit;
-    case BNY_MODE_SQUAT:
-        return Mode::Squat;
-    case BNY_MODE_BOUNCE:
-        return Mode::Bounce;
-    default:
-        return Mode::Estop;
-    }
+constexpr Mode mode_from_wire(uint8_t wire) {
+    return wire <= BNY_MODE_BOUNCE ? static_cast<Mode>(wire) : Mode::Estop;
 }
 
-inline uint8_t mode_to_wire(Mode mode) {
-    switch (mode) {
-    case Mode::Walk:
-        return BNY_MODE_WALK;
-    case Mode::Sit:
-        return BNY_MODE_SIT;
-    case Mode::Squat:
-        return BNY_MODE_SQUAT;
-    case Mode::Bounce:
-        return BNY_MODE_BOUNCE;
-    case Mode::Estop:
-        return BNY_MODE_ESTOP;
-    case Mode::Stand:
-        return BNY_MODE_STAND;
-    }
-    return BNY_MODE_STAND;
+constexpr uint8_t mode_to_wire(Mode mode) {
+    return static_cast<uint8_t>(mode <= Mode::Bounce ? mode : Mode::Estop);
 }
 
 class CmdState {

@@ -15,6 +15,9 @@ namespace bnyfw {
 namespace {
 
 constexpr uint32_t kControlPeriodMs = 1000u / (uint32_t)bny::cfg::kPolicyHz;
+constexpr uint32_t kTelemetryHz = 10;
+static_assert(bny::cfg::kPolicyHz >= kTelemetryHz && bny::cfg::kPolicyHz % kTelemetryHz == 0);
+constexpr uint32_t kTicksPerTelemetry = bny::cfg::kPolicyHz / kTelemetryHz;
 
 bny::JointAngles initial_pose() {
     const float* trained = bny_weights_q0();
@@ -57,7 +60,7 @@ void CtrlTask::run() {
         if (tick % (uint32_t)bny::cfg::kPolicyHz == 0) {
             ESP_LOGI(TAG, "tick avg %u us, policy %s", (unsigned)tick_avg_us, result.policy_ran ? "ran" : "idle");
         }
-        if (tick % (uint32_t)(bny::cfg::kPolicyHz / 10) == 0) telem_.notify_telem(); // 10 Hz
+        if (tick % kTicksPerTelemetry == 0) telem_.notify_telem();
         if (xTaskDelayUntil(&last_wake, pdMS_TO_TICKS(kControlPeriodMs)) == pdFALSE) shared_.inc_loop_overrun();
     }
 }

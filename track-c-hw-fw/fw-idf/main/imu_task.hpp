@@ -27,7 +27,7 @@ class ImuTask {
     SharedState& shared_;
     Board& board_;
     bny::Estimator estimator_{};
-    TaskHandle_t task_handle_ = nullptr; // target of xTaskNotifyFromISR
+    TaskHandle_t task_handle_ = nullptr;
 };
 
 } // namespace bnyfw

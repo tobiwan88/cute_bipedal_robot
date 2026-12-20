@@ -25,7 +25,7 @@ class InaTask {
 
     SharedState& shared_;
     Board& board_;
-    TaskHandle_t task_handle_ = nullptr; // target of xTaskNotifyFromISR
+    TaskHandle_t task_handle_ = nullptr;
 };
 
 } // namespace bnyfw

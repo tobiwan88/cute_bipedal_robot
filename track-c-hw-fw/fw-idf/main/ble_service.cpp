@@ -20,44 +20,29 @@ namespace bnyfw {
 BleService* BleService::self_ = nullptr;
 
 BleService::BleService(bny::CmdState& cmd, SharedState& shared) : cmd_(cmd), shared_(shared) {
-    chrs_[0] = {.uuid = reinterpret_cast<const ble_uuid_t*>(&kUuidCmd),
-                .access_cb = &BleService::ble_access_cb,
-                .arg = this,
-                .descriptors = nullptr,
-                .flags = (ble_gatt_chr_flags)(BLE_GATT_CHR_PROP_WRITE | BLE_GATT_CHR_PROP_WRITE_NO_RSP),
-                .min_key_size = 0,
-                .val_handle = nullptr,
-                .cpfd = nullptr};
-    chrs_[1] = {.uuid = reinterpret_cast<const ble_uuid_t*>(&kUuidTelem),
-                .access_cb = &BleService::telem_access_cb,
-                .arg = this,
-                .descriptors = nullptr,
-                .flags = (ble_gatt_chr_flags)(BLE_GATT_CHR_PROP_READ | BLE_GATT_CHR_PROP_NOTIFY),
-                .min_key_size = 0,
-                .val_handle = &telem_val_handle_,
-                .cpfd = nullptr};
-    chrs_[2] = {.uuid = nullptr,
-                .access_cb = nullptr,
-                .arg = nullptr,
-                .descriptors = nullptr,
-                .flags = (ble_gatt_chr_flags)0,
-                .min_key_size = 0,
-                .val_handle = nullptr,
-                .cpfd = nullptr};
-    // count_cfg/add_svcs walk a NULL-type-terminated array: svcs_[0] is the
-    // service, svcs_[1] the terminator (a lone &svc reads out of bounds, rc=3).
-    svcs_[0] = {.type = BLE_GATT_SVC_TYPE_PRIMARY,
-                .uuid = reinterpret_cast<const ble_uuid_t*>(&kUuidSvc),
-                .includes = nullptr,
-                .characteristics = chrs_};
-    svcs_[1] = {.type = 0, .uuid = nullptr, .includes = nullptr, .characteristics = nullptr};
+    auto& command = chrs_[0];
+    command.uuid = &kUuidCmd.u;
+    command.access_cb = &BleService::ble_access_cb;
+    command.arg = this;
+    command.flags = BLE_GATT_CHR_PROP_WRITE | BLE_GATT_CHR_PROP_WRITE_NO_RSP;
+
+    auto& telemetry = chrs_[1];
+    telemetry.uuid = &kUuidTelem.u;
+    telemetry.access_cb = &BleService::telem_access_cb;
+    telemetry.arg = this;
+    telemetry.flags = BLE_GATT_CHR_PROP_READ | BLE_GATT_CHR_PROP_NOTIFY;
+    telemetry.val_handle = &telem_val_handle_;
+
+    svcs_[0].type = BLE_GATT_SVC_TYPE_PRIMARY;
+    svcs_[0].uuid = &kUuidSvc.u;
+    svcs_[0].characteristics = chrs_;
 }
 
 void BleService::register_gatt() {
     ESP_ERROR_CHECK(ble_gatts_count_cfg(svcs_));
     ESP_ERROR_CHECK(ble_gatts_add_svcs(svcs_));
     ESP_ERROR_CHECK(ble_svc_gap_device_name_set("BUNNY"));
-    self_ = this; // sync_cb takes no arg; bound here, fired later by the host task
+    self_ = this;
     ble_hs_cfg.sync_cb = &BleService::on_sync_cb;
 }
 
@@ -73,13 +58,13 @@ int BleService::access(uint16_t conn_handle, uint16_t /*attr_handle*/, struct bl
     conn_handle_.store(conn_handle, std::memory_order_relaxed);
     if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
         bny_cmd_t wire{};
-        const int rc = os_mbuf_copydata(ctxt->om, 0, (int)sizeof(wire), &wire); // 0 = ok, -1 = short
+        const int rc = os_mbuf_copydata(ctxt->om, 0, (int)sizeof(wire), &wire);
         if (rc == 0) {
             bny::Cmd c{};
             c.forward_speed = bny::MillimetresPerSecond{wire.vx_mm_s};
             c.lateral_speed = bny::MillimetresPerSecond{wire.vy_mm_s};
             c.yaw_rate = bny::MilliradiansPerSecond{wire.yaw_mrad_s};
-            c.mode = bny::mode_from_wire(wire.mode); // unknown -> Estop (safe)
+            c.mode = bny::mode_from_wire(wire.mode);
             c.ear_angles = {bny::Degrees{wire.ear_deg[0]}, bny::Degrees{wire.ear_deg[1]}};
             c.received_at = now_milliseconds();
             cmd_.set(c);
@@ -128,8 +113,6 @@ void BleService::on_sync_cb() {
 }
 
 void BleService::on_sync() {
-    // GATT services must be registered before nimble_port_freertos_init: NimBLE starts the GATT server before
-    // it syncs, so anything registered here would never enter the database.
     ESP_ERROR_CHECK(ble_hs_id_infer_auto(0, &addr_type_));
     ESP_LOGI(TAG, "telem val_handle=%u (nonzero = GATT registered)", telem_val_handle_);
     ble_gatts_show_local();

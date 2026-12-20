@@ -19,10 +19,10 @@ class BleService : public TelemetrySink {
     BleService& operator=(const BleService&) = delete;
     BleService& operator=(BleService&&) = delete;
 
-    // Call after nimble_port_init and ble_svc_gap/gatt_init, before nimble_port_freertos_init.
+    // Register after GAP/GATT init and before nimble_port_freertos_init. The server starts before sync.
     void register_gatt();
     static void host_task(void* arg);
-    void notify_telem() override; // 10 Hz push from CtrlTask
+    void notify_telem() override;
 
    private:
     // The gatt/gap callbacks get `this` via their arg; sync_cb takes none, so it goes through self_.
@@ -46,6 +46,7 @@ class BleService : public TelemetrySink {
     // telem_val_handle_: assigned by NimBLE at GATT registration, read-only afterwards.
     std::atomic<uint16_t> conn_handle_{BLE_HS_CONN_HANDLE_NONE};
     uint16_t telem_val_handle_ = 0;
+    // NimBLE retains both arrays and stops at the zero-initialized final entries.
     ble_gatt_chr_def chrs_[3] = {};
     ble_gatt_svc_def svcs_[2] = {};
 };
