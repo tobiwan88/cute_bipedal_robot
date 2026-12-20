@@ -740,7 +740,17 @@ def train(args):
 
 
 def main():
-    p = argparse.ArgumentParser()
+    p = argparse.ArgumentParser(
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""Suggested training stages (use --out runs/bunny throughout).
+Start with --task walk --dr-scale 0 --total-steps 1500000.
+For each remaining stage use --task all --resume runs/bunny/checkpoint.pt with
+  --dr-scale 0 --total-steps 1500000
+  --dr-scale 0.5 --total-steps 1000000
+  --dr-scale 1 --total-steps 1500000
+  --dr-mask latency,imu_mount,actuator_pd --lr 2e-4 --total-steps 800000
+  --lr 1.5e-4 --total-steps 1200000""",
+    )
     p.add_argument("--task", choices=TASKS, default="all")
     p.add_argument("--total-steps", type=int, default=400_000)
     p.add_argument("--num-envs", type=int, default=8)
