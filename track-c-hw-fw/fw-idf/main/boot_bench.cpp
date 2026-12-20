@@ -2,8 +2,8 @@
 
 #include "bny_controller.hpp"
 #include "bny_face.hpp"
-#include "bny_policy_pie.h"
-#include "bny_policy_reference.h"
+#include "bny_policy_pie.hpp"
+#include "bny_policy_reference.hpp"
 #include "bny_timing.hpp"
 #include "esp_cpu.h"
 #include "esp_heap_caps.h"
@@ -21,6 +21,7 @@
 #include <cstdint>
 #include <cstring>
 #include <memory>
+#include <span>
 
 constexpr const char* kTag = "bench";
 
@@ -65,67 +66,76 @@ struct Timer {
     }
 };
 
-// Times kIters calls of step(obs, q_target); q_targets land in out (kIters x kActCount) when given.
-template <typename Step> bool time_runner(const char* what, const float* obs_seq, float* out, Step step) {
-    std::array<float, kActCount> q_target{};
+// Times kIters calls of step(observation); the q_targets land in out (kIters entries).
+template <typename Step>
+bool time_runner(const char* what,
+                 std::span<const bny::PolicyObservation> observations,
+                 std::span<bny::PolicyJointRadians> out,
+                 Step step) {
     float sink = 0.0f; // keeps every step from being optimized away
     for (int i = 0; i < kWarm; ++i)
-        if (!step(obs_seq + (size_t)i * kObsCount, q_target.data())) return false;
+        if (!step(observations[i])) return false;
     const Timer timer;
     for (int i = 0; i < kIters; ++i) {
-        if (!step(obs_seq + (size_t)i * kObsCount, q_target.data())) return false;
-        sink += q_target[0];
-        std::copy(q_target.begin(), q_target.end(), out + (size_t)i * kActCount);
+        const auto target = step(observations[i]);
+        if (!target) return false;
+        sink += (*target)[0];
+        out[i] = *target;
     }
     timer.log(what, kIters, sink);
     let_idle_run();
     return true;
 }
 
-void bench_policy(const bny_policy_i8_t& net, const float* q0, const float* obs_seq) {
-    CapsPtr<float> out_i8(static_cast<float*>(heap_caps_malloc(sizeof(float) * kIters * kActCount, MALLOC_CAP_SPIRAM)));
-    CapsPtr<float> out_pie(
-        static_cast<float*>(heap_caps_malloc(sizeof(float) * kIters * kActCount, MALLOC_CAP_SPIRAM)));
-    if (!out_i8 || !out_pie) {
+void bench_policy(const bny::PolicyNetwork& net,
+                  const bny::PolicyJointRadians& q0,
+                  std::span<const bny::PolicyObservation> observations) {
+    CapsPtr<bny::PolicyJointRadians> out_reference(static_cast<bny::PolicyJointRadians*>(
+        heap_caps_malloc(sizeof(bny::PolicyJointRadians) * kIters, MALLOC_CAP_SPIRAM)));
+    CapsPtr<bny::PolicyJointRadians> out_pie(static_cast<bny::PolicyJointRadians*>(
+        heap_caps_malloc(sizeof(bny::PolicyJointRadians) * kIters, MALLOC_CAP_SPIRAM)));
+    if (!out_reference || !out_pie) {
         ESP_LOGE(kTag, "alloc failed");
         return;
     }
-    static bny_policy_pie_ctx_t pie;
-    bny_ctrl_state_t ctrl_i8, ctrl_pie;
-    bny_ctrl_init(&ctrl_i8, bny::cfg::kDefaultHistoryLength, &bny::cfg::kActionMap, obs_seq);
-    bny_ctrl_init(&ctrl_pie, bny::cfg::kDefaultHistoryLength, &bny::cfg::kActionMap, obs_seq);
-    const bool scalar_ok = time_runner("policy i8", obs_seq, out_i8.get(), [&](const float* obs, float* q_target) {
-        return bny_policy_step_i8(&net, &ctrl_i8, obs, q0, q_target);
-    });
-    const bool pie_ok = time_runner("policy pie", obs_seq, out_pie.get(), [&](const float* obs, float* q_target) {
-        return bny_policy_step_pie(&net, &pie, &ctrl_pie, obs, q0, q_target);
-    });
-    if (!scalar_ok || !pie_ok) {
+    static bny::PieEvaluator pie;
+    bny::PolicyState state_reference(bny::cfg::kDefaultHistoryLength, bny::cfg::kActionMap, observations[0]);
+    bny::PolicyState state_pie(bny::cfg::kDefaultHistoryLength, bny::cfg::kActionMap, observations[0]);
+    const bool reference_ok = time_runner(
+        "policy i8", observations, {out_reference.get(), kIters}, [&](const bny::PolicyObservation& observation) {
+            return bny::reference_step(net, state_reference, observation, q0);
+        });
+    const bool pie_ok = time_runner(
+        "policy pie", observations, {out_pie.get(), kIters}, [&](const bny::PolicyObservation& observation) {
+            return pie.step(net, state_pie, observation, q0);
+        });
+    if (!reference_ok || !pie_ok) {
         ESP_LOGE(kTag, "policy benchmark rejected the model");
         return;
     }
     float max_diff = 0.0f;
-    for (size_t i = 0; i < (size_t)kIters * kActCount; ++i)
-        max_diff = std::max(max_diff, std::abs(out_pie[i] - out_i8[i]));
-    ESP_LOGI(kTag, "pie vs i8: max |dq| = %.4f rad over %d steps", (double)max_diff, kIters);
+    for (int i = 0; i < kIters; ++i)
+        for (std::size_t joint = 0; joint < kActCount; ++joint)
+            max_diff = std::max(max_diff, std::abs(out_pie[i][joint] - out_reference[i][joint]));
+    ESP_LOGI(kTag, "pie vs i8: max |dq| = %.4f rad over %d steps", static_cast<double>(max_diff), kIters);
 
-    alignas(16) static int8_t activations[BNY_MAX_STRIDE];
-    for (unsigned i = 0; i < BNY_MAX_STRIDE; ++i)
-        activations[i] = (int8_t)(i * 37);
-    for (uint8_t layer = 0; layer < net.num_layers; ++layer) {
-        const bny_layer_i8_t& l = net.layers[layer];
-        const uint32_t n = l.stride ? l.stride : l.in_dim;
+    alignas(16) static std::array<std::int8_t, bny::kMaxStride> activations;
+    for (std::size_t i = 0; i < activations.size(); ++i)
+        activations[i] = static_cast<std::int8_t>(i * 37);
+    for (std::uint8_t layer = 0; layer < net.num_layers; ++layer) {
+        const bny::PolicyLayer& l = net.layers[layer];
+        const auto n = static_cast<std::uint32_t>(l.row_pitch());
         constexpr int kDotIters = 20000;
-        int64_t sink = 0;
+        std::int64_t sink = 0;
         const Timer timer;
         for (int i = 0; i < kDotIters; ++i)
-            sink += bny_policy_pie_dot_s8(activations, l.w + (size_t)(i % l.out_dim) * n, n) >> 8;
-        timer.log(layer == 0 ? "pie dot, layer 0" : "pie dot, later layer", kDotIters, (double)sink);
+            sink += bny::dot_s8(activations.data(), l.weights + static_cast<std::size_t>(i % l.out_dim) * n, n) >> 8;
+        timer.log(layer == 0 ? "pie dot, layer 0" : "pie dot, later layer", kDotIters, static_cast<double>(sink));
         let_idle_run();
     }
 }
 
-void bench_controller(const bny_policy_i8_t& net, const bny::JointAngles& pose) {
+void bench_controller(const bny::PolicyNetwork& net, const bny::JointAngles& pose) {
     bny::Controller controller(&net, pose);
     const bny::EstSnapshot level{.initialized = true, .sampled_at = bny::Milliseconds{}};
     bny::Cmd walk;
@@ -205,16 +215,18 @@ void bench_cpu_load() {
 class BenchTask {
    public:
     void run() {
-        if (const bny_policy_i8_t* net = bny_weights_i8()) {
-            CapsPtr<float> obs_seq(
-                static_cast<float*>(heap_caps_malloc(sizeof(float) * kIters * kObsCount, MALLOC_CAP_SPIRAM)));
-            if (obs_seq) {
-                uint32_t rng = 42; // deterministic pseudo-random observations in [-0.8, 0.8]
-                for (size_t i = 0; i < (size_t)kIters * kObsCount; ++i) {
-                    rng = rng * 1664525u + 1013904223u;
-                    obs_seq[i] = ((float)(rng >> 8) / 16777216.0f * 2.0f - 1.0f) * 0.8f;
-                }
-                bench_policy(*net, bny_weights_q0(), obs_seq.get());
+        if (const bny::PolicyNetwork* net = policy_network()) {
+            using Observations = CapsPtr<bny::PolicyObservation>;
+            Observations observations(static_cast<bny::PolicyObservation*>(
+                heap_caps_malloc(sizeof(bny::PolicyObservation) * kIters, MALLOC_CAP_SPIRAM)));
+            if (observations) {
+                std::uint32_t rng = 42; // deterministic pseudo-random observations in [-0.8, 0.8]
+                for (int i = 0; i < kIters; ++i)
+                    for (float& value : observations[i]) {
+                        rng = rng * 1664525u + 1013904223u;
+                        value = (static_cast<float>(rng >> 8) / 16777216.0f * 2.0f - 1.0f) * 0.8f;
+                    }
+                bench_policy(*net, *neutral_pose_radians(), {observations.get(), kIters});
             }
             bench_controller(*net, bny::cfg::kNeutralPose);
         } else {

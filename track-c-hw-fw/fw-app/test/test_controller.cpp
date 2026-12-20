@@ -33,7 +33,7 @@ struct TestNet {
     std::array<int8_t, 10 * kHidden> w1{};
     std::array<float, kHidden> scale0{}, bias0{};
     std::array<float, 10> scale1{}, bias1{};
-    bny_policy_i8_t net{};
+    PolicyNetwork net{};
 
     TestNet(float weight_gain, const std::array<float, 10>& output_bias) {
         uint32_t rng = 7;
@@ -357,12 +357,11 @@ int main() {
     assert(!fallback.policy_ran && fallback.q_target == custom_pose);
     assert(std::ranges::all_of(rejected.stacked_observation(), [](float v) { return v == 0.0f; }));
 
-    bny_ctrl_state_t state{};
-    bny_policy_pie_ctx_t pie{};
-    bny_ctrl_init(&state, cfg::kDefaultHistoryLength, &cfg::kActionMap, nullptr);
-    std::ranges::fill(state.last_act, 0.25f);
-    assert(!policy_step(invalid, pie, state, PolicyObservation{}, PolicyJointRadians{}));
-    assert(std::ranges::all_of(state.last_act, [](float v) { return v == 0.25f; }));
+    PolicyState state(cfg::kDefaultHistoryLength, cfg::kActionMap);
+    PieEvaluator pie;
+    std::ranges::fill(state.last_action, 0.25f);
+    assert(!pie.step(invalid, state, PolicyObservation{}, PolicyJointRadians{}));
+    assert(std::ranges::all_of(state.last_action, [](float v) { return v == 0.25f; }));
 
     // Telemetry from the estimate: 30 degrees nose-down pitch, 30 degrees roll, fall flag, uninitialized IMU.
     Rig tilted;

@@ -20,7 +20,7 @@ struct ReplayNet {
     std::array<int8_t, 10 * cfg::kStackedObservationCount> weights{};
     std::array<float, 10> scale{};
     std::array<float, 10> bias{};
-    bny_policy_i8_t net{};
+    PolicyNetwork net{};
 
     ReplayNet() {
         scale.fill(1.0f);

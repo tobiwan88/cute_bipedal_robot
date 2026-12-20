@@ -1,64 +1,49 @@
-#include "bny_policy.h"
-#include "policy_shape.hpp"
-#include <math.h>
-#include <string.h>
+#include "bny_policy.hpp"
+#include <algorithm>
+#include <cmath>
 
-void bny_obs_stack_init(bny_obs_stack_t* st, uint8_t history) {
-    if (!st) return;
-    if (history == 0u) history = 1u;
-    if (history > BNY_MAX_HISTORY) history = BNY_MAX_HISTORY;
-    st->history = history;
-    st->initialized = false;
-    st->obs_dim = (uint16_t)(history * BNY_OBS_BASE_DIM);
-    memset(st->buf, 0, sizeof(st->buf));
-}
+namespace bny {
 
-const float* bny_obs_stack_reset(bny_obs_stack_t* st, const float* raw_obs) {
-    if (!st || !raw_obs) return NULL;
-    st->initialized = true;
-    for (uint8_t h = 0; h < st->history; h++) {
-        memcpy(st->buf + (size_t)h * BNY_OBS_BASE_DIM, raw_obs, BNY_OBS_BASE_DIM * sizeof(float));
+bool PolicyNetwork::valid() const {
+    if (!num_layers || num_layers > kMaxLayers || !obs_dim || obs_dim > kMaxWidth || act_dim > kPolicyActionCount)
+        return false;
+    std::size_t width = obs_dim;
+    for (const PolicyLayer& layer : std::span(layers).first(num_layers)) {
+        if (!layer.weights || !layer.scale || !layer.bias || layer.in_dim != width || !layer.out_dim ||
+            layer.out_dim > kMaxWidth || (layer.stride && layer.stride < width) || layer.stride > kMaxStride)
+            return false;
+        width = layer.out_dim;
     }
-    return st->buf;
+    return width == act_dim;
 }
 
-const float* bny_obs_stack_push(bny_obs_stack_t* st, const float* raw_obs) {
-    if (!st || !raw_obs) return NULL;
-    if (!st->initialized) return bny_obs_stack_reset(st, raw_obs);
-    if (st->history > 1u) {
-        memmove(st->buf + BNY_OBS_BASE_DIM, st->buf, (size_t)(st->history - 1u) * BNY_OBS_BASE_DIM * sizeof(float));
-    }
-    memcpy(st->buf, raw_obs, BNY_OBS_BASE_DIM * sizeof(float));
-    return st->buf;
+std::span<const float> ObservationStack::reset(const PolicyObservation& raw) {
+    initialized_ = true;
+    for (std::size_t h = 0; h < history_; ++h)
+        std::ranges::copy(raw, buffer_.begin() + static_cast<std::ptrdiff_t>(h * kPolicyObservationCount));
+    return values();
 }
 
-void bny_ctrl_init(bny_ctrl_state_t* ctrl, uint8_t history, const bny_action_map_t* action_map, const float* raw_obs) {
-    if (!ctrl || !action_map) return;
-    bny_obs_stack_init(&ctrl->stack, history);
-    memset(ctrl->last_act, 0, sizeof(ctrl->last_act));
-    ctrl->action_map = *action_map;
-    if (raw_obs) {
-        (void)bny_obs_stack_reset(&ctrl->stack, raw_obs);
-    }
+std::span<const float> ObservationStack::push(const PolicyObservation& raw) {
+    if (!initialized_) return reset(raw);
+    std::shift_right(buffer_.begin(), buffer_.begin() + static_cast<std::ptrdiff_t>(size()), kPolicyObservationCount);
+    std::ranges::copy(raw, buffer_.begin());
+    return values();
 }
 
-bool bny_action_to_target(bny_ctrl_state_t* ctrl,
-                          const float act_raw[BNY_ACT_DIM],
-                          const float q0[BNY_ACT_DIM],
-                          float out_q_target[BNY_ACT_DIM]) {
-    float next[BNY_ACT_DIM], targets[BNY_ACT_DIM];
-    const float keep = 1.0f - ctrl->action_map.filter_new;
-    for (uint8_t j = 0; j < BNY_ACT_DIM; j++) {
-        float a = act_raw[j];
-        if (!isfinite(a)) return false;
-        if (a > 1.0f) a = 1.0f;
-        if (a < -1.0f) a = -1.0f;
-        const float filtered = ctrl->action_map.filter_new * a + keep * ctrl->last_act[j];
-        next[j] = filtered;
-        targets[j] = q0[j] + ctrl->action_map.scale[j] * filtered;
-        if (!isfinite(filtered) || !isfinite(targets[j])) return false;
+std::optional<PolicyJointRadians>
+action_to_target(PolicyState& state, const PolicyJointRadians& action, const PolicyJointRadians& q0) {
+    const float keep = 1.0f - state.action_map.filter_new;
+    PolicyJointRadians filtered{};
+    PolicyJointRadians targets{};
+    for (std::size_t j = 0; j < kPolicyActionCount; ++j) {
+        if (!std::isfinite(action[j])) return std::nullopt;
+        filtered[j] = state.action_map.filter_new * std::clamp(action[j], -1.0f, 1.0f) + keep * state.last_action[j];
+        targets[j] = q0[j] + state.action_map.scale[j] * filtered[j];
+        if (!std::isfinite(filtered[j]) || !std::isfinite(targets[j])) return std::nullopt;
     }
-    memcpy(ctrl->last_act, next, sizeof(next));
-    memcpy(out_q_target, targets, sizeof(targets));
-    return true;
+    state.last_action = filtered;
+    return targets;
 }
+
+} // namespace bny

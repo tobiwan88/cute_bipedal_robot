@@ -5,6 +5,7 @@
 #include "bny_config.hpp"
 #include "bny_estimator.hpp"
 #include "bny_policy.hpp"
+#include "bny_policy_pie.hpp"
 #include "bny_units.hpp"
 #include <array>
 #include <cstdint>
@@ -83,7 +84,7 @@ struct JointFeedback {
 class Controller {
    public:
     // net may be null (no generated weights); neutral_pose is q0, also used as the measured pose until servos report.
-    Controller(const bny_policy_i8_t* net, const JointAngles& neutral_pose);
+    Controller(const PolicyNetwork* net, const JointAngles& neutral_pose);
 
     [[nodiscard]] ControlResult tick(const EstSnapshot& estimate,
                                      const CmdSnapshot& command,
@@ -96,19 +97,19 @@ class Controller {
     }
 
     [[nodiscard]] std::span<const float> stacked_observation() const {
-        return {ctrl_.stack.buf, ctrl_.stack.obs_dim};
+        return ctrl_.stack.values();
     }
 
    private:
-    const bny_policy_i8_t* net_;
+    const PolicyNetwork* net_;
     JointAngles neutral_pose_;
     PolicyJointRadians neutral_radians_{};
     Radians gait_phase_{};
     bool fall_latched_ = false;
     std::optional<Milliseconds> first_fall_;
     PolicyObservation observation_{};
-    bny_ctrl_state_t ctrl_{};
-    bny_policy_pie_ctx_t pie_{};
+    PolicyState ctrl_{cfg::kDefaultHistoryLength, cfg::kActionMap};
+    PieEvaluator pie_;
 };
 
 } // namespace bny

@@ -36,7 +36,7 @@ if(CONFIG_SOC_CPU_HAS_PIE)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE BNY_POLICY_HAS_PIE=1)
 endif()
 # Trained weights exist only after track-b-sim/export_esp32.py ran; weights.cpp is the only includer.
-if(EXISTS ${BNY_WEIGHTS_DIR}/bny_policy_weights.h)
+if(EXISTS ${BNY_WEIGHTS_DIR}/bny_policy_weights.hpp)
     target_include_directories(${COMPONENT_LIB} PRIVATE ${BNY_WEIGHTS_DIR})
     target_compile_definitions(${COMPONENT_LIB} PRIVATE BNY_HAS_WEIGHTS=1)
 endif()

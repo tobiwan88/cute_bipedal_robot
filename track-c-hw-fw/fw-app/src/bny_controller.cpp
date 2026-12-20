@@ -24,14 +24,13 @@ ControlTelemetry make_telemetry(const EstSnapshot& estimate, Mode mode) {
 
 } // namespace
 
-Controller::Controller(const bny_policy_i8_t* net, const JointAngles& neutral_pose)
+Controller::Controller(const PolicyNetwork* net, const JointAngles& neutral_pose)
     : net_(net), neutral_pose_(neutral_pose) {
     if (!cfg::within_joint_limits(neutral_pose_)) {
         net_ = nullptr;
         neutral_pose_ = cfg::kNeutralPose;
     }
     std::ranges::transform(neutral_pose_, neutral_radians_.begin(), &Radians::value);
-    bny_ctrl_init(&ctrl_, cfg::kDefaultHistoryLength, &cfg::kActionMap, nullptr);
 }
 
 ControlResult Controller::tick(const EstSnapshot& estimate,
@@ -53,7 +52,7 @@ ControlResult Controller::tick(const EstSnapshot& estimate,
     const auto reject = [&](MotionBlock reason) {
         gait_phase_ = {};
         observation_ = {};
-        bny_ctrl_init(&ctrl_, cfg::kDefaultHistoryLength, &cfg::kActionMap, nullptr);
+        ctrl_.reset();
         return ControlResult{.blocked_by = reason, .q_target = neutral_pose_, .telemetry = result.telemetry};
     };
     // Stop immediately, latch only on a second distinct, consecutive tilted estimate.
@@ -92,14 +91,14 @@ ControlResult Controller::tick(const EstSnapshot& estimate,
     inputs.joint_position = joints ? joints->position : neutral_pose_;
     if (joints) inputs.joint_velocity = joints->velocity;
     inputs.neutral_joint_position = neutral_pose_;
-    std::copy(ctrl_.last_act, ctrl_.last_act + cfg::kActionCount, inputs.last_action.begin());
+    std::ranges::copy(ctrl_.last_action, inputs.last_action.begin());
     inputs.gait_phase = gait_phase_;
     if (effective_command.mode == Mode::Squat) inputs.command_height_offset = Metres{cfg::kSquatHeightMetres};
     if (effective_command.mode == Mode::Bounce) inputs.command_bounce = Metres{cfg::kBounceAmplitudeMetres};
     assemble_obs(inputs, observation_);
 
     if (!std::ranges::all_of(observation_, finite)) return reject(MotionBlock::Policy);
-    const auto target = policy_step(*net_, pie_, ctrl_, observation_, neutral_radians_);
+    const auto target = pie_.step(*net_, ctrl_, observation_, neutral_radians_);
     if (!target) return reject(MotionBlock::Policy);
     for (std::size_t i = 0; i < target->size(); ++i)
         result.q_target[i] = Radians{std::clamp((*target)[i], cfg::kJointLimitRad[i][0], cfg::kJointLimitRad[i][1])};

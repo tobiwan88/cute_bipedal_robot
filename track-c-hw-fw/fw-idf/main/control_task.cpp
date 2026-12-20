@@ -8,6 +8,7 @@
 #include "pins.hpp"
 #include "task_util.hpp"
 #include "weights.hpp"
+#include <algorithm>
 #include <cstdint>
 
 constexpr const char* kTag = "ctrl";
@@ -15,17 +16,16 @@ constexpr const char* kTag = "ctrl";
 namespace bnyfw {
 namespace {
 
-constexpr uint32_t kControlPeriodMs = 1000u / (uint32_t)bny::cfg::kPolicyHz;
+constexpr uint32_t kControlPeriodMs = 1000u / static_cast<uint32_t>(bny::cfg::kPolicyHz);
 constexpr uint32_t kTelemetryHz = 10;
 static_assert(bny::cfg::kPolicyHz >= kTelemetryHz && bny::cfg::kPolicyHz % kTelemetryHz == 0);
 constexpr uint32_t kTicksPerTelemetry = bny::cfg::kPolicyHz / kTelemetryHz;
 
 bny::JointAngles initial_pose() {
-    const float* trained = bny_weights_q0();
+    const auto* trained = neutral_pose_radians();
     if (!trained) return bny::cfg::kNeutralPose;
     bny::JointAngles pose;
-    for (std::size_t i = 0; i < pose.size(); ++i)
-        pose[i] = bny::Radians{trained[i]};
+    std::ranges::transform(*trained, pose.begin(), [](float radians) { return bny::Radians{radians}; });
     return pose;
 }
 
@@ -33,7 +33,7 @@ bny::JointAngles initial_pose() {
 
 CtrlTask::CtrlTask(bny::CmdState& cmd, SharedState& shared, TelemetrySink& telem, Diagnostics& diagnostics)
     : cmd_(cmd), shared_(shared), telem_(telem), diagnostics_(diagnostics),
-      controller_(bny_weights_i8(), initial_pose()) {}
+      controller_(policy_network(), initial_pose()) {}
 
 void CtrlTask::start() {
     if (!detail::start_pinned_task("ctrl", &detail::task_trampoline<CtrlTask>, this, 8192, 5, bny_pins::kCoreControl))
@@ -41,7 +41,7 @@ void CtrlTask::start() {
 }
 
 void CtrlTask::run() {
-    if (!bny_weights_i8()) ESP_LOGW(kTag, "no generated weights, holding the neutral pose");
+    if (!policy_network()) ESP_LOGW(kTag, "no generated weights, holding the neutral pose");
 
     uint32_t tick = 0;
     bny::LoopTiming timing(kControlPeriodMs * 1000);

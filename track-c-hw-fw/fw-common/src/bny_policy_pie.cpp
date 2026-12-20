@@ -1,18 +1,20 @@
-#include "bny_policy_pie.h"
-#include "policy_shape.hpp"
+#include "bny_policy_pie.hpp"
 #ifdef ESP_PLATFORM
 #include "esp_attr.h"
 #else
 #define DRAM_ATTR
 #endif
-#include <math.h>
-#include <string.h>
+#include <algorithm>
+#include <bit>
+#include <cmath>
+#include <cstring>
+
+namespace bny {
+namespace {
 
 // ELU negative branch: LUT over y in [-16, 0] at step 1/32 with linear interpolation (max abs error 1.2e-4, below
 // the next layer's INT8 step), -1 below. Built at compile time from a double-precision series; libm expm1f costs
 // ~260 cycles/call on the S31.
-namespace {
-
 constexpr int kEluLutSteps = 512;
 constexpr float kEluLutPerUnit = 32.0f;
 
@@ -40,53 +42,46 @@ consteval EluLut make_elu_lut() {
 // .rodata, which cost +24k cycles/eval (cache thrash against the weight stream).
 DRAM_ATTR constinit EluLut g_elu_lut = make_elu_lut();
 
-} // namespace
-
-static inline __attribute__((always_inline)) float elu_fast(float y) {
+[[gnu::always_inline]] inline float elu_fast(float y) {
     if (y >= 0.0f) return y;
     if (y <= -16.0f) return -1.0f;
     const float x = -y * kEluLutPerUnit;
-    const int idx = (int)x;
-    const float frac = x - (float)idx;
-    const float lower = g_elu_lut.value[idx];
-    return lower + (g_elu_lut.value[idx + 1] - lower) * frac;
+    const auto index = static_cast<std::size_t>(x);
+    const float fraction = x - static_cast<float>(index);
+    const float lower = g_elu_lut.value[index];
+    return lower + (g_elu_lut.value[index + 1] - lower) * fraction;
 }
 
-/* Same float activation as bny_policy_reference.cpp (ELU hidden, tanh output). */
-static inline __attribute__((always_inline)) float act_fn_pie(float y, bool is_last) {
-    if (is_last) {
-        return tanhf(y);
-    }
-    return elu_fast(y);
+[[gnu::always_inline]] inline float activate(float y, bool last_layer) {
+    return last_layer ? std::tanh(y) : elu_fast(y);
 }
 
-static inline __attribute__((always_inline)) int32_t dot_s8_portable(const int8_t* a, const int8_t* b, uint32_t n) {
-    int32_t acc = 0;
-    for (uint32_t i = 0; i < n; i++) {
-        acc += (int32_t)a[i] * (int32_t)b[i];
-    }
-    return acc;
+std::int32_t dot_s8_portable(const std::int8_t* a, const std::int8_t* b, std::uint32_t count) {
+    std::int32_t sum = 0;
+    for (std::uint32_t i = 0; i < count; ++i)
+        sum += static_cast<std::int32_t>(a[i]) * static_cast<std::int32_t>(b[i]);
+    return sum;
 }
 
 #if defined(BNY_POLICY_HAS_PIE) && defined(__riscv)
-/* ESP32-S31 PIE dot: 32 MACs per hardware-loop iteration, the next operand load fused into vmulas.ld.ip so MAC
- * latency overlaps the load; then one optional 16-wide block and a scalar tail. Pointers live in x28/x29, the result
- * in x30; nop padding makes the loop body 24 bytes ending on a non-PIE instruction. */
-static inline void pie_unaligned_enable(void) {
-    /* FreeRTOS enables and saves the PIE registers on first use; only the per-core unaligned-access bits are set here,
-     * and other code may clear them, so every eval sets them again. */
+// ESP32-S31 PIE dot: 32 MACs per hardware-loop iteration, the next operand load fused into vmulas.ld.ip so MAC
+// latency overlaps the load; then one optional 16-wide block and a scalar tail. Pointers live in x28/x29, the result
+// in x30; nop padding makes the loop body 24 bytes ending on a non-PIE instruction.
+inline void pie_unaligned_enable() {
+    // FreeRTOS enables and saves the PIE registers on first use; only the per-core unaligned-access bits are set
+    // here, and other code may clear them, so every eval sets them again.
     asm volatile("esp.movx.r.cfg x29\n\t"
                  "ori x29, x29, 3\n\t"
                  "esp.movx.w.cfg x29\n\t" ::
                      : "x29");
 }
 
-static int32_t dot_s8_pie_asm(const int8_t* a, const int8_t* b, uint32_t n) {
-    int32_t acc = 0;
-    uint32_t idx = 0;
+std::int32_t dot_s8_pie_asm(const std::int8_t* a, const std::int8_t* b, std::uint32_t n) {
+    std::int32_t acc = 0;
+    std::uint32_t idx = 0;
     if (n >= 32u) {
-        const int32_t trips = (int32_t)(n >> 5) - 1; /* primed block drains after the loop */
-        const int32_t blk16 = (int32_t)((n >> 4) & 1u);
+        const std::int32_t trips = static_cast<std::int32_t>(n >> 5) - 1; // primed block drains after the loop
+        const std::int32_t blk16 = static_cast<std::int32_t>((n >> 4) & 1u);
         asm volatile("esp.zero.xacc\n\t"
                      "mv x28, %[pa]\n\t"
                      "mv x29, %[pb]\n\t"
@@ -135,114 +130,85 @@ static int32_t dot_s8_pie_asm(const int8_t* a, const int8_t* b, uint32_t n) {
         idx = 16u;
     }
     for (; idx < n; idx++) {
-        acc += (int32_t)a[idx] * (int32_t)b[idx];
+        acc += static_cast<std::int32_t>(a[idx]) * static_cast<std::int32_t>(b[idx]);
     }
     return acc;
 }
 #endif
 
-int32_t bny_policy_pie_dot_s8(const int8_t* a, const int8_t* b, uint32_t n) {
-    if (!a || !b) {
-        return 0;
-    }
+// Inlined into the eval row loop (330 rows/eval); a call per row cost several k cycles at -Os.
+[[gnu::always_inline]] inline std::int32_t
+dot_s8_fast(const std::int8_t* a, const std::int8_t* b, std::uint32_t count) {
 #if defined(BNY_POLICY_HAS_PIE) && defined(__riscv)
-    return dot_s8_pie_asm(a, b, n);
+    return dot_s8_pie_asm(a, b, count);
 #else
-    return dot_s8_portable(a, b, n);
+    return dot_s8_portable(a, b, count);
 #endif
 }
 
-/* Inlined for the eval row loop (330 rows/eval); a call per row cost several k cycles at -Os. */
-static inline __attribute__((always_inline)) int32_t dot_s8_fast(const int8_t* a, const int8_t* b, uint32_t n) {
-#if defined(BNY_POLICY_HAS_PIE) && defined(__riscv)
-    return dot_s8_pie_asm(a, b, n);
-#else
-    return dot_s8_portable(a, b, n);
-#endif
-}
-
-/* Per-tensor symmetric activation quantization: q = round(x * 127/max|x|), ties to even. Returns the dequant
- * scale max|x|/127 (0 for an all-zero input), or NaN for non-finite input. Plain IEEE float ops only, so host and
- * target quantize bit-identically. */
-static float quantize_act_s8(const float* x, uint16_t n, int8_t* q) {
+// Per-tensor symmetric activation quantization: q = round(x * 127/max|x|), ties to even. Returns the dequant scale
+// max|x|/127 (0 for an all-zero input), or NaN for non-finite input. Plain IEEE float ops only, so host and target
+// quantize bit-identically.
+float quantize_activations(std::span<const float> x, std::span<std::int8_t> q) {
     float amax = 0.0f;
-    for (uint16_t i = 0; i < n; i++) {
-        float v = fabsf(x[i]);
-        if (!isfinite(v)) return NAN;
-        if (v > amax) {
-            amax = v;
-        }
+    for (const float value : x) {
+        const float magnitude = std::fabs(value);
+        if (!std::isfinite(magnitude)) return NAN;
+        amax = std::max(amax, magnitude);
     }
     if (!(amax > 0.0f)) {
-        memset(q, 0, n * sizeof(int8_t));
+        std::fill(q.begin(), q.begin() + static_cast<std::ptrdiff_t>(x.size()), std::int8_t{0});
         return 0.0f;
     }
-    const float inv = 127.0f / amax;
-    if (!isfinite(inv)) return NAN;
-    /* |x*inv| <= 127, so adding 1.5*2^23 leaves round(v) + 2^22 in the mantissa: no fcvt and no clamp. */
-    for (uint16_t i = 0; i < n; i++) {
-        const float f = x[i] * inv + 12582912.0f;
-        uint32_t bits;
-        memcpy(&bits, &f, sizeof(bits));
-        q[i] = (int8_t)((int32_t)(bits & 0x7FFFFFu) - 4194304);
+    const float inverse = 127.0f / amax;
+    if (!std::isfinite(inverse)) return NAN;
+    // |x*inverse| <= 127, so adding 1.5*2^23 leaves round(v) + 2^22 in the mantissa: no fcvt and no clamp.
+    for (std::size_t i = 0; i < x.size(); ++i) {
+        const float biased = x[i] * inverse + 12582912.0f;
+        q[i] = static_cast<std::int8_t>(static_cast<std::int32_t>(std::bit_cast<std::uint32_t>(biased) & 0x7FFFFFu) -
+                                        4194304);
     }
     return amax / 127.0f;
 }
 
-static bool eval_valid_pie(const bny_policy_i8_t* net, bny_policy_pie_ctx_t* ctx, const float* obs, float* out_act) {
+} // namespace
+
+std::int32_t dot_s8(const std::int8_t* a, const std::int8_t* b, std::uint32_t count) {
+    return dot_s8_fast(a, b, count);
+}
+
+bool PieEvaluator::evaluate(const PolicyNetwork& net, std::span<const float> observation, std::span<float> action) {
+    if (!net.valid() || observation.size() != net.obs_dim || action.size() < net.act_dim) return false;
 #if defined(BNY_POLICY_HAS_PIE) && defined(__riscv)
     pie_unaligned_enable();
 #endif
-    float* act_in = ctx->act[0];
-    float* act_out = ctx->act[1];
-    memcpy(act_in, obs, net->obs_dim * sizeof(float));
-    if (net->in_scale) { /* column pre-scale before quantization, exactly as eval_i8 */
-        for (uint16_t i = 0; i < net->obs_dim; i++) {
-            act_in[i] *= net->in_scale[i];
-        }
+    float* input = activations_[0].data();
+    float* output = activations_[1].data();
+    std::ranges::copy(observation, input);
+    if (net.in_scale) { // column pre-scale before quantization
+        for (std::size_t i = 0; i < net.obs_dim; ++i)
+            input[i] *= net.in_scale[i];
     }
-
-    for (uint8_t li = 0; li < net->num_layers; li++) {
-        const bny_layer_i8_t* L = &net->layers[li];
-        const uint16_t stride = L->stride ? L->stride : L->in_dim;
-        const bool is_last = (li + 1u == net->num_layers);
-        const float sx = quantize_act_s8(act_in, L->in_dim, ctx->q);
-        if (!isfinite(sx)) return false;
-        if (stride > L->in_dim) {
-            memset(ctx->q + L->in_dim, 0, stride - L->in_dim); /* padded weight columns are zero */
+    for (std::size_t layer_index = 0; layer_index < net.num_layers; ++layer_index) {
+        const PolicyLayer& layer = net.layers[layer_index];
+        const std::size_t pitch = layer.row_pitch();
+        const bool last_layer = layer_index + 1 == net.num_layers;
+        const float input_scale = quantize_activations({input, layer.in_dim}, quantized_);
+        if (!std::isfinite(input_scale)) return false;
+        std::fill(quantized_.begin() + layer.in_dim,
+                  quantized_.begin() + static_cast<std::ptrdiff_t>(pitch),
+                  std::int8_t{0}); // padded weight columns are zero
+        for (std::size_t row = 0; row < layer.out_dim; ++row) {
+            const std::int32_t dot =
+                dot_s8_fast(quantized_.data(), layer.weights + row * pitch, static_cast<std::uint32_t>(pitch));
+            const float y = static_cast<float>(dot) * (input_scale * layer.scale[row]) + layer.bias[row];
+            if (!std::isfinite(y)) return false; // before the ELU lookup or tanh saturation
+            output[row] = activate(y, last_layer);
         }
-        for (uint16_t r = 0; r < L->out_dim; r++) {
-            const int8_t* wr = L->w + (size_t)r * stride;
-            const int32_t dot = dot_s8_fast(ctx->q, wr, stride);
-            const float y = (float)dot * (sx * L->scale[r]) + L->bias[r];
-            if (!isfinite(y)) return false; // Before ELU lookup or tanh saturation.
-            act_out[r] = act_fn_pie(y, is_last);
-        }
-        float* tmp = act_in;
-        act_in = act_out;
-        act_out = tmp;
+        std::swap(input, output);
     }
-    memcpy(out_act, act_in, net->act_dim * sizeof(float));
+    std::copy_n(input, net.act_dim, action.begin());
     return true;
 }
 
-bool bny_policy_eval_pie(const bny_policy_i8_t* net, bny_policy_pie_ctx_t* ctx, const float* obs, float* out_act) {
-    if (!net || !ctx || !obs || !out_act || !bny::detail::valid_shape(*net)) return false;
-    return eval_valid_pie(net, ctx, obs, out_act);
-}
-
-bool bny_policy_step_pie(const bny_policy_i8_t* net,
-                         bny_policy_pie_ctx_t* ctx,
-                         bny_ctrl_state_t* ctrl,
-                         const float* raw_obs,
-                         const float q0[BNY_ACT_DIM],
-                         float out_q_target[BNY_ACT_DIM]) {
-    if (!net || !ctx || !ctrl || !raw_obs || !q0 || !out_q_target) return false;
-    if (net->act_dim != BNY_ACT_DIM || net->obs_dim != ctrl->stack.obs_dim || !bny::detail::valid_shape(*net))
-        return false;
-    const float* obs = bny_obs_stack_push(&ctrl->stack, raw_obs);
-    float act_raw[BNY_ACT_DIM];
-    if (eval_valid_pie(net, ctx, obs, act_raw) && bny_action_to_target(ctrl, act_raw, q0, out_q_target)) return true;
-    bny_ctrl_init(ctrl, ctrl->stack.history, &ctrl->action_map, nullptr);
-    return false;
-}
+} // namespace bny

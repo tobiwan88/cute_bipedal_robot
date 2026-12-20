@@ -1,64 +1,44 @@
-#include "bny_policy_reference.h"
-#include "policy_shape.hpp"
-#include <math.h>
-#include <string.h>
+#include "bny_policy_reference.hpp"
+#include <cmath>
+#include <cstring>
 
-static inline float act_fn(float y, bool is_last) {
-    if (is_last) {
-        return tanhf(y);
-    }
-    return (y >= 0.0f) ? y : expm1f(y);
+namespace bny {
+namespace {
+
+float activate(float y, bool last_layer) {
+    if (last_layer) return std::tanh(y);
+    return y >= 0.0f ? y : std::expm1(y);
 }
 
-static bool eval_valid_i8(const bny_policy_i8_t* net, const float* obs, float* out_act) {
-    float buf_a[BNY_MAX_WIDTH];
-    float buf_b[BNY_MAX_WIDTH];
-    memcpy(buf_a, obs, net->obs_dim * sizeof(float));
-    if (net->in_scale) {
-        for (uint16_t i = 0; i < net->obs_dim; i++) {
-            buf_a[i] *= net->in_scale[i];
-        }
-    }
-    const float* x_in = buf_a;
-    float* x_out = buf_b;
+} // namespace
 
-    for (uint8_t li = 0; li < net->num_layers; li++) {
-        const bny_layer_i8_t* L = &net->layers[li];
-        const uint16_t stride = L->stride ? L->stride : L->in_dim;
-        bool is_last = (li + 1u == net->num_layers);
-        for (uint16_t r = 0; r < L->out_dim; r++) {
-            const int8_t* wr = L->w + (size_t)r * stride;
-            float acc = 0.0f;
-            for (uint16_t c = 0; c < L->in_dim; c++) {
-                acc += x_in[c] * (float)wr[c];
-            }
-            float y = acc * L->scale[r] + L->bias[r];
-            if (!isfinite(y)) return false;
-            x_out[r] = act_fn(y, is_last);
-        }
-        x_in = x_out;
-        x_out = (x_out == buf_a) ? buf_b : buf_a;
+bool evaluate_reference(const PolicyNetwork& net, std::span<const float> observation, std::span<float> action) {
+    if (!net.valid() || observation.size() != net.obs_dim || action.size() < net.act_dim) return false;
+    std::array<float, kMaxWidth> buffer_a{};
+    std::array<float, kMaxWidth> buffer_b{};
+    std::ranges::copy(observation, buffer_a.begin());
+    if (net.in_scale) {
+        for (std::size_t i = 0; i < net.obs_dim; ++i)
+            buffer_a[i] *= net.in_scale[i];
     }
-    memcpy(out_act, x_in, net->act_dim * sizeof(float));
+    float* input = buffer_a.data();
+    float* output = buffer_b.data();
+    for (std::size_t layer_index = 0; layer_index < net.num_layers; ++layer_index) {
+        const PolicyLayer& layer = net.layers[layer_index];
+        const bool last_layer = layer_index + 1 == net.num_layers;
+        for (std::size_t row = 0; row < layer.out_dim; ++row) {
+            const std::int8_t* weights = layer.weights + row * layer.row_pitch();
+            float sum = 0.0f;
+            for (std::size_t column = 0; column < layer.in_dim; ++column)
+                sum += input[column] * static_cast<float>(weights[column]);
+            const float y = sum * layer.scale[row] + layer.bias[row];
+            if (!std::isfinite(y)) return false;
+            output[row] = activate(y, last_layer);
+        }
+        std::swap(input, output);
+    }
+    std::copy_n(input, net.act_dim, action.begin());
     return true;
 }
 
-bool bny_policy_eval_i8(const bny_policy_i8_t* net, const float* obs, float* out_act) {
-    if (!net || !obs || !out_act || !bny::detail::valid_shape(*net)) return false;
-    return eval_valid_i8(net, obs, out_act);
-}
-
-bool bny_policy_step_i8(const bny_policy_i8_t* net,
-                        bny_ctrl_state_t* ctrl,
-                        const float* raw_obs,
-                        const float q0[BNY_ACT_DIM],
-                        float out_q_target[BNY_ACT_DIM]) {
-    if (!net || !ctrl || !raw_obs || !q0 || !out_q_target) return false;
-    if (net->act_dim != BNY_ACT_DIM || net->obs_dim != ctrl->stack.obs_dim || !bny::detail::valid_shape(*net))
-        return false;
-    const float* obs = bny_obs_stack_push(&ctrl->stack, raw_obs);
-    float act_raw[BNY_ACT_DIM];
-    if (eval_valid_i8(net, obs, act_raw) && bny_action_to_target(ctrl, act_raw, q0, out_q_target)) return true;
-    bny_ctrl_init(ctrl, ctrl->stack.history, &ctrl->action_map, nullptr);
-    return false;
-}
+} // namespace bny

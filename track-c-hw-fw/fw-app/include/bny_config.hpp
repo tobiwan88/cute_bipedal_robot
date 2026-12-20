@@ -2,7 +2,7 @@
 // Observation layout (matches track-b-sim/bunny_env.py _obs, segments tile 0..44) and typed views of the
 // generated constants in bny_config_gen.hpp.
 #include "bny_config_gen.hpp"
-#include "bny_policy.h"
+#include "bny_policy.hpp"
 #include "bny_units.hpp"
 #include <array>
 #include <cstddef>
@@ -10,8 +10,8 @@
 
 namespace bny::cfg {
 
-inline constexpr int kBaseObservationCount = 45;
-inline constexpr int kActionCount = 10;
+inline constexpr int kBaseObservationCount = static_cast<int>(kPolicyObservationCount);
+inline constexpr int kActionCount = static_cast<int>(kPolicyActionCount);
 inline constexpr int kStackedObservationCount = kBaseObservationCount * kDefaultHistoryLength;
 
 inline constexpr int kObservationGravityDirectionIndex = 0;
@@ -27,9 +27,7 @@ inline constexpr int kObservationCommandBounceIndex = kObservationCommandHeightO
 inline constexpr int kObservationSpareIndex = kObservationCommandBounceIndex + 1;
 
 static_assert(kObservationSpareIndex + 2 == kBaseObservationCount);
-static_assert(kBaseObservationCount == (int)BNY_OBS_BASE_DIM);
-static_assert(kActionCount == (int)BNY_ACT_DIM);
-static_assert(kDefaultHistoryLength > 0 && kDefaultHistoryLength <= (int)BNY_MAX_HISTORY);
+static_assert(kDefaultHistoryLength > 0 && kDefaultHistoryLength <= static_cast<int>(kMaxHistory));
 
 } // namespace bny::cfg
 
@@ -57,14 +55,14 @@ constexpr bool within_joint_limits(const JointAngles& pose) {
 }
 static_assert(within_joint_limits(kNeutralPose));
 
-consteval bny_action_map_t make_action_map() {
-    bny_action_map_t map{};
+consteval ActionMap make_action_map() {
+    ActionMap map{};
     for (std::size_t i = 0; i < kActionCount; ++i)
         map.scale[i] = kActionScaleRad[i];
     map.filter_new = kActionFilterNew;
     return map;
 }
-inline constexpr bny_action_map_t kActionMap = make_action_map();
+inline constexpr ActionMap kActionMap = make_action_map();
 
 } // namespace cfg
 } // namespace bny
