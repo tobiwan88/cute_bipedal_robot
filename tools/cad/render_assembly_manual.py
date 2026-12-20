@@ -9,7 +9,7 @@ Optional, real mainboard instead of the placeholder slab (KiCad 10):
     kicad-cli pcb export glb -f -o /tmp/bunny_manual_meshes/mainboard.glb \\
         track-c-hw-fw/mainboard/kicad/bunny_mainboard.kicad_pcb
 
-Usage:
+Usage (append -- --tht-only to render only Part 1, requiring KiCad but no STLs):
     blender --background --python tools/cad/render_assembly_manual.py
 """
 
@@ -390,7 +390,105 @@ def _aligned_board_mesh(placeholder: bpy.types.Mesh) -> bpy.types.Mesh | None:
     return data
 
 
+def render_tht() -> None:
+    """Render successive top views from temporary KiCad copies and loose GLB parts."""
+    import re
+    import shutil
+    import subprocess
+    import tempfile
+
+    cli = (
+        shutil.which("kicad-cli")
+        or "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
+    )
+    board = ROOT / "track-c-hw-fw/mainboard/kicad/bunny_mainboard.kicad_pcb"
+    if not Path(cli).is_file() and "--tht-only" not in sys.argv:
+        print("WARN KiCad CLI missing, skipping Part 1 images")
+        return
+    groups = [
+        ("J_EAR_L", "J_EAR_R", "J_DBG"),
+        ("J_EXT",),
+        ("J_BUS_L", "J_BUS_R"),
+        ("J_DEVKIT_A", "J_DEVKIT_B"),
+        ("C_BULK",),
+    ]
+    pending = {ref for group in groups for ref in group}
+    blocks = board.read_text().split("\n\t(footprint ")
+    with tempfile.TemporaryDirectory() as tmp:
+        glb = Path(tmp) / "parts.glb"
+        subprocess.run(
+            [
+                cli,
+                "pcb",
+                "export",
+                "glb",
+                "--component-filter",
+                ",".join(sorted(pending)),
+                "-o",
+                str(glb),
+                str(board),
+            ],
+            check=True,
+        )
+        scene = setup_scene(720, 480)
+        scene.display.shading.color_type = "MATERIAL"
+        bpy.ops.import_scene.gltf(filepath=str(glb))
+        bpy.context.view_layer.update()
+        parts = {}
+        for group in groups:
+            ref = group[0]
+            (obj,) = [
+                o for o in bpy.data.objects[ref].children_recursive if o.type == "MESH"
+            ]
+            mesh = obj.data.copy()
+            mesh.transform(obj.matrix_world)
+            parts[ref] = mesh
+        for ref, mesh in parts.items():
+            clear_scene_objects(scene)
+            obj = bpy.data.objects.new(ref, mesh)
+            scene.collection.objects.link(obj)
+            frame_and_render(
+                scene,
+                OUT_IMG / f"thumb_{ref}.png",
+                az_deg=-78 if ref == "J_DEVKIT_A" else -42,
+                el_deg=28,
+            )
+
+        # Keep pads and silkscreen even when the corresponding body is still absent.
+        copy = Path(tmp) / board.name
+        for group in [("pcba",), *groups]:
+            pending.difference_update(group)
+            stage = blocks.copy()
+            for i, block in enumerate(blocks[1:], 1):
+                ref = block.split('(property "Reference" "')[1].split('"')[0]
+                if ref in pending:
+                    stage[i], count = re.subn(
+                        r"\n\t\t\(model .*?\n\t\t\)", "", block, flags=re.DOTALL
+                    )
+                    if count != 1:
+                        raise ValueError(f"Expected one KiCad model for {ref}")
+            copy.write_text("\n\t(footprint ".join(stage))
+            subprocess.run(
+                [
+                    cli,
+                    "pcb",
+                    "render",
+                    "--width",
+                    "1000",
+                    "--height",
+                    "1400",
+                    "-o",
+                    str(OUT_IMG / f"tht_{group[0]}.png"),
+                    str(copy),
+                ],
+                check=True,
+            )
+
+
 def main() -> None:
+    render_tht()
+    if "--tht-only" in sys.argv:
+        return
     scene = setup_scene(1280, 800)
     z = load_all_meshes(MESH_ZERO)
     n = load_all_meshes(MESH_NEUT)
@@ -833,7 +931,7 @@ def main() -> None:
         el=28,
         margin=1.2,
     )
-    # STEP 18: Mainboard onto P07 (THT parts soldered in Part 1, step 1.2)
+    # STEP 18: Mainboard onto P07 (THT parts soldered in Part 1, steps 1.3–1.7)
     render_step(
         scene,
         z,

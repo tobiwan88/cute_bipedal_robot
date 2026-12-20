@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the HTML assembly manual (docs/assembly-manual/index.html) for B.U.N.N.Y.
 
-Structure: Part 1 (PCBA acceptance + hand-soldered THT parts, steps 1.1-1.2)
+Structure: Part 1 (PCBA acceptance + hand-soldered THT parts, steps 1.1-1.8)
 followed by the 26 mechanical/electrical build steps (01-26).
 """
 
@@ -165,7 +165,7 @@ WIRING_SVG = """<svg viewBox="0 0 920 390" class="diagram-svg" xmlns="http://www
   <text x="550" y="266" text-anchor="middle" font-family="Fira Code,monospace" font-size="11" fill="#F7F6F2">TPS62933 (5V + 4.0V Ears)</text>
 
   <rect x="462" y="290" width="176" height="34" rx="8" fill="#3C2F4D" stroke="#FF5D8F" stroke-width="1.5"/>
-  <text x="550" y="312" text-anchor="middle" font-family="Fira Code,monospace" font-size="11" fill="#F7F6F2">USB-C → -X Heckklappe</text>
+  <text x="550" y="312" text-anchor="middle" font-family="Fira Code,monospace" font-size="11" fill="#F7F6F2">A.1 = 3V3 · B.1 = GND</text>
 
   <line x1="668" y1="78" x2="720" y2="78" stroke="#0077E6" stroke-width="4"/>
   <rect x="720" y="48" width="172" height="58" rx="12" fill="#FFFFFF" stroke="#0077E6" stroke-width="2.5"/>
@@ -196,63 +196,98 @@ WIRING_SVG = """<svg viewBox="0 0 920 390" class="diagram-svg" xmlns="http://www
   <text x="48" y="322" font-family="Fira Code,monospace" font-size="11" fill="#007A40">Kabelbinder bündig abschneiden (Schale P08)</text>
 </svg>"""
 
-ANNAHME_SVG = """<svg viewBox="0 0 920 300" class="diagram-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="B.U.N.N.Y. PCBA Acceptance Checklist">
-  <rect width="920" height="300" rx="16" fill="#F7F6F2"/>
-  <rect x="24" y="18" width="872" height="264" rx="16" fill="#22182C"/>
-  <text x="48" y="54" font-family="Sora,sans-serif" font-weight="800" font-size="16" fill="#F7F6F2">PCBA-ANNAHME · EINGANGSPRÜFUNG</text>
-  <text x="48" y="76" font-family="Fira Code,monospace" font-size="11" fill="#FFB703">JLCPCB PCBA · UNBESTROMT · VOR JEDEM LÖTEN</text>
+THT_PARTS = [
+    ("J_EAR_L", "3×", "Stiftleiste 1×3 · 2,54 mm"),
+    ("J_EXT", "1×", "Stiftleiste 2×8 · 2,54 mm"),
+    ("J_BUS_L", "2×", "JST XH B3B-XH-A · 2,50 mm"),
+    ("J_DEVKIT_A", "2×", "Buchsenleiste 1×31 · 2,54 mm"),
+    ("C_BULK", "1×", "EEU-FM1E471 · 470 µF / 25 V · Raster 5 mm"),
+]
 
-  <rect x="48" y="92" width="824" height="38" rx="10" fill="#2E223B" stroke="rgba(247,246,242,0.18)" stroke-width="1.5"/>
-  <text x="68" y="117" font-family="Fira Code,monospace" font-weight="700" font-size="13" fill="#F7F6F2">1 · SICHTPRÜFUNG</text>
-  <text x="360" y="117" font-size="12.5" fill="#F7F6F2">Lötstellen, Brücken, fehlende Teile (Lupe)</text>
-  <text x="846" y="117" text-anchor="end" font-family="Fira Code,monospace" font-weight="700" font-size="12" fill="#FFB703">OK?</text>
-
-  <rect x="48" y="140" width="824" height="38" rx="10" fill="#2E223B" stroke="rgba(247,246,242,0.18)" stroke-width="1.5"/>
-  <text x="68" y="165" font-family="Fira Code,monospace" font-weight="700" font-size="13" fill="#F7F6F2">2 · VOLLSTÄNDIGKEIT</text>
-  <text x="360" y="165" font-size="12.5" fill="#F7F6F2">SMD lt. BOM bestückt · 9 THT-Teile lose zählen</text>
-  <text x="846" y="165" text-anchor="end" font-family="Fira Code,monospace" font-weight="700" font-size="12" fill="#FFB703">OK?</text>
-
-  <rect x="48" y="188" width="824" height="38" rx="10" fill="#2E223B" stroke="rgba(247,246,242,0.18)" stroke-width="1.5"/>
-  <text x="68" y="213" font-family="Fira Code,monospace" font-weight="700" font-size="13" fill="#F7F6F2">3 · UNBESTROMT MESSEN</text>
-  <text x="360" y="213" font-size="12.5" fill="#F7F6F2">VBAT / 5 V / 3V3 ↔ GND: kein Kurzschluss</text>
-  <text x="846" y="213" text-anchor="end" font-family="Fira Code,monospace" font-weight="700" font-size="12" fill="#FFB703">OK?</text>
-
-  <rect x="48" y="236" width="824" height="38" rx="10" fill="#0077E6"/>
-  <text x="68" y="261" font-family="Fira Code,monospace" font-weight="700" font-size="13" fill="#FFFFFF">4 · FREIGABE</text>
-  <text x="360" y="261" font-size="12.5" fill="#FFFFFF">OK → Schritt 1.2 · Fehler → reklamieren, NICHT bestromen</text>
+SOLDER_SVG = """<svg viewBox="0 0 640 410" class="diagram-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lötseite im Schnitt. Spitze an Pin und Pad, Lot von gegenüber zuführen. Sollform und Fehlerbilder.">
+  <rect width="640" height="410" rx="18" fill="#22182C"/>
+  <g font-family="sans-serif" font-size="18" fill="white" text-anchor="middle">
+    <text x="320" y="34" fill="#FFB703" font-weight="bold">Lötseite · Schnitt durch eine Bohrung</text>
+    <text x="105" y="78">Lötspitze</text><text x="320" y="78">Pin</text><text x="526" y="78">Lötdraht</text>
+    <path d="M92 101 L130 91 L291 172 L312 199 L265 192Z" fill="#9BA9BA"/>
+    <path d="M528 100 Q391 110 341 196" stroke="#E1E9EB" stroke-width="10" fill="none"/>
+    <path d="M60 206H580" stroke="#31946A" stroke-width="25"/>
+    <path d="M242 196H398" stroke="#FFB703" stroke-width="8"/>
+    <path d="M320 95V236" stroke="#D3DAE0" stroke-width="16"/>
+    <text x="181" y="184" fill="#FFB703">Kupferpad</text>
+    <path d="M70 261H570" stroke="#62566B"/>
+    <path d="M65 346H185 M260 346H380 M455 346H575" stroke="#FFB703" stroke-width="6"/>
+    <path d="M125 286V352 M320 286V352 M490 286V352 M540 286V352" stroke="#AAB4C0" stroke-width="12"/>
+    <g fill="#E1E9EB">
+      <path d="M78 343 Q118 338 119 304 H131 Q132 338 172 343Z"/>
+      <circle cx="320" cy="320" r="20"/>
+      <path d="M465 343 Q490 300 515 324 Q540 300 565 343Z"/>
+    </g>
+    <text x="125" y="386" fill="#70EAC1">Gut benetzt</text>
+    <text x="320" y="386" fill="#FFA1BB">Lotperle</text>
+    <text x="515" y="386" fill="#FFA1BB">Lötbrücke</text>
+  </g>
 </svg>"""
 
-THT_SVG = """<svg viewBox="0 0 920 330" class="diagram-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="B.U.N.N.Y. Mainboard THT Soldering List">
-  <rect width="920" height="330" rx="16" fill="#F7F6F2"/>
-  <rect x="24" y="18" width="872" height="294" rx="16" fill="#22182C"/>
-  <text x="48" y="54" font-family="Sora,sans-serif" font-weight="800" font-size="16" fill="#F7F6F2">THT-LÖTLISTE · MAINBOARD</text>
-  <text x="48" y="76" font-family="Fira Code,monospace" font-size="11" fill="#FFB703">jlcpcb_bom.csv · Klasse THT/Hand · 5 Positionen · 9 Bauteile</text>
 
-  <rect x="48" y="92" width="824" height="38" rx="10" fill="#2E223B" stroke="rgba(247,246,242,0.18)" stroke-width="1.5"/>
-  <text x="68" y="117" font-family="Fira Code,monospace" font-weight="700" font-size="13" fill="#F7F6F2">C_BULK</text>
-  <text x="240" y="117" font-size="12.5" fill="#F7F6F2">470 µF / 25 V Radial-Elko EEU-FM1E471</text>
-  <text x="846" y="117" text-anchor="end" font-family="Fira Code,monospace" font-weight="700" font-size="12" fill="#FFB703">1× · - = GND</text>
+def solder_view(stage: str, overview: bool) -> str:
+    """Mirror KiCad top coordinates about the long axis, H1 at upper right."""
+    # Reference, pad 1 x/y in mm, row count, pitch along Y, column count.
+    rows = [
+        ("J_EAR_L", 104.5, 140.5, 3, 2.54, 1),
+        ("J_EAR_R", 155.5, 144, 3, 2.54, 1),
+        ("J_DBG", 155.5, 134.5, 3, 2.54, 1),
+        ("J_EXT", 104, 113, 8, 2.54, 2),
+        ("J_BUS_L", 104.5, 155.5, 3, -2.5, 1),
+        ("J_BUS_R", 155.5, 154.8, 3, 2.5, 1),
+        ("J_DEVKIT_A", 113.49, 108.5, 31, 2.54, 1),
+        ("J_DEVKIT_B", 146.51, 108.5, 31, 2.54, 1),
+        ("C_BULK", 154, 119.5, 2, -5, 1),
+    ]
+    active = {
+        "J_EAR_L": {"J_EAR_L", "J_EAR_R", "J_DBG"},
+        "J_BUS_L": {"J_BUS_L", "J_BUS_R"},
+        "J_DEVKIT_A": {"J_DEVKIT_A", "J_DEVKIT_B"},
+    }.get(stage, {stage})
+    marks = []
+    for ref, x, y, count, pitch, columns in rows:
+        selected = overview or ref in active
+        for i in range(count):
+            for j in range(columns):
+                px, py = 160 - x - j * 2.54, y - 100 + i * pitch
+                color = "#FFCA43" if selected else "#54716D"
+                if i == j == 0:
+                    marks.append(
+                        f'<rect x="{px - 1}" y="{py - 1}" width="2" height="2" fill="{color}"/>'
+                    )
+                else:
+                    marks.append(
+                        f'<circle cx="{px}" cy="{py}" r="0.94" fill="{color}"/>'
+                    )
+        if selected and not overview:
+            if ref == "C_BULK":
+                marks.append(
+                    '<g fill="white"><text x="9" y="15.3">−</text><text x="9" y="20.3">+</text></g>'
+                )
+            left = x > 130
+            label = ref.removeprefix("J_")
+            marks.append(
+                f'<text x="{22 if left else 38}" y="{y - 100 + pitch * (count - 1) / 2 + 0.8}" fill="white">{label}</text>'
+            )
+    return f"""<div class="tht-pair">
+      <a href="img/tht_{stage}.png"><strong>Oberseite · vergrößern</strong>
+        <img src="img/tht_{stage}.png" alt="KiCad-Bestückung nach diesem Schritt, H1 oben links"></a>
+      <div><strong>Unterseite · THT-Pads</strong>
+        <svg viewBox="0 0 60 90" role="img" aria-label="Lötseite mit H1 rechts oben, aktive Pads in Gold" font-size="2.4" text-anchor="middle">
+          <rect width="60" height="90" rx="3" fill="#183E38"/>
+          <path d="M5 5h.01 M55 5h.01 M5 85h.01 M55 85h.01" stroke="#F7F6F2" stroke-width="3.2" stroke-linecap="round"/>
+          <g fill="white"><text x="10" y="6">H2</text><text x="50" y="6">H1</text></g>
+          {"".join(marks)}
+        </svg>
+      </div>
+      <small>Seitlich wenden, H1 wandert nach rechts. Gold zeigt {"alle THT-Pads" if overview else "die jetzt zu lötenden Pins"}. Quadrat = Pad 1.</small>
+    </div>"""
 
-  <rect x="48" y="140" width="824" height="38" rx="10" fill="#2E223B" stroke="rgba(247,246,242,0.18)" stroke-width="1.5"/>
-  <text x="68" y="165" font-family="Fira Code,monospace" font-weight="700" font-size="13" fill="#F7F6F2">J_BUS_L / J_BUS_R</text>
-  <text x="240" y="165" font-size="12.5" fill="#F7F6F2">JST XH B3B-XH-A · 1×03 · P2.50 vertikal</text>
-  <text x="846" y="165" text-anchor="end" font-family="Fira Code,monospace" font-weight="700" font-size="12" fill="#FFB703">2×</text>
-
-  <rect x="48" y="188" width="824" height="38" rx="10" fill="#2E223B" stroke="rgba(247,246,242,0.18)" stroke-width="1.5"/>
-  <text x="68" y="213" font-family="Fira Code,monospace" font-weight="700" font-size="13" fill="#F7F6F2">J_EAR_L / J_EAR_R / J_DBG</text>
-  <text x="240" y="213" font-size="12.5" fill="#F7F6F2">PinHeader 1×03 · 2.54 mm vertikal</text>
-  <text x="846" y="213" text-anchor="end" font-family="Fira Code,monospace" font-weight="700" font-size="12" fill="#FFB703">3×</text>
-
-  <rect x="48" y="236" width="824" height="38" rx="10" fill="#2E223B" stroke="rgba(247,246,242,0.18)" stroke-width="1.5"/>
-  <text x="68" y="261" font-family="Fira Code,monospace" font-weight="700" font-size="13" fill="#F7F6F2">J_EXT</text>
-  <text x="240" y="261" font-size="12.5" fill="#F7F6F2">PinHeader 2×08 · 2.54 mm vertikal</text>
-  <text x="846" y="261" text-anchor="end" font-family="Fira Code,monospace" font-weight="700" font-size="12" fill="#FFB703">1×</text>
-
-  <rect x="48" y="284" width="824" height="38" rx="10" fill="#0077E6"/>
-  <text x="68" y="309" font-family="Fira Code,monospace" font-weight="700" font-size="13" fill="#FFFFFF">J_DEVKIT_A / J_DEVKIT_B</text>
-  <text x="240" y="309" font-size="12.5" fill="#FFFFFF">Buchsenleiste 1×31 · FEMH-1×40 gekürzt</text>
-  <text x="846" y="309" text-anchor="end" font-family="Fira Code,monospace" font-weight="700" font-size="12" fill="#FFFFFF">2× · 33.02 mm</text>
-</svg>"""
 
 SCREW_GAUGE_SVG = """<svg viewBox="0 0 920 130" class="gauge-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hardware & Screw Gauge">
   <rect width="920" height="130" rx="14" fill="#FFFFFF" stroke="rgba(34,24,44,0.14)" stroke-width="1.5"/>
@@ -399,7 +434,7 @@ STEPS = [
             "<strong>P14 Cotton-Tail (1× korall, Matte PLA ~195 °C):</strong> 1× M3 Insert senkrecht in die flache Rückseite des Watte-Schwanzes pressen.",
         ],
         "warn": "Bei Matte PLA (P14) unbedingt auf ~195 °C reduzieren! Zu hohe Temperatur verformt die dünne Kugeloberfläche.",
-        "tip": "Damit sind alle 19 M3 Heat-Set Inserts im gesamten Roboter fertig eingesetzt — für die THT-Lötarbeiten in Teil 1 (Schritt 1.2) wird der Lötkolben noch einmal gebraucht.",
+        "tip": "Damit sind alle 19 M3 Heat-Set Inserts im gesamten Roboter fertig eingesetzt.",
     },
     # ================= CHAPTER 1: LEGS (2x L + R MIRRORED, UP TO P03) =================
     {
@@ -554,7 +589,7 @@ STEPS = [
         "parts": [("P03", "1×", "Bein-Baugruppe L / R (bis P03)")],
         "hardware": ["1× 5264 Kabel ID 3→2 (~80 mm)", "Mini-Kabelbinder"],
         "actions": [
-            "An Port 2 des Hip-Pitch-Servos (ID 3 / ID 8) ein <code>~80 mm</code> langes <code>5264</code>-Kabel anstecken und nach oben bereitlegen (korall Pfeil) — es verbindet sich in Schritt 16 mit dem Hip-Roll-Servo (ID 2 / ID 7).",
+            "An Port 2 des Hip-Pitch-Servos (ID 3 / ID 8) ein <code>~80 mm</code> langes <code>5264</code>-Kabel anstecken und nach oben bereitlegen  — es verbindet sich in Schritt 16 mit dem Hip-Roll-Servo (ID 2 / ID 7).",
             "<strong>Bewegungstest:</strong> Sprunggelenk, Knie und Hip-Pitch von Hand durchbewegen. Die gesamte hellblaue Kabeltrasse muss an jeder Position frei und ohne Zug laufen.",
             "Beide fertigen Beine (bis <strong>P03</strong>) spiegelbildlich nebeneinander legen (Füße <code>+X</code> nach vorn, Kabeltrassen jeweils auf der Innenseite).",
         ],
@@ -656,68 +691,163 @@ STEPS = [
     {
         "num": "1.1",
         "chapter": "pcba",
-        "chapter_label": "Teil 1 · PCBA-Annahme & THT-Handbestückung",
-        "title": "PCBA-Annahme: Lieferung prüfen & freigeben",
-        "subtitle": "Die JLCPCB-PCBA wird unbestromt gegen die BOM geprüft — erst nach der Freigabe werden die THT-Teile von Hand gelötet und das Board in Betrieb genommen.",
-        "svg": ANNAHME_SVG,
-        "parts": [("mainboard", "1×", "4-Layer PCBA 60×90 mm (SMD bestückt)")],
+        "title": "PCBA auspacken und prüfen",
+        "subtitle": "Akku, USB und DevKit bleiben getrennt. Das Bild zeigt die Oberseite vor der Handbestückung. H1 liegt oben links, H2 oben rechts.",
+        "stage": "pcba",
+        "parts": [("pcba", "1×", "Mainboard mit SMD-Bestückung")],
         "hardware": [
-            "JLCPCB-Paket (PCBA + lose THT-Teile)",
-            "jlcpcb_bom.csv + CPL/Bestückungsplan",
-            "Multimeter (Durchgang / Diodenprüfung)",
-            "Lupe oder Mikroskop + ESD-Matte",
-            "Handy-Kamera (Board-Foto)",
+            "ESD-Matte",
+            "Lupe",
+            "Multimeter",
+            "Kamera",
+            "Bestückungsplan und BOM",
         ],
         "actions": [
-            "<strong>Umfang gegen <code>jlcpcb_bom.csv</code> prüfen:</strong> Alle SMD-Positionen der Klassen <code>Basic/Extended</code> müssen bestückt sein — Kern-ICs stichprobenartig kontrollieren (<code>U_BUCK5</code> TPS62933, <code>U_LDO3V3</code> AP2112K, <code>U_INA226</code>, <code>U_IMU</code> LSM6DSV16X, <code>Q_LOAD</code> IPD50P04P4L, <code>U_TX_BUF/U_RX_BUF</code> SN74LV4T125). Die 5 <code>THT/Hand</code>-Positionen sind bewusst <strong>NICHT</strong> bestückt: die <strong>9 losen Teile</strong> (<code>C_BULK</code>, <code>2× B3B-XH-A</code>, <code>3× PinHeader 1×03</code>, <code>1× PinHeader 2×08</code>, <code>2× FEMH-1×31</code>) einzeln abzählen — was fehlt (generische Header ohne LCSC-Nummer), hier nachbestellen.",
-            "<strong>Sichtprüfung:</strong> Lötstellen glänzend und vollständig, keine Brücken (besonders <code>U_INA226</code> MSOP-10, <code>U_IMU</code> LGA-14, <code>U_TX_BUF/U_RX_BUF</code> TSSOP-14), keine fehlenden oder verdrehten Bauteile, Polarität bei Elkos und Dioden prüfen, Silkscreen lesbar, Bohrungen <code>H1–H4</code> frei, keine Kratzer bis auf Kupfer.",
-            "<strong>Unbestromt elektrisch messen:</strong> Mit dem Multimeter die Schienen <code>VBAT</code>, <code>5V</code> und <code>3V3</code> jeweils gegen <code>GND</code> auf Kurzschluss prüfen. Keramik-Kondensatoren lassen den Messwert kurz schwanken — ein stabiler ≈0-Ω-Wert ist ein echter Kurzschluss und ein Annahme-Fehler.",
-            "<strong>Dokumentieren:</strong> Board von oben und unten fotografieren (Bestückungszustand für die spätere Fehlersuche) und das Ergebnis notieren. <strong>Abweichungen jetzt an JLCPCB melden</strong> — nach dem Handlöten ist eine Reklamation praktisch nicht mehr durchsetzbar.",
+            "Platine an den Kanten anfassen. Beide Seiten fotografieren und auf Transportschäden, lose Teile und freiliegendes Kupfer prüfen.",
+            "Bestückung mit der bestellten Variante abgleichen. Besonders die Diodenrichtung, die Ausrichtung von U_IMU und die sichtbaren Pins von U_INA226 sowie U_TX_BUF und U_RX_BUF prüfen. DNP bedeutet bewusst unbestückt. Verdeckte Lötstellen lassen sich mit der Lupe nicht beurteilen.",
+            "Alle neun THT-Plätze müssen frei sein. Gegen Licht prüfen, ob die Bohrungen offen sind. Die vier Befestigungslöcher H1 bis H4 bleiben leer.",
+            "<strong>Messpunkte oben suchen.</strong> H1 bleibt links oben. PAD_SRV_IN liegt am unteren Rand zwischen den Buchsenreihen, nahe der linken Reihe. Von den beiden übereinanderliegenden Flächen ist die untere GND (Pad 2), die obere VBAT_SRV_IN (Pad 1).",
+            "Am spannungsfreien Board das Multimeter auf Widerstand stellen. Eine Messspitze an PAD_SRV_IN.2 halten. Mit der anderen nacheinander PAD_SRV_IN.1, J_DEVKIT_A.30 (V5_SYS, linke Buchsenreihe, zweites Loch von unten) und J_DBG.3 (3V3_BRD, unterstes Loch der Debug-Leiste) berühren. Messwerte nach dem Einschwingen notieren.",
         ],
-        "warn": "Die PCBA in diesem Zustand NIEMALS bestromen — weder mit 12 V noch über das DevKit (die Buchsenleisten sind noch nicht eingelötet)! Freigabe erst nach bestandener Prüfung oben; bei Fehlern Board reklamieren statt zu löten.",
-        "tip": "Dieser Teil 1 lässt sich ideal parallel zu den Drucken erledigen: PCBA annehmen und die THT-Teile löten, während die Mechanik-Teile auf dem Drucker laufen.",
+        "warn": "Bei Schäden, unklarer Bestückung oder dauerhaft nahezu null Ohm an einer Versorgung stoppen. Abweichungen vor dem Löten mit dem Lieferanten klären.",
+        "tip": "KiCad zeigt die Einbaulage. Bei fehlenden 3D-Modellen, etwa für Spulen, bleibt im Bild eine Lücke. Maßgeblich ist die bestellte Stückliste.",
     },
     {
         "num": "1.2",
         "chapter": "pcba",
-        "chapter_label": "Teil 1 · PCBA-Annahme & THT-Handbestückung",
-        "title": "Mainboard: alle THT-Teile per Hand löten",
-        "subtitle": "SMD-Teile kamen fertig bestückt von JLCPCB — die 5 THT-Positionen (9 Bauteile, Klasse THT/Hand in jlcpcb_bom.csv) lötest du jetzt von Hand, BEVOR das Board auf P07 kommt.",
-        "svg": THT_SVG,
-        "parts": [("mainboard", "1×", "Mainboard (SMD bestückt, THT offen)")],
+        "title": "Teile sortieren und die Lötstelle vorbereiten",
+        "subtitle": "Neun Bauteile bereitlegen. In den folgenden Schritten steckst du sie von oben ein und lötest auf der Unterseite. Die Kabelpads bleiben frei.",
+        "svg": SOLDER_SVG,
+        "parts": THT_PARTS,
         "hardware": [
-            "1× C_BULK 470 µF/25 V",
-            "2× B3B-XH-A (J_BUS_L/R)",
-            "3× PinHeader 1×03 (J_EAR_L/R, J_DBG)",
-            "1× PinHeader 2×08 (J_EXT)",
-            "2× Buchsenleiste 1×31 (J_DEVKIT_A/B)",
-            "Lötkolben ~330 °C + Lötzinn",
-            "Seitenschneider + Multimeter",
+            "Lötstation mit Ablage",
+            "Elektroniklot",
+            "Flussmittel",
+            "Entlötlitze",
+            "Platinenhalter",
+            "Schutzbrille",
+            "Absaugung",
+            "Seitenschneider",
         ],
         "actions": [
-            "<strong>Vorbereitung:</strong> Board auf die ESD-Matte, Teile nach Designator sortieren und die 5 THT-Positionen aus der Lötliste oben abhaken. Nur diese Teile löten — alles andere ist schon SMT-bestückt.",
-            "<strong>C_BULK (1×):</strong> Radial-Elko <code>470 µF / 25 V</code> (<code>EEU-FM1E471</code>, Raster <code>5.00 mm</code>) einsetzen. <strong>Polarität: Minusstrich auf dem Becher zeigt zum GND-Pad</strong> (langes Bein = Plus) — erst dann beidseitig verlöten und Beinchen bündig kürzen.",
-            "<strong>Stecker &amp; PinHeader (niedrig zuerst):</strong> <code>J_BUS_L / J_BUS_R</code> (JST XH <code>B3B-XH-A</code>, vertikal, Gehäuse bündig auf dem Silkscreen), <code>J_EAR_L / J_EAR_R / J_DBG</code> (1×03, 2.54 mm) und <code>J_EXT</code> (2×08, 2.54 mm) einsetzen, jeweils eine Ecke vorlöten, ausrichten, dann alle Pins verlöten.",
-            "<strong>J_DEVKIT_A / J_DEVKIT_B (2× Buchsenleiste 1×31, FEMH-1×40 gekürzt):</strong> Beide Leisten ins Board stecken und das <strong>ESP32-S31-DevKitC-3 als Ausrichtlehre in beide Leisten eindrücken</strong> (Reihenabstand <code>33.02 mm</code>) — erst mit gestecktem DevKit alle <code>62 Pins</code> verlöten, dann das DevKit wieder abziehen. So stehen die Buchsen garantiert fluchtend zueinander.",
-            "<strong>Nacharbeit:</strong> Überstehende Beinchen bündig abschneiden (keine scharfen Spitzen <code>&gt;1 mm</code>), Lötstellen sichten (glänzend, keine Brücken, keine kalten Stellen) und mit dem Multimeter auf Kurzschluss zwischen Nachbarpins und gegen GND prüfen — <strong>noch ohne 12 V und ohne DevKit</strong>.",
+            "Teile mit der Liste abgleichen. Fehlende Teile vor dem Löten beschaffen. Die offenen Stiftleisten und die umschlossenen JST-Stecker haben unterschiedliche Raster.",
+            "Schutzbrille aufsetzen, Absaugung an der Lötstelle einschalten und die Platine am Rand einspannen. Die SMD-Bauteile dürfen keinen Druck abbekommen.",
+            "Temperatur nach den Empfehlungen für dein Lot einstellen. Spitze reinigen und mit wenig frischem Lot benetzen. Am besten zuerst an einer Restplatine üben.",
+            "<strong>Erwärmen.</strong> Die flache Seite der Spitze gleichzeitig an Pin und Kupferring legen. Das Lot von der gegenüberliegenden Seite an die erwärmte Verbindung führen.",
+            "<strong>Benetzen.</strong> Sobald das Lot rund um den Pin verläuft und zum Pad hin ausläuft, zuerst den Lötdraht und dann die Spitze wegnehmen. Bis zum Erstarren ruhig halten.",
+            "<strong>Kontrollieren.</strong> Pin und Pad müssen verbunden und der Umriss des Pins erkennbar sein. Perlt das Lot ab, abkühlen lassen, Flussmittel auftragen und beide Flächen erneut gemeinsam erwärmen.",
         ],
-        "warn": "Kein Strom auf das Board, solange die THT-Lötarbeiten nicht fertig geprüft sind! Verpolter C_BULK-Elko oder eine Lötbrücke an J_BUS/J_DEVKIT kann beim ersten Einschalten Bauteile zerstören. Die 18-AWG-Drähte an die SolderPad-Anschlüsse (VSERVO/GND) werden erst in Schritt 21 (Verkabelung) angelötet — hier werden nur die bestückten THT-Teile gelötet.",
-        "tip": "Nach dem Löten das DevKit testweise in die beiden frischen Buchsenleisten stecken (Schritt 18): Es muss ohne Druck sitzen und gerade stehen, bevor das Board auf P07 geschraubt wird.",
+        "warn": "Nie mit der Spitze auf das Pad drücken. Bei einer Brücke überschüssiges Lot mit Flussmittel und Entlötlitze aufnehmen. Litze und Spitze zusammen abheben, solange das Lot flüssig ist.",
+    },
+    {
+        "num": "1.3",
+        "chapter": "pcba",
+        "title": "Stiftleisten für Ohren und Debug einlöten",
+        "subtitle": "J_EAR_L sitzt links. Rechts liegt J_DBG über J_EAR_R. Alle drei Leisten haben je drei Stifte.",
+        "stage": "J_EAR_L",
+        "parts": [THT_PARTS[0]],
+        "hardware": ["Platinenhalter", "Lötstation und Lot", "Fixierband"],
+        "actions": [
+            "Jeweils die kurzen Enden durch die Platine stecken. Die langen Kontaktstifte zeigen nach oben. Den schwarzen Kunststoffsteg flach auflegen und mit hitzefestem Band sichern.",
+            "Platine über die seitliche Kante wenden. Je Leiste nur einen äußeren Pin anlöten. Von der Seite prüfen, ob die Stifte senkrecht stehen und der Steg plan aufliegt.",
+            "Falls eine Leiste kippt, nur die erste Stelle erneut erwärmen und die Leiste mit einer Haltevorrichtung ausrichten. Erst nach dem Abkühlen die übrigen Pins löten.",
+            "Neun einzelne Lötstellen zählen. Bei H1 oben links laufen die Reihen von oben nach unten ab Pin 1. An beiden Ohrleisten ist die Reihenfolge Signal, V_EAR, GND. An J_DBG gilt DBG_IO, GND, 3V3_BRD.",
+        ],
+        "warn": "Die drei Stecker sehen gleich aus. Kein Servokabel an J_DBG anschließen.",
+    },
+    {
+        "num": "1.4",
+        "chapter": "pcba",
+        "title": "Doppelreihe J_EXT gerade einsetzen",
+        "subtitle": "Die Erweiterungsleiste gehört oben links unter H1. Beide Reihen müssen vollständig im Lochbild sitzen.",
+        "stage": "J_EXT",
+        "parts": [THT_PARTS[1]],
+        "hardware": ["Lötstation und Lot", "Lupe", "Fixierband"],
+        "actions": [
+            "Kurze Enden durchstecken. Von unten prüfen, ob in jeder der beiden Reihen acht Pins sichtbar sind. Den Kunststoffsteg plan fixieren.",
+            "Eine Ecke anlöten, Sitz prüfen und erst dann die diagonal gegenüberliegende Ecke fixieren. Von beiden Schmalseiten kontrollieren, ob die Leiste aufrecht steht.",
+            "Die restlichen Pins abwechselnd in beiden Reihen löten. Mit der Lupe auch den schmalen Spalt zwischen den Reihen auf Brücken prüfen.",
+        ],
+        "tip": "Alle 16 Pins einzeln prüfen. Die Paare 1/2, 3/4 und 5/6 teilen jeweils ein Netz. Durchgang innerhalb dieser Paare ist vorgesehen.",
+    },
+    {
+        "num": "1.5",
+        "chapter": "pcba",
+        "title": "Beide JST-XH-Busstecker ausrichten",
+        "subtitle": "J_BUS_L und J_BUS_R liegen unter den Ohrleisten. Die Gehäuse sind gegeneinander gedreht.",
+        "stage": "J_BUS_L",
+        "parts": [THT_PARTS[2]],
+        "hardware": ["Lötstation und Lot", "Lupe", "Passender loser Gegenstecker"],
+        "actions": [
+            "Bei H1 oben links die Gehäusekontur mit dem Aufdruck vergleichen. Pin 1 liegt bei J_BUS_L unten und bei J_BUS_R oben. Die seitlichen Aussparungen mit der Abbildung abgleichen.",
+            "Beide Gehäuse bündig einsetzen und je einen äußeren Pin anheften. Nach dem Abkühlen den losen Gegenstecker vorsichtig zur Probe einsetzen und wieder abziehen. Er muss ohne Verkanten passen.",
+            "Jeweils die beiden übrigen Pins löten. Alle sechs Lötstellen prüfen, auch die mechanisch mitgelöteten Pins 3.",
+        ],
+        "warn": "Pin 1 führt DATA, Pin 2 ist GND, Pin 3 ist auf dieser Platine unbeschaltet. Die Servoversorgung läuft separat. Keine Brücke zu Pin 3 setzen.",
+    },
+    {
+        "num": "1.6",
+        "chapter": "pcba",
+        "title": "DevKit-Buchsen parallel einlöten",
+        "subtitle": "J_DEVKIT_A liegt links, J_DEVKIT_B rechts. Die beiden Reihen haben 33,02 mm Abstand. Das DevKit dient hier nur als stromlose Lehre.",
+        "stage": "J_DEVKIT_A",
+        "parts": [THT_PARTS[3]],
+        "hardware": ["ESP32-S31-DevKitC-3", "Lötstation und Lot", "Lupe"],
+        "actions": [
+            "An jeder Buchsenleiste 31 unbeschädigte Kontakte zählen. Bei längeren Leisten außerhalb des Boards kürzen, Schnittkante entgraten und Späne entfernen.",
+            "Beide Leisten mit den Buchsen nach oben einsetzen. DevKit ohne USB ausrichten. Am Ende bei H1/H2 gehört 3V3 auf A.1 und GND auf B.1. Die Zuordnung mit der Beschriftung des Moduls abgleichen.",
+            "Alle Stifte gleichzeitig ansetzen. Prüfen, dass an keinem Ende eine Buchse frei bleibt. Das Modul gerade eindrücken und den Sitz der Kunststoffleisten kontrollieren.",
+            "Je Leiste zuerst einen Endpin, dann den gegenüberliegenden Endpin heften. Nach dem Abkühlen das DevKit gleichmäßig abziehen. Bei Spannung oder Schiefstand die Heftpunkte einzeln korrigieren.",
+            "Die übrigen Pins in kurzen Abschnitten löten und zwischen den Reihen wechseln. Abkühlen lassen, beide Reihen mit der Lupe entlanggehen und alle 62 Lötstellen zählen.",
+        ],
+        "warn": "Keine Kraft anwenden und kein Lot in die Buchsen laufen lassen. Bei unklarer Pinzuordnung stoppen. Das DevKit bleibt bis Schritt 18 abgezogen.",
+    },
+    {
+        "num": "1.7",
+        "chapter": "pcba",
+        "title": "Elko C_BULK polrichtig einsetzen",
+        "subtitle": "Der hohe Elko kommt zuletzt. Bei H1 oben links sitzt er rechts unter H2. Der Minusstreifen zeigt zum oberen Loch.",
+        "stage": "C_BULK",
+        "parts": [THT_PARTS[4]],
+        "hardware": ["Lötstation und Lot", "Schutzbrille", "Seitenschneider"],
+        "actions": [
+            "Auf dem Becher 470 µF und 25 V prüfen. Den mit Minuszeichen markierten Streifen suchen. Bei gekürzten Drähten ist die Beinlänge kein zuverlässiges Merkmal.",
+            "Minus in das obere runde Pad 2 (GND) stecken. Plus gehört in das untere Pad 1 (VSERVO) neben dem Pluszeichen. Den Becher ohne Zug auf den Drähten aufsetzen.",
+            "Einen Anschluss von unten heften. Platine zurückdrehen und Minusstreifen, Pluszeichen und Sitz nochmals prüfen. Erst dann den zweiten Anschluss löten.",
+            "Beide Stellen abkühlen lassen. Drahtende festhalten und nur den Überstand oberhalb des Lötkegels abschneiden. Alle Abschnitte von der Platine entfernen.",
+        ],
+        "warn": "Bei widersprüchlicher Markierung nicht weiterlöten. Ein verpolter Elko kann beim Einschalten platzen. Die Farbe des 3D-Modells ist kein Polungsmerkmal.",
+    },
+    {
+        "num": "1.8",
+        "chapter": "pcba",
+        "title": "Lötseite prüfen und Messwerte vergleichen",
+        "subtitle": "Alle neun Teile sind montiert. Akku, USB, DevKit und Kabel bleiben für die Kontrolle getrennt.",
+        "stage": "C_BULK",
+        "parts": [("mainboard", "1×", "Handbestückte PCBA")],
+        "hardware": ["Lupe", "Multimeter", "Messwerte aus 1.1", "Kamera"],
+        "actions": [
+            "Mit der Lupe jede markierte Stelle prüfen. Zähle 9 an den kleinen Stiftleisten, 16 an J_EXT, 6 an den Bussteckern, 62 an den Buchsen und 2 am Elko. Zusammen sind das 95 Lötstellen.",
+            "Auf Brücken, lose Drahtreste, unbenetzte Kupferringe und bewegliche Pins achten. Eine matte Oberfläche allein ist kein Fehler. Auffällige Stellen nach Schritt 1.2 nacharbeiten und erneut prüfen.",
+            "Messungen aus 1.1 wiederholen. Zusätzlich zwischen C_BULK.1 und C_BULK.2 auf einen Kurzschluss prüfen. Den Messwert abwarten, während der Elko über das Messgerät lädt.",
+            "Beide Seiten fotografieren. Erst wenn die Polung stimmt, alle Stecker gerade sitzen und keine ungeklärten Messwerte bleiben, die Platine für Schritt 18 antistatisch lagern.",
+        ],
+        "warn": "Ein kurzer Durchgangston allein reicht für die Diagnose nicht aus. Bei dauerhaft nahezu null Ohm zwischen Versorgung und GND nicht einschalten. Die Versorgungsleitungen folgen in Schritt 21.",
     },
     {
         "num": "18",
         "chapter": "elec",
         "chapter_label": "3 · Elektronik-Kern",
         "title": "Mainboard (60×90 mm) montieren & ESP32-S31 aufstecken",
-        "subtitle": "Das 4-Layer-Mainboard sitzt auf den 4 grünen M3-Inserts von P07 — mit USB-C nach hinten zur Service-Klappe.",
+        "subtitle": "Das 4-Layer-Mainboard sitzt auf den 4 grünen M3-Inserts von P07.",
         "img": "img/step_18.png",
         "parts": [("mainboard", "1×", "60×90 mm 4-Layer PCB")],
         "hardware": ["4× M3 × 8 SHCS", "ESP32-S31-DevKitC-3"],
         "actions": [
             "4-Layer <code>60 × 90 mm</code> <strong>Mainboard</strong> (grün) auf das <code>50 × 80 mm</code> Raster von <strong>P07</strong> auflegen.",
-            "<strong>Orientierung prüfen (korall Pfeil):</strong> Die USB-C-Buchsen zeigen nach <strong>hinten (-X)</strong> zur Heckklappe.",
+            "<strong>Orientierung prüfen.</strong> Die Kante mit C_BULK und SW_USR liegt wie im Bild zur Heckklappe.",
             "Mit <code>4× M3 × 8</code> in die 4 M3-Inserts von <strong>P07</strong> handfest verschrauben.",
-            "<strong>ESP32-S31-DevKitC-3</strong> exakt ausgerichtet und gerade in die beiden 31-Pin-Buchsenleisten (<code>J_DEVKIT_A / B</code>) eindrücken (USB-C ebenfalls nach <code>-X</code>).",
+            "<strong>ESP32-S31-DevKitC-3</strong> exakt ausgerichtet und gerade in die beiden 31-Pin-Buchsenleisten (<code>J_DEVKIT_A / B</code>) eindrücken (wie in Schritt 1.6 mit 3V3 an A.1 und GND an B.1).",
         ],
         "warn": "Alle 62 Pins vor dem Eindrücken optisch prüfen! Verkehrt herum oder versetzt aufgesteckt wird das ESP32-S31-DevKit zerstört.",
     },
@@ -901,15 +1031,17 @@ def render_bom_cards() -> str:
 
 def render_step_card(s: dict) -> str:
     num = s["num"]
+    chapter_label = s.get("chapter_label", "Teil 1 · PCBA-Annahme & THT-Handbestückung")
     repeat_html = (
         f'<span class="repeat-badge">⟲ {s["repeat"]}</span>' if s.get("repeat") else ""
     )
 
     parts_items = []
     for code, qty, label in s.get("parts", []):
+        src = "img/tht_pcba.png" if code == "pcba" else f"img/thumb_{code}.png"
         parts_items.append(f"""
           <div class="part-pill">
-            <img src="img/thumb_{code}.png" alt="{label}" />
+            <a href="{src}"><img src="{src}" alt="{label}" /></a>
             <div class="part-pill-text">
               <span class="part-qty">{qty}</span>
               <span class="part-code mono">{code if code != "servo" else "STS3215"}</span>
@@ -922,7 +1054,9 @@ def render_step_card(s: dict) -> str:
     )
 
     media_html = ""
-    if s.get("svg"):
+    if s.get("stage"):
+        media_html = solder_view(s["stage"], num in ("1.1", "1.8"))
+    elif s.get("svg"):
         media_html = f'<div class="step-visual svg-stage">{s["svg"]}</div>'
     elif s.get("img"):
         media_html = f'<div class="step-visual"><img src="{s["img"]}" alt="Schritt {num}: {s["title"]}" /></div>'
@@ -945,7 +1079,7 @@ def render_step_card(s: dict) -> str:
         <div class="step-num-wrap">
           <div class="step-number">{num}</div>
           <div>
-            <div class="step-chapter mono">{s["chapter_label"]}</div>
+            <div class="step-chapter mono">{chapter_label}</div>
             <h2 class="step-title">{s["title"]}</h2>
             <p class="step-sub">{s["subtitle"]}</p>
           </div>
@@ -1592,6 +1726,12 @@ def build_html() -> str:
       color: var(--trmk-ink);
     }}
 
+    .tht-pair {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; text-align: center; font-size: 13px; }}
+    .tht-pair img, .tht-pair svg {{ display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: contain; margin-top: 10px; }}
+    .tht-pair small {{ grid-column: 1 / -1; font-size: 13px; }}
+    [data-chapter="pcba"]:not([data-step="1.2"]) .part-pill {{ flex-direction: column; align-items: stretch; }}
+    [data-chapter="pcba"]:not([data-step="1.2"]) .part-pill img {{ width: 100%; height: auto; max-height: 170px; }}
+    @media (max-width: 520px) {{ .tht-pair {{ grid-template-columns: 1fr; }} }}
     .step-visual {{
       background: var(--trmk-bg);
       border: 1.5px solid var(--trmk-border);
@@ -1816,13 +1956,18 @@ def build_html() -> str:
 
   <script>
     (function() {{
-      const KEY = 'bunny_assembly_v13_28_done';
+      const KEY = 'bunny_assembly_v13_tht_done';
       const checks = Array.from(document.querySelectorAll('.step-check'));
       const bar = document.getElementById('progressBar');
       const txt = document.getElementById('progressText');
 
       function load() {{
-        try {{ return new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); }}
+        try {{
+          const current = localStorage.getItem(KEY);
+          if (current !== null) return new Set(JSON.parse(current));
+          const old = JSON.parse(localStorage.getItem('bunny_assembly_v13_28_done') || '[]');
+          return new Set(old.filter(id => id !== '1.2'));
+        }}
         catch {{ return new Set(); }}
       }}
       function save(set) {{
