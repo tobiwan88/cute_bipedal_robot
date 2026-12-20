@@ -1,5 +1,10 @@
 #include "bny_policy_pie.h"
 #include "policy_shape.hpp"
+#ifdef ESP_PLATFORM
+#include "esp_attr.h"
+#else
+#define DRAM_ATTR
+#endif
 #include <math.h>
 #include <string.h>
 
@@ -31,9 +36,9 @@ consteval EluLut make_elu_lut() {
     return lut;
 }
 
-// Not const on purpose: .data stays in internal SRAM, a flash-resident table cost +24k cycles/eval (cache thrash
-// against the weight stream).
-constinit EluLut g_elu_lut = make_elu_lut();
+// DRAM_ATTR pins the table to internal SRAM: the compiler otherwise promotes a never-written table to flash
+// .rodata, which cost +24k cycles/eval (cache thrash against the weight stream).
+DRAM_ATTR constinit EluLut g_elu_lut = make_elu_lut();
 
 } // namespace
 
