@@ -5,6 +5,10 @@ Prerequisite (per-geom world STLs in zero + neutral pose):
     .venv/bin/python tools/cad/assembly_view.py --no-checks --no-png --no-glb \\
         --manual-meshes /tmp/bunny_manual_meshes
 
+Optional, real mainboard instead of the placeholder slab (KiCad 10):
+    kicad-cli pcb export glb -f -o /tmp/bunny_manual_meshes/mainboard.glb \\
+        track-c-hw-fw/mainboard/kicad/bunny_mainboard.kicad_pcb
+
 Usage:
     blender --background --python tools/cad/render_assembly_manual.py
 """
@@ -18,6 +22,7 @@ from pathlib import Path
 
 bpy = import_module("bpy")
 Vector = import_module("mathutils").Vector
+Matrix = import_module("mathutils").Matrix
 
 ROOT = Path(__file__).resolve().parents[2]
 MESH_ZERO = Path("/tmp/bunny_manual_meshes/zero")
@@ -151,14 +156,14 @@ def add_arrow(
     direction = dv.normalized()
     quat = direction.to_track_quat("Z", "Y")
 
-    bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=radius, depth=shaft_len)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=36, radius=radius, depth=shaft_len)
     shaft = bpy.context.active_object
     shaft.location = v0 + direction * (shaft_len / 2.0)
     shaft.rotation_euler = quat.to_euler()
     shaft.color = hex_rgba(color_hex)
 
     bpy.ops.mesh.primitive_cone_add(
-        vertices=20, radius1=radius * 2.35, radius2=0.0, depth=head_len
+        vertices=36, radius1=radius * 2.35, radius2=0.0, depth=head_len
     )
     cone = bpy.context.active_object
     cone.location = v0 + direction * (shaft_len + head_len / 2.0)
@@ -176,8 +181,9 @@ def add_cable(
     curve_data = bpy.data.curves.new("CableCurve", type="CURVE")
     curve_data.dimensions = "3D"
     curve_data.bevel_depth = radius
-    curve_data.bevel_resolution = 6
+    curve_data.bevel_resolution = 12
     spline = curve_data.splines.new("NURBS")
+    spline.resolution_u = 24
     spline.points.add(len(points) - 1)
     for i, (x, y, z) in enumerate(points):
         spline.points[i].co = (x, y, z, 1.0)
@@ -197,7 +203,7 @@ def add_marker_cyl(
     depth: float,
     color_hex: str,
 ) -> bpy.types.Object:
-    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=radius, depth=depth)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=36, radius=radius, depth=depth)
     obj = bpy.context.active_object
     obj.location = Vector(pos)
     obj.rotation_euler = Vector(axis).normalized().to_track_quat("Z", "Y").to_euler()
@@ -295,6 +301,95 @@ def render_step(
     print(f"OK {filename}")
 
 
+BOARD_GLB = Path("/tmp/bunny_manual_meshes/mainboard.glb")
+# Signs per KiCad-import axis when mapping onto the placeholder board frame.
+# Verified against the .kicad_pcb: components face +Z, and the KiCad +X edge
+# (C_BULK, SW_USR) faces robot rear (-X). Axes after GLB import are
+# (KiCad 60 mm axis, KiCad 90 mm axis, thickness) = (x, y, z) here.
+BOARD_SIGNS = (-1, -1, 1)
+
+
+def _mesh_bounds(mesh: bpy.types.Mesh) -> tuple[Vector, Vector]:
+    import numpy as np
+
+    n = len(mesh.vertices)
+    arr = np.empty(n * 3, dtype=np.float32)
+    mesh.vertices.foreach_get("co", arr)
+    arr = arr.reshape(n, 3)
+    return Vector(arr.min(axis=0)), Vector(arr.max(axis=0))
+
+
+def _aligned_board_mesh(placeholder: bpy.types.Mesh) -> bpy.types.Mesh | None:
+    """Import the KiCad GLB board, bbox-align it onto the placeholder slab
+    (60x90 mm footprint, per-pose centre) and return one joined mesh."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(BOARD_GLB))
+    bpy.context.view_layer.update()
+    objs = [o for o in bpy.data.objects if o not in before and o.type == "MESH"]
+    if not objs:
+        return None
+    k_min = Vector((math.inf,) * 3)
+    k_max = Vector((-math.inf,) * 3)
+    for o in objs:
+        for c in o.bound_box:
+            w = o.matrix_world @ Vector(c)
+            k_min = Vector(map(min, k_min, w))
+            k_max = Vector(map(max, k_max, w))
+    p_min, p_max = _mesh_bounds(placeholder)
+    k_ext, p_ext = k_max - k_min, p_max - p_min
+    # match axes by extent rank (thickness < 60 mm < 90 mm are well separated)
+    k_ord = sorted(range(3), key=lambda i: k_ext[i])
+    p_ord = sorted(range(3), key=lambda i: p_ext[i])
+    rot = Matrix.Identity(3)
+    for t in range(3):
+        rot[p_ord[t]][k_ord[t]] = BOARD_SIGNS[k_ord[t]]
+    if rot.determinant() < 0:  # keep it a proper rotation, not a mirror
+        rot[p_ord[0]][k_ord[0]] *= -1
+    # Align the substrate plane (densest ~1.6 mm slab of verts along the
+    # thickness axis), NOT the bbox centre: components make the bbox taller
+    # than the board, so centre-alignment would sink the PCB into the bosses.
+    import numpy as np
+
+    thick = k_ord[0]
+    samples = []
+    for o in objs:
+        vs = o.data.vertices
+        if not vs:
+            continue
+        step = max(1, len(vs) // 500)
+        mw = o.matrix_world
+        samples.extend((mw @ vs[i].co)[thick] for i in range(0, len(vs), step))
+    samples = np.array(samples)  # metres (GLB import units)
+    hist, edges = np.histogram(
+        samples, bins=np.arange(samples.min(), samples.max() + 0.0005, 0.0005)
+    )
+    win = 3  # ~1.5 mm window vs 1.6 mm substrate
+    best = int(np.argmax(np.convolve(hist, np.ones(win), mode="valid")))
+    k_target = Vector((k_min + k_max) / 2)
+    k_target[thick] = 0.5 * (edges[best] + edges[best + win])
+    align = (
+        Matrix.Translation((p_min + p_max) / 2)
+        @ rot.to_4x4()
+        @ Matrix.Translation(-k_target)
+    )
+    for o in objs:
+        if o.data.users > 1:
+            o.data = o.data.copy()
+        o.data.transform(align @ o.matrix_world)
+        o.matrix_world = Matrix.Identity(4)
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.join()
+    joined = bpy.context.view_layer.objects.active
+    data = joined.data
+    data.name = "mainboard_kicad"
+    data.use_fake_user = True
+    bpy.data.objects.remove(joined, do_unlink=True)
+    return data
+
+
 def main() -> None:
     scene = setup_scene(1280, 800)
     z = load_all_meshes(MESH_ZERO)
@@ -308,6 +403,19 @@ def main() -> None:
             " --manual-meshes /tmp/bunny_manual_meshes"
         )
         sys.exit(1)
+
+    # Real KiCad board instead of the placeholder slab, when the GLB exists.
+    if BOARD_GLB.exists():
+        for cache_name, cache in (("zero", z), ("neutral", n)):
+            aligned = _aligned_board_mesh(cache["mainboard"])
+            if aligned is not None:
+                cache["mainboard"] = aligned
+                print(f"OK mainboard ({cache_name}) replaced by KiCad GLB board")
+    else:
+        print(
+            f"WARN {BOARD_GLB} missing: keeping placeholder mainboard slab"
+            " (export it via kicad-cli, see module docstring)"
+        )
 
     # HERO RENDER (neutral pose, full robot; obs_* are keep-out volumes, not parts)
     render_step(
@@ -863,6 +971,9 @@ def main() -> None:
         if mesh_name not in z:
             print(f"WARN thumb_{code}: mesh {mesh_name} missing from zero cache")
             continue
+        if code == "mainboard":
+            # true KiCad board colours (materials ride along in the GLB)
+            scene.display.shading.color_type = "MATERIAL"
         render_step(
             scene,
             z,
@@ -873,6 +984,8 @@ def main() -> None:
             el=25,
             margin=1.3,
         )
+        if code == "mainboard":
+            scene.display.shading.color_type = "OBJECT"
 
     print("ALL REVIEW-UPDATED RENDERS COMPLETE!")
 
