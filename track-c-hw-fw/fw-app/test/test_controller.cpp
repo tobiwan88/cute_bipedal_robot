@@ -51,8 +51,8 @@ struct TestNet {
         net.num_layers = 2;
         net.obs_dim = cfg::kStackedObservationCount;
         net.act_dim = 10;
-        net.layers[0] = {cfg::kStackedObservationCount, kHidden, w0.data(), scale0.data(), bias0.data(), 0};
-        net.layers[1] = {kHidden, 10, w1.data(), scale1.data(), bias1.data(), 0};
+        net.layers[0] = {cfg::kStackedObservationCount, kHidden, w0, scale0, bias0, 0};
+        net.layers[1] = {kHidden, 10, w1, scale1, bias1, 0};
     }
 };
 
@@ -73,7 +73,7 @@ struct Rig {
     ControlResult step(Controller& controller, bool refresh = true) {
         now_ms += 20;
         if (refresh) {
-            const Command last = cmd.effective(Milliseconds{now_ms});
+            const Command last = cmd.snapshot(Milliseconds{now_ms}).effective;
             cmd.set(
                 Command{last.forward_speed, last.lateral_speed, last.yaw_rate, last.mode, {}, Milliseconds{now_ms}});
         }
@@ -126,11 +126,11 @@ walk_for_two_seconds(Rig& rig, Controller& controller, std::int16_t vx_mm_s, std
 void test_motion_gate() {
     TestNet model(0.05f, {});
     model.bias1[0] = 0.8f;
-    Controller controller(&model.net, cfg::kNeutralPose);
+    Controller controller(model.net, cfg::kNeutralPose);
     Rig rig;
     const auto now = Milliseconds{rig.now_ms};
     rig.estimate.sampled_at = now;
-    const auto tick = [&](const JointFeedback* feedback = nullptr) {
+    const auto tick = [&](const std::optional<JointFeedback>& feedback = std::nullopt) {
         return controller.tick(rig.estimate, rig.cmd.snapshot(now), kDt, feedback);
     };
     const auto blocked = [&](MotionBlock reason) {
@@ -153,9 +153,9 @@ void test_motion_gate() {
     assert(first.policy_ran && first.blocked_by == MotionBlock::MissingFeedback);
     assert(tick().gait_phase.value > 0);
     Rig emergency;
-    emergency.send(static_cast<Mode>(255), 200, 0, 0);
+    emergency.send(Mode::Estop, 200, 0, 0);
     emergency.send(Mode::Walk, 200, 0, 0);
-    Controller stopped(&model.net, cfg::kNeutralPose);
+    Controller stopped(model.net, cfg::kNeutralPose);
     assert(emergency.step(stopped).blocked_by == MotionBlock::Estop);
     assert(controller.tick(rig.estimate, walk, Seconds{3 * kDt.value}).blocked_by == MotionBlock::Timing);
     const auto recovered = tick();
@@ -180,8 +180,8 @@ void test_motion_gate() {
     rig.estimate.gravity_direction.value[2] = -0.5f;
     assert(tick().policy_ran);
     rig.estimate.gravity_direction.value[2] = -0.49f;
-    Controller fallen(&model.net, cfg::kNeutralPose);
-    assert(fallen.tick(rig.estimate, walk, kDt, nullptr, TelemetryUse::Skip).blocked_by == MotionBlock::Fallen);
+    Controller fallen(model.net, cfg::kNeutralPose);
+    assert(fallen.tick(rig.estimate, walk, kDt, std::nullopt, TelemetryUse::Skip).blocked_by == MotionBlock::Fallen);
     assert(fallen.tick(rig.estimate, walk, kDt).blocked_by == MotionBlock::Fallen);
     assert(fallen.tick(level, walk, kDt).policy_ran); // duplicate timestamp never confirms a fall
     rig.estimate.sampled_at = Milliseconds{now.value - 1};
@@ -197,17 +197,17 @@ void test_motion_gate() {
     assert(fallen.tick(level, walk, kDt).telemetry.fallen);
 
     JointFeedback feedback{.position = cfg::kNeutralPose};
-    assert(tick(&feedback).blocked_by == MotionBlock::StaleFeedback);
+    assert(tick(feedback).blocked_by == MotionBlock::StaleFeedback);
     feedback.sampled_at = Milliseconds{now.value - kMaxEstimateAge.value - 1};
-    assert(tick(&feedback).blocked_by == MotionBlock::StaleFeedback);
+    assert(tick(feedback).blocked_by == MotionBlock::StaleFeedback);
     feedback.sampled_at = now;
-    const auto locked = tick(&feedback);
+    const auto locked = tick(feedback);
     assert(!locked.output_allowed && locked.policy_ran && locked.blocked_by == MotionBlock::HardwareLock);
     feedback.velocity[0] = RadiansPerSecond{NAN};
-    assert(tick(&feedback).blocked_by == MotionBlock::InvalidFeedback);
+    assert(tick(feedback).blocked_by == MotionBlock::InvalidFeedback);
     feedback.velocity[0] = {};
     feedback.position[0] = Radians{cfg::kJointLimitRad[0][1] + 0.1f};
-    assert(tick(&feedback).blocked_by == MotionBlock::InvalidFeedback);
+    assert(tick(feedback).blocked_by == MotionBlock::InvalidFeedback);
     model.bias0[0] = NAN; // hidden layer, before ELU table lookup
     blocked(MotionBlock::Policy);
     model.bias0[0] = 0;
@@ -218,11 +218,11 @@ void test_motion_gate() {
     auto pose = cfg::kNeutralPose;
     pose[3] = Radians{0.4f};
     pose[0] = Radians{NAN};
-    Controller invalid(&model.net, pose);
+    Controller invalid(model.net, pose);
     const auto fallback = invalid.tick(level, walk, kDt);
     assert(!fallback.policy_ran && fallback.q_target == cfg::kNeutralPose);
     pose[0] = Radians{cfg::kJointLimitRad[0][1] + 0.1f};
-    Controller out_of_range(&model.net, pose);
+    Controller out_of_range(model.net, pose);
     const auto rejected = out_of_range.tick(level, walk, kDt);
     assert(!rejected.policy_ran && rejected.q_target == cfg::kNeutralPose);
 }
@@ -232,7 +232,7 @@ void test_motion_gate() {
 int main() {
     test_motion_gate();
     const TestNet gentle(0.05f, {});
-    Controller controller(&gentle.net, cfg::kNeutralPose);
+    Controller controller(gentle.net, cfg::kNeutralPose);
     Rig rig;
 
     // Stand: no gait, phase 0, q_target stays near neutral and inside the limits.
@@ -330,7 +330,7 @@ int main() {
     for (std::size_t j = 0; j < push.size(); ++j)
         push[j] = (j % 5 == 4) ? -8.0f : 8.0f;
     const TestNet extreme(0.0f, push);
-    Controller saturated(&extreme.net, cfg::kNeutralPose);
+    Controller saturated(extreme.net, cfg::kNeutralPose);
     Rig rig2;
     rig2.send(Mode::Stand, 0, 0, 0);
     ControlResult pushed;
@@ -343,7 +343,7 @@ int main() {
            pushed.q_target[9].value == cfg::kJointLimitRad[9][0]);
 
     // No weights: neutral pose, flagged, telemetry still produced.
-    Controller no_policy(nullptr, cfg::kNeutralPose);
+    Controller no_policy(std::nullopt, cfg::kNeutralPose);
     const ControlResult idle = rig2.step(no_policy);
     assert(!idle.policy_ran && idle.q_target == cfg::kNeutralPose);
 
@@ -352,7 +352,7 @@ int main() {
     --invalid.obs_dim;
     auto custom_pose = cfg::kNeutralPose;
     custom_pose[3] = Radians{0.4f};
-    Controller rejected(&invalid, custom_pose);
+    Controller rejected(invalid, custom_pose);
     const auto fallback = rig2.step(rejected);
     assert(!fallback.policy_ran && fallback.q_target == custom_pose);
     assert(std::ranges::all_of(rejected.stacked_observation(), [](float v) { return v == 0.0f; }));
@@ -382,7 +382,7 @@ int main() {
     assert(tilted.step(no_policy).telemetry.fallen); // losing the IMU cannot clear a fall
 
     // Skipping telemetry must leave the policy history and gait unchanged.
-    Controller full(&gentle.net, cfg::kNeutralPose), decimated(&gentle.net, cfg::kNeutralPose);
+    Controller full(gentle.net, cfg::kNeutralPose), decimated(gentle.net, cfg::kNeutralPose);
     Command walk;
     walk.mode = Mode::Walk;
     walk.forward_speed = MillimetresPerSecond{200};
@@ -390,8 +390,8 @@ int main() {
     for (int i = 1; i <= 20; ++i) {
         const bool publish = i % 5 == 0;
         const auto expected = full.tick(level, {walk, {}, true}, kDt);
-        const auto actual =
-            decimated.tick(level, {walk, {}, true}, kDt, nullptr, publish ? TelemetryUse::Publish : TelemetryUse::Skip);
+        const auto actual = decimated.tick(
+            level, {walk, {}, true}, kDt, std::nullopt, publish ? TelemetryUse::Publish : TelemetryUse::Skip);
         assert(actual.policy_ran && actual.q_target == expected.q_target && actual.gait_phase == expected.gait_phase);
         assert(actual.telemetry == (publish ? expected.telemetry : ControlTelemetry{}));
     }

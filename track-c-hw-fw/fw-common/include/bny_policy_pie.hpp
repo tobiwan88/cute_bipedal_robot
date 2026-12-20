@@ -7,7 +7,7 @@
 namespace bny {
 
 // Exact INT32 dot of two s8 rows; integer MAC is associative, so the PIE and portable versions are identical.
-[[nodiscard]] std::int32_t dot_s8(const std::int8_t* a, const std::int8_t* b, std::uint32_t count);
+[[nodiscard]] std::int32_t dot_s8(std::span<const std::int8_t> a, std::span<const std::int8_t> b);
 
 class PieEvaluator {
    public:

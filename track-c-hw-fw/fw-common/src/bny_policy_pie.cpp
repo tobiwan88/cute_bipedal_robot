@@ -173,8 +173,8 @@ float quantize_activations(std::span<const float> x, std::span<std::int8_t> q) {
 
 } // namespace
 
-std::int32_t dot_s8(const std::int8_t* a, const std::int8_t* b, std::uint32_t count) {
-    return dot_s8_fast(a, b, count);
+std::int32_t dot_s8(std::span<const std::int8_t> a, std::span<const std::int8_t> b) {
+    return dot_s8_fast(a.data(), b.data(), static_cast<std::uint32_t>(std::min(a.size(), b.size())));
 }
 
 bool PieEvaluator::evaluate(const PolicyNetwork& net, std::span<const float> observation, std::span<float> action) {
@@ -185,7 +185,7 @@ bool PieEvaluator::evaluate(const PolicyNetwork& net, std::span<const float> obs
     float* input = activations_[0].data();
     float* output = activations_[1].data();
     std::ranges::copy(observation, input);
-    if (net.in_scale) { // column pre-scale before quantization
+    if (!net.in_scale.empty()) { // column pre-scale before quantization
         for (std::size_t i = 0; i < net.obs_dim; ++i)
             input[i] *= net.in_scale[i];
     }
@@ -200,7 +200,7 @@ bool PieEvaluator::evaluate(const PolicyNetwork& net, std::span<const float> obs
                   std::int8_t{0}); // padded weight columns are zero
         for (std::size_t row = 0; row < layer.out_dim; ++row) {
             const std::int32_t dot =
-                dot_s8_fast(quantized_.data(), layer.weights + row * pitch, static_cast<std::uint32_t>(pitch));
+                dot_s8_fast(quantized_.data(), layer.weights.data() + row * pitch, static_cast<std::uint32_t>(pitch));
             const float y = static_cast<float>(dot) * (input_scale * layer.scale[row]) + layer.bias[row];
             if (!std::isfinite(y)) return false; // before the ELU lookup or tanh saturation
             output[row] = activate(y, last_layer);

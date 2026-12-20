@@ -22,7 +22,7 @@ static_assert(bny::cfg::kPolicyHz >= kTelemetryHz && bny::cfg::kPolicyHz % kTele
 constexpr std::uint32_t kTicksPerTelemetry = bny::cfg::kPolicyHz / kTelemetryHz;
 
 bny::JointAngles initial_pose() {
-    const auto* trained = neutral_pose_radians();
+    const auto trained = neutral_pose_radians();
     if (!trained) return bny::cfg::kNeutralPose;
     bny::JointAngles pose;
     std::ranges::transform(*trained, pose.begin(), [](float radians) { return bny::Radians{radians}; });
@@ -43,10 +43,13 @@ void ControlTask::start() {
 }
 
 void ControlTask::run() {
-    if (!policy_network()) ESP_LOGW(kTag, "no generated weights, holding the neutral pose");
+    if (!controller_.policy_available())
+        ESP_LOGW(
+            kTag,
+            "policy unavailable (no valid weights or neutral pose outside the joint limits), holding the neutral pose");
 
     std::uint32_t tick = 0;
-    bny::LoopTiming timing(kControlPeriodMs * 1000);
+    bny::LoopTiming timing(bny::Microseconds{kControlPeriodMs * 1000});
     unsigned overruns = 0;
     std::int64_t prev_us = esp_timer_get_time();
     TickType_t last_wake = xTaskGetTickCount();
@@ -55,14 +58,14 @@ void ControlTask::run() {
         const bny::Seconds dt{static_cast<float>(start_us - prev_us) / 1.0e6f};
         prev_us = start_us;
 
-        const auto report = timing.begin(start_us);
+        const auto report = timing.begin(bny::MonotonicMicroseconds{start_us});
         const bool publish = ++tick == kTicksPerTelemetry;
         // q_target is never sent.
         const auto estimate = shared_.estimate();
         const auto result = controller_.tick(estimate,
                                              cmd_.snapshot_with_clock(now_milliseconds),
                                              dt,
-                                             nullptr,
+                                             std::nullopt,
                                              publish ? bny::TelemetryUse::Publish : bny::TelemetryUse::Skip);
         if (report) {
             diagnostics_.post(ControlReport{*report, overruns, result.policy_ran, result.blocked_by});
@@ -73,7 +76,7 @@ void ControlTask::run() {
             shared_.publish_control_telemetry(result.telemetry);
             telem_.request_telemetry();
         }
-        timing.finish(esp_timer_get_time());
+        timing.finish(bny::MonotonicMicroseconds{esp_timer_get_time()});
         if (xTaskDelayUntil(&last_wake, pdMS_TO_TICKS(kControlPeriodMs)) == pdFALSE) {
             ++overruns;
             shared_.inc_loop_overrun();

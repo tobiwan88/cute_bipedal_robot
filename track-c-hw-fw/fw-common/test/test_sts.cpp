@@ -62,7 +62,7 @@ struct FakeUartBus {
         case StsInstr::Write:
             if (prm[0] < 0x28 && mem[id][static_cast<std::size_t>(StsReg::Lock)] != 0) break; // EEPROM locked
             std::memcpy(mem[id].data() + prm[0], &prm[1], np - 1u);
-            if (id != ServoId::broadcast_id().value) reply(id, nullptr, 0);
+            if (id != kBroadcastServoId.value) reply(id, nullptr, 0);
             break;
         case StsInstr::SyncWrite: {
             const std::uint8_t addr = prm[0], len = prm[1];

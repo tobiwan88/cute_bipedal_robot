@@ -28,7 +28,7 @@ void BusTask::start() {
 
 void BusTask::run() {
     if (auto rc = board_.init_servo_buses(); !rc) {
-        ESP_LOGE(kTag, "UART init failed (kind %d)", static_cast<int>(rc.error().kind));
+        ESP_LOGE(kTag, "UART init failed (%s)", bny::to_string(rc.error().kind).data());
         vTaskDelete(nullptr);
         return;
     }

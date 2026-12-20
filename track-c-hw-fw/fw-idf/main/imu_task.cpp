@@ -35,7 +35,7 @@ bool ImuTask::install_int1_isr() {
 
 void ImuTask::run() {
     if (auto rc = board_.init_imu(); !rc) {
-        ESP_LOGE(kTag, "SPI3 init failed (kind %d)", static_cast<int>(rc.error().kind));
+        ESP_LOGE(kTag, "SPI3 init failed (%s)", bny::to_string(rc.error().kind).data());
         vTaskDelete(nullptr);
         return;
     }
@@ -46,7 +46,7 @@ void ImuTask::run() {
         ESP_LOGW(kTag, "WHO_AM_I read failed (expected while mainboard unpowered)");
     }
     if (auto init = imu.init(); !init) {
-        ESP_LOGE(kTag, "imu init failed kind=%d, reboot after checking power", static_cast<int>(init.error().kind));
+        ESP_LOGE(kTag, "imu init failed %s, reboot after checking power", bny::to_string(init.error().kind).data());
         vTaskDelete(nullptr);
         return;
     }
@@ -58,23 +58,23 @@ void ImuTask::run() {
         ESP_LOGW(kTag, "INT1 GPIO%d ISR install failed, polling fallback", static_cast<int>(pins::kImuInt1));
     }
 
-    bny::LoopTiming timing(1'000'000 / bny::cfg::kImuHz);
+    bny::LoopTiming timing(bny::Microseconds{1'000'000 / bny::cfg::kImuHz});
     bny::ImuCounts counts;
     std::uint32_t notifications = 0;
     bny::SampleClock clock;
     for (;;) {
-        const auto now_us = esp_timer_get_time();
-        const auto report = timing.begin(now_us);
+        const bny::MonotonicMicroseconds now{esp_timer_get_time()};
+        const auto report = timing.begin(now);
         const auto sample = imu.read();
         if (sample) {
-            if (const auto interval = clock.accept(now_us)) {
-                bny::est_update(estimator_, sample->acceleration, sample->angular_velocity, interval->dt);
-                shared_.publish_estimate(bny::EstimateSnapshot{.gravity_direction = estimator_.gravity_direction,
+            if (const auto interval = clock.accept(now)) {
+                estimator_.update(sample->acceleration, sample->angular_velocity, interval->dt);
+                shared_.publish_estimate(bny::EstimateSnapshot{.gravity_direction = estimator_.gravity(),
                                                                .angular_velocity = sample->angular_velocity,
-                                                               .initialized = estimator_.initialized,
+                                                               .initialized = estimator_.initialized(),
                                                                .sampled_at = interval->earliest});
             } else {
-                estimator_ = {};
+                estimator_ = bny::GravityEstimator{};
                 shared_.publish_estimate({});
             }
         }

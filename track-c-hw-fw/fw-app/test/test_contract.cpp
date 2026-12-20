@@ -28,7 +28,7 @@ struct ReplayNet {
         net.num_layers = 1;
         net.obs_dim = cfg::kStackedObservationCount;
         net.act_dim = 10;
-        net.layers[0] = {cfg::kStackedObservationCount, 10, weights.data(), scale.data(), bias.data(), 0};
+        net.layers[0] = {cfg::kStackedObservationCount, 10, weights, scale, bias, 0};
     }
     void set_action(const float (&action)[10]) {
         for (int i = 0; i < 10; ++i)
@@ -50,7 +50,7 @@ int main() {
     }
 
     ReplayNet replay;
-    Controller controller(&replay.net, cfg::kNeutralPose);
+    Controller controller(replay.net, cfg::kNeutralPose);
     float worst = 0.0f;
     int failures = 0;
     int step = 0;
@@ -72,7 +72,7 @@ int main() {
         if (mode_to_wire(command.mode) != s.mode && failures++ < 10)
             std::printf("step %d: wire mode %d does not round-trip\n", step, s.mode);
         replay.set_action(s.action);
-        const auto result = controller.tick(estimate, {command, {}, true}, Seconds{1.0f / cfg::kPolicyHz}, &joints);
+        const auto result = controller.tick(estimate, {command, {}, true}, Seconds{1.0f / cfg::kPolicyHz}, joints);
         const auto stack = controller.stacked_observation();
         if (!result.policy_ran) {
             std::printf("step %d: policy failed\n", step);

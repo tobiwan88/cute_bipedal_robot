@@ -31,6 +31,10 @@ enum class LsmReg : std::uint8_t {
 
 inline constexpr std::uint8_t kLsmWhoAmIId = 0x70;
 inline constexpr std::uint8_t kLsmOdr960Hz = 0x09;
+inline constexpr std::uint8_t kLsmCtrl3BduIfInc = 0x44; // block data update and register auto-increment
+inline constexpr std::uint8_t kLsmGyroFs250dps = 0x01;
+inline constexpr std::uint8_t kLsmAccelFs2g = 0x00;
+inline constexpr std::uint8_t kLsmSpiReadFlag = 0x80;
 inline constexpr std::uint8_t kLsmBothReady = 0x03;     // GDA and XLDA
 inline constexpr std::uint8_t kLsmInt1BothReady = 0x03; // INT1_DRDY_G and INT1_DRDY_XL
 inline constexpr float kLsmAccelMps2PerLsb = 61.0e-6f * 9.80665f;
@@ -57,10 +61,10 @@ template <SpiBus Bus> class Lsm6dsv16x {
         auto id = who_am_i();
         if (!id) return std::unexpected(id.error());
         if (*id != kLsmWhoAmIId) return std::unexpected(bus_failure(BusError::BadId));
-        if (auto rc = write_reg(LsmReg::Ctrl3, 0x44); !rc) return rc; // BDU and auto-increment
+        if (auto rc = write_reg(LsmReg::Ctrl3, kLsmCtrl3BduIfInc); !rc) return rc;
         if (auto rc = write_reg(LsmReg::Int1Ctrl, kLsmInt1BothReady); !rc) return rc;
-        if (auto rc = write_reg(LsmReg::Ctrl6, 0x01); !rc) return rc; // ±250 dps
-        if (auto rc = write_reg(LsmReg::Ctrl8, 0x00); !rc) return rc; // ±2 g
+        if (auto rc = write_reg(LsmReg::Ctrl6, kLsmGyroFs250dps); !rc) return rc;
+        if (auto rc = write_reg(LsmReg::Ctrl8, kLsmAccelFs2g); !rc) return rc;
         if (auto rc = write_reg(LsmReg::Ctrl1, kLsmOdr960Hz); !rc) return rc;
         return write_reg(LsmReg::Ctrl2, kLsmOdr960Hz);
     }
@@ -89,12 +93,13 @@ template <SpiBus Bus> class Lsm6dsv16x {
     static constexpr std::size_t kBurstBytes = 16;
     static constexpr std::size_t kGyroOffset = 4;
     static constexpr std::size_t kMaxRead = kBurstBytes;
+    static constexpr std::size_t kRxBytes = (kMaxRead + 1 + 3) / 4 * 4; // SPI RX may write complete words
 
     [[nodiscard]] BusResult<void> read_regs(LsmReg reg, std::span<std::byte> data) {
         if (data.empty() || data.size() > kMaxRead) return std::unexpected(bus_failure(BusError::InvalidArgument));
         std::array<std::byte, 1 + kMaxRead> tx{};
-        alignas(4) std::array<std::byte, 20> rx{}; // SPI RX may write complete words
-        tx[0] = static_cast<std::byte>(static_cast<std::uint8_t>(reg) | 0x80u);
+        alignas(4) std::array<std::byte, kRxBytes> rx{};
+        tx[0] = static_cast<std::byte>(static_cast<std::uint8_t>(reg) | kLsmSpiReadFlag);
         const std::size_t n = data.size() + 1;
         if (auto rc =
                 bus_.transfer(std::span<const std::byte>(tx).subspan(0, n), std::span<std::byte>(rx).subspan(0, n));

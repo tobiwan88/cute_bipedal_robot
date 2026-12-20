@@ -68,9 +68,9 @@ struct SyntheticNet {
                 bias[layer][i] = 0.01f * static_cast<float>(static_cast<int>(i % 5) - 2);
             net.layers[layer] = {static_cast<std::uint16_t>(dims[layer]),
                                  static_cast<std::uint16_t>(dims[layer + 1]),
-                                 layers[layer].weights.data(),
-                                 layers[layer].scale.data(),
-                                 bias[layer].data(),
+                                 layers[layer].weights,
+                                 layers[layer].scale,
+                                 bias[layer],
                                  0};
         }
     }
@@ -171,7 +171,7 @@ void test_max_width_layer() {
     net.num_layers = 1;
     net.obs_dim = kMaxStackedObservationCount;
     net.act_dim = kPolicyActionCount;
-    net.layers[0] = {net.obs_dim, net.act_dim, padded.data(), values.data(), values.data(), kMaxStride};
+    net.layers[0] = {net.obs_dim, net.act_dim, padded, values, values, kMaxStride};
     PolicyState state(kMaxHistory, kMap);
     PieEvaluator pie;
     const auto o0 = filled(1.0f);
@@ -194,7 +194,7 @@ void test_dot_identity() {
         std::int32_t naive = 0;
         for (std::uint32_t i = 0; i < length; ++i)
             naive += static_cast<std::int32_t>(a[i]) * static_cast<std::int32_t>(b[i]);
-        assert(dot_s8(a.data(), b.data(), length) == naive);
+        assert(dot_s8(std::span(a).first(length), b) == naive);
     }
 }
 
@@ -205,7 +205,7 @@ void test_padded_stride(const SyntheticNet& synthetic) {
                             135,
                             padded.begin() + static_cast<std::ptrdiff_t>(row * 144));
     auto net = synthetic.net;
-    net.layers[0].weights = padded.data();
+    net.layers[0].weights = padded;
     net.layers[0].stride = 144;
     PieEvaluator pie;
     Rng rng{2};

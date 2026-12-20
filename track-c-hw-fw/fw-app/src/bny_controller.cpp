@@ -24,10 +24,11 @@ ControlTelemetry make_telemetry(const EstimateSnapshot& estimate, Mode mode) {
 
 } // namespace
 
-Controller::Controller(const PolicyNetwork* net, const JointAngles& neutral_pose)
+Controller::Controller(std::optional<PolicyNetwork> net, const JointAngles& neutral_pose)
     : net_(net), neutral_pose_(neutral_pose) {
+    if (net_ && !net_->valid()) net_.reset();
     if (!cfg::within_joint_limits(neutral_pose_)) {
-        net_ = nullptr;
+        net_.reset();
         neutral_pose_ = cfg::kNeutralPose;
     }
     std::ranges::transform(neutral_pose_, neutral_radians_.begin(), &Radians::value);
@@ -36,7 +37,7 @@ Controller::Controller(const PolicyNetwork* net, const JointAngles& neutral_pose
 ControlResult Controller::tick(const EstimateSnapshot& estimate,
                                const CommandSnapshot& command,
                                Seconds dt,
-                               const JointFeedback* joints,
+                               const std::optional<JointFeedback>& joints,
                                TelemetryUse telemetry_use) {
     ControlResult result;
     const auto& effective_command = command.effective;

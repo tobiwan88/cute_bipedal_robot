@@ -9,12 +9,14 @@ bool PolicyNetwork::valid() const {
         return false;
     std::size_t width = obs_dim;
     for (const PolicyLayer& layer : std::span(layers).first(num_layers)) {
-        if (!layer.weights || !layer.scale || !layer.bias || layer.in_dim != width || !layer.out_dim ||
-            layer.out_dim > kMaxWidth || (layer.stride && layer.stride < width) || layer.stride > kMaxStride)
+        if (layer.in_dim != width || !layer.out_dim || layer.out_dim > kMaxWidth ||
+            (layer.stride && layer.stride < width) || layer.stride > kMaxStride ||
+            layer.weights.size() < layer.out_dim * layer.row_pitch() || layer.scale.size() < layer.out_dim ||
+            layer.bias.size() < layer.out_dim)
             return false;
         width = layer.out_dim;
     }
-    return width == act_dim;
+    return width == act_dim && (in_scale.empty() || in_scale.size() >= obs_dim);
 }
 
 std::span<const float> ObservationStack::reset(const PolicyObservation& raw) {

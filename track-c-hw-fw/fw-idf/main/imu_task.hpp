@@ -24,7 +24,7 @@ class ImuTask : private Immovable {
     SharedState& shared_;
     Board& board_;
     DiagnosticsTask& diagnostics_;
-    bny::Estimator estimator_{};
+    bny::GravityEstimator estimator_;
     TaskHandle_t task_handle_ = nullptr;
 };
 

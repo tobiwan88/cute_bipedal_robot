@@ -33,35 +33,35 @@ struct TimingWindow {
 // so logging the report is charged to the new window. Never replay missed reports.
 class LoopTiming {
    public:
-    explicit LoopTiming(std::int64_t period_us) : period_us_(period_us) {}
+    explicit LoopTiming(Microseconds period) : period_us_(period.value) {}
 
-    [[nodiscard]] std::optional<TimingWindow> begin(std::int64_t now_us) {
+    [[nodiscard]] std::optional<TimingWindow> begin(MonotonicMicroseconds now) {
         std::optional<TimingWindow> report;
-        if (!window_.count) window_start_us_ = now_us;
-        if (now_us - window_start_us_ >= 1'000'000) {
+        if (!window_.count) window_start_ = now;
+        if (elapsed_microseconds(now, window_start_) >= 1'000'000) {
             report = std::exchange(window_, {});
-            window_start_us_ = now_us;
+            window_start_ = now;
         }
-        if (previous_us_) {
-            const auto jitter = std::abs(now_us - *previous_us_ - period_us_);
+        if (previous_) {
+            const auto jitter = std::abs(elapsed_microseconds(now, *previous_) - period_us_);
             window_.max_jitter_us = std::max(window_.max_jitter_us, jitter);
         }
-        previous_us_ = now_us;
+        previous_ = now;
         ++window_.count;
         return report;
     }
 
-    void finish(std::int64_t now_us) {
-        if (!previous_us_) return;
-        const auto busy = now_us - *previous_us_;
+    void finish(MonotonicMicroseconds now) {
+        if (!previous_) return;
+        const auto busy = elapsed_microseconds(now, *previous_);
         window_.total_busy_us += busy;
         window_.max_busy_us = std::max(window_.max_busy_us, busy);
     }
 
    private:
     std::int64_t period_us_;
-    std::int64_t window_start_us_ = 0;
-    std::optional<std::int64_t> previous_us_;
+    MonotonicMicroseconds window_start_{};
+    std::optional<MonotonicMicroseconds> previous_;
     TimingWindow window_;
 };
 

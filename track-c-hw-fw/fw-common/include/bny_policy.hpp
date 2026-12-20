@@ -25,9 +25,9 @@ using PolicyJointRadians = std::array<float, kPolicyActionCount>;
 struct PolicyLayer {
     std::uint16_t in_dim;
     std::uint16_t out_dim;
-    const std::int8_t* weights; // row-major symmetric INT8 [out_dim, stride], zero-padded columns
-    const float* scale;         // per-output-row dequant scale
-    const float* bias;
+    std::span<const std::int8_t> weights; // row-major symmetric INT8 [out_dim, stride], zero-padded columns
+    std::span<const float> scale;         // per-output-row dequant scale
+    std::span<const float> bias;
     std::uint16_t stride; // row pitch; 0 = in_dim. The exporter pads to 16 so PIE rows stay 16 B aligned.
 
     [[nodiscard]] constexpr std::size_t row_pitch() const {
@@ -39,8 +39,8 @@ struct PolicyNetwork {
     std::uint8_t num_layers;
     std::uint16_t obs_dim;
     std::uint16_t act_dim;
-    const float* in_scale; // optional column pre-scale (obs_rms invariance), null if none
-    PolicyLayer layers[kMaxLayers];
+    std::span<const float> in_scale; // optional column pre-scale (obs_rms invariance), empty if none
+    std::array<PolicyLayer, kMaxLayers> layers;
 
     // Dimensions chain, pointers are set and every size fits the scratch buffers.
     [[nodiscard]] bool valid() const;

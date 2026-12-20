@@ -86,13 +86,18 @@ struct JointFeedback {
 
 class Controller {
    public:
-    // net may be null (no generated weights); neutral_pose is q0, also used as the measured pose until servos report.
-    Controller(const PolicyNetwork* net, const JointAngles& neutral_pose);
+    // Without a valid network (no generated weights) the controller holds the neutral pose; neutral_pose is q0,
+    // also used as the measured pose until servos report.
+    Controller(std::optional<PolicyNetwork> net, const JointAngles& neutral_pose);
+
+    [[nodiscard]] bool policy_available() const {
+        return net_.has_value();
+    }
 
     [[nodiscard]] ControlResult tick(const EstimateSnapshot& estimate,
                                      const CommandSnapshot& command,
                                      Seconds dt,
-                                     const JointFeedback* joints = nullptr,
+                                     const std::optional<JointFeedback>& joints = std::nullopt,
                                      TelemetryUse telemetry_use = TelemetryUse::Publish);
 
     [[nodiscard]] std::span<const float, cfg::kBaseObservationCount> observation() const {
@@ -104,7 +109,7 @@ class Controller {
     }
 
    private:
-    const PolicyNetwork* net_;
+    std::optional<PolicyNetwork> net_;
     JointAngles neutral_pose_;
     PolicyJointRadians neutral_radians_{};
     Radians gait_phase_{};

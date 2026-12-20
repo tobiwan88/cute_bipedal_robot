@@ -129,14 +129,14 @@ void bench_policy(const bny::PolicyNetwork& net,
         std::int64_t sink = 0;
         const Timer timer;
         for (int i = 0; i < kDotIters; ++i)
-            sink += bny::dot_s8(activations.data(), l.weights + static_cast<std::size_t>(i % l.out_dim) * n, n) >> 8;
+            sink += bny::dot_s8(activations, l.weights.subspan(static_cast<std::size_t>(i % l.out_dim) * n, n)) >> 8;
         timer.log(layer == 0 ? "pie dot, layer 0" : "pie dot, later layer", kDotIters, static_cast<double>(sink));
         let_idle_run();
     }
 }
 
 void bench_controller(const bny::PolicyNetwork& net, const bny::JointAngles& pose) {
-    bny::Controller controller(&net, pose);
+    bny::Controller controller(net, pose);
     const bny::EstimateSnapshot level{.initialized = true, .sampled_at = bny::Milliseconds{}};
     bny::Command walk;
     walk.mode = bny::Mode::Walk;
@@ -217,7 +217,7 @@ void bench_cpu_load() {
 class BenchTask {
    public:
     void run() {
-        if (const bny::PolicyNetwork* net = policy_network()) {
+        if (const auto net = policy_network()) {
             using Observations = CapsPtr<bny::PolicyObservation>;
             Observations observations(static_cast<bny::PolicyObservation*>(
                 heap_caps_malloc(sizeof(bny::PolicyObservation) * kIters, MALLOC_CAP_SPIRAM)));
@@ -228,7 +228,8 @@ class BenchTask {
                         rng = rng * 1664525u + 1013904223u;
                         value = (static_cast<float>(rng >> 8) / 16777216.0f * 2.0f - 1.0f) * 0.8f;
                     }
-                bench_policy(*net, *neutral_pose_radians(), {observations.get(), kIters});
+                bench_policy(
+                    *net, neutral_pose_radians().value_or(bny::PolicyJointRadians{}), {observations.get(), kIters});
             }
             bench_controller(*net, bny::cfg::kNeutralPose);
         } else {

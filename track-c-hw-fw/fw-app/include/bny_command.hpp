@@ -35,7 +35,7 @@ constexpr Mode mode_from_wire(std::uint8_t wire) {
 }
 
 constexpr std::uint8_t mode_to_wire(Mode mode) {
-    return static_cast<std::uint8_t>(mode <= Mode::Bounce ? mode : Mode::Estop);
+    return static_cast<std::uint8_t>(mode);
 }
 
 inline constexpr std::int8_t kEarLimitDegrees = 40;
@@ -66,13 +66,6 @@ class CommandState {
         // Latch even a stop followed by a walk between control ticks. Only reboot clears it.
         if (latest_ && latest_->mode == Mode::Estop) return;
         latest_ = command;
-        if (command.mode > Mode::Bounce) latest_->mode = Mode::Estop;
-    }
-    [[nodiscard]] bool expired(Milliseconds now) const {
-        return !snapshot(now).fresh;
-    }
-    [[nodiscard]] Command effective(Milliseconds now) const {
-        return snapshot(now).effective;
     }
     [[nodiscard]] CommandSnapshot snapshot(Milliseconds now) const {
         return snapshot_with_clock([now] { return now; });

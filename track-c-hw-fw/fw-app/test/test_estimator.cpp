@@ -25,89 +25,90 @@ static float dot3(const std::array<float, 3>& a, const std::array<float, 3>& b) 
 int main() {
     constexpr float kG = 9.80665f;
     SampleClock clock;
-    assert(!clock.accept(0));
-    const auto first = clock.accept(1000);
+    assert(!clock.accept(MonotonicMicroseconds{0}));
+    const auto first = clock.accept(MonotonicMicroseconds{1000});
     assert(first && first->dt == Seconds{0.001f} && first->earliest == Milliseconds{});
     constexpr std::int64_t after_gap = kMaxEstimateAge.value * 1000 + 1001;
-    assert(!clock.accept(after_gap));
-    const auto resumed = clock.accept(after_gap + 1000);
+    assert(!clock.accept(MonotonicMicroseconds{after_gap}));
+    const auto resumed = clock.accept(MonotonicMicroseconds{after_gap + 1000});
     assert(resumed && resumed->dt == Seconds{0.001f} && resumed->earliest == Milliseconds{after_gap / 1000});
-    const auto delayed = clock.accept(after_gap + 1000 + kMaxEstimateAge.value * 1000);
+    const auto delayed =
+        clock.accept(MonotonicMicroseconds{after_gap + 1000 + static_cast<std::int64_t>(kMaxEstimateAge.value * 1000)});
     assert(delayed && delayed->earliest == Milliseconds{(after_gap + 1000) / 1000});
     constexpr Seconds kDt{0.001f}; // 1 ms IMU step
 
     // 1. Level static: accel (0,0,+g) -> sim gravity (0,0,-1), stable under gyro=0 updates.
     {
-        Estimator est;
-        assert(!est.initialized);
+        GravityEstimator est;
+        assert(!est.initialized());
         const Acceleration acc = acc3(0.0f, 0.0f, kG);
-        est_init(est, acc);
-        assert(est.initialized);
-        assert(close(est.gravity_direction[0], 0.0f, 1e-6f) && close(est.gravity_direction[1], 0.0f, 1e-6f));
-        assert(close(est.gravity_direction[2], -1.0f, 1e-6f));
+        est.init(acc);
+        assert(est.initialized());
+        assert(close(est.gravity()[0], 0.0f, 1e-6f) && close(est.gravity()[1], 0.0f, 1e-6f));
+        assert(close(est.gravity()[2], -1.0f, 1e-6f));
         const AngularVelocity gyro{};
         for (int i = 0; i < 1000; ++i)
-            est_update(est, acc, gyro, kDt);
-        assert(close(est.gravity_direction[0], 0.0f, 1e-5f) && close(est.gravity_direction[1], 0.0f, 1e-5f));
-        assert(close(est.gravity_direction[2], -1.0f, 1e-5f));
-        assert(close(dot3(est.gravity_direction.value, est.gravity_direction.value), 1.0f, 1e-5f));
+            est.update(acc, gyro, kDt);
+        assert(close(est.gravity()[0], 0.0f, 1e-5f) && close(est.gravity()[1], 0.0f, 1e-5f));
+        assert(close(est.gravity()[2], -1.0f, 1e-5f));
+        assert(close(dot3(est.gravity().value, est.gravity().value), 1.0f, 1e-5f));
     }
 
     // 2. 90 deg rotation about body +y via gyro steps, accel tracking the true attitude:
     // g_true(theta) = (sin theta, 0, -cos theta), acc = -g * kG. Total angle pi/2 over 1 s.
     {
-        Estimator est;
-        est_init(est, acc3(0.0f, 0.0f, kG));
+        GravityEstimator est;
+        est.init(acc3(0.0f, 0.0f, kG));
         const float omega = 1.57079632679f; // pi/2 rad/s for 1 s -> pi/2 total
         const AngularVelocity gyro = gyro3(0.0f, omega, 0.0f);
         for (int i = 1; i <= 1000; ++i) {
             const float th = omega * static_cast<float>(i) * kDt.value;
-            est_update(est, acc3(-kG * std::sin(th), 0.0f, kG * std::cos(th)), gyro, kDt);
+            est.update(acc3(-kG * std::sin(th), 0.0f, kG * std::cos(th)), gyro, kDt);
         }
-        assert(close(est.gravity_direction[0], 1.0f, 1e-3f));
-        assert(close(est.gravity_direction[1], 0.0f, 1e-3f));
-        assert(close(est.gravity_direction[2], 0.0f, 1e-3f));
+        assert(close(est.gravity()[0], 1.0f, 1e-3f));
+        assert(close(est.gravity()[1], 0.0f, 1e-3f));
+        assert(close(est.gravity()[2], 0.0f, 1e-3f));
     }
 
     // 3. Convergence from a wrong init via accel correction alone (gyro = 0):
     // start sideways (1,0,0), true attitude level -> (0,0,-1) within 1 s.
     {
-        Estimator est;
-        est_init(est, acc3(-kG, 0.0f, 0.0f)); // -normalize -> (1,0,0)
+        GravityEstimator est;
+        est.init(acc3(-kG, 0.0f, 0.0f)); // -normalize -> (1,0,0)
         const Acceleration acc = acc3(0.0f, 0.0f, kG);
         const AngularVelocity gyro{};
         for (int i = 0; i < 1000; ++i)
-            est_update(est, acc, gyro, kDt);
+            est.update(acc, gyro, kDt);
         const std::array<float, 3> level{0.0f, 0.0f, -1.0f};
-        assert(dot3(est.gravity_direction.value, level) > 0.9999f);
+        assert(dot3(est.gravity().value, level) > 0.9999f);
     }
 
     // 4. Guards: zero accel (gyro 0) leaves the estimate unchanged and finite;
     // dt <= 0 is a no-op even with nonzero gyro/accel; first update initializes.
     {
-        Estimator est;
+        GravityEstimator est;
         const Acceleration acc = acc3(0.0f, 0.0f, kG);
-        est_init(est, acc);
-        const std::array<float, 3> before = est.gravity_direction.value;
+        est.init(acc);
+        const std::array<float, 3> before = est.gravity().value;
         const Acceleration zero_acc{};
         const AngularVelocity zero_gyro{};
         const AngularVelocity gyro_spin = gyro3(3.0f, -2.0f, 1.0f);
         for (int i = 0; i < 100; ++i)
-            est_update(est, zero_acc, zero_gyro, kDt);
+            est.update(zero_acc, zero_gyro, kDt);
         for (int i = 0; i < 3; ++i) {
-            assert(std::isfinite(est.gravity_direction[i]));
-            assert(close(est.gravity_direction[i], before[i], 1e-6f));
+            assert(std::isfinite(est.gravity()[i]));
+            assert(close(est.gravity()[i], before[i], 1e-6f));
         }
-        est_update(est, acc, gyro_spin, Seconds{0.0f});
-        est_update(est, acc, gyro_spin, Seconds{-kDt.value});
+        est.update(acc, gyro_spin, Seconds{0.0f});
+        est.update(acc, gyro_spin, Seconds{-kDt.value});
         for (int i = 0; i < 3; ++i)
-            assert(close(est.gravity_direction[i], before[i], 1e-6f));
+            assert(close(est.gravity()[i], before[i], 1e-6f));
 
-        Estimator fresh;
-        est_update(fresh, acc3(kG, 0.0f, 0.0f), zero_gyro, kDt);
-        assert(fresh.initialized);
-        assert(close(fresh.gravity_direction[0], -1.0f, 1e-6f));
-        assert(close(fresh.gravity_direction[1], 0.0f, 1e-6f) && close(fresh.gravity_direction[2], 0.0f, 1e-6f));
+        GravityEstimator fresh;
+        fresh.update(acc3(kG, 0.0f, 0.0f), zero_gyro, kDt);
+        assert(fresh.initialized());
+        assert(close(fresh.gravity()[0], -1.0f, 1e-6f));
+        assert(close(fresh.gravity()[1], 0.0f, 1e-6f) && close(fresh.gravity()[2], 0.0f, 1e-6f));
     }
 
     // 5. Index spot-checks with distinct synthetic values.

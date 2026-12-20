@@ -20,18 +20,9 @@
 
 namespace bny {
 
-struct ServoId {
-    std::uint8_t value{};
-
-    constexpr explicit ServoId(std::uint8_t input = 0) : value(input) {}
-
-    constexpr bool operator==(const ServoId&) const = default;
-    constexpr auto operator<=>(const ServoId&) const = default;
-
-    static constexpr ServoId broadcast_id() {
-        return ServoId{0xFE};
-    }
-};
+struct ServoIdTag;
+using ServoId = StrongValue<ServoIdTag, std::uint8_t>;
+inline constexpr ServoId kBroadcastServoId{0xFE};
 
 enum class StsInstr : std::uint8_t {
     Ping = 0x01,
@@ -145,7 +136,7 @@ template <UartBus Bus> class StsBus {
         params[0] = static_cast<std::byte>(reg);
         std::copy(data.begin(), data.end(), params.begin() + 1);
         const std::span<const std::byte> param_span(params.data(), data.size() + 1);
-        if (id == ServoId::broadcast_id()) return send_packet(id, StsInstr::Write, param_span);
+        if (id == kBroadcastServoId) return send_packet(id, StsInstr::Write, param_span);
         return exchange(id, StsInstr::Write, param_span, {});
     }
 
@@ -169,9 +160,8 @@ template <UartBus Bus> class StsBus {
             params[3 + 3 * i] = le[0];
             params[4 + 3 * i] = le[1];
         }
-        return send_packet(ServoId::broadcast_id(),
-                           StsInstr::SyncWrite,
-                           std::span<const std::byte>(params.data(), 2 + 3 * ids.size()));
+        return send_packet(
+            kBroadcastServoId, StsInstr::SyncWrite, std::span<const std::byte>(params.data(), 2 + 3 * ids.size()));
     }
 
     // One request, count replies of PresentPos/Speed/Load; servos that stay
@@ -186,7 +176,7 @@ template <UartBus Bus> class StsBus {
         for (std::size_t i = 0; i < ids.size(); ++i)
             params[2 + i] = static_cast<std::byte>(ids[i].value);
         if (auto rc = send_packet(
-                ServoId::broadcast_id(), StsInstr::SyncRead, std::span<const std::byte>(params.data(), 2 + ids.size()));
+                kBroadcastServoId, StsInstr::SyncRead, std::span<const std::byte>(params.data(), 2 + ids.size()));
             !rc) {
             return std::unexpected(rc.error());
         }

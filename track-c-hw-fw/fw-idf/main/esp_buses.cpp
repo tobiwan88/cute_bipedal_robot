@@ -65,7 +65,7 @@ EspUartBus::open(uart_port_t uart, gpio_num_t tx_pin, gpio_num_t rx_pin, gpio_nu
     en.pull_up_en = GPIO_PULLUP_DISABLE;
     en.pull_down_en = GPIO_PULLDOWN_DISABLE;
     en.intr_type = GPIO_INTR_DISABLE;
-    if (gpio_config(&en) != ESP_OK) return std::unexpected(bny::bus_failure(bny::BusError::Nack));
+    if (gpio_config(&en) != ESP_OK) return std::unexpected(bny::bus_failure(bny::BusError::DriverInit));
     gpio_set_level(tx_en_n, 1); // RX, TX buffer Hi-Z
 
     uart_config_t cfg{};
@@ -77,14 +77,14 @@ EspUartBus::open(uart_port_t uart, gpio_num_t tx_pin, gpio_num_t rx_pin, gpio_nu
     cfg.rx_flow_ctrl_thresh = 0;
     cfg.rx_glitch_filt_thresh = 0;
     cfg.source_clk = UART_SCLK_DEFAULT;
-    if (uart_param_config(uart, &cfg) != ESP_OK) return std::unexpected(bny::bus_failure(bny::BusError::Nack));
+    if (uart_param_config(uart, &cfg) != ESP_OK) return std::unexpected(bny::bus_failure(bny::BusError::DriverInit));
     if (uart_driver_install(uart, kUartRxBuf, kUartTxBuf, 0, nullptr, 0) != ESP_OK) {
-        return std::unexpected(bny::bus_failure(bny::BusError::Nack));
+        return std::unexpected(bny::bus_failure(bny::BusError::DriverInit));
     }
     if (uart_set_pin(
             uart, static_cast<int>(tx_pin), static_cast<int>(rx_pin), UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE) !=
         ESP_OK) {
-        return std::unexpected(bny::bus_failure(bny::BusError::Nack));
+        return std::unexpected(bny::bus_failure(bny::BusError::DriverInit));
     }
     return EspUartBus(uart, tx_en_n);
 }

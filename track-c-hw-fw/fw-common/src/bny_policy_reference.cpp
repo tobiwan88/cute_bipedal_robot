@@ -17,7 +17,7 @@ bool evaluate_reference(const PolicyNetwork& net, std::span<const float> observa
     std::array<float, kMaxWidth> buffer_a{};
     std::array<float, kMaxWidth> buffer_b{};
     std::ranges::copy(observation, buffer_a.begin());
-    if (net.in_scale) {
+    if (!net.in_scale.empty()) {
         for (std::size_t i = 0; i < net.obs_dim; ++i)
             buffer_a[i] *= net.in_scale[i];
     }
@@ -27,7 +27,7 @@ bool evaluate_reference(const PolicyNetwork& net, std::span<const float> observa
         const PolicyLayer& layer = net.layers[layer_index];
         const bool last_layer = layer_index + 1 == net.num_layers;
         for (std::size_t row = 0; row < layer.out_dim; ++row) {
-            const std::int8_t* weights = layer.weights + row * layer.row_pitch();
+            const auto weights = layer.weights.subspan(row * layer.row_pitch());
             float sum = 0.0f;
             for (std::size_t column = 0; column < layer.in_dim; ++column)
                 sum += input[column] * static_cast<float>(weights[column]);

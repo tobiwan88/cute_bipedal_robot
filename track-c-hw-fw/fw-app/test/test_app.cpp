@@ -22,7 +22,8 @@ consteval bool valid_wire_modes() {
     for (unsigned wire = 0; wire <= UINT8_MAX; ++wire) {
         const auto expected = wire < modes.size() ? modes[wire] : Mode::Estop;
         if (mode_from_wire(static_cast<std::uint8_t>(wire)) != expected) return false;
-        if (mode_to_wire(static_cast<Mode>(wire)) != static_cast<std::uint8_t>(expected)) return false;
+        if (mode_to_wire(mode_from_wire(static_cast<std::uint8_t>(wire))) != static_cast<std::uint8_t>(expected))
+            return false;
     }
     return true;
 }
@@ -71,7 +72,7 @@ int main() {
 
     // 3. CommandState watchdog/estop with fake clock.
     CommandState cs;
-    assert(cs.expired(Milliseconds{0})); // never set -> expired
+    assert(!cs.snapshot(Milliseconds{0}).fresh); // never set -> expired
     Command walk{MillimetresPerSecond{200},
                  MillimetresPerSecond{-50},
                  MilliradiansPerSecond{300},
@@ -82,16 +83,16 @@ int main() {
     const Milliseconds before_publish{999};
     const auto fresh = cs.snapshot_with_clock([&] { return Milliseconds{before_publish.value + 1}; });
     assert(fresh.checked_at == walk.received_at && fresh.fresh && fresh.effective == walk);
-    Command e = cs.effective(Milliseconds{1150});
+    Command e = cs.snapshot(Milliseconds{1150}).effective;
     assert(e.forward_speed == MillimetresPerSecond{200} && e.lateral_speed == MillimetresPerSecond{-50} &&
            e.yaw_rate == MilliradiansPerSecond{300} && e.mode == Mode::Walk);
-    e = cs.effective(Milliseconds{1201}); // 201 ms > 200 ms watchdog
+    e = cs.snapshot(Milliseconds{1201}).effective; // 201 ms > 200 ms watchdog
     assert(e.forward_speed.is_zero() && e.lateral_speed.is_zero() && e.yaw_rate.is_zero() && e.mode == Mode::Walk);
     Command stop = walk;
     stop.mode = Mode::Estop;
     stop.received_at = Milliseconds{2000};
     cs.set(stop);
-    e = cs.effective(Milliseconds{2050});
+    e = cs.snapshot(Milliseconds{2050}).effective;
     assert(e.forward_speed.is_zero() && e.mode == Mode::Estop);
 
     // 4. Face renderer pixel checks + PPM dump for visual review.

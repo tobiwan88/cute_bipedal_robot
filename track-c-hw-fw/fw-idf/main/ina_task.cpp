@@ -26,7 +26,7 @@ bool InaTask::install_alert_isr() {
 
 void InaTask::run() {
     if (auto rc = board_.init_ina(); !rc) {
-        ESP_LOGE(kTag, "I2C init failed (kind %d)", static_cast<int>(rc.error().kind));
+        ESP_LOGE(kTag, "I2C init failed (%s)", bny::to_string(rc.error().kind).data());
         vTaskDelete(nullptr);
         return;
     }
@@ -35,8 +35,8 @@ void InaTask::run() {
         ESP_LOGI(kTag, "ina_init ok");
     } else {
         ESP_LOGW(kTag,
-                 "ina_init failed kind=%d (expected until mainboard powered, continuing)",
-                 static_cast<int>(rc.error().kind));
+                 "ina_init failed %s (expected until mainboard powered, continuing)",
+                 bny::to_string(rc.error().kind).data());
     }
 
     if (install_alert_isr()) {
