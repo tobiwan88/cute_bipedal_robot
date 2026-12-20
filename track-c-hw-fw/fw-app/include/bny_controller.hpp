@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <string_view>
 
 namespace bny {
 
@@ -41,7 +42,7 @@ enum class MotionBlock {
     HardwareLock
 };
 
-constexpr const char* block_name(MotionBlock block) {
+constexpr std::string_view to_string(MotionBlock block) {
     switch (block) {
     case MotionBlock::Command:
         return "command";

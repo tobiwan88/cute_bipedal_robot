@@ -36,9 +36,10 @@ void BusTask::run() {
 
     auto& buses = board_.servo_buses(); // [0] = L, [1] = R
     TickType_t last_wake = xTaskGetTickCount();
+    std::array<int, 2> last_replies{-1, -1};
     for (;;) {
         std::uint16_t mask = 0;
-        int replies[2] = {0, 0};
+        std::array<int, 2> replies{};
         for (std::size_t bus_idx = 0; bus_idx < buses.size(); ++bus_idx) {
             for (std::size_t i = 0; i < kServoIds.size(); ++i) {
                 if (buses[bus_idx].ping(kServoIds[i])) {
@@ -49,8 +50,15 @@ void BusTask::run() {
             }
         }
         shared_.set_servo_fault_mask(mask);
-        ESP_LOGI(kTag, "bus L replies %d/%u", replies[0], static_cast<unsigned>(pins::kServosPerBus));
-        ESP_LOGI(kTag, "bus R replies %d/%u", replies[1], static_cast<unsigned>(pins::kServosPerBus));
+        if (replies != last_replies) {
+            ESP_LOGI(kTag,
+                     "servo replies L %d/%u, R %d/%u",
+                     replies[0],
+                     static_cast<unsigned>(pins::kServosPerBus),
+                     replies[1],
+                     static_cast<unsigned>(pins::kServosPerBus));
+            last_replies = replies;
+        }
         (void)xTaskDelayUntil(&last_wake, pdMS_TO_TICKS(1000));
     }
 }

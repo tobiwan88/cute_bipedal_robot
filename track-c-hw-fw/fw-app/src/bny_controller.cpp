@@ -96,7 +96,7 @@ ControlResult Controller::tick(const EstimateSnapshot& estimate,
     inputs.gait_phase = gait_phase_;
     if (effective_command.mode == Mode::Squat) inputs.command_height_offset = Metres{cfg::kSquatHeightMetres};
     if (effective_command.mode == Mode::Bounce) inputs.command_bounce = Metres{cfg::kBounceAmplitudeMetres};
-    assemble_obs(inputs, observation_);
+    assemble_observation(inputs, observation_);
 
     if (!std::ranges::all_of(observation_, finite)) return reject(MotionBlock::Policy);
     const auto target = pie_.step(*net_, ctrl_, observation_, neutral_radians_);

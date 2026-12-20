@@ -24,7 +24,7 @@ bool InaTask::install_alert_isr() {
     task_handle_ = xTaskGetCurrentTaskHandle();
     // ALERT is active-low; the internal pull-up keeps the line high while the board is unpowered.
     return detail::install_gpio_event_isr(
-        pins::kInaAlert, GPIO_INTR_NEGEDGE, &detail::wake_task_isr, &task_handle_, true);
+        pins::kInaAlert, GPIO_INTR_NEGEDGE, &detail::wake_task_isr, &task_handle_, detail::PullUp::Enabled);
 }
 
 void InaTask::run() {
@@ -44,9 +44,9 @@ void InaTask::run() {
 
     if (install_alert_isr()) {
         ESP_LOGI(
-            kTag, "ALERT GPIO%d ISR installed (event wake, 100 ms poll fallback)", static_cast<int>(pins::kInaAlert));
+            kTag, "ALERT GPIO%d ISR installed (event wake, 100 ms poll fallback)", pins::pin_number(pins::kInaAlert));
     } else {
-        ESP_LOGW(kTag, "ALERT GPIO%d ISR install failed, polling fallback", static_cast<int>(pins::kInaAlert));
+        ESP_LOGW(kTag, "ALERT GPIO%d ISR install failed, polling fallback", pins::pin_number(pins::kInaAlert));
     }
 
     for (;;) {

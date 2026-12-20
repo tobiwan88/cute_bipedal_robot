@@ -28,29 +28,33 @@ class BleTask : public TelemetrySink, private Immovable {
    private:
     // The gatt/gap callbacks get `this` via their arg; sync_cb takes none, so it goes through self_.
     static BleTask* self_;
-    static int
-    ble_access_cb(std::uint16_t conn_handle, std::uint16_t attr_handle, struct ble_gatt_access_ctxt* ctxt, void* arg);
-    static int
-    telem_access_cb(std::uint16_t conn_handle, std::uint16_t attr_handle, struct ble_gatt_access_ctxt* ctxt, void* arg);
+    static int command_access_cb(std::uint16_t conn_handle,
+                                 std::uint16_t attr_handle,
+                                 struct ble_gatt_access_ctxt* ctxt,
+                                 void* arg);
+    static int telemetry_access_cb(std::uint16_t conn_handle,
+                                   std::uint16_t attr_handle,
+                                   struct ble_gatt_access_ctxt* ctxt,
+                                   void* arg);
     static int gap_event_cb(struct ble_gap_event* ev, void* arg);
     static void on_sync_cb();
 
     int access(std::uint16_t conn_handle, std::uint16_t attr_handle, struct ble_gatt_access_ctxt* ctxt);
-    int telem_access(struct ble_gatt_access_ctxt* ctxt);
+    int telemetry_access(struct ble_gatt_access_ctxt* ctxt);
     int gap_event(struct ble_gap_event* ev);
     void on_sync();
     void start_adv();
     void clear_subscriber(std::uint16_t conn);
     [[nodiscard]] bool notify_subscriber();
 
-    bny::CommandState& cmd_;
+    bny::CommandState& command_;
     SharedState& shared_;
     std::uint8_t addr_type_ = 0;
     // Single telemetry sink: the newest subscriber wins. Advertising stops on connect.
-    // telem_val_handle_: assigned by NimBLE at GATT registration, read-only afterwards.
+    // telemetry_value_handle_: assigned by NimBLE at GATT registration, read-only afterwards.
     std::atomic<std::uint16_t> subscriber_{BLE_HS_CONN_HANDLE_NONE};
-    std::uint16_t telem_val_handle_ = 0;
-    std::atomic<TaskHandle_t> telem_task_{nullptr};
+    std::uint16_t telemetry_value_handle_ = 0;
+    std::atomic<TaskHandle_t> telemetry_task_{nullptr};
     // NimBLE retains both arrays and stops at the zero-initialized final entries.
     ble_gatt_chr_def chrs_[3] = {};
     ble_gatt_svc_def svcs_[2] = {};

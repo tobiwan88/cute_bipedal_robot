@@ -6,8 +6,11 @@
 #include "esp_err.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "pins.hpp"
 
 namespace bnyfw::detail {
+
+enum class PullUp { Disabled, Enabled };
 
 // ISR body shared by the sensor tasks: arg points at the waiting task's handle.
 inline void IRAM_ATTR wake_task_isr(void* arg) {
@@ -19,11 +22,11 @@ inline void IRAM_ATTR wake_task_isr(void* arg) {
 }
 
 inline bool
-install_gpio_event_isr(gpio_num_t pin, gpio_int_type_t intr_type, gpio_isr_t handler, void* arg, bool pull_up) {
+install_gpio_event_isr(gpio_num_t pin, gpio_int_type_t intr_type, gpio_isr_t handler, void* arg, PullUp pull_up) {
     gpio_config_t cfg{};
-    cfg.pin_bit_mask = 1ULL << static_cast<unsigned>(pin);
+    cfg.pin_bit_mask = pins::pin_mask(pin);
     cfg.mode = GPIO_MODE_INPUT;
-    cfg.pull_up_en = pull_up ? GPIO_PULLUP_ENABLE : GPIO_PULLUP_DISABLE;
+    cfg.pull_up_en = pull_up == PullUp::Enabled ? GPIO_PULLUP_ENABLE : GPIO_PULLUP_DISABLE;
     cfg.pull_down_en = GPIO_PULLDOWN_DISABLE;
     cfg.intr_type = intr_type;
     if (gpio_config(&cfg) != ESP_OK) return false;

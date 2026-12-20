@@ -29,6 +29,6 @@ struct ObservationInputs {
 };
 
 // Writes every entry; joint_position - neutral_joint_position is computed here.
-void assemble_obs(const ObservationInputs& inputs, std::span<float, cfg::kBaseObservationCount> observation);
+void assemble_observation(const ObservationInputs& inputs, std::span<float, cfg::kBaseObservationCount> observation);
 
 } // namespace bny

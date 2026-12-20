@@ -4,6 +4,8 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "pins.hpp"
+#include "task_util.hpp"
 #include <cstdint>
 
 namespace bnyfw {
@@ -60,7 +62,7 @@ EspUartBus::open(uart_port_t uart, gpio_num_t tx_pin, gpio_num_t rx_pin, gpio_nu
     if (tx_en_n == GPIO_NUM_NC) return std::unexpected(bny::bus_failure(bny::BusError::InvalidArgument));
 
     gpio_config_t en{};
-    en.pin_bit_mask = 1ULL << static_cast<int>(tx_en_n);
+    en.pin_bit_mask = pins::pin_mask(tx_en_n);
     en.mode = GPIO_MODE_OUTPUT;
     en.pull_up_en = GPIO_PULLUP_DISABLE;
     en.pull_down_en = GPIO_PULLDOWN_DISABLE;
@@ -108,15 +110,14 @@ bny::BusResult<void> EspUartBus::write(std::span<const std::byte> data) {
 }
 
 bny::BusResult<std::size_t> EspUartBus::read(std::span<std::byte> data, bny::Microseconds timeout) {
-    const std::int64_t deadline_us = esp_timer_get_time() + timeout.value;
+    const auto deadline = now_microseconds() + timeout;
     std::size_t filled = 0;
     while (filled < data.size()) {
-        const std::int64_t remaining_us = deadline_us - esp_timer_get_time();
-        if (remaining_us <= 0) break;
-        // Round up to whole ticks (at least one); a wake with no bytes loops until the deadline.
-        std::uint32_t ticks = static_cast<std::uint32_t>(
-            ((static_cast<std::uint64_t>(remaining_us) * configTICK_RATE_HZ) + 999999u) / 1000000u);
-        if (ticks == 0) ticks = 1;
+        const auto remaining = deadline - now_microseconds();
+        if (remaining.value <= 0) break;
+        // Round up to whole ticks (remaining > 0 gives at least one); a wake with no bytes loops until the deadline.
+        const auto ticks = static_cast<std::uint32_t>(
+            ((static_cast<std::uint64_t>(remaining.value) * configTICK_RATE_HZ) + 999999u) / 1000000u);
         const int got =
             uart_read_bytes(uart_, bytes_of(data) + filled, static_cast<std::uint32_t>(data.size() - filled), ticks);
         if (got < 0) break;

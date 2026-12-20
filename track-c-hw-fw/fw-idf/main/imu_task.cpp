@@ -15,7 +15,7 @@ namespace {
 
 constexpr const char* kTag = "imu";
 
-constexpr TickType_t kPollTimeoutTicks = pdMS_TO_TICKS(1000 / bny::cfg::kImuHz);
+constexpr TickType_t kPollTimeoutTicks = pdMS_TO_TICKS(1000 / bny::kLsmOutputDataRateHz);
 static_assert(kPollTimeoutTicks >= 1, "FreeRTOS tick (CONFIG_FREERTOS_HZ) is too slow for the IMU rate");
 
 } // namespace
@@ -30,7 +30,7 @@ void ImuTask::start() {
 bool ImuTask::install_int1_isr() {
     task_handle_ = xTaskGetCurrentTaskHandle();
     return detail::install_gpio_event_isr(
-        pins::kImuInt1, GPIO_INTR_POSEDGE, &detail::wake_task_isr, &task_handle_, false);
+        pins::kImuInt1, GPIO_INTR_POSEDGE, &detail::wake_task_isr, &task_handle_, detail::PullUp::Disabled);
 }
 
 void ImuTask::run() {
@@ -53,17 +53,17 @@ void ImuTask::run() {
 
     // A latched data-ready line raises no new edge while still high, so the wait also polls at the IMU rate.
     if (install_int1_isr()) {
-        ESP_LOGI(kTag, "INT1 GPIO%d ISR installed (event wake, poll fallback)", static_cast<int>(pins::kImuInt1));
+        ESP_LOGI(kTag, "INT1 GPIO%d ISR installed (event wake, poll fallback)", pins::pin_number(pins::kImuInt1));
     } else {
-        ESP_LOGW(kTag, "INT1 GPIO%d ISR install failed, polling fallback", static_cast<int>(pins::kImuInt1));
+        ESP_LOGW(kTag, "INT1 GPIO%d ISR install failed, polling fallback", pins::pin_number(pins::kImuInt1));
     }
 
-    bny::LoopTiming timing(bny::Microseconds{1'000'000 / bny::cfg::kImuHz});
+    bny::LoopTiming timing(bny::Microseconds{1'000'000 / bny::kLsmOutputDataRateHz});
     bny::ImuCounts counts;
     std::uint32_t notifications = 0;
     bny::SampleClock clock;
     for (;;) {
-        const bny::MonotonicMicroseconds now{esp_timer_get_time()};
+        const auto now = now_microseconds();
         const auto report = timing.begin(now);
         const auto sample = imu.read();
         if (sample) {

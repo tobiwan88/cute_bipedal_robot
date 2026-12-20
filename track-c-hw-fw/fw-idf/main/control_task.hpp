@@ -12,15 +12,15 @@ namespace bnyfw {
 
 class ControlTask : private Immovable {
    public:
-    ControlTask(bny::CommandState& cmd, SharedState& shared, TelemetrySink& telem, DiagnosticsTask& diagnostics);
+    ControlTask(bny::CommandState& cmd, SharedState& shared, TelemetrySink& telemetry, DiagnosticsTask& diagnostics);
 
     void start(); // core 1, priority 5
     void run();
 
    private:
-    bny::CommandState& cmd_;
+    bny::CommandState& command_;
     SharedState& shared_;
-    TelemetrySink& telem_;
+    TelemetrySink& telemetry_;
     DiagnosticsTask& diagnostics_;
     bny::Controller controller_;
 };

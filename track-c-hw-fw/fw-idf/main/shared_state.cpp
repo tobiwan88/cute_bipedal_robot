@@ -5,7 +5,7 @@
 
 namespace bnyfw {
 
-bny_telem_t SharedState::build_telem() const {
+bny_telem_t SharedState::build_telemetry() const {
     bny_telem_t t{};
     const bny::ControlTelemetry control = control_slot_.load();
     t.pitch_cdeg = control.pitch.value;

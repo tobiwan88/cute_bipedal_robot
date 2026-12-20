@@ -31,6 +31,7 @@ enum class LsmReg : std::uint8_t {
 
 inline constexpr std::uint8_t kLsmWhoAmIId = 0x70;
 inline constexpr std::uint8_t kLsmOdr960Hz = 0x09;
+inline constexpr int kLsmOutputDataRateHz = 960;        // nearest ODR to the 1 kHz target in config/bunny.json
 inline constexpr std::uint8_t kLsmCtrl3BduIfInc = 0x44; // block data update and register auto-increment
 inline constexpr std::uint8_t kLsmGyroFs250dps = 0x01;
 inline constexpr std::uint8_t kLsmAccelFs2g = 0x00;

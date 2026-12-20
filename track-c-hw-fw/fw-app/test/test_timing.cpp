@@ -20,13 +20,13 @@ int main() {
         control.finish(at(now + (i == 4 ? 600 : 100)));
     }
     const auto report = control.begin(at(start + 1'000'500));
-    assert(report && report->count == 50 && report->avg_busy_us() == 110);
-    assert(report->max_busy_us == 600 && report->max_jitter_us == 150);
+    assert(report && report->count == 50 && report->avg_busy() == bny::DurationMicroseconds{110});
+    assert(report->max_busy == bny::DurationMicroseconds{600} && report->max_jitter == bny::DurationMicroseconds{150});
     control.finish(at(start + 1'000'800));
     // Retain the interval across a window boundary. A stall triggers just one report.
     const auto next = control.begin(at(start + 5'000'000));
-    assert(next && next->count == 1 && next->max_jitter_us == 500);
-    assert(next->avg_busy_us() == 300 && next->max_busy_us == 300);
+    assert(next && next->count == 1 && next->max_jitter == bny::DurationMicroseconds{500});
+    assert(next->avg_busy() == bny::DurationMicroseconds{300} && next->max_busy == bny::DurationMicroseconds{300});
     assert(!control.begin(at(start + 5'020'000)));
 
     bny::LoopTiming imu(bny::Microseconds{1000});
@@ -36,7 +36,7 @@ int main() {
         counts.record(bny::ImuRead::Error, i == 0 ? 4 : 0);
     }
     const auto failed = imu.begin(at(1'000'000));
-    assert(failed && failed->count == counts.read_failures && failed->max_jitter_us == 0);
+    assert(failed && failed->count == counts.read_failures && failed->max_jitter == bny::DurationMicroseconds{0});
     assert(counts.coalesced_notifications == 3);
     const bny::BusResult<int> pending = std::unexpected(bny::bus_failure(bny::BusError::NotReady));
     const bny::BusResult<int> failed_read = std::unexpected(bny::bus_failure(bny::BusError::ShortTransfer));

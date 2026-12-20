@@ -10,6 +10,10 @@
 
 namespace bnyfw {
 
+inline bny::MonotonicMicroseconds now_microseconds() {
+    return bny::MonotonicMicroseconds{esp_timer_get_time()};
+}
+
 inline bny::Milliseconds now_milliseconds() {
     return bny::Milliseconds{static_cast<std::uint64_t>(esp_timer_get_time() / 1000)};
 }

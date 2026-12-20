@@ -10,24 +10,24 @@
 
 namespace bny::cfg {
 
-inline constexpr int kBaseObservationCount = static_cast<int>(kPolicyObservationCount);
-inline constexpr int kActionCount = static_cast<int>(kPolicyActionCount);
-inline constexpr int kStackedObservationCount = kBaseObservationCount * kDefaultHistoryLength;
+inline constexpr std::size_t kBaseObservationCount = kPolicyObservationCount;
+inline constexpr std::size_t kActionCount = kPolicyActionCount;
+inline constexpr std::size_t kStackedObservationCount = kBaseObservationCount * kDefaultHistoryLength;
 
-inline constexpr int kObservationGravityDirectionIndex = 0;
-inline constexpr int kObservationAngularVelocityIndex = kObservationGravityDirectionIndex + 3;
-inline constexpr int kObservationVelocityCommandIndex = kObservationAngularVelocityIndex + 3;
-inline constexpr int kObservationJointPositionIndex = kObservationVelocityCommandIndex + 3;
-inline constexpr int kObservationJointVelocityIndex = kObservationJointPositionIndex + kActionCount;
-inline constexpr int kObservationLastActionIndex = kObservationJointVelocityIndex + kActionCount;
-inline constexpr int kObservationGaitPhaseSineIndex = kObservationLastActionIndex + kActionCount;
-inline constexpr int kObservationGaitPhaseCosineIndex = kObservationGaitPhaseSineIndex + 1;
-inline constexpr int kObservationCommandHeightOffsetIndex = kObservationGaitPhaseCosineIndex + 1;
-inline constexpr int kObservationCommandBounceIndex = kObservationCommandHeightOffsetIndex + 1;
-inline constexpr int kObservationSpareIndex = kObservationCommandBounceIndex + 1;
+inline constexpr std::size_t kObservationGravityDirectionIndex = 0;
+inline constexpr std::size_t kObservationAngularVelocityIndex = kObservationGravityDirectionIndex + 3;
+inline constexpr std::size_t kObservationVelocityCommandIndex = kObservationAngularVelocityIndex + 3;
+inline constexpr std::size_t kObservationJointPositionIndex = kObservationVelocityCommandIndex + 3;
+inline constexpr std::size_t kObservationJointVelocityIndex = kObservationJointPositionIndex + kActionCount;
+inline constexpr std::size_t kObservationLastActionIndex = kObservationJointVelocityIndex + kActionCount;
+inline constexpr std::size_t kObservationGaitPhaseSineIndex = kObservationLastActionIndex + kActionCount;
+inline constexpr std::size_t kObservationGaitPhaseCosineIndex = kObservationGaitPhaseSineIndex + 1;
+inline constexpr std::size_t kObservationCommandHeightOffsetIndex = kObservationGaitPhaseCosineIndex + 1;
+inline constexpr std::size_t kObservationCommandBounceIndex = kObservationCommandHeightOffsetIndex + 1;
+inline constexpr std::size_t kObservationSpareIndex = kObservationCommandBounceIndex + 1;
 
 static_assert(kObservationSpareIndex + 2 == kBaseObservationCount);
-static_assert(kDefaultHistoryLength > 0 && kDefaultHistoryLength <= static_cast<int>(kMaxHistory));
+static_assert(kDefaultHistoryLength > 0 && kDefaultHistoryLength <= kMaxHistory);
 
 } // namespace bny::cfg
 

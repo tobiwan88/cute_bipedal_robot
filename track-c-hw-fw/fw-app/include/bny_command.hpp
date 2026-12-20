@@ -44,7 +44,7 @@ constexpr Degrees clamp_ear(std::int8_t wire) {
     return Degrees{std::clamp<std::int8_t>(wire, -kEarLimitDegrees, kEarLimitDegrees)};
 }
 
-constexpr Command cmd_from_wire(const bny_cmd_t& wire, Milliseconds received_at) {
+constexpr Command command_from_wire(const bny_cmd_t& wire, Milliseconds received_at) {
     return {.forward_speed = MillimetresPerSecond{wire.vx_mm_s},
             .lateral_speed = MillimetresPerSecond{wire.vy_mm_s},
             .yaw_rate = MilliradiansPerSecond{wire.yaw_mrad_s},

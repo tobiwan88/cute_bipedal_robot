@@ -36,11 +36,11 @@ class SharedState : private Immovable {
         servo_fault_mask_.store(mask, std::memory_order_relaxed);
     }
     // Writer: ControlTask.
-    void inc_loop_overrun() {
+    void increment_loop_overrun() {
         loop_overruns_.fetch_add(1, std::memory_order_relaxed);
     }
 
-    [[nodiscard]] bny_telem_t build_telem() const;
+    [[nodiscard]] bny_telem_t build_telemetry() const;
 
    private:
     bny::Mailbox<bny::InaSample> ina_slot_;

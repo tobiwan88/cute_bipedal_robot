@@ -20,26 +20,26 @@ constexpr const char* kTag = "ble";
 constexpr std::string_view kDeviceName = "BUNNY"; // string literal: data() is NUL-terminated
 
 const ble_uuid16_t kUuidSvc = BLE_UUID16_INIT(0xFFF0);
-const ble_uuid16_t kUuidCommand = BLE_UUID16_INIT(0xFFF1); // write bny_cmd_t (16 B)
-const ble_uuid16_t kUuidTelem = BLE_UUID16_INIT(0xFFF2);   // read/notify bny_telem_t (32 B)
+const ble_uuid16_t kUuidCommand = BLE_UUID16_INIT(0xFFF1);   // write bny_cmd_t (16 B)
+const ble_uuid16_t kUuidTelemetry = BLE_UUID16_INIT(0xFFF2); // read/notify bny_telem_t (32 B)
 
 } // namespace
 
 BleTask* BleTask::self_ = nullptr;
 
-BleTask::BleTask(bny::CommandState& cmd, SharedState& shared) : cmd_(cmd), shared_(shared) {
+BleTask::BleTask(bny::CommandState& cmd, SharedState& shared) : command_(cmd), shared_(shared) {
     auto& command = chrs_[0];
     command.uuid = &kUuidCommand.u;
-    command.access_cb = &BleTask::ble_access_cb;
+    command.access_cb = &BleTask::command_access_cb;
     command.arg = this;
     command.flags = BLE_GATT_CHR_PROP_WRITE | BLE_GATT_CHR_PROP_WRITE_NO_RSP;
 
     auto& telemetry = chrs_[1];
-    telemetry.uuid = &kUuidTelem.u;
-    telemetry.access_cb = &BleTask::telem_access_cb;
+    telemetry.uuid = &kUuidTelemetry.u;
+    telemetry.access_cb = &BleTask::telemetry_access_cb;
     telemetry.arg = this;
     telemetry.flags = BLE_GATT_CHR_PROP_READ | BLE_GATT_CHR_PROP_NOTIFY;
-    telemetry.val_handle = &telem_val_handle_;
+    telemetry.val_handle = &telemetry_value_handle_;
 
     svcs_[0].type = BLE_GATT_SVC_TYPE_PRIMARY;
     svcs_[0].uuid = &kUuidSvc.u;
@@ -59,10 +59,10 @@ bool BleTask::register_gatt() {
     return true;
 }
 
-int BleTask::ble_access_cb(std::uint16_t conn_handle,
-                           std::uint16_t attr_handle,
-                           struct ble_gatt_access_ctxt* ctxt,
-                           void* arg) {
+int BleTask::command_access_cb(std::uint16_t conn_handle,
+                               std::uint16_t attr_handle,
+                               struct ble_gatt_access_ctxt* ctxt,
+                               void* arg) {
     auto* self = static_cast<BleTask*>(arg);
     return self ? self->access(conn_handle, attr_handle, ctxt) : 0;
 }
@@ -79,22 +79,22 @@ int BleTask::access(std::uint16_t /*conn_handle*/, std::uint16_t /*attr_handle*/
         }
         bny_cmd_t wire{};
         if (os_mbuf_copydata(ctxt->om, 0, sizeof(wire), &wire) != 0) return BLE_ATT_ERR_UNLIKELY;
-        cmd_.set(bny::cmd_from_wire(wire, now_milliseconds()));
+        command_.set(bny::command_from_wire(wire, now_milliseconds()));
     }
     return 0;
 }
 
-int BleTask::telem_access_cb(std::uint16_t /*conn_handle*/,
-                             std::uint16_t /*attr_handle*/,
-                             struct ble_gatt_access_ctxt* ctxt,
-                             void* arg) {
+int BleTask::telemetry_access_cb(std::uint16_t /*conn_handle*/,
+                                 std::uint16_t /*attr_handle*/,
+                                 struct ble_gatt_access_ctxt* ctxt,
+                                 void* arg) {
     auto* self = static_cast<BleTask*>(arg);
-    return self ? self->telem_access(ctxt) : 0;
+    return self ? self->telemetry_access(ctxt) : 0;
 }
 
-int BleTask::telem_access(struct ble_gatt_access_ctxt* ctxt) {
+int BleTask::telemetry_access(struct ble_gatt_access_ctxt* ctxt) {
     if (ctxt->op == BLE_GATT_ACCESS_OP_READ_CHR) {
-        const bny_telem_t t = shared_.build_telem();
+        const bny_telem_t t = shared_.build_telemetry();
         (void)os_mbuf_append(ctxt->om, &t, sizeof(t));
     }
     return 0;
@@ -116,7 +116,7 @@ int BleTask::gap_event(struct ble_gap_event* ev) {
         } else {
             ESP_LOGI(kTag, "BLE connected (handle %u)", ev->connect.conn_handle);
         }
-    } else if (ev->type == BLE_GAP_EVENT_SUBSCRIBE && ev->subscribe.attr_handle == telem_val_handle_) {
+    } else if (ev->type == BLE_GAP_EVENT_SUBSCRIBE && ev->subscribe.attr_handle == telemetry_value_handle_) {
         if (ev->subscribe.cur_notify)
             subscriber_.store(ev->subscribe.conn_handle, std::memory_order_release);
         else
@@ -138,7 +138,7 @@ void BleTask::on_sync() {
         ESP_LOGE(kTag, "no BLE address (rc %d), not advertising", rc);
         return;
     }
-    ESP_LOGI(kTag, "telem val_handle=%u (nonzero = GATT registered)", telem_val_handle_);
+    ESP_LOGI(kTag, "telem val_handle=%u (nonzero = GATT registered)", telemetry_value_handle_);
     ble_gatts_show_local();
     start_adv();
 }
@@ -175,11 +175,11 @@ void BleTask::start() {
         ESP_LOGE(kTag, "telemetry task create failed");
         return;
     }
-    telem_task_.store(handle, std::memory_order_release);
+    telemetry_task_.store(handle, std::memory_order_release);
 }
 
 void BleTask::request_telemetry() {
-    if (const TaskHandle_t task = telem_task_.load(std::memory_order_acquire)) xTaskNotifyGive(task);
+    if (const TaskHandle_t task = telemetry_task_.load(std::memory_order_acquire)) xTaskNotifyGive(task);
 }
 
 void BleTask::run() {
@@ -194,11 +194,11 @@ void BleTask::run() {
 
 bool BleTask::notify_subscriber() {
     const std::uint16_t conn = subscriber_.load(std::memory_order_acquire);
-    if (conn == BLE_HS_CONN_HANDLE_NONE || telem_val_handle_ == 0) return true;
-    const bny_telem_t t = shared_.build_telem();
+    if (conn == BLE_HS_CONN_HANDLE_NONE || telemetry_value_handle_ == 0) return true;
+    const bny_telem_t t = shared_.build_telemetry();
     struct os_mbuf* om = ble_hs_mbuf_from_flat(&t, static_cast<std::uint16_t>(sizeof(t)));
     // NimBLE consumes om regardless of outcome.
-    return om && ble_gatts_notify_custom(conn, telem_val_handle_, om) == 0;
+    return om && ble_gatts_notify_custom(conn, telemetry_value_handle_, om) == 0;
 }
 
 void BleTask::host_task(void* /*arg*/) {

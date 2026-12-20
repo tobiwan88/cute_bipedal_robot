@@ -20,12 +20,12 @@ constexpr bool cycle_count_fits(std::int64_t elapsed_us, std::uint32_t cpu_mhz) 
 
 struct TimingWindow {
     std::uint32_t count = 0;
-    std::int64_t max_jitter_us = 0;
-    std::int64_t total_busy_us = 0;
-    std::int64_t max_busy_us = 0;
+    DurationMicroseconds max_jitter{};
+    DurationMicroseconds total_busy{};
+    DurationMicroseconds max_busy{};
 
-    [[nodiscard]] std::int64_t avg_busy_us() const {
-        return count ? total_busy_us / count : 0;
+    [[nodiscard]] DurationMicroseconds avg_busy() const {
+        return DurationMicroseconds{count ? total_busy.value / count : 0};
     }
 };
 
@@ -38,13 +38,13 @@ class LoopTiming {
     [[nodiscard]] std::optional<TimingWindow> begin(MonotonicMicroseconds now) {
         std::optional<TimingWindow> report;
         if (!window_.count) window_start_ = now;
-        if (elapsed_microseconds(now, window_start_) >= 1'000'000) {
+        if ((now - window_start_).value >= 1'000'000) {
             report = std::exchange(window_, {});
             window_start_ = now;
         }
         if (previous_) {
-            const auto jitter = std::abs(elapsed_microseconds(now, *previous_) - period_us_);
-            window_.max_jitter_us = std::max(window_.max_jitter_us, jitter);
+            const DurationMicroseconds jitter{std::abs((now - *previous_).value - period_us_)};
+            window_.max_jitter = std::max(window_.max_jitter, jitter);
         }
         previous_ = now;
         ++window_.count;
@@ -53,9 +53,9 @@ class LoopTiming {
 
     void finish(MonotonicMicroseconds now) {
         if (!previous_) return;
-        const auto busy = elapsed_microseconds(now, *previous_);
-        window_.total_busy_us += busy;
-        window_.max_busy_us = std::max(window_.max_busy_us, busy);
+        const auto busy = now - *previous_;
+        window_.total_busy.value += busy.value;
+        window_.max_busy = std::max(window_.max_busy, busy);
     }
 
    private:

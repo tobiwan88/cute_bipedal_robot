@@ -5,6 +5,7 @@
 #include "hal/uart_types.h"
 #include <array>
 #include <cstddef>
+#include <cstdint>
 
 namespace bnyfw::pins {
 
@@ -31,6 +32,13 @@ inline constexpr gpio_num_t kBusRRx = GPIO_NUM_43;    // UART2 via matrix
 inline constexpr gpio_num_t kBusRTxEnN = GPIO_NUM_35; // active-low 2OE#, 10 k pull-up on board
 inline constexpr gpio_num_t kEarLPwm = GPIO_NUM_44;   // LEDC 50 Hz
 inline constexpr gpio_num_t kEarRPwm = GPIO_NUM_45;   // LEDC 50 Hz
+
+[[nodiscard]] constexpr std::uint64_t pin_mask(gpio_num_t pin) {
+    return 1ULL << static_cast<unsigned>(pin);
+}
+[[nodiscard]] constexpr int pin_number(gpio_num_t pin) {
+    return static_cast<int>(pin);
+}
 
 struct ServoBusPins {
     uart_port_t uart;

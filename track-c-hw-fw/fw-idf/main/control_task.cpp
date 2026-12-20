@@ -33,9 +33,9 @@ bny::JointAngles initial_pose() {
 
 ControlTask::ControlTask(bny::CommandState& cmd,
                          SharedState& shared,
-                         TelemetrySink& telem,
+                         TelemetrySink& telemetry,
                          DiagnosticsTask& diagnostics)
-    : cmd_(cmd), shared_(shared), telem_(telem), diagnostics_(diagnostics),
+    : command_(cmd), shared_(shared), telemetry_(telemetry), diagnostics_(diagnostics),
       controller_(policy_network(), initial_pose()) {}
 
 void ControlTask::start() {
@@ -51,19 +51,19 @@ void ControlTask::run() {
     std::uint32_t tick = 0;
     bny::LoopTiming timing(bny::Microseconds{kControlPeriodMs * 1000});
     unsigned overruns = 0;
-    std::int64_t prev_us = esp_timer_get_time();
+    auto previous = now_microseconds();
     TickType_t last_wake = xTaskGetTickCount();
     for (;;) {
-        const std::int64_t start_us = esp_timer_get_time();
-        const bny::Seconds dt{static_cast<float>(start_us - prev_us) / 1.0e6f};
-        prev_us = start_us;
+        const auto start = now_microseconds();
+        const bny::Seconds dt{static_cast<float>((start - previous).value) / 1.0e6f};
+        previous = start;
 
-        const auto report = timing.begin(bny::MonotonicMicroseconds{start_us});
+        const auto report = timing.begin(start);
         const bool publish = ++tick == kTicksPerTelemetry;
         // q_target is never sent.
         const auto estimate = shared_.estimate();
         const auto result = controller_.tick(estimate,
-                                             cmd_.snapshot_with_clock(now_milliseconds),
+                                             command_.snapshot_with_clock(now_milliseconds),
                                              dt,
                                              std::nullopt,
                                              publish ? bny::TelemetryUse::Publish : bny::TelemetryUse::Skip);
@@ -74,12 +74,12 @@ void ControlTask::run() {
         if (publish) {
             tick = 0;
             shared_.publish_control_telemetry(result.telemetry);
-            telem_.request_telemetry();
+            telemetry_.request_telemetry();
         }
-        timing.finish(bny::MonotonicMicroseconds{esp_timer_get_time()});
+        timing.finish(now_microseconds());
         if (xTaskDelayUntil(&last_wake, pdMS_TO_TICKS(kControlPeriodMs)) == pdFALSE) {
             ++overruns;
-            shared_.inc_loop_overrun();
+            shared_.increment_loop_overrun();
         }
     }
 }

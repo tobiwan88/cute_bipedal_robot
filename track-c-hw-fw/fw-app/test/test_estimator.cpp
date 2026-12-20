@@ -121,7 +121,7 @@ int main() {
         in.angular_velocity[1] = 2.0f;
         in.angular_velocity[2] = 3.0f;
         in.velocity_command = {MetresPerSecond{0.21f}, MetresPerSecond{-0.05f}, RadiansPerSecond{0.30f}};
-        for (int i = 0; i < cfg::kActionCount; ++i) {
+        for (std::size_t i = 0; i < cfg::kActionCount; ++i) {
             in.joint_position[i] = Radians{1.0f + 0.01f * static_cast<float>(i)};
             in.neutral_joint_position[i] = Radians{0.5f};
             in.joint_velocity[i] = RadiansPerSecond{-0.5f - 0.02f * static_cast<float>(i)};
@@ -131,7 +131,7 @@ int main() {
         in.command_height_offset = Metres{-0.035f};
         in.command_bounce = Metres{0.028f};
         float obs[cfg::kBaseObservationCount] = {};
-        assemble_obs(in, obs);
+        assemble_observation(in, obs);
         assert(close(obs[0], 0.11f, 1e-6f) && close(obs[1], -0.22f, 1e-6f));
         assert(close(obs[2], -0.97f, 1e-6f));
         assert(close(obs[3], 1.0f, 1e-6f) && close(obs[4], 2.0f, 1e-6f));

@@ -14,12 +14,12 @@ constexpr UBaseType_t kQueueDepth = 4;
 void log_report(const ControlReport& r) {
     ESP_LOGI(tasks::kControl.name,
              "busy avg/max %lld/%lld us, max period jitter %lld us, overruns %u, policy %s, blocked %s",
-             static_cast<long long>(r.timing.avg_busy_us()),
-             static_cast<long long>(r.timing.max_busy_us),
-             static_cast<long long>(r.timing.max_jitter_us),
+             static_cast<long long>(r.timing.avg_busy().value),
+             static_cast<long long>(r.timing.max_busy.value),
+             static_cast<long long>(r.timing.max_jitter.value),
              r.overruns,
              r.policy_ran ? "ran" : "idle",
-             bny::block_name(r.blocked_by));
+             bny::to_string(r.blocked_by).data());
 }
 
 void log_report(const ImuReport& r) {
@@ -29,7 +29,7 @@ void log_report(const ImuReport& r) {
              static_cast<unsigned>(r.timing.count),
              static_cast<unsigned>(r.counts.samples),
              static_cast<unsigned>(r.counts.not_ready),
-             static_cast<long long>(r.timing.max_jitter_us),
+             static_cast<long long>(r.timing.max_jitter.value),
              static_cast<unsigned>(r.counts.read_failures),
              static_cast<unsigned>(r.counts.coalesced_notifications));
 }

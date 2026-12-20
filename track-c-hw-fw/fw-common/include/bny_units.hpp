@@ -43,6 +43,7 @@ struct MilliradiansPerSecondTag;
 struct MillisecondsTag;
 struct MicrosecondsTag;
 struct MonotonicMicrosecondsTag;
+struct DurationMicrosecondsTag;
 struct DegreesTag;
 struct CentidegreesTag;
 struct RadiansTag;
@@ -67,6 +68,7 @@ using MilliradiansPerSecond = StrongValue<MilliradiansPerSecondTag, std::int16_t
 using Milliseconds = StrongValue<MillisecondsTag, std::uint64_t>;
 using Microseconds = StrongValue<MicrosecondsTag, std::uint32_t>;
 using MonotonicMicroseconds = StrongValue<MonotonicMicrosecondsTag, std::int64_t>; // esp_timer time since boot
+using DurationMicroseconds = StrongValue<DurationMicrosecondsTag, std::int64_t>; // signed difference of two timestamps
 using Degrees = StrongValue<DegreesTag, std::int8_t>;
 using Centidegrees = StrongValue<CentidegreesTag, std::int16_t>;
 using Radians = StrongValue<RadiansTag, float>;
@@ -97,8 +99,11 @@ constexpr MetresPerSecond metres_per_second(MillimetresPerSecond speed) {
 constexpr RadiansPerSecond radians_per_second(MilliradiansPerSecond rate) {
     return RadiansPerSecond{static_cast<float>(rate.value) / 1000.0f};
 }
-constexpr std::int64_t elapsed_microseconds(MonotonicMicroseconds now, MonotonicMicroseconds earlier) {
-    return now.value - earlier.value;
+constexpr DurationMicroseconds operator-(MonotonicMicroseconds now, MonotonicMicroseconds earlier) {
+    return DurationMicroseconds{now.value - earlier.value};
+}
+constexpr MonotonicMicroseconds operator+(MonotonicMicroseconds start, Microseconds duration) {
+    return MonotonicMicroseconds{start.value + static_cast<std::int64_t>(duration.value)};
 }
 // Keep monotonic timestamps wide. Only the wire uptime wraps at 32 bits.
 constexpr Milliseconds elapsed_milliseconds(Milliseconds now, Milliseconds earlier) {

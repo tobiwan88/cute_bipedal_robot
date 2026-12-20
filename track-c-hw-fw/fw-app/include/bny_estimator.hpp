@@ -23,10 +23,10 @@ class SampleClock {
         const auto previous = previous_;
         previous_ = now;
         if (!previous || now <= *previous ||
-            elapsed_microseconds(now, *previous) > static_cast<std::int64_t>(kMaxEstimateAge.value * 1000))
+            (now - *previous).value > static_cast<std::int64_t>(kMaxEstimateAge.value * 1000))
             return std::nullopt;
         // The last successful burst is the lower bound on when this sample became ready.
-        return Interval{Seconds{static_cast<float>(elapsed_microseconds(now, *previous)) / 1.0e6f},
+        return Interval{Seconds{static_cast<float>((now - *previous).value) / 1.0e6f},
                         Milliseconds{static_cast<std::uint64_t>(previous->value / 1000)}};
     }
 

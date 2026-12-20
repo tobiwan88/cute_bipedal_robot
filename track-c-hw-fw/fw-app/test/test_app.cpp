@@ -32,7 +32,7 @@ static_assert(valid_wire_modes());
 consteval bool wire_command_is_bounded() {
     const bny_cmd_t wire{
         .vx_mm_s = 200, .vy_mm_s = -50, .yaw_mrad_s = 30, .mode = BNY_MODE_WALK, .ear_deg = {127, -128}};
-    const Command cmd = cmd_from_wire(wire, Milliseconds{7});
+    const Command cmd = command_from_wire(wire, Milliseconds{7});
     return cmd.forward_speed == MillimetresPerSecond{200} && cmd.mode == Mode::Walk &&
            cmd.ear_angles[0] == Degrees{kEarLimitDegrees} && cmd.ear_angles[1] == Degrees{-kEarLimitDegrees} &&
            cmd.received_at == Milliseconds{7};

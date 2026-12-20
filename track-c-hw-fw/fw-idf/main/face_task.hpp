@@ -12,6 +12,8 @@
 
 namespace bnyfw {
 
+enum class PreviousFrame { NotShown, Shown };
+
 class FaceTask : private Immovable {
    public:
     explicit FaceTask(bny::CommandState& cmd);
@@ -23,14 +25,14 @@ class FaceTask : private Immovable {
 
    private:
     [[nodiscard]] esp_err_t init_panel();
-    // Pushes the dirty stripes of fb_ (everything when previous_shown is false or prev_ is missing).
-    [[nodiscard]] esp_err_t flush_frame(bool previous_shown);
+    // Pushes the dirty stripes of fb_ (everything when the previous frame is not on the panel or prev_ is missing).
+    [[nodiscard]] esp_err_t flush_frame(PreviousFrame previous);
 
     // sprite_blob_ holds the PSRAM copy of the sprites the renderer points into.
     using PsramPtr = std::unique_ptr<std::uint16_t, decltype(&heap_caps_free)>;
     using PsramBytes = std::unique_ptr<std::byte, decltype(&heap_caps_free)>;
 
-    bny::CommandState& cmd_;
+    bny::CommandState& command_;
     bool ready_ = false;
     esp_lcd_panel_io_handle_t io_ = nullptr;
     esp_lcd_panel_handle_t panel_ = nullptr;

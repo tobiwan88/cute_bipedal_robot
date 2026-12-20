@@ -29,16 +29,16 @@ namespace {
 
 constexpr const char* kTag = "main";
 
-bny::CommandState g_cmd;
+bny::CommandState g_command;
 bnyfw::SharedState g_shared;
 bnyfw::Board g_board;
-bnyfw::BleTask g_ble(g_cmd, g_shared);
-bnyfw::FaceTask g_face(g_cmd);
+bnyfw::BleTask g_ble(g_command, g_shared);
+bnyfw::FaceTask g_face(g_command);
 bnyfw::DiagnosticsTask g_diagnostics;
 bnyfw::ImuTask g_imu(g_shared, g_board, g_diagnostics);
 bnyfw::InaTask g_ina(g_shared, g_board);
 bnyfw::BusTask g_bus(g_shared, g_board);
-bnyfw::ControlTask g_ctrl(g_cmd, g_shared, g_ble, g_diagnostics);
+bnyfw::ControlTask g_control(g_command, g_shared, g_ble, g_diagnostics);
 
 esp_err_t start_ble() {
     esp_err_t nvs = nvs_flash_init();
@@ -73,7 +73,7 @@ extern "C" void app_main(void) {
     g_imu.start();
     g_ina.start();
     g_bus.start();
-    g_ctrl.start();
+    g_control.start();
 
     if (const esp_err_t rc = start_ble(); rc != ESP_OK) ESP_LOGE(kTag, "BLE unavailable: %s", esp_err_to_name(rc));
     ESP_LOGI(kTag, "boot done (motion disabled, hardware gate)");
