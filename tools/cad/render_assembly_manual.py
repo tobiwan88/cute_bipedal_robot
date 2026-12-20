@@ -9,6 +9,7 @@ Optional, real mainboard instead of the placeholder slab (KiCad 10):
     kicad-cli pcb export glb -f -o /tmp/bunny_manual_meshes/mainboard.glb \\
         track-c-hw-fw/mainboard/kicad/bunny_mainboard.kicad_pcb
 
+Detail renders also require P11a/P11b STLs in track-a-cad/out. Use -- --details-only with the zero pose cache.
 Usage (append -- --tht-only to render only Part 1, requiring KiCad but no STLs):
     blender --background --python tools/cad/render_assembly_manual.py
 """
@@ -217,6 +218,9 @@ def frame_and_render(
     az_deg: float = 36.0,
     el_deg: float = 24.0,
     margin: float = 1.18,
+    *,
+    focus=None,
+    width=None,
 ) -> None:
     bpy.context.view_layer.update()
     targets = [o for o in scene.collection.objects if o.type in ("MESH", "CURVE")]
@@ -251,7 +255,9 @@ def frame_and_render(
 
     cam_data = bpy.data.cameras.new("Cam")
     cam_data.type = "ORTHO"
-    cam_data.ortho_scale = ortho_scale
+    cam_data.ortho_scale = width or ortho_scale
+    if focus is not None:
+        center = focus
     cam_data.clip_start = 0.001
     cam_data.clip_end = 20.0
     cam_obj = bpy.data.objects.new("Cam", cam_data)
@@ -485,7 +491,327 @@ def render_tht() -> None:
             )
 
 
+def render_details(scene, meshes):
+    """Illustration only. Local mm coordinates relative to the left ankle axis."""
+    import json
+
+    cfg = json.loads((ROOT / "config/bunny.json").read_text())
+    servo, link, legs, foot = (
+        cfg[k] for k in ("servo_sts3215", "link", "legs", "foot")
+    )
+    wall = cfg["print"]["wall"]
+    rim = link["clevis_inner"] / 2 + wall
+    foot_rim = link["clevis_inner"] / 2 + foot["tab_wall"]
+    cheek = (
+        servo["main_body_height"] / 2 + cfg["print"]["clearance"] + link["cheek_wall"]
+    )
+    dz = servo["connector_window_z"]
+    mz = servo["mount_grid_axis_offset"] + servo["mount_grid_top"][0]
+    mx = servo["mount_grid_top"][1] / 2
+    knee = legs["shin"]
+    pitch = knee + legs["thigh"]
+    roll = pitch + legs["roll_above_pitch"]
+    lo, hi = _mesh_bounds(meshes["l_ankle_servo"])
+    origin = Vector((0, (lo.y + hi.y) / 2, lo.z + servo["axis_from_shaft_end"] / 1000))
+    scene.render.resolution_x, scene.render.resolution_y = 1200, 860
+
+    def mm(p):
+        return Vector(p) * 0.001
+
+    def part(key, offset=(0, 0, 0), color=C_PETG):
+        return add_mesh_obj(scene, meshes[key], key, color, mm(offset) - origin)
+
+    def shot(name, az=-58, el=17, focus=None, width=None):
+        frame_and_render(
+            scene,
+            OUT_IMG / f"{name}.png",
+            az,
+            el,
+            1.1,
+            focus=mm(focus) if focus else None,
+            width=width / 1000 if width else None,
+        )
+        clear_scene_objects(scene)
+
+    def arrow(a, b, r=0.9):
+        add_arrow(scene, mm(a), mm(b), C_ARROW, r / 1000)
+
+    def box(p, d, color):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=mm(p))
+        obj = bpy.context.object
+        obj.dimensions = mm(d)
+        obj.color = hex_rgba(color)
+
+    def ring(p, axis, r1, r2, depth, color):
+        # Annular sections keep the shaft bore visible even in close-up.
+        n = 64
+        verts = [
+            (r * math.cos(i * math.tau / n), r * math.sin(i * math.tau / n), z)
+            for r, z in (
+                (r1, -depth / 2),
+                (r2, -depth / 2),
+                (r2, depth / 2),
+                (r1, depth / 2),
+            )
+            for i in range(n)
+        ]
+        faces = [
+            tuple(
+                (j + b) % 4 * n + (i + a) % n
+                for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))
+            )
+            for j in range(4)
+            for i in range(n)
+        ]
+        mesh = bpy.data.meshes.new("ring")
+        mesh.from_pydata([mm(v) for v in verts], [], faces)
+        obj = add_mesh_obj(scene, mesh, "ring", color, mm(p))
+        obj.rotation_euler = Vector(axis).to_track_quat("Z", "Y").to_euler()
+
+    def bearing(p, axis=(0, -1, 0)):
+        # Illustrative flange and shield; only bore, OD and width are nominal.
+        ring(p, axis, 2.5, 3.3, 4, "#DCE7EC")
+        ring(p, axis, 3.3, 4.4, 3.6, "#82E2BA")
+        ring(p, axis, 4.4, 5, 4, C_NEW_SECOND)
+        ring(Vector(p) + Vector(axis) * 1.7, axis, 4.4, 6, 0.62, C_NEW_SECOND)
+
+    def bolt(p, axis, d=2, length=8):
+        def cyl(distance, r, h, c):
+            add_marker_cyl(
+                scene,
+                mm(Vector(p) + Vector(axis) * distance),
+                axis,
+                r / 1000,
+                h / 1000,
+                c,
+            )
+
+        cyl(-length / 2, d * 0.46, length, "#A6B7C7")
+        for i in range(1, length * 2):
+            cyl(-i / 2, d / 2, 0.22, "#75889E")
+        cyl(d / 2, d * 0.9, d, "#9DAEC1")
+        bpy.ops.mesh.primitive_cylinder_add(
+            vertices=6,
+            radius=d * 0.00046,
+            depth=0.00008,
+            location=mm(Vector(p) + Vector(axis) * d),
+        )
+        socket = bpy.context.object
+        socket.rotation_euler = Vector(axis).to_track_quat("Z", "Y").to_euler()
+        socket.color = hex_rgba(C_INK)
+
+    def plug(p):
+        x, y, z = p
+        box(p, (8, 6, 4), "#FAFAF9")
+        box((x, y, z + 2.35), (4, 4, 0.7), "#B4BFCE")
+        for i in (-2.4, 0, 2.4):
+            box((x + i, y - 3, z), (1.4, 0.15, 1.7), C_INK)
+
+    def wire(path):
+        for dx, col in ((-1.25, "#007DBA"), (0, "#36CFFF"), (1.25, "#009EE6")):
+            add_cable(scene, [mm((x + dx, y, z)) for x, y, z in path], col, 0.00057)
+
+    def motor(z=0):
+        part("l_ankle_servo", (0, 0, z), C_SERVO)
+        ring(
+            (0, servo["main_body_height"] / 2 + servo["horn_thickness"] / 2, z),
+            (0, 1, 0),
+            1.6,
+            servo["horn_diameter"] / 2,
+            servo["horn_thickness"],
+            "#8294A6",
+        )
+        add_marker_cyl(scene, mm((0, -18, z)), (0, 1, 0), 0.0025, 0.004, "#A6B7C7")
+
+    def routed():
+        plug((0, -19, dz))
+        wire(
+            [
+                (0, -21, dz),
+                (0, -26, dz + 3),
+                (-7, -23, 41),
+                (-10, -24, 57),
+                (-10, -28, 61),
+                (-10, -28, 76),
+                (-12, -29, 80),
+                (-13, -29, knee - 9),
+                (-14, -29, knee + 10),
+            ]
+        )
+        plug((-14, -29, knee + 10))
+
+    clear_scene_objects(scene)
+    bearing((0, 0, 0))
+    shot("thumb_MF105ZZ")
+    bolt((0, 0, 0), (0, -1, 0))
+    shot("thumb_M2")
+    bolt((0, 0, 0), (0, -1, 0), 3)
+    shot("thumb_M3")
+    wire([(-19, 0, 0), (-19, 0, 24), (-7, 0, 31), (10, 0, 30), (19, 0, 22), (19, 0, 0)])
+    for x in (-19, 19):
+        plug((x, 0, 0))
+    shot("thumb_5264", -72, 22)
+    motor()
+    shot("thumb_servo", 55, 22)
+    part("l_P06_foot", color=C_NEW_PRIMARY)
+    bearing((0, -foot_rim - 24, 0))
+    arrow((0, -foot_rim - 19, 0), (0, -foot_rim - 2, 0))
+    shot("step_04", -38, 22)
+    part("l_P06_foot")
+    x0 = foot["ankle_aft_of_centre"] - foot["length"] / 2 + foot["pad_inset"]
+    x1 = (
+        foot["ankle_aft_of_centre"]
+        + foot["length"] / 2
+        - foot["toe_chamfer_len"]
+        - foot["pad_toe_gap"]
+    )
+    box(
+        ((x0 + x1) / 2, 0, -49),
+        (x1 - x0, foot["width"] - 2 * foot["pad_inset"], foot["pad_thickness"]),
+        C_NEW_ACCENT,
+    )
+    for x in (-24, 24):
+        arrow((x, 0, -45), (x, 0, -29), 1.4)
+    shot("detail_sole", 37, -28)
+    part("l_P05_shin")
+    bearing((0, -rim - 24, knee))
+    arrow((0, -rim - 19, knee), (0, -rim - 2, knee))
+    shot("detail_bearing", -39, 18, (0, -22, knee - 2), 83)
+    motor()
+    plug((0, -39, dz))
+    wire([(0, -42, dz), (-2, -51, dz), (-12, -52, dz + 10), (-13, -52, dz + 28)])
+    plug((-13, -52, dz + 28))
+    box((0, -16, dz), (10, 1, 6), "#CAD8DB")
+    box((0, -16.6, dz), (8, 0.4, 4), C_INK)
+    arrow((0, -34, dz), (0, -18, dz))
+    shot("detail_plug", -35, 23)
+    part("l_P05_shin")
+    motor(-42)
+    plug((0, -19, dz - 42))
+    wire([(0, -21, dz - 42), (0, -30, -12), (0, -32, 7), (0, -32, dz)])
+    plug((0, -32, dz))
+    arrow((21, 0, -37), (21, 0, 1), 1.5)
+    shot("detail_slide", -58, 13, (0, -5, 0), 151)
+    part("l_P05_shin")
+    motor()
+    routed()
+    for sign in (-1, 1):
+        for x in (-mx, mx):
+            bolt((x, sign * (cheek + 19), mz), (0, sign, 0))
+            arrow((x, sign * (cheek + 10), mz), (x, sign * (cheek + 1), mz), 0.52)
+    frame_and_render(
+        scene,
+        OUT_IMG / "detail_m2_back.png",
+        124,
+        16,
+        focus=mm((0, cheek + 6, mz)),
+        width=0.071,
+    )
+    shot("detail_m2", -54, 16, (0, -cheek - 6, mz), 71)
+    for key, name, shift in (
+        ("l_P05_shin", "step_05", 0),
+        ("l_P04_thigh", "step_07", -knee),
+    ):
+        part(key, (0, 0, shift), C_NEW_PRIMARY)
+        motor()
+        routed()
+        bearing((0, -rim + 2, knee))
+        for x in (-mx, mx):
+            bolt((x, -cheek, mz), (0, -1, 0))
+        shot(name, -64, 12)
+    part("l_P03_hip_roll_bracket")
+    part("l_pitch_servo", (0, 0, -40), C_SERVO)
+    bearing((-rim - 22, 0, roll), (-1, 0, 0))
+    arrow((-rim - 17, 0, roll), (-rim - 1, 0, roll))
+    arrow((5, -22, pitch - 34), (5, -22, pitch - 6), 1.2)
+    shot("step_10", -132, 22)
+    for num, key, height in (
+        ("06", "l_P06_foot", 0),
+        ("09", "l_P05_shin", knee),
+        ("11", "l_P04_thigh", pitch),
+    ):
+        part(key, color=C_NEW_PRIMARY)
+        motor(height)
+        face = foot_rim if num == "06" else rim
+        h = servo["horn_bolt_circle"] / math.sqrt(8)
+        for x in (-h, h):
+            for z in (-h, h):
+                bolt((x, face + 19, height + z), (0, 1, 0), 3)
+                arrow((x, face + 10, height + z), (x, face + 1, height + z), 0.49)
+        shot("detail_horn_" + num, 42, 19, (0, face + 3, height), 69)
+    part("l_P05_shin")
+    motor()
+    routed()
+    part("l_P15_shin_cover", (0, 0, 98), C_NEW_PRIMARY)
+    arrow((30, -15, 157), (30, -15, 92), 1.9)
+    shot("step_08", -65, 15)
+    for key in ("l_P05_shin", "l_P04_thigh", "l_P15_shin_cover"):
+        part(key, color=C_PLA if "P15" in key else C_PETG)
+    motor(knee)
+    bearing((0, -rim + 2, knee))
+    plug((0, -19, knee + dz))
+    wire(
+        [
+            (-10, -22, knee - 27),
+            (-14, -28, knee - 16),
+            (-20, -32, knee + 9),
+            (-15, -35, knee + dz + 8),
+            (0, -25, knee + dz),
+            (0, -21, knee + dz),
+        ]
+    )
+    shot("detail_loop", -70, 12, (-3, -8, knee + 4), 135)
+    # Look down onto the clevises, both toes towards the top of the page.
+    for mirror in (False, True):
+        for right in (False, True):
+            for key in ("l_P06_foot", "l_P05_shin"):
+                obj = part(key, color=C_NEW_PRIMARY if right else C_PETG)
+                if right:
+                    if mirror:
+                        obj.scale.y = -1
+                        obj.location.y = origin.y
+                    obj.location.y -= legs["hip_spacing"] / 1000
+            sign = 1 if right and mirror else -1
+            base = -legs["hip_spacing"] if right else 0
+            bearing((0, base + sign * (rim - 2), knee), (0, sign, 0))
+            add_arrow(
+                scene,
+                mm((0, base + sign * 53, knee)),
+                mm((0, base + sign * 26, knee)),
+                C_NEW_SECOND,
+                0.0026,
+            )
+            arrow((68, base, 0), (92, base, 0), 2)
+        shot("detail_mirror" if mirror else "detail_same", 180, 87)
+    part("P01_pelvis_base")
+    px, span, _ = cfg["pelvis"]["cable_pass"]
+    x = px + span / 2
+    bottom = _mesh_bounds(meshes["P01_pelvis_base"])[0].z * 1000 - origin.z * 1000
+    wire(
+        [
+            (x - 11, 0, bottom - 26),
+            (x, 0, bottom - 19),
+            (x, 0, bottom - 6),
+            (x, 0, bottom + 15),
+            (x, 0, bottom + 27),
+        ]
+    )
+    plug((x, 0, bottom + 27))
+    arrow((x + 10, 0, bottom + 6), (x + 10, 0, bottom + 24))
+    shot("detail_pass", 49, 44, (x, 0, bottom + 9), 90)
+    for code in ("P11a_bench_clamp", "P11b_bench_leg_mount"):
+        bpy.ops.wm.stl_import(filepath=str(ROOT / "track-a-cad/out" / f"{code}.stl"))
+        obj = bpy.context.object
+        obj.scale = (0.001,) * 3
+        obj.color = hex_rgba(C_PETG)
+        shot("thumb_" + code.split("_")[0], 37, 26)
+    scene.render.resolution_x, scene.render.resolution_y = 1280, 800
+
+
 def main() -> None:
+    if "--details-only" in sys.argv:
+        render_details(setup_scene(), load_all_meshes(MESH_ZERO))
+        return
     render_tht()
     if "--tht-only" in sys.argv:
         return
@@ -546,41 +872,6 @@ def main() -> None:
         add_arrow(scene, (x, y, 0.032), (x, y, 0.021), C_NEW_ACCENT, 0.0012)
     frame_and_render(scene, OUT_IMG / "step_02.png", az_deg=26, el_deg=42, margin=1.15)
     print("OK step_02.png")
-
-    # ------------------------------------------------------------------
-    # STEP 08: P15 Leg Covers — cable routed cleanly along -Y cheek (NOT bearing bore!)
-    # ------------------------------------------------------------------
-    clear_scene_objects(scene)
-    add_mesh_obj(scene, z["l_P05_shin"], "s8_p05", C_PETG, (0, -0.045, 0))
-    add_mesh_obj(scene, z["l_ankle_servo"], "s8_ank", C_SERVO, (0, -0.045, 0))
-    add_mesh_obj(scene, z["l_P06_foot"], "s8_foot", C_PLA, (0, -0.045, 0))
-    add_mesh_obj(
-        scene, z["l_P15_shin_cover"], "s8_c05", C_NEW_PRIMARY, (0, -0.045, 0.110)
-    )
-    add_arrow(scene, (0.0, 0.015, 0.165), (0.0, 0.015, 0.135), C_ARROW, 0.0020)
-    # Cable runs along -Y cheek outside/aft of bearing bore (x = -0.015)
-    add_cable(
-        scene,
-        [(-0.015, -0.007, 0.048), (-0.017, -0.009, 0.080), (-0.016, -0.006, 0.120)],
-        C_CABLE,
-        0.0018,
-    )
-
-    add_mesh_obj(scene, z["l_P04_thigh"], "s8_p04", C_PETG, (0, 0.045, -0.095))
-    add_mesh_obj(scene, z["l_knee_servo"], "s8_kne", C_SERVO, (0, 0.045, -0.095))
-    add_mesh_obj(
-        scene, z["l_P15_thigh_cover"], "s8_c04", C_NEW_PRIMARY, (0, 0.045, 0.015)
-    )
-    add_arrow(scene, (0.0, 0.105, 0.165), (0.0, 0.105, 0.135), C_ARROW, 0.0020)
-    add_cable(
-        scene,
-        [(-0.015, 0.083, 0.048), (-0.017, 0.081, 0.080), (-0.016, 0.084, 0.120)],
-        C_CABLE,
-        0.0018,
-    )
-
-    frame_and_render(scene, OUT_IMG / "step_08.png", az_deg=38, el_deg=20, margin=1.18)
-    print("OK step_08.png")
 
     # ------------------------------------------------------------------
     # STEP 12: Leg Cable Routing Check (up through P03 Hip Pitch!)
@@ -840,28 +1131,6 @@ def main() -> None:
         el=28,
         margin=1.2,
     )
-    # STEP 04: Foot P06 prep (bearing seat + EPDM sole pocket)
-    render_step(
-        scene,
-        z,
-        "step_04.png",
-        base_parts=[],
-        new_parts=[("l_P06_foot", C_NEW_PRIMARY, (0, 0, 0))],
-        az=35,
-        el=20,
-        margin=1.25,
-    )
-    # STEP 05: Shin P05 + ankle servo
-    render_step(
-        scene,
-        z,
-        "step_05.png",
-        base_parts=["l_ankle_servo"],
-        new_parts=[("l_P05_shin", C_NEW_PRIMARY, (0, 0, 0))],
-        az=38,
-        el=20,
-        margin=1.2,
-    )
     # STEP 06: Foot P06 coupled to shin P05 (ankle joint)
     render_step(
         scene,
@@ -869,17 +1138,6 @@ def main() -> None:
         "step_06.png",
         base_parts=["l_P05_shin", "l_ankle_servo"],
         new_parts=[("l_P06_foot", C_NEW_PRIMARY, (0, 0, 0))],
-        az=38,
-        el=20,
-        margin=1.2,
-    )
-    # STEP 07: Thigh P04 + knee servo
-    render_step(
-        scene,
-        z,
-        "step_07.png",
-        base_parts=["l_knee_servo"],
-        new_parts=[("l_P04_thigh", C_NEW_PRIMARY, (0, 0, 0))],
         az=38,
         el=20,
         margin=1.2,
@@ -894,17 +1152,6 @@ def main() -> None:
         az=38,
         el=20,
         margin=1.18,
-    )
-    # STEP 10: Hip-pitch saddle P03 + pitch servo
-    render_step(
-        scene,
-        z,
-        "step_10.png",
-        base_parts=["l_pitch_servo"],
-        new_parts=[("l_P03_hip_roll_bracket", C_NEW_PRIMARY, (0, 0, 0))],
-        az=40,
-        el=22,
-        margin=1.25,
     )
     # STEP 11: Leg coupled to P03 saddle
     render_step(
@@ -1085,6 +1332,7 @@ def main() -> None:
         if code == "mainboard":
             scene.display.shading.color_type = "OBJECT"
 
+    render_details(scene, z)
     print("ALL REVIEW-UPDATED RENDERS COMPLETE!")
 
 
