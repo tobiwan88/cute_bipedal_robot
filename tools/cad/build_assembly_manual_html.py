@@ -474,19 +474,6 @@ def servo_sheet(cfg: dict, boss: float) -> str:
     return "".join(out) + "</svg>"
 
 
-def rear_idler_diameter() -> float:
-    recipe = json.loads((ROOT / "track-a-cad/solidcraft/ST3215_servo.json").read_text())
-    boss = next(
-        step["params"]["diameter"]
-        for step in recipe["steps"]
-        if step["params"].get("name") == "RearIdlerBoss"
-    )
-    return float(boss.removesuffix(" mm"))
-
-
-IDLER_DIAMETER = rear_idler_diameter()
-
-
 def servo_check(cfg: dict) -> str:
     s = cfg["servo_sts3215"]
     clearance = cfg["print"]["clearance"]
@@ -495,7 +482,7 @@ def servo_check(cfg: dict) -> str:
     near = s["mount_grid_axis_offset"]
     horn = near + s["mount_grid_top"][0]
     rear = near + s["mount_grid_bottom"][0]
-    boss_d = IDLER_DIAMETER
+    boss_d = s["rear_pin_d"]
     views = [
         ("thumb_servo", "A · Horn und Lochkreis"),
         ("servo_rear", "B · Absatz und Buchsen"),
@@ -541,7 +528,7 @@ def servo_check(cfg: dict) -> str:
         <tbody>{table}</tbody></table></div>
       <p class="diagram-note">Differenz = Druckteil minus Servo. Ein negativer Wert bei Breite oder Dicke zeigt eine Engstelle. Bei den Lochhöhen zählt der Versatz. Die Eingaben gelten nur für diese Ansicht und lassen sich mitdrucken.</p>
       <p><strong>Am Druckteil prüfen.</strong> Miss die engste Stelle zwischen den Wangen. Der Absatz muss im offenen Ausschnitt laufen. Die Fensterhöhe ist das Maß des CAD-Schnitts. Bei offener Unterkante prüfst du die Oberkante bei {mm(s["connector_window_z"] + wh / 2)} mm über der Wellenachse. Der Stecker sitzt tiefer, seine Buchsenmitte liegt bei {mm(s["connector_socket_z"])} mm.</p>
-      <div class="hold"><strong>Gegenlager noch nicht montieren.</strong> Der CAD-Zapfen hat Ø {mm(boss_d)} mm, das MF106ZZ innen Ø 6 mm. Eine Reduzierhülse gleicht nur den Durchmesser aus. Bei mittigem Servo und außen aufliegendem Flansch erreicht der Zapfen den Innenring nicht. Abstand am Original messen und die Abstützung vor dem Fügen klären.</div>
+      <div class="hold"><strong>Gegenlager noch nicht montieren.</strong> Zapfen Ø {mm(boss_d)} mm · MF106ZZ innen Ø {mm(cfg["idler_bearing"]["bore"])} mm. Bei mittigem Servo und außen aufliegendem Flansch erreicht der Zapfen den Innenring nicht. Abstand am Original messen und die Abstützung vor dem Fügen klären.</div>
     </section>"""
 
 
@@ -1556,7 +1543,7 @@ def assembly_inventory() -> str:
                 "thumb_MF106ZZ",
                 "8×",
                 "MF106ZZ · 6 × 10 × 3 mm",
-                "Vier je Bein · Adapter offen",
+                "Vier je Bein · Axialen Sitz prüfen",
                 "04 05 07 10",
             ),
             card(
@@ -1739,7 +1726,7 @@ def render_step_card(s: dict) -> str:
     status = step_status(s)
     gate = f'<div class="hold">{s["gate"]}</div>' if s.get("gate") else ""
     if num in {"04", "05", "06", "07", "09", "10"}:
-        gate += f'<div class="hold"><strong>Gegenlager nicht montieren.</strong> CAD-Zapfen Ø {mm(IDLER_DIAMETER)} mm · MF106ZZ innen Ø 6 mm. Adapter und axiale Abstützung offen. <a href="#servo-check">Zum Maßcheck</a></div>'
+        gate += '<div class="hold"><strong>Gegenlager nicht montieren.</strong> Axiale Abstützung des MF106ZZ offen. <a href="#servo-check">Zum Maßcheck</a></div>'
     if status == "Planung":
         gate += '<div class="hold">Nur zur Planung. Die zugehörige Baugruppe ist noch nicht freigegeben. <a href="#open-issues">Offene Punkte ansehen</a></div>'
     plan = (

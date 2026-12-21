@@ -69,6 +69,7 @@ def mjcf_mass_g(path):
 def check_idler(cfg):
     bearing = cfg["idler_bearing"]
     servo = cfg["servo_sts3215"]
+    near("idler nominal diameter", servo["rear_pin_d"], bearing["bore"], 0)
     # Centered servo, flange seated against the outside of the clevis.
     reach = servo["case_height"] / 2 + servo["rear_boss_h"]
     insertion = bearing["width"] - bearing["flange_thickness"]

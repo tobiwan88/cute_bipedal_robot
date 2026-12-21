@@ -23,7 +23,7 @@
     "case_height": 29.0,
     "rear_step": [20.0, 13.0, 3.0], "rear_step_z": 22.75,
     "connector_socket": [19.0, 5.0], "connector_socket_z": 14.0,
-    "rear_boss_d": 10.0, "rear_boss_h": 3.0,
+    "rear_boss_d": 10.0, "rear_boss_h": 3.0, "rear_pin_d": 6.0,
     "spline_d": 6.0, "spline_h": 3.2,
     "axis_from_shaft_end": 10.11,
     "horn_diameter": 20.0, "horn_clearance": 0.75, "_horn_clearance": "diametral clearance added to horn_diameter (measured 20.0 mm on Waveshare ST3215 aluminum horn; relief diameter 20.75)", "horn_thickness": 3.0, "horn_inner_bore": 6.0, "horn_bolt_circle": 14.0, "horn_bolt": "M3",
