@@ -598,7 +598,7 @@ def servo_check(cfg: dict) -> str:
         <tbody>{table}</tbody></table></div>
       <p class="diagram-note">Differenz = Druckteil minus Servo. Ein negativer Wert bei Breite oder Dicke zeigt eine Engstelle. Bei den Lochhöhen zählt der Versatz. Die Eingaben gelten nur für diese Ansicht und lassen sich mitdrucken.</p>
       <p><strong>Am Druckteil prüfen.</strong> Miss die engste Stelle zwischen den Wangen. Beide Aufbauten müssen in den inneren Aussparungen gleiten. Das offene Fenster liegt auf der Buchsenseite. Die Fensterhöhe ist das Maß des CAD-Schnitts. Bei offener Unterkante prüfst du die Oberkante bei {mm(s["connector_window_z"] + wh / 2)} mm über der Wellenachse. Der Stecker sitzt tiefer, seine Buchsenmitte liegt bei {mm(s["connector_socket_z"])} mm.</p>
-      <div class="hold"><strong>Gegenlager noch nicht montieren.</strong> Zapfen Ø {mm(boss_d)} mm · MF106ZZ innen Ø {mm(cfg["idler_bearing"]["bore"])} mm. Bei mittigem Servo und außen aufliegendem Flansch erreicht der Zapfen den Innenring nicht. Abstand am Original messen und die Abstützung vor dem Fügen klären.</div>
+      <div class="hold"><strong>Gegenlager noch nicht montieren.</strong> Zapfen Ø {mm(boss_d)} mm · MF106ZZ innen Ø {mm(cfg["idler_bearing"]["bore"])} mm. An P03 bis P05 erreicht der Zapfen den Innenring nicht. Am Fuß zuerst die Testgabel P17 prüfen. Abstand am Original messen und die Abstützung vor dem Fügen klären.</div>
     </section>"""
 
 
@@ -781,8 +781,8 @@ STEPS: list[dict] = [
             ),
             (
                 "step_04",
-                "Lager am Fuß ansetzen",
-                "Vorher den Zapfen mit der Lagerbohrung vergleichen. Die Lasche mit einem Loch abstützen. Die schmale Seite des Lagers von außen ansetzen. Der breite Rand bleibt außen. Bei schiefem Sitz stoppen.",
+                "Lagersitz am Fuß prüfen",
+                "Das Lager vorerst beiseitelegen. Zuerst muss der Zapfen von oben durch die Führung gleiten. Das Lager erst danach von außen einsetzen.",
             ),
             (
                 "detail_sole",
@@ -806,11 +806,11 @@ STEPS: list[dict] = [
         "img": "img/step_06.png",
         "parts": [("P06", "1×", "Vorbereiteter Fuß")],
         "actions": [
-            "Vorbereiteten Fuß <strong>P06</strong> (gold) von unten über das Sprunggelenk-Servo in <strong>P05</strong> führen.",
+            "Zuerst P17 ohne Lager prüfen. Den Zapfen von oben in die Nut schieben, die Hornseite flach anlegen. Die Gabel nicht spreizen. Erst bei fluchtenden Achsen das MF106ZZ von außen mit dem Flansch nach außen bis zur Schulter einschieben. Falls es klemmt, abbrechen.",
             "<strong>Ausrichtung prüfen:</strong> 15°-Zehenfase zeigt nach vorn (<code>+X</code>). 4-Loch-Lasche liegt am 25T-Horn an, Lager-Lasche auf dem hinteren Idler-Zapfen.",
             "Alle vier Bohrungen am Horn zur Deckung bringen. Die M3 × 8 nur anlegen. Bei Versatz den Fuß abnehmen und die Hornstellung prüfen.",
         ],
-        "gate": "Passprobe · Die Servomitte allein legt den Fußwinkel nicht fest. Hornstellung und Flanschseite am Original prüfen. Nichts festziehen.",
+        "gate": "Passprobe P17/P06 · Außenhalt des Lagers und freie Bewegung prüfen. Ohne gesicherte Lagerung kein Lasttest.",
         "panels": [
             (
                 "step_06",
@@ -1795,7 +1795,7 @@ def render_step_card(s: dict) -> str:
         <text x="423" y="162">P08a</text><text x="545" y="162">Nyloc</text></g></svg>"""
     status = step_status(s)
     gate = f'<div class="hold">{s["gate"]}</div>' if s.get("gate") else ""
-    if num in {"04", "05", "06", "07", "09", "10"}:
+    if num in {"07", "09", "10"}:
         gate += '<div class="hold"><strong>Gegenlager nicht montieren.</strong> Axiale Abstützung des MF106ZZ offen. <a href="#servo-check">Zum Maßcheck</a></div>'
     if status == "Planung":
         gate += '<div class="hold">Nur zur Planung. Die zugehörige Baugruppe ist noch nicht freigegeben. <a href="#open-issues">Offene Punkte ansehen</a></div>'

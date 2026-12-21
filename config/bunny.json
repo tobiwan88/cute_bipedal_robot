@@ -64,7 +64,7 @@
               "_doc": "Rows on the bed. R reflects the oriented left mesh. A trailing * requests an outer brim.",
               "filament": {"PETG": "Bambu PETG Matte @BBL P1P 0.4 nozzle", "PLA": "Bambu PLA Matte @BBL P1S 0.4 nozzle"},
               "quality": {
-                "plates": ["petg_15_servo_fit", "petg_15_small", "petg_15_support_left", "petg_15_support_right", "petg_15_feet", "petg_15_carrier",
+                "plates": ["petg_15_ankle_fit", "petg_15_servo_fit", "petg_15_small", "petg_15_support_left", "petg_15_support_right", "petg_15_feet", "petg_15_carrier",
                            "pla_2w5_ears", "pla_3w15_small", "pla_4w15_shell_front", "pla_4w15_shell_rear"],
                 "process": {"PLA": "0.16mm High Quality @BBL X1C"},
                 "speeds": {
@@ -79,6 +79,7 @@
                 }
               },
               "plates": {
+                "petg_15_ankle_fit": ["P17"],
                 "petg_15_servo_fit": ["P16"],
                 "petg_25_hip": ["P02L P02R"],
                 "petg_25_hip_roll*": ["P03L P03R"],
@@ -101,6 +102,7 @@
               "P01c_yaw_servo_cap":   {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "z_up",   "supports": "none"},
               "P02_hip_yaw_bracket":  {"material": "PETG", "walls": 4, "infill_pct": 25, "orient": "flip", "supports": "none"},
               "P03_hip_roll_bracket": {"material": "PETG", "walls": 4, "infill_pct": 25, "orient": "y_up", "supports": "tree, including on model"},
+              "P17_ankle_fit":        {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "z_up", "supports": "none"},
               "P16_servo_fit":        {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "flip", "supports": "none"},
               "P04_thigh":            {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "x_down", "supports": "build plate only, under the servo pocket roof (both clevis plates flat on bed)"},
               "P05_shin":             {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "x_down", "supports": "build plate only, under the servo pocket roof (both clevis plates flat on bed)"},
@@ -127,7 +129,10 @@
            "toe_chamfer_deg": 15.0, "toe_chamfer_len": 16.0, "pad_pocket_depth": 2.0, "pad_inset": 3.0, "pad_thickness": 3.0,
            "corner_r": 16.0, "plate_thickness_outer": 12.0, "block_half_length": 17.6, "tab_half_x": 15.0, "tab_wall": 4.5,
            "tab_root_fillet": 3.0, "tab_fillet_x_min": 8.2, "pad_toe_gap": 2.0, "sweep_clear": 1.0,
-           "_doc": "thickness = solid block around the ankle tabs (|x| < block_half_length, 45 deg ramp down to plate_thickness_outer); tab_wall thickens the tabs outward; tab_root_fillet outer face only at |x| > tab_fillet_x_min (horn bolt heads) (DFM 2026-12-03 section 3; its horn recess was a no-op cut inside the ankle sweep relief and is gone with horn_recess_gap, CAD stage 2); pad_thickness = bought foam pad (spec section 3: 3.0 pad in the 2.0 pocket, 1.0 proud), read by no generator: kept as the pad item size, the sim sole does not model it; pad_toe_gap = flat sole between the pad pocket toe end and the start of the toe chamfer; sweep_clear = ankle sweep relief radius beyond the servo sweep (also the link below-axis keep-out radius)"},
+           "horn_seat_d": 22.0, "bearing_boss_d": 20.0, "bearing_servo_gap": 0.5, "horn_head_recess": 2.0, "horn_screw_length": 8.0,
+           "boss_collar_extra_r": 2.0, "boss_p05_gap": 0.5,
+           "boss_rib_p05_clear": 1.4, "boss_rib_tip_half_x": 0.6,
+           "_doc": "thickness = solid block around the ankle tabs (|x| < block_half_length, 45 deg ramp down to plate_thickness_outer); tab_wall thickens the tabs outward; tab_root_fillet outer face only at |x| > tab_fillet_x_min (horn bolt heads) (DFM 2026-12-03 section 3); pad_thickness = bought foam pad (3.0 pad in the 2.0 pocket, 1.0 proud); pad_toe_gap = flat sole between the pad pocket toe end and the start of the toe chamfer; sweep_clear = ankle sweep relief radius beyond the servo sweep. Ankle fit prototype, centered measured pin-to-horn span. Guide the pin down the slot before inserting MF106ZZ from outside, flange outward. The stepped nose clears the raised mounting lands. Recess for M3x8 heads. Verify bearing retention before use."},
   "pelvis": {"width_y": 155.0, "depth_x": 120.0, "thickness": 4.0, "corner_r": 22.0,
              "horn_hole_d": 13.0, "battery_bay": [108.0, 36.0],
              "yaw_wall": 3.0, "rail_height": 8.0, "rail_wall": 3.0, "insert_boss": [9.0, 8.0],
