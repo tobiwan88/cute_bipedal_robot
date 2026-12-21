@@ -346,9 +346,10 @@ def servo_sheet(cfg: dict, boss: float) -> str:
     """Orthographic inspection views. Datum Z=0 is the output shaft, units mm."""
     s = cfg["servo_sts3215"]
     length, width, _ = s["body"]
-    case = s["case_height"]
-    offset = s["axis_from_shaft_end"]
-    sw, sh, rise = s["rear_step"]
+    case = s["axis_case_height"]
+    offset = s["measured"]["axis_from_end_approx"]
+    m = s["measured"]
+    sw, sh, rise = m["rear_pad"]
     pw, ph = s["connector_socket"]
     near = s["mount_grid_axis_offset"]
     front, rear = s["mount_grid_top"], s["mount_grid_bottom"]
@@ -397,8 +398,8 @@ def servo_sheet(cfg: dict, boss: float) -> str:
         label((a + b) / 2, -7, mm((b - a) / scale), 17, blue)
         out.append("</g>")
 
-    label(190, 41, "A   /   Hornseite", 21)
-    label(575, 41, "B   /   Anschlussseite", 21)
+    label(190, 41, "B   /   Hornseite", 21)
+    label(575, 41, "A   /   Anschlussseite", 21)
     label(963, 41, "C   /   Gehäuseprofil", 21)
     for x, grid in ((190, front), (575, rear)):
         half = width * scale / 2
@@ -406,6 +407,14 @@ def servo_sheet(cfg: dict, boss: float) -> str:
         y1, y2 = axis - (near + grid[0]) * scale, axis - near * scale
         dx = grid[1] * scale / 2
         if x == 190:
+            pad = m["front_pad_width"] * scale
+            rect(
+                x - pad / 2,
+                top,
+                pad,
+                axis - s["horn_diameter"] * scale / 2 - top,
+                "#FFE3A1",
+            )
             circle(x, axis, s["horn_diameter"], "#D2DDE8")
             circle(x, axis, s["horn_bolt_circle"], "none", "7 4")
             circle(x, axis, s["horn_inner_bore"])
@@ -419,7 +428,7 @@ def servo_sheet(cfg: dict, boss: float) -> str:
         else:
             rect(
                 x - sw * scale / 2,
-                axis - (s["rear_step_z"] + sh / 2) * scale,
+                axis - (s["connector_socket_z"] + ph / 2 + sh) * scale,
                 sw * scale,
                 sh * scale,
                 "#FFE3A1",
@@ -431,8 +440,8 @@ def servo_sheet(cfg: dict, boss: float) -> str:
                 ph * scale,
                 "#ACE3F4",
             )
-            circle(x, axis, s["rear_boss_d"], "#D2DDE8")
-            circle(x, axis, boss)
+            circle(x, axis, boss, "#D2DDE8")
+            circle(x, axis, s["rear_pin_bore_d"])
             dimension(x - dx, x + dx, y1, 98)
             dimension(y1, axis, x - dx, 425, True)
         for xx in (x - dx, x + dx):
@@ -445,19 +454,44 @@ def servo_sheet(cfg: dict, boss: float) -> str:
         line(x, axis - 43, x, axis + 43, "11 4 2 4")
     x = 960
     a, b = x - case * scale / 2, x + case * scale / 2
-    rect(a, top, b - a, length * scale)
+    # Match the side photograph: shaft end up, horn left, idler right.
+    cy = top + offset * scale
+    step = m["mount_rise_approx"] * scale
+    shoulder = cy + near * scale
+    front_rise = m["front_pad_rise"] * scale
+    rear_rise = rise * scale
+    horn = s["horn_diameter"] * scale
+    disc = s["horn_thickness"] * scale
+    left = a - s["horn_projection"] * scale
+    right = b + s["rear_boss_h"] * scale
+    rect(a, top, b - a, shoulder - top)
+    rect(a - step, shoulder, b - a + 2 * step, bottom - shoulder)
+    rect(a - front_rise, cy + horn / 2, front_rise, bottom - cy - horn / 2, "#FFE3A1")
     rect(
-        a - rise * scale,
-        axis - (s["rear_step_z"] + sh / 2) * scale,
-        rise * scale,
+        b,
+        cy + (s["connector_socket_z"] + ph / 2) * scale,
+        rear_rise,
         sh * scale,
         "#FFE3A1",
     )
-    dimension(a, b, top, 98)
-    dimension(a - rise * scale, b, axis - s["rear_step_z"] * scale, 527)
-    label(x, 365, "ohne Horn", 16)
-    label(x, 388, "und Zapfen", 16)
-    line(a - 12, axis, b + 12, axis, "11 4 2 4")
+    rect(left, cy - horn / 2, disc, horn, "#D2DDE8")
+    rect(
+        left + disc,
+        cy - s["spline_d"] * scale / 2,
+        a - left - disc,
+        s["spline_d"] * scale,
+    )
+    rect(b, cy - boss * scale / 2, right - b, boss * scale, "#D2DDE8")
+    for sign in (-1, 1):
+        y = cy + sign * s["rear_pin_bore_d"] * scale / 2
+        line(b, y, right, y, "5 4")
+    dimension(left, right, cy, 98)
+    dimension(a - front_rise, b + rear_rise, bottom, 527)
+    label(x, cy - 25, f"B – A  ·  {mm(case)} mm", 16)
+    label(x, cy + 32, "Horn links · Zapfen rechts", 14)
+    label(x, 355, "Schraubflächen", 16)
+    label(x, 379, f"ca. {mm(case + 2 * m['mount_rise_approx'])} mm", 16)
+    line(left - 12, cy, right + 12, cy, "11 4 2 4")
     label(
         190,
         536,
@@ -468,7 +502,7 @@ def servo_sheet(cfg: dict, boss: float) -> str:
     label(
         580,
         600,
-        "ST3215     /     CAD-Sollmaße in mm     /     Strichpunktlinie = Wellenachse     /     Nicht am Bildschirm abmessen",
+        "ST3215     /     Messprofil in mm · Stufen und Achslage angenähert     /     Strichpunktlinie = Wellenachse     /     Nicht am Bildschirm abmessen",
         17,
     )
     return "".join(out) + "</svg>"
@@ -477,7 +511,8 @@ def servo_sheet(cfg: dict, boss: float) -> str:
 def servo_check(cfg: dict) -> str:
     s = cfg["servo_sts3215"]
     clearance = cfg["print"]["clearance"]
-    sw, sh, rise = s["rear_step"]
+    m = s["measured"]
+    sw, sh, rise = m["rear_pad"]
     ww, wh = s["connector_window"]
     near = s["mount_grid_axis_offset"]
     horn = near + s["mount_grid_top"][0]
@@ -500,15 +535,15 @@ def servo_check(cfg: dict) -> str:
             s["body"][1] + 2 * clearance,
         ),
         (
-            "Flache Gehäusedicke",
-            s["case_height"],
+            "Schraubflächen (ca.)",
+            s["axis_case_height"] + 2 * m["mount_rise_approx"],
             "Innenabstand der Wangen",
             s["case_height"] + 2 * clearance,
         ),
         ("Breite des Absatzes", sw, "Breite des Fensters", ww),
         ("Höhe des Absatzes", sh, "Höhe des CAD-Ausschnitts", wh),
-        ("A · Achse bis fernes M2-Paar", horn, "Hornseite · Lochhöhe", horn),
-        ("B · Achse bis fernes M2-Paar", rear, "Fensterseite · Lochhöhe", rear),
+        ("B · Achse bis fernes M2-Paar", horn, "Hornseite · Lochhöhe", horn),
+        ("A · Achse bis fernes M2-Paar", rear, "Fensterseite · Lochhöhe", rear),
     ]
     table = "".join(
         f'<tr><td>{l}</td><td>{mm(v)}</td><td><input aria-label="Istmaß {l}" inputmode="decimal" placeholder="–"></td>'
@@ -518,10 +553,11 @@ def servo_check(cfg: dict) -> str:
     )
     return f"""<section class="section-block" id="servo-check">
       <h2 class="section-title">Maßcheck · ST3215 und P04 / P05</h2>
-      <p>Servo stromlos neben das Druckteil legen. Welle nach unten, Anschlussseite zum Fenster. Jede Ansicht lässt sich einzeln vergrößern.</p>
+      <p>Servo stromlos neben das Druckteil legen. In den Flächenansichten liegt die Achse unten, im Seitenprofil oben. Jede Ansicht lässt sich einzeln vergrößern.</p>
       <div class="servo-photos">{photos}</div>
       {servo_sheet(cfg, boss_d)}
-      <p><strong>Am Servo messen.</strong> Messschieber an den ebenen Gehäuseflächen anlegen. Der Absatz steht {mm(rise)} mm vor. Für das Profilmaß mit Absatz weder Horn noch Gegenlagerzapfen mitmessen. Die Hornscheibe ist {mm(s["horn_thickness"])} mm dick.</p>
+      <p><strong>Profil prüfen.</strong> Zwischen den tieferen Flächen A und B liegen {mm(s["axis_case_height"])} mm. Der hintere Aufbau steht ab A um {mm(rise)} mm vor, der vordere ab B um {mm(m["front_pad_rise"])} mm. Die Schraubflächen liegen beidseitig etwa {mm(m["mount_rise_approx"])} mm höher. Den Abstand direkt an den Schraubflächen prüfen.</p>
+      <p><strong>Gesamtmaß nachmessen.</strong> Zapfen bis Horn außen ohne Schraube gemessen {mm(m["pin_to_horn"])} mm. Aus Zapfen, Gehäuse und Horn ergeben sich {mm(s["rear_boss_h"] + s["axis_case_height"] + s["horn_projection"])} mm.</p>
       <p><strong>Lochbild prüfen.</strong> Bei gleich großen Löchern von gleicher Kante zu gleicher Kante messen. Das erste Paar liegt auf beiden Seiten {mm(near)} mm von der Wellenachse entfernt. P04 und P05 greifen nur am jeweils weiter entfernten Paar. Die beiden Höhen unterscheiden sich um <strong>{mm(rear - horn)} mm</strong>.</p>
       <div class="fit-scroll"><table><caption>Passprobe · Istmaße in mm eintragen</caption>
         <thead><tr><th>Servo</th><th>Soll</th><th>Ist</th><th>Druckteil</th><th>Soll</th><th>Ist</th><th>Differenz</th></tr></thead>

@@ -70,8 +70,26 @@ def check_idler(cfg):
     bearing = cfg["idler_bearing"]
     servo = cfg["servo_sts3215"]
     near("idler nominal diameter", servo["rear_pin_d"], bearing["bore"], 0)
+    m = servo["measured"]
+    local = servo["axis_case_height"]
+    total = servo["rear_boss_h"] + local + servo["horn_projection"]
+    near("ST3215 pin to horn", total, m["pin_to_horn"], 0, "remeasure axial stack")
+    opening = servo["case_height"] + 2 * cfg["print"]["clearance"]
+    lands = local + 2 * m["mount_rise_approx"]
+    row(
+        "WARN" if lands >= opening else "OK",
+        "P04-P05 mounting lands",
+        f"estimated {lands:.2f} mm vs opening {opening:.2f} mm",
+    )
+    near(
+        "ST3215 axis from end",
+        m["axis_from_end_approx"],
+        servo["axis_from_shaft_end"],
+        0,
+        "fixture datum pending",
+    )
     # Centered servo, flange seated against the outside of the clevis.
-    reach = servo["case_height"] / 2 + servo["rear_boss_h"]
+    reach = local / 2 + servo["rear_boss_h"]
     insertion = bearing["width"] - bearing["flange_thickness"]
     for part, wall in (
         ("P03-P05", cfg["print"]["wall"]),

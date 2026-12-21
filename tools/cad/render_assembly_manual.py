@@ -511,8 +511,8 @@ def render_details(scene, meshes):
     wall = cfg["print"]["wall"]
     rim = link["clevis_inner"] / 2 + wall
     foot_rim = link["clevis_inner"] / 2 + foot["tab_wall"]
-    half = servo["case_height"] / 2
-    cheek = half + cfg["print"]["clearance"] + link["cheek_wall"]
+    half = servo["axis_case_height"] / 2 + servo["measured"]["mount_rise_approx"]
+    cheek = servo["case_height"] / 2 + cfg["print"]["clearance"] + link["cheek_wall"]
     dz = servo["connector_socket_z"]
     socket_x = -servo["connector_socket"][0] / 4
     plug_y = -half - 3
@@ -534,7 +534,12 @@ def render_details(scene, meshes):
     # The horn and rear boss protrude by different amounts. Use the symmetric link datum.
     left, right = _mesh_bounds(meshes["l_P05_shin"])
     origin = Vector(
-        (0, (left.y + right.y) / 2, lo.z + servo["axis_from_shaft_end"] / 1000)
+        (
+            0,
+            (left.y + right.y) / 2,
+            hi.z
+            - (servo["body"][0] - servo["measured"]["axis_from_end_approx"]) / 1000,
+        )
     )
     scene.display.shading.color_type = "MATERIAL"
     scene["detail_materials"] = True
@@ -544,7 +549,7 @@ def render_details(scene, meshes):
         mesh.materials.append(mat)
     for face in mesh.polygons:
         x, y, z = (face.center - origin) * 1000
-        if y > half + 0.01 or (y < -half - 0.01 and z < servo["rear_boss_d"] / 2):
+        if y > half + 0.01 or (y < -half - 0.01 and z < servo["rear_pin_d"] / 2):
             face.material_index = 1
         elif y < -half - 0.01:
             face.material_index = 2
