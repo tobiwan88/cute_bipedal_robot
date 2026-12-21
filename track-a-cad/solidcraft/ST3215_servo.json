@@ -2,7 +2,7 @@
  "part": "ST3215_servo",
  "doc": "ST3215 fit envelope. Y=0 midway between local pin and horn faces. Raised lands approximated from the near M2 edges to the far end. Rear pad starts at the socket edge, front pad from horn OD to far end. Transitions and pad locations schematic. Pin opening represented through the exposed pin only, not a drill depth. Printed fixture dimensions remain independent.",
  "params": ["servo_sts3215.body[0]", "servo_sts3215.body[1]", "servo_sts3215.axis_case_height",
-            "servo_sts3215.measured.mount_rise_approx", "servo_sts3215.horn_projection", "servo_sts3215.rear_pin_bore_d",
+            "servo_sts3215.measured.mount_land_span", "servo_sts3215.horn_projection", "servo_sts3215.rear_pin_bore_d",
             "servo_sts3215.measured.rear_pad[0]", "servo_sts3215.measured.rear_pad[1]", "servo_sts3215.measured.rear_pad[2]",
             "servo_sts3215.measured.front_pad_width", "servo_sts3215.measured.front_pad_rise",
             "servo_sts3215.connector_socket[0]", "servo_sts3215.connector_socket[1]", "servo_sts3215.connector_socket_z",
@@ -16,7 +16,7 @@
  "derived": [
   ["zc", "servo_body_0/2 - servo_measured_axis_from_end_approx", "case centre z"],
   ["hy", "servo_axis_case_height/2", "local half thickness at shaft"],
-  ["land", "hy + servo_measured_mount_rise_approx", "approximate mounting face"],
+  ["land", "servo_measured_mount_land_span/2", "measured mounting span, assumed symmetric"],
   ["far", "servo_body_0 - servo_measured_axis_from_end_approx", "far end"],
   ["start", "servo_mount_grid_axis_offset - 1 mm", "near M2 edge"],
   ["horn_base", "hy + servo_horn_projection - servo_horn_thickness", "mounted disc inner face"],

@@ -27,9 +27,9 @@
     "axis_case_height": 28.0, "horn_projection": 4.0,
     "measured": {
       "pin_to_horn": 36.5, "max_housing_thickness": 34.0, "rear_collar_height": 0.0, "rear_collar_d": null,
-      "mount_rise_approx": 1.0, "axis_from_end_approx": 9.0,
+      "mount_land_span": 32.0, "axis_from_end_approx": 9.0,
       "rear_pad": [19.5, 18.0, 2.5], "front_pad_width": 14.0, "front_pad_rise": 2.5,
-      "_datum": "A/B are local faces at the pin and horn. Mounting faces about 1 mm higher per side. Pad heights measured from A/B. Axis offset remeasured to centre. Pin-to-horn span confirmed. Maximum housing thickness excludes pin and horn and is not the mounting land spacing."
+      "_datum": "A/B are local faces at the pin and horn. Measured across mounting lands. CAD assumes equal rise from A and B. Pad heights measured from A/B. Axis offset remeasured to centre. Pin-to-horn span confirmed. Maximum housing thickness excludes pin and horn and is not the mounting land spacing."
     },
     "spline_d": 6.0, "spline_h": 3.2,
     "axis_from_shaft_end": 10.11,

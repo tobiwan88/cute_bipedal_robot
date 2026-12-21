@@ -462,7 +462,7 @@ def servo_sheet(cfg: dict, boss: float) -> str:
     a, b = x - case * scale / 2, x + case * scale / 2
     # Match the side photograph: shaft end up, horn left, idler right.
     cy = top + offset * scale
-    step = m["mount_rise_approx"] * scale
+    step = (m["mount_land_span"] - case) * scale / 2
     shoulder = cy + near * scale
     front_rise = m["front_pad_rise"] * scale
     rear_rise = rise * scale
@@ -498,7 +498,7 @@ def servo_sheet(cfg: dict, boss: float) -> str:
     label(x, cy - 25, f"B – A  ·  {mm(case)} mm", 16)
     label(x, cy + 32, "Horn links · Zapfen rechts", 14)
     label(x, 355, "Schraubflächen", 16)
-    label(x, 379, f"ca. {mm(case + 2 * m['mount_rise_approx'])} mm", 16)
+    label(x, 379, f"{mm(m['mount_land_span'])} mm", 16)
     line(left - 12, cy, right + 12, cy, "11 4 2 4")
     label(
         190,
@@ -543,8 +543,8 @@ def servo_check(cfg: dict) -> str:
             s["body"][1] + 2 * clearance,
         ),
         (
-            "Schraubflächen (ca.)",
-            s["axis_case_height"] + 2 * m["mount_rise_approx"],
+            "Schraubflächen",
+            m["mount_land_span"],
             "Innenabstand der Wangen",
             s["case_height"] + 2 * clearance,
         ),
@@ -564,7 +564,8 @@ def servo_check(cfg: dict) -> str:
       <p>Servo stromlos neben das Druckteil legen. In den Flächenansichten liegt die Achse unten, im Seitenprofil oben. Jede Ansicht lässt sich einzeln vergrößern.</p>
       <div class="servo-photos">{photos}</div>
       {servo_sheet(cfg, boss_d)}
-      <p><strong>Profil prüfen.</strong> Zwischen den tieferen Flächen A und B liegen {mm(s["axis_case_height"])} mm. Der hintere Aufbau steht ab A um {mm(rise)} mm vor, der vordere ab B um {mm(m["front_pad_rise"])} mm. Die Schraubflächen liegen beidseitig etwa {mm(m["mount_rise_approx"])} mm höher. Die größte Gehäusedicke beträgt {mm(m["max_housing_thickness"])} mm. Für die Wangen die beiden schmalen, ebenen Ränder direkt neben den gegenüberliegenden M2-Löchern messen. Dabei die mittleren Aufbauten aussparen.</p>
+      <p><strong>Profil prüfen.</strong> Zwischen den tieferen Flächen A und B liegen {mm(s["axis_case_height"])} mm. Der hintere Aufbau steht ab A um {mm(rise)} mm vor, der vordere ab B um {mm(m["front_pad_rise"])} mm. An den Schraubflächen wurden {mm(m["mount_land_span"])} mm gemessen. Das Modell verteilt die Stufe gleichmäßig auf beide Seiten. Die größte Gehäusedicke beträgt {mm(m["max_housing_thickness"])} mm.</p>
+      <p><strong>Passung P04/P05.</strong> Zwischen den Wangen sind im CAD {mm(s["case_height"] + 2 * clearance)} mm frei. Bei zu engem Sitz den Servo nicht einpressen.</p>
       <p><strong>Bestätigtes Gesamtmaß.</strong> Zapfen bis Horn außen ohne Schraube gemessen {mm(m["pin_to_horn"])} mm. Aus Zapfen, Gehäuse und Horn ergeben sich {mm(s["rear_boss_h"] + s["axis_case_height"] + s["horn_projection"])} mm. Das CAD-Profil über beide Aufbauten ergibt {mm(s["axis_case_height"] + rise + m["front_pad_rise"])} mm. Die Verteilung der Abweichungen ist offen.</p>
       <p><strong>Lochbild prüfen.</strong> Bei gleich großen Löchern von gleicher Kante zu gleicher Kante messen. Das erste Paar liegt auf beiden Seiten {mm(near)} mm von der Wellenachse entfernt. P04 und P05 greifen nur am jeweils weiter entfernten Paar. Die beiden Höhen unterscheiden sich um <strong>{mm(rear - horn)} mm</strong>.</p>
       <div class="fit-scroll"><table><caption>Passprobe · Istmaße in mm eintragen</caption>

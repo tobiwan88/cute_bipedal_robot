@@ -88,11 +88,11 @@ def check_idler(cfg):
         "check pad heights relative to A/B",
     )
     opening = servo["case_height"] + 2 * cfg["print"]["clearance"]
-    lands = local + 2 * m["mount_rise_approx"]
+    lands = m["mount_land_span"]
     row(
         "WARN" if lands >= opening else "OK",
         "P04-P05 mounting lands",
-        f"estimated {lands:.2f} mm vs opening {opening:.2f} mm",
+        f"measured {lands:.2f} mm vs opening {opening:.2f} mm, clearance {opening - lands:+.2f} mm",
     )
     near(
         "ST3215 axis from end",
