@@ -68,7 +68,7 @@ if [ $full = 1 ]; then
     step "solidcraft parts"; run python3 -I $SK/sc_build.py
     step "stl_check"; run $PY $SK/stl_check.py
     if $PY -c "import mujoco, trimesh" 2>/dev/null; then
-      step "assembly_view"; run $PY tools/cad/assembly_view.py --selftest; run $PY tools/cad/assembly_view.py --no-glb
+      step "assembly_view"; run $PY tools/cad/assembly_view.py --selftest; run $PY tools/cad/assembly_view.py --no-glb --strict --mirror-right-leg
     else skipped "assembly_view (no MuJoCo/trimesh)"; fi
   else skipped "solidcraft parts, stl_check, assembly_view (no solidcraft-cli)"; fi
 fi
