@@ -8,6 +8,7 @@ followed by the 26 mechanical/electrical build steps (01-26).
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import math
 import re
@@ -1171,12 +1172,15 @@ STEPS: list[dict] = [
         "chapter": "elec",
         "chapter_label": "3 · Elektronik-Kern",
         "title": "Mainboard (60×90 mm) montieren & ESP32-S31 aufstecken",
-        "subtitle": "Das 4-Layer-Mainboard sitzt auf den 4 grünen M3-Inserts von P07.",
+        "subtitle": "Das Mainboard sitzt auf den 4 grünen M3-Inserts von P07.",
         "img": "img/step_18.png",
-        "parts": [("mainboard", "1×", "60×90 mm 4-Layer PCB")],
-        "hardware": ["4× M3 × 8 SHCS", "ESP32-S31-DevKitC-3"],
+        "parts": [
+            ("mainboard", "1×", "60×90 mm · Revision prüfen"),
+            ("DevKit", "1×", "ESP32-S31-DevKitC-3 · Schema"),
+        ],
+        "hardware": ["4× M3 × 8 SHCS"],
         "actions": [
-            "4-Layer <code>60 × 90 mm</code> <strong>Mainboard</strong> (grün) auf das <code>50 × 80 mm</code> Raster von <strong>P07</strong> auflegen.",
+            "<code>60 × 90 mm</code> <strong>Mainboard</strong> (grün) auf das <code>50 × 80 mm</code> Raster von <strong>P07</strong> auflegen.",
             "<strong>Orientierung prüfen.</strong> Die Kante mit C_BULK und SW_USR liegt wie im Bild zur Heckklappe.",
             "Mit <code>4× M3 × 8</code> in die 4 M3-Inserts von <strong>P07</strong> handfest verschrauben.",
             "<strong>ESP32-S31-DevKitC-3</strong> exakt ausgerichtet und gerade in die beiden 31-Pin-Buchsenleisten (<code>J_DEVKIT_A / B</code>) eindrücken (wie in Schritt 1.6 mit 3V3 an A.1 und GND an B.1).",
@@ -1203,7 +1207,7 @@ STEPS: list[dict] = [
             (
                 "step_19",
                 "Kabel über die Oberkante führen",
-                "Stecker vor dem Anlegen auf der Rückseite einsetzen. Den Kabelbogen über den Rahmen legen. Der Sichtausschnitt bleibt frei. Die Linie zeigt den Weg schematisch.",
+                "Zuerst die Displayvariante prüfen. Die Einkaufsliste nennt GH1,25, der Entwurf PH2,0. Nur bei bestätigter Passung und Belegung den Stecker auf der Rückseite einsetzen. Den Kabelbogen über den Rahmen legen. Der Sichtausschnitt bleibt frei. Die Linie zeigt den Weg schematisch.",
             ),
         ],
         "actions": [
@@ -1219,8 +1223,11 @@ STEPS: list[dict] = [
         "chapter_label": "3 · Elektronik-Kern · Passprobe",
         "title": "Ohrenbrücke und Mikroservos anprobieren",
         "subtitle": "P07b überspannt das Mainboard. Vor dem Verschrauben die Füße, den Displaystecker und beide Servotaschen prüfen.",
-        "parts": [("P07b", "1×", "Brücke mit zwei Einsätzen")],
-        "hardware": ["2× M3 × 10 für die Füße", "2× DM-S0020"],
+        "parts": [
+            ("P07b", "1×", "Brücke mit zwei Einsätzen"),
+            ("DM-S0020", "2×", "Ohrservo · Schema"),
+        ],
+        "hardware": ["2× M3 × 10 für die Füße"],
         "gate": "O59 · Die Maße im CAD beruhen auf Fotos. Gehäuse, Befestigungslaschen und Hornaufnahme am Original prüfen. Bis zur Freigabe nur lose anhalten.",
         "panels": [
             (
@@ -1370,6 +1377,267 @@ STEPS: list[dict] = [
         "tip": "Den Abschluss erst nach Klärung aller offenen Passungen und Prüfungen markieren.",
     },
 ]
+
+
+def material_register() -> str:
+    """Keep package counts and PCB designators separate from per-robot quantities."""
+    hw = ROOT / "track-c-hw-fw"
+    sections = []
+    for path, title, columns in (
+        (
+            hw / "bom.csv",
+            "Einkauf und Werkstatt",
+            {
+                "group": "Gruppe",
+                "item": "Artikel",
+                "description": "Lieferumfang / Variante",
+                "qty": "Bestellmenge",
+            },
+        ),
+        (
+            hw / "mainboard/jlcpcb_bom.csv",
+            "Mainboard · alle Bestückungspositionen",
+            {
+                "Designator": "Positionen",
+                "Comment": "Bauteil",
+                "MPN": "Typ",
+                "JLCPCB Class": "Klasse",
+                "Qty": "Anzahl",
+            },
+        ),
+    ):
+        with path.open(encoding="utf-8-sig", newline="") as stream:
+            rows = list(csv.DictReader(stream))
+        header = "".join(f"<th>{label}</th>" for label in columns.values())
+        body = "".join(
+            "<tr>"
+            + "".join(f"<td>{escape(row[key])}</td>" for key in columns)
+            + "</tr>"
+            for row in rows
+        )
+        sections.append(f"""<details><summary>{title} · {len(rows)} Positionen</summary>
+          <div class="fit-scroll"><table><thead><tr>{header}</tr></thead><tbody>{body}</tbody></table></div></details>""")
+    return "".join(sections)
+
+
+def assembly_inventory() -> str:
+    # Count each placement once. A leg card describes one side, pelvis cards both.
+    screws: dict[str, list[tuple[str, int]]] = {}
+    for step in STEPS:
+        labels = [
+            f"{qty} {label}"
+            for _, qty, label in step.get("parts", []) + step.get("extra", [])
+        ]
+        for label in labels + step.get("hardware", []):
+            match = re.match(r"(\d+)× (M\d(?:,\d)? × \d+)\b", label)
+            if match:
+                qty = int(match[1]) * (2 if step["chapter"] == "legs" else 1)
+                screws.setdefault(match[2], []).append((step["num"], qty))
+
+    def card(image: str, qty: str, name: str, note: str, steps: str) -> str:
+        links = "".join(f'<a href="#step-{n}">{n}</a>' for n in steps.split())
+        return f"""<div class="bom-card">
+          <div class="bom-thumb"><img src="img/{image}.png" alt="{escape(name)} · {escape(note)}">
+            <span class="bom-qty">{qty}</span></div>
+          <div class="bom-info"><div class="bom-name">{escape(name)}</div>
+          <div class="stock-note">{escape(note)}</div>
+          <div class="stock-links">Schritt {links}</div></div></div>"""
+
+    def group(key: str, title: str, items: list[str]) -> str:
+        return f'<section class="stock-group" id="bom-{key}"><h3>{title}</h3><div class="bom-grid">{"".join(items)}</div></section>'
+
+    modules = group(
+        "modules",
+        "Antriebe, Mainboard und Module",
+        [
+            card(
+                "thumb_servo", "10×", "ST3215 · 12 V", "Fünf je Bein · IDs 1–10", "01"
+            ),
+            card(
+                "thumb_DM-S0020",
+                "2×",
+                "DM-S0020",
+                "Ein Ohrservo pro Seite · Schema · Aufnahme offen",
+                "20",
+            ),
+            card(
+                "tht_pcba",
+                "1×",
+                "Mainboard · PCBA",
+                "SMD vorbestückt · nach dem Löten dieselbe Platine weiterverwenden",
+                "1.1 1.8 18",
+            ),
+            card(
+                "thumb_DevKit",
+                "1×",
+                "ESP32-S31-DevKitC-3",
+                "Steckmodul · 2 × 31 Pins · Schema",
+                "1.6 18",
+            ),
+            card(
+                "thumb_LCD",
+                "1×",
+                "IPS-Display · 2,0″",
+                "ST7789 · Variante und Stecker prüfen",
+                "19",
+            ),
+            card(
+                "thumb_battery",
+                "1×",
+                "LiPo · 3S · 2200 mAh",
+                "Stecksystem offen · getrennt lassen",
+                "26",
+            ),
+        ],
+    )
+    refs = {
+        "J_EAR_L": ("J_EAR_L, J_EAR_R, J_DBG", "1.3"),
+        "J_EXT": ("J_EXT", "1.4"),
+        "J_BUS_L": ("J_BUS_L, J_BUS_R", "1.5"),
+        "J_DEVKIT_A": ("J_DEVKIT_A, J_DEVKIT_B", "1.6"),
+        "C_BULK": ("C_BULK · Polung prüfen", "1.7"),
+    }
+    tht = group(
+        "tht",
+        "THT · vor dem Löten mit der gelieferten Platine vergleichen",
+        [
+            card(f"thumb_{code}", qty, label, *refs[code])
+            for code, qty, label in THT_PARTS
+        ],
+    )
+    wiring = group(
+        "wiring",
+        "Kabel und Versorgung · schematisch, Belegung offen",
+        [
+            card(
+                "thumb_5264",
+                "4×",
+                "5264 · ca. 120 mm",
+                "Je Bein Fuß → Knie und Knie → Pitch",
+                "05 07",
+            ),
+            card("thumb_5264", "2×", "5264 · ca. 80 mm", "Pitch → Roll", "12"),
+            card("thumb_5264", "2×", "5264 · ca. 100 mm", "Roll → Yaw", "16"),
+            card(
+                "tht_J_BUS_L",
+                "2×",
+                "Bus zum Mainboard",
+                "XH ↔ 5264 · Kontaktfolge und Einspeisung offen",
+                "16 21",
+            ),
+            card(
+                "thumb_display_lead",
+                "1×",
+                "Displayleitung",
+                "J_DISP · 8-polig · Gegenstecker prüfen",
+                "19",
+            ),
+            card(
+                "thumb_power_lead",
+                "offen",
+                "Versorgungskabelbaum",
+                "Leitung, Sicherung mit Halter, Adapter und Loop-Key · keine Verdrahtungsfreigabe",
+                "21 26",
+            ),
+        ],
+    )
+    mechanics = group(
+        "hardware",
+        "Gelenke, Einsätze und Sohlen",
+        [
+            card(
+                "detail_horn_06",
+                "10×",
+                "25T-Horn mit Mittelschraube",
+                "Je ST3215 ein Satz · Lieferumfang prüfen",
+                "01 13",
+            ),
+            card(
+                "thumb_MF105ZZ",
+                "8×",
+                "MF105ZZ · 5 × 10 × 4 mm",
+                "Vier je Bein · Passprobe am Zapfen",
+                "04 05 07 10",
+            ),
+            card(
+                "detail_tail_insert",
+                "19×",
+                "M3-Gewindeeinsatz",
+                "12 in P01, 4 in P07, 2 in P07b, 1 in P14",
+                "02 03",
+            ),
+            card(
+                "detail_sole", "2×", "EPDM-Sohle · 3 mm", "Ein Zuschnitt je Fuß", "04"
+            ),
+        ],
+    )
+    notes = {
+        "M2 × 8": "Passprobe · ohne P03",
+        "M3 × 8": "Hörner, Mainboard und Schale",
+        "M3 × 10": "Ohrenbrücke und Heckklappe",
+        "M3 × 12": "Servokappen und Elektronikträger",
+        "M2,5 × 8": "Mit je einer Mutter · Länge offen",
+        "M3 × 16": "Je eine Nylon-Scheibe und M3-Nyloc-Mutter",
+    }
+    screw_images = {
+        "M2 × 8": "thumb_M2",
+        "M2,5 × 8": "thumb_M25_8",
+        "M3 × 8": "thumb_M3",
+        "M3 × 10": "thumb_M3_10",
+        "M3 × 12": "thumb_M3_12",
+        "M3 × 16": "thumb_M3_16",
+    }
+    fasteners = group(
+        "screws",
+        "Schrauben · Bedarf laut Montageplanung",
+        [
+            card(
+                screw_images[size],
+                f"{sum(q for _, q in uses)}×",
+                size,
+                notes.get(size, "Länge prüfen"),
+                " ".join(n for n, _ in uses),
+            )
+            for size, uses in sorted(screws.items())
+        ],
+    )
+    bench = group(
+        "bench",
+        "Prüfvorrichtung · nur für ein einzelnes Bein",
+        [
+            card(
+                "thumb_P11a",
+                "1×",
+                "P11a · Tischklemme",
+                "Separates Druckteil für den Prüfstand",
+                "22",
+            ),
+            card(
+                "thumb_P11b",
+                "1×",
+                "P11b · Yaw-Aufnahme",
+                "Keine Halterung für den ganzen Roboter",
+                "22",
+            ),
+        ],
+    )
+    return f"""<section class="section-block" id="bom">
+      <h2 class="section-title">Teileübersicht · ein Roboter</h2>
+      <p>Die Mengen gelten für beide Seiten zusammen. Bilder zum Vergrößern antippen. Die Schrittnummer führt direkt zum Einbau.</p>
+      <nav class="stock-links" aria-label="Teilegruppen">
+       <a href="#bom-modules">Servos &amp; Elektronik</a><a href="#bom-tht">THT</a><a href="#bom-wiring">Kabel</a>
+       <a href="#bom-hardware">Mechanik</a><a href="#bom-screws">Schrauben</a><a href="#bom-bench">Prüfstand</a>
+       <a href="#bom-print">3D-Druck</a><a href="#bom-source">Stücklisten</a></nav>
+      {modules}{tht}{wiring}
+      <section id="bom-accessories">{mechanics}{fasteners}
+      <p>Schraubenbilder zeigen die Bauform. Länge unter dem Kopf prüfen. Für P03 und die Ohren ist die Befestigung noch offen.</p>
+      <p><strong>Verbrauchsmaterial</strong> · Elektroniklot, Flussmittel, Entlötlitze, Fixierband, Etiketten, Mini-Kabelbinder, Schrumpfschlauch und Klettband. Optional doppelseitiges Band für P15 und Sekundenkleber für die Ohren.</p>
+      {bench}</section>
+      <section id="bom-source" class="stock-group">
+      <h3>Stücklisten zum Abgleichen</h3>
+      <p>Die Einkaufsdatei zählt Packungen und Reserve. Die Platinenliste enthält auch die oben gezeigten THT-Teile und unbestückte Positionen (DNP). Mengen nicht addieren.</p>
+      <p class="hold">Vor dem Bestellen abgleichen. Einkauf und Bauentwurf unterscheiden sich bei Platinenrevision, Displayanschluss, Akkusteckern, Display-Schrauben und Druckmaterial.</p>
+      {material_register()}</section></section>"""
 
 
 def render_bom_cards() -> str:
@@ -2428,6 +2696,31 @@ def build_html() -> str:
       .hold + .hold {{ margin-top:1mm; }}
       .bom-info {{ padding:1.5mm; }}
     }}
+    .stock-group {{ margin:22px 0; scroll-margin-top:90px; }}
+    .stock-group h3 {{ margin:0 0 12px; }}
+    .stock-note {{ font-size:13px; color:var(--trmk-muted); margin:5px 0; }}
+    .stock-links {{ display:flex; flex-wrap:wrap; align-items:center; gap:5px; font-size:13px; }}
+    .stock-links a {{ font-weight:700; color:#00549f; background:#e5f2ff; padding:5px 9px; border-radius:7px; text-decoration:none; }}
+    .stock-links a:hover {{ text-decoration:underline; }}
+    #bom .bom-info {{ display:flex; flex:1; flex-direction:column; }}
+    #bom .stock-links {{ margin-top:auto; padding-top:6px; }}
+    #bom-source summary {{ padding:14px; cursor:pointer; font-weight:700; }}
+    #bom-source details {{ background:white; border:1px solid #ddd; border-radius:12px; margin:10px 0; }}
+    #bom-source table {{ border-collapse:collapse; width:100%; min-width:630px; font-size:13px; }}
+    #bom-source :is(td,th) {{ text-align:left; padding:7px 10px; border-top:1px solid #eee; }}
+    #bom-source tr:nth-child(even) {{ background:#f4f7fb; }}
+    @media print {{
+      #bom,#bom-accessories,#gauge {{ break-before:page; }}
+      #bom-source,#bom nav {{ display:none; }}
+      #bom .bom-grid {{ grid-template-columns:repeat(4,1fr); }}
+      #bom #bom-tht .bom-grid {{ grid-template-columns:repeat(5,1fr); }}
+      #bom :is(#bom-modules,#bom-wiring,#bom-screws) .bom-grid {{ grid-template-columns:repeat(3,1fr); }}
+      #bom .bom-thumb {{ height:15mm; padding:2px; }}
+      #bom :is(.stock-note,.stock-links,.bom-name,.bom-qty) {{ font-size:8pt; line-height:1.2; }}
+      #bom .stock-group {{ margin:3mm 0; }}
+      #bom .stock-links a {{ padding:1px; }}
+      #bom .stock-group h3 {{ margin:2mm 0; }}
+    }}
   </style>
 </head>
 <body>
@@ -2443,7 +2736,11 @@ def build_html() -> str:
         <option value="open-issues">Offene Punkte</option>
         <option value="servo-check">Maßcheck</option>
         <option value="gauge">Schrauben und Einsätze</option>
-        <option value="bom">Druckteile</option>
+        <option value="bom">Alle Teile</option>
+        <option value="bom-tht">THT-Handbestückung</option>
+        <option value="bom-wiring">Kabel und Versorgung</option>
+        <option value="bom-print">Druckteile</option>
+        <option value="bom-source">Einkaufs- und Platinenliste</option>
         {"".join(menu)}
       </select>
       <div class="top-actions">
@@ -2544,12 +2841,14 @@ def build_html() -> str:
 
     {servo_check(CFG)}
 
+    {assembly_inventory()}
+
     <section class="section-block" id="gauge">
       <h2 class="section-title">Schrauben, Inserts &amp; Normteile auf einen Blick</h2>
       {SCREW_GAUGE_SVG}
     </section>
 
-    <section class="section-block" id="bom">
+    <section class="section-block" id="bom-print">
       <h2 class="section-title">3D-Druckteile · {len(BOM_PARTS)} Typen</h2>
       <div class="bom-grid">
         {render_bom_cards()}

@@ -675,6 +675,69 @@ def render_details(scene, meshes):
         plug((-14, -29, knee + 10))
 
     clear_scene_objects(scene)
+    # Identification sketches only. No connector choice or pin order implied.
+    ear = cfg["ears"]
+    length, width, height = ear["servo"]
+    box((0, 0, 0), (length, width, height), "#305881")
+    box((0, 0, height / 2 - 1), (length + 0.1, width + 0.1, 2), "#243848")
+    for sign in (-1, 1):
+        x = sign * ear["servo_ear_pitch"] / 2
+        ring((x, 0, 4), (0, 0, 1), ear["servo_screw_d"] / 2, 2.6, 1.2, "#305881")
+    ring((-length / 4, 0, height / 2 + 1), (0, 0, 1), 0.6, 2, 2, "#EEEEEE")
+    for y in (-1, 0, 1):
+        add_cable(
+            scene,
+            [mm(p) for p in [(7, y, -6), (12, y, -6), (15, y, -3), (19, y, -2)]],
+            "#495469",
+            0.00042,
+        )
+    shot("thumb_DM-S0020", -66, 30)
+    for name, count, jacket in [
+        ("display_lead", 8, "#B8496F"),
+        ("power_lead", 2, "#54687C"),
+    ]:
+        for i in range(count):
+            y = (i - (count - 1) / 2) * 1.8
+            add_cable(
+                scene,
+                [
+                    mm(p)
+                    for p in [
+                        (-23, y, 0),
+                        (-15, y, 0),
+                        (-8, y, 8),
+                        (9, y, 8),
+                        (15, y, 0),
+                        (23, y, 0),
+                    ]
+                ],
+                jacket,
+                0.00082,
+            )
+        if count == 8:
+            box((-24, 0, 0), (6, 17, 5), "#FAFAF9")
+            for i in range(8):
+                box((-27, (i - 3.5) * 2, 0), (0.25, 1.2, 1.5), C_INK)
+        shot("thumb_" + name, -122, 34)
+    for size, diameter, screw_length in [
+        ("M25_8", 2.5, 8),
+        ("M3_10", 3, 10),
+        ("M3_12", 3, 12),
+        ("M3_16", 3, 16),
+    ]:
+        bolt((0, 0, 0), (0, -1, 0), diameter, screw_length)
+        shot("thumb_" + size)
+    # Schematic module, not a mechanical reference. Match the two KiCad headers.
+    box((0, 0, 0), (38, 84, 1.6), "#243848")
+    box((0, 20, 2.4), (19, 21, 3.2), "#ADBCC4")
+    box((0, -13, 1.8), (9, 9, 2), C_INK)
+    for x in (-16.51, 16.51):
+        box((x, 0, -2), (2.54, 31 * 2.54, 2.4), C_INK)
+        for i in range(-15, 16):
+            box((x, 2.54 * i, -3.5), (0.65, 0.65, 10), "#E5BB63")
+    shot("thumb_DevKit", -26, 42)
+    if "--inventory-only" in sys.argv:
+        return
     bearing((0, 0, 0))
     shot("thumb_MF105ZZ")
     bolt((0, 0, 0), (0, -1, 0))
@@ -920,7 +983,7 @@ def render_details(scene, meshes):
 
 
 def main() -> None:
-    if "--details-only" in sys.argv:
+    if "--details-only" in sys.argv or "--inventory-only" in sys.argv:
         render_details(setup_scene(), load_all_meshes(MESH_ZERO))
         return
     render_tht()
