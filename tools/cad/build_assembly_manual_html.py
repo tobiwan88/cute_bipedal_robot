@@ -322,8 +322,22 @@ BOM_PARTS = [
         "14.7 g",
         "petg_25_hip_roll",
     ),
-    ("P04", "Thigh Link (L+R)", "2×", "PETG 4w/15%", "37.4 g", "petg_15_support"),
-    ("P05", "Shin Link (L+R)", "2×", "PETG 4w/15%", "37.4 g", "petg_15_support"),
+    (
+        "P04",
+        "Thigh Link (L+R)",
+        "2×",
+        "PETG 4w/15%",
+        "37.4 g",
+        "petg_15_support_left / petg_15_support_right",
+    ),
+    (
+        "P05",
+        "Shin Link (L+R)",
+        "2×",
+        "PETG 4w/15%",
+        "37.4 g",
+        "petg_15_support_left / petg_15_support_right",
+    ),
     ("P06", "Foot Plate (L+R)", "2×", "PETG 4w/15%", "35.3 g", "petg_15_feet"),
     ("P07", "Stack Carrier", "1×", "PETG 4w/15%", "45.4 g", "petg_15_carrier"),
     ("P07b", "Ear Servo Bridge", "1×", "PETG 4w/15%", "10.7 g", "petg_15_small"),
@@ -575,6 +589,7 @@ def servo_check(cfg: dict) -> str:
       <div class="servo-photos">{photos}</div>
       {servo_sheet(cfg, boss_d)}
       <p><strong>Profil prüfen.</strong> Zwischen den tieferen Flächen A und B liegen {mm(s["axis_case_height"])} mm. Der hintere Aufbau steht ab A um {mm(rise)} mm vor, der vordere ab B um {mm(m["front_pad_rise"])} mm. An den Schraubflächen wurden {mm(m["mount_land_span"])} mm gemessen. Das Modell verteilt die Stufe gleichmäßig auf beide Seiten. Die größte Gehäusedicke beträgt {mm(m["max_housing_thickness"])} mm.</p>
+      <p><strong>Passprobe P16.</strong> Zuerst petg_15_servo_fit drucken. Die offene Aussparung zeigt zu den Buchsen. Den Ring mit der offenen Kante voran über das wellenferne Ende schieben. Alle vier M2-Löcher müssen ohne Aufbiegen fluchten. Die Kabelführung und das Gegenlager separat prüfen.</p>
       <p><strong>Passung P04/P05.</strong> Zwischen den Wangen sind im CAD {mm(m["mount_land_span"] + 2 * clearance)} mm frei. Bei zu engem Sitz den Servo nicht einpressen.</p>
       <p><strong>Bestätigtes Gesamtmaß.</strong> Zapfen bis Horn außen ohne Schraube gemessen {mm(m["pin_to_horn"])} mm. Aus Zapfen, Gehäuse und Horn ergeben sich {mm(s["rear_boss_h"] + s["axis_case_height"] + s["horn_projection"])} mm. Das CAD-Profil über beide Aufbauten ergibt {mm(s["axis_case_height"] + rise + m["front_pad_rise"])} mm. Die Verteilung der Abweichungen ist offen.</p>
       <p><strong>Lochbild prüfen.</strong> Bei gleich großen Löchern von gleicher Kante zu gleicher Kante messen. Das erste Paar liegt auf beiden Seiten {mm(near)} mm von der Wellenachse entfernt. P04 und P05 greifen nur am jeweils weiter entfernten Paar. Die beiden Höhen unterscheiden sich um <strong>{mm(rear - horn)} mm</strong>.</p>

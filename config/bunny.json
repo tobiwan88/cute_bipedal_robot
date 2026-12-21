@@ -64,7 +64,7 @@
               "_doc": "Rows on the bed. R reflects the oriented left mesh. A trailing * requests an outer brim.",
               "filament": {"PETG": "Bambu PETG Matte @BBL P1P 0.4 nozzle", "PLA": "Bambu PLA Matte @BBL P1S 0.4 nozzle"},
               "quality": {
-                "plates": ["petg_15_small", "petg_15_support", "petg_15_feet", "petg_15_carrier",
+                "plates": ["petg_15_servo_fit", "petg_15_small", "petg_15_support_left", "petg_15_support_right", "petg_15_feet", "petg_15_carrier",
                            "pla_2w5_ears", "pla_3w15_small", "pla_4w15_shell_front", "pla_4w15_shell_rear"],
                 "process": {"PLA": "0.16mm High Quality @BBL X1C"},
                 "speeds": {
@@ -79,11 +79,13 @@
                 }
               },
               "plates": {
+                "petg_15_servo_fit": ["P16"],
                 "petg_25_hip": ["P02L P02R"],
                 "petg_25_hip_roll*": ["P03L P03R"],
                 "petg_35_pelvis": ["P01"],
                 "petg_15_small": ["P01cL P01cR", "P07b"],
-                "petg_15_support*": ["P04L P04R P05L P05R"],
+                "petg_15_support_left*": ["P04L", "P05L"],
+                "petg_15_support_right*": ["P04R", "P05R"],
                 "petg_15_feet*": ["P06L P06R"],
                 "petg_15_carrier*": ["P07"],
                 "petg_25_bench": ["P11a P11b"],
@@ -99,6 +101,7 @@
               "P01c_yaw_servo_cap":   {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "z_up",   "supports": "none"},
               "P02_hip_yaw_bracket":  {"material": "PETG", "walls": 4, "infill_pct": 25, "orient": "flip", "supports": "none"},
               "P03_hip_roll_bracket": {"material": "PETG", "walls": 4, "infill_pct": 25, "orient": "y_up", "supports": "tree, including on model"},
+              "P16_servo_fit":        {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "flip", "supports": "none"},
               "P04_thigh":            {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "x_down", "supports": "build plate only, under the servo pocket roof (both clevis plates flat on bed)"},
               "P05_shin":             {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "x_down", "supports": "build plate only, under the servo pocket roof (both clevis plates flat on bed)"},
               "P06_foot":             {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "z_up",   "rotate_xy": true, "supports": "build plate only, under the pad pocket"},

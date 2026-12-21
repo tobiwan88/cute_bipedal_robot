@@ -1,6 +1,7 @@
-# written by gen/gen_pelvis.py and gen/gen_bench.py (sc_build.py runs the generators);
+# written by the generators in project.json (sc_build.py runs the generators);
 # all other recipes (P04, P05, P06, P07, P08a, P08b, P10, P10i, P12, P14, P15, _link, assemblies) are direct SolidCraft JSON files in git
 P01_pelvis_base.json
 P01c_yaw_servo_cap.json
 P11a_bench_clamp.json
 P11b_bench_leg_mount.json
+P16_servo_fit.json
