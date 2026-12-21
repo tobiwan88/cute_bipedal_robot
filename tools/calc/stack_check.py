@@ -66,7 +66,26 @@ def mjcf_mass_g(path):
     )
 
 
+def check_idler(cfg):
+    bearing = cfg["idler_bearing"]
+    servo = cfg["servo_sts3215"]
+    # Centered servo, flange seated against the outside of the clevis.
+    reach = servo["case_height"] / 2 + servo["rear_boss_h"]
+    insertion = bearing["width"] - bearing["flange_thickness"]
+    for part, wall in (
+        ("P03-P05", cfg["print"]["wall"]),
+        ("P06", cfg["foot"]["tab_wall"]),
+    ):
+        gap = cfg["link"]["clevis_inner"] / 2 + wall - insertion - reach
+        row(
+            "WARN" if gap >= 0 else "OK",
+            f"{part} {bearing['model']} reach",
+            f"centered pin to inner ring gap {gap:.2f} mm (negative = overlap)",
+        )
+
+
 def check(cfg, req, mjcf=None):
+    check_idler(cfg)
     vs = req["vertical_stack_mm"]
     s = stack(cfg["legs"])
     for k in (

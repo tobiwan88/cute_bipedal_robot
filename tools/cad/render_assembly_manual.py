@@ -609,12 +609,19 @@ def render_details(scene, meshes):
         obj = add_mesh_obj(scene, mesh, "ring", color, mm(p))
         obj.rotation_euler = Vector(axis).to_track_quat("Z", "Y").to_euler()
 
+    bearing_spec = cfg["idler_bearing"]
+    depth = bearing_spec["width"]
+    flange = bearing_spec["flange_thickness"]
+    inset = depth / 2 - flange
+
     def bearing(p, axis=(0, -1, 0)):
-        # Illustrative flange and shield; only bore, OD and width are nominal.
-        ring(p, axis, 2.5, 3.3, 4, "#DCE7EC")
-        ring(p, axis, 3.3, 4.4, 3.6, "#82E2BA")
-        ring(p, axis, 4.4, 5, 4, C_NEW_SECOND)
-        ring(Vector(p) + Vector(axis) * 1.7, axis, 4.4, 6, 0.62, C_NEW_SECOND)
+        # Illustrative race and shield boundaries.
+        ring(p, axis, bearing_spec["bore"] / 2, 3.5, depth, "#DCE7EC")
+        ring(p, axis, 3.5, 4.4, depth - 0.4, "#82E2BA")
+        outer = bearing_spec["od"] / 2
+        ring(p, axis, 4.4, outer, depth, C_NEW_SECOND)
+        center = Vector(p) + Vector(axis) * ((depth - flange) / 2)
+        ring(center, axis, outer, bearing_spec["flange_d"] / 2, flange, C_NEW_SECOND)
 
     def bolt(p, axis, d=2, length=8):
         def cyl(distance, r, h, c):
@@ -739,7 +746,7 @@ def render_details(scene, meshes):
     if "--inventory-only" in sys.argv:
         return
     bearing((0, 0, 0))
-    shot("thumb_MF105ZZ")
+    shot("thumb_MF106ZZ")
     bolt((0, 0, 0), (0, -1, 0))
     shot("thumb_M2")
     bolt((0, 0, 0), (0, -1, 0), 3)
@@ -809,7 +816,7 @@ def render_details(scene, meshes):
         part(key, (0, 0, shift), C_NEW_PRIMARY)
         motor()
         routed()
-        bearing((0, -rim + 2, knee))
+        bearing((0, -rim + inset, knee))
         mx = servo["mount_grid_bottom"][1] / 2
         for x in (-mx, mx):
             bolt((x, -cheek, rear_z), (0, -1, 0))
@@ -843,7 +850,7 @@ def render_details(scene, meshes):
     for key in ("l_P05_shin", "l_P04_thigh", "l_P15_shin_cover"):
         part(key, color=C_PLA if "P15" in key else C_PETG)
     motor(knee)
-    bearing((0, -rim + 2, knee))
+    bearing((0, -rim + inset, knee))
     plug((-socket_x, plug_y, knee + dz))
     wire(
         [
@@ -868,7 +875,7 @@ def render_details(scene, meshes):
                     obj.location.y -= legs["hip_spacing"] / 1000
             sign = 1 if right and mirror else -1
             base = -legs["hip_spacing"] if right else 0
-            bearing((0, base + sign * (rim - 2), knee), (0, sign, 0))
+            bearing((0, base + sign * (rim - inset), knee), (0, sign, 0))
             add_arrow(
                 scene,
                 mm((0, base + sign * 53, knee)),

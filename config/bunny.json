@@ -36,12 +36,13 @@
     "stall_torque_nm": 2.94, "max_speed_rad_s": 5.0,
     "_verify": "Verified on Waveshare ST3215 #1 + ST3215.step: body 45.23 x 24.73, case_height 29.0 (28.6-28.8 measured) + 3.0 mm rear_step (20.0 x 13.0 at z=22.75, total 32.0), dual 5264 sockets 19.0 x 5.0 at z=14.0, aluminum horn Ø20.0 x 3.0 (inner bore 6.0)"
   },
+  "idler_bearing": {"model": "MF106ZZ", "bore": 6.0, "od": 10.0, "width": 3.0, "flange_d": 11.2, "flange_thickness": 0.6},
   "print": {"clearance": 0.2, "wall": 3.5, "wire_channel": 10.0, "insert_hole_m3": 4.2, "m3_clear": 3.4, "m2_clear": 2.4,
             "bearing_seat_d": 10.1, "m5_clear": 5.5, "m8_clear": 8.6, "m8_nut_af": 13.3, "m8_nut_h": 6.5,
             "line_width": 0.45, "overhang_max_deg": 45.0, "slide_clearance": 0.15, "screw_slide_clear": 3.4, "screw_locate_d": 3.2, "friction_plug": 0.05, "m3_nyloc_pocket": [5.9, 4.2],
             "_line_width": "extrusion line width of the P1S 0.4 profile; shell.wall = 4 lines (D47). overhang_max_deg: steepest unsupported overhang from vertical (head checks). slide_clearance: per side for a printed pin turning in a printed bore (ear hub 8.0 in 8.3). screw_slide_clear: bore a screw turns in (= m3_clear, arm axle). screw_locate_d: bore that centres an M3 screw (arm boss). friction_plug: interference per side of a printed push-on fit (ear D-spigot, break-away). m3_nyloc_pocket: [across flats, depth] of the hex pocket for an M3 nyloc nut (nut size UNVERIFIED until measured on the fit coupon P13). D48",
             "_wire_channel": "spec section 3 rule (>= wire_channel recessed channel under every servo pocket); no feature reads it: the link recipe's gaps row reports the free space (KNOWN under L1 of the leg drawing sheet, pinned)",
-            "_bearing_seat_d": "MF105ZZ seat; set from coupon C1 (DFM 2026-12-03); 13.3 nut AF from DFM A4",
+            "_bearing_seat_d": "MF106ZZ seat; set from coupon C1 (DFM 2026-12-03); 13.3 nut AF from DFM A4",
             "mass_model": {
               "_doc": "m = rho * (A * t_shell + (V - A * t_shell) * f_core), V/A from SolidCraft; fitted to Bambu Studio slicer masses by slice_mass.py --fit --write",
               "2w5": {"t_shell": 0.86, "f_core": 0.05, "n": 1, "parts": ["P10_ear"], "residual_pct": [-0.0]},
@@ -177,7 +178,7 @@
       {"item": "P05 shin (PETG 4w15)", "group": "leg", "qty": 1, "each_g": 37.4, "source": "cad (SolidCraft STL, PETG 4w15 model)", "maps_to": "shin_P05"},
       {"item": "P06 foot (PETG 4w15)", "group": "leg", "qty": 1, "each_g": 35.3, "source": "cad (SolidCraft STL, PETG 4w15 model)", "maps_to": "foot_P06"},
       {"item": "P15 leg covers (2 per leg, 1.2 mm PLA, D59)", "group": "leg", "qty": 2, "each_g": 13.7, "source": "cad (SolidCraft STL 11.0 cm3 x 1.24 g/cm3 PLA solid upper bound)", "maps_to": "per_body_extra"},
-      {"item": "Idler bearings MF105ZZ", "group": "leg", "qty": 4, "each_g": 1.2, "source": "estimate", "maps_to": "per_body_extra"},
+      {"item": "Idler bearings MF106ZZ", "group": "leg", "qty": 4, "each_g": 1.2, "source": "estimate", "maps_to": "per_body_extra"},
       {"item": "Leg screws + inserts", "group": "leg", "qty": 1, "each_g": 15.0, "source": "estimate", "maps_to": "per_body_extra"},
       {"item": "Leg bus wiring", "group": "leg", "qty": 1, "each_g": 10.0, "source": "estimate", "maps_to": "per_body_extra"},
       {"item": "EPDM foot pad", "group": "leg", "qty": 1, "each_g": 3.0, "source": "estimate", "maps_to": "per_body_extra"}

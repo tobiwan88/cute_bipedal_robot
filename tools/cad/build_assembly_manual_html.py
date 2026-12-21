@@ -298,8 +298,8 @@ SCREW_GAUGE_SVG = """<svg viewBox="0 0 920 130" class="gauge-svg" xmlns="http://
   <g transform="translate(796, 48)">
     <circle cx="18" cy="18" r="15" fill="#00A859" stroke="#22182C" stroke-width="2"/>
     <circle cx="18" cy="18" r="7" fill="#F7F6F2" stroke="#22182C" stroke-width="1.5"/>
-    <text x="0" y="54" font-family="Fira Code,monospace" font-weight="600" font-size="11.5" fill="#22182C">MF105ZZ</text>
-    <text x="0" y="70" font-family="Inter,sans-serif" font-size="10.5" fill="#554A61">8× Lager 5×10×4</text>
+    <text x="0" y="54" font-family="Fira Code,monospace" font-weight="600" font-size="11.5" fill="#22182C">MF106ZZ</text>
+    <text x="0" y="70" font-family="Inter,sans-serif" font-size="10.5" fill="#554A61">8× Lager 6×10×3</text>
   </g>
 </svg>"""
 
@@ -541,7 +541,7 @@ def servo_check(cfg: dict) -> str:
         <tbody>{table}</tbody></table></div>
       <p class="diagram-note">Differenz = Druckteil minus Servo. Ein negativer Wert bei Breite oder Dicke zeigt eine Engstelle. Bei den Lochhöhen zählt der Versatz. Die Eingaben gelten nur für diese Ansicht und lassen sich mitdrucken.</p>
       <p><strong>Am Druckteil prüfen.</strong> Miss die engste Stelle zwischen den Wangen. Der Absatz muss im offenen Ausschnitt laufen. Die Fensterhöhe ist das Maß des CAD-Schnitts. Bei offener Unterkante prüfst du die Oberkante bei {mm(s["connector_window_z"] + wh / 2)} mm über der Wellenachse. Der Stecker sitzt tiefer, seine Buchsenmitte liegt bei {mm(s["connector_socket_z"])} mm.</p>
-      <div class="hold"><strong>Gegenlager vor dem Einsetzen prüfen.</strong> Im Servomodell hat der schmale Zapfen Ø {mm(boss_d)} mm. Das MF105ZZ ist mit 5 mm Innendurchmesser angegeben. Miss beide Durchmesser am Original. Wenn der Zapfen größer ist, nicht zusammenpressen. Die reale Passung ist offen.</div>
+      <div class="hold"><strong>Gegenlager noch nicht montieren.</strong> Der CAD-Zapfen hat Ø {mm(boss_d)} mm, das MF106ZZ innen Ø 6 mm. Eine Reduzierhülse gleicht nur den Durchmesser aus. Bei mittigem Servo und außen aufliegendem Flansch erreicht der Zapfen den Innenring nicht. Abstand am Original messen und die Abstützung vor dem Fügen klären.</div>
     </section>"""
 
 
@@ -557,7 +557,7 @@ def link_step(num: str, part: str, joint: str, ids: str, target: str) -> dict:
         "parts": [
             (part, "1×", "Gabel mit Fenster"),
             ("servo", "1×", f"ID {ids}"),
-            ("MF105ZZ", "1×", "Flanschlager · 5 × 10 × 4 mm"),
+            ("MF106ZZ", "1×", "Flanschlager · 6 × 10 × 3 mm"),
             ("5264", "1×", "3-polig · ca. 120 mm"),
             ("M2", "4×", "M2 × 8 · Passprobe"),
         ],
@@ -707,7 +707,7 @@ STEPS: list[dict] = [
         "tip": "Die 15°-Zehenfase zeigt nach vorn (+X) und verhindert das Hängenbleiben an Teppichkanten.",
         "parts": [
             ("P06", "1×", "Fußplatte"),
-            ("MF105ZZ", "1×", "Flanschlager · 5 × 10 × 4 mm"),
+            ("MF106ZZ", "1×", "Flanschlager · 6 × 10 × 3 mm"),
         ],
         "hardware": ["1× EPDM-Pad · 3 mm"],
         "gate": "Vor dem Kleben beide Füße mit den Zehen nach vorn legen. Die beiden Druckvarianten unten vergleichen. Die rechte Seite ist noch nicht festgelegt.",
@@ -745,7 +745,7 @@ STEPS: list[dict] = [
         "chapter_label": "1 · Beine",
         "repeat": "JE BEIN · MENGEN PRO SEITE",
         "title": "Fuß P06 an Unterschenkel P05 koppeln (Sprunggelenk)",
-        "subtitle": "Doppelscherung: Das 25T-Horn überträgt das Drehmoment, das MF105ZZ-Lager stützt die Gegenseite spielfrei ab.",
+        "subtitle": "Doppelscherung: Das 25T-Horn überträgt das Drehmoment, die Abstützung am MF106ZZ ist noch offen.",
         "img": "img/step_06.png",
         "parts": [("P06", "1×", "Vorbereiteter Fuß")],
         "actions": [
@@ -847,7 +847,7 @@ STEPS: list[dict] = [
         "parts": [
             ("P03", "1×", "Hüftsattel"),
             ("servo", "1×", "ID 3 links · 8 rechts"),
-            ("MF105ZZ", "1×", "Flanschlager · 5 × 10 × 4 mm"),
+            ("MF106ZZ", "1×", "Flanschlager · 6 × 10 × 3 mm"),
         ],
         "hardware": ["Befestigung offen"],
         "actions": [
@@ -969,7 +969,7 @@ STEPS: list[dict] = [
         ],
         "actions": [
             "Je ein <code>~100 mm</code> <code>5264</code>-Kabel an Port 1 der Roll-Servos (<strong>ID 2</strong> links / <strong>ID 7</strong> rechts) stecken, dann beide Servos (gold) in die verschraubten <strong>P02</strong>-Käfige einschieben und mit je <code>4× M2 × 8</code> sichern.",
-            "Beide Beine (<strong>P03</strong>-Sattel) von unten auf die Roll-Hörner und die hinteren <code>MF105ZZ</code>-Lager setzen (blaue Pfeile, Fußspitzen nach vorn) und mit je <code>4× M3 × 8</code> an den vorderen Roll-Laschen verschrauben.",
+            "Beide Beine (<strong>P03</strong>-Sattel) von unten auf die Roll-Hörner und die hinteren <code>MF106ZZ</code>-Lager setzen (blaue Pfeile, Fußspitzen nach vorn) und mit je <code>4× M3 × 8</code> an den vorderen Roll-Laschen verschrauben.",
             "Das freie <code>~80 mm</code> Kabel von Hip-Pitch (ID 3/8) an Port 2 des Roll-Servos (ID 2/7) stecken (Spiel für <code>-25°/+35°</code> Roll lassen).",
             "Das freie Kabel jedes Roll-Servos durch den Schlitz derselben Seite in P01 nach oben führen. Links zur ID 1, rechts zur ID 6 legen. Beide Enden beschriften und bis zur Prüfung in Schritt 21 lose lassen.",
         ],
@@ -1553,10 +1553,10 @@ def assembly_inventory() -> str:
                 "01 13",
             ),
             card(
-                "thumb_MF105ZZ",
+                "thumb_MF106ZZ",
                 "8×",
-                "MF105ZZ · 5 × 10 × 4 mm",
-                "Vier je Bein · Passprobe am Zapfen",
+                "MF106ZZ · 6 × 10 × 3 mm",
+                "Vier je Bein · Adapter offen",
                 "04 05 07 10",
             ),
             card(
@@ -1739,9 +1739,9 @@ def render_step_card(s: dict) -> str:
     status = step_status(s)
     gate = f'<div class="hold">{s["gate"]}</div>' if s.get("gate") else ""
     if num in {"04", "05", "06", "07", "09", "10"}:
-        gate += f'<div class="hold"><strong>Vor dem Fügen messen.</strong> CAD-Zapfen Ø {mm(IDLER_DIAMETER)} mm · MF105ZZ innen Ø 5 mm. Ist der Zapfen größer als die Bohrung, hier stoppen. <a href="#servo-check">Zum Maßcheck</a></div>'
+        gate += f'<div class="hold"><strong>Gegenlager nicht montieren.</strong> CAD-Zapfen Ø {mm(IDLER_DIAMETER)} mm · MF106ZZ innen Ø 6 mm. Adapter und axiale Abstützung offen. <a href="#servo-check">Zum Maßcheck</a></div>'
     if status == "Planung":
-        gate = '<div class="hold">Nur zur Planung. Die zugehörige Baugruppe ist noch nicht freigegeben. <a href="#open-issues">Offene Punkte ansehen</a></div>'
+        gate += '<div class="hold">Nur zur Planung. Die zugehörige Baugruppe ist noch nicht freigegeben. <a href="#open-issues">Offene Punkte ansehen</a></div>'
     plan = (
         "<h3>Geplanter Ablauf nach Freigabe</h3>"
         if status == "Planung" or num in {"13", "20", "25"}
