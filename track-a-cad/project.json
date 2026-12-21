@@ -6,6 +6,7 @@
     "track-a-cad/solidcraft/gen/gen_pelvis.py",
     "track-a-cad/solidcraft/gen/gen_bench.py",
     "track-a-cad/solidcraft/gen/gen_servo_fit.py",
-    "track-a-cad/solidcraft/gen/gen_ankle_fit.py"
+    "track-a-cad/solidcraft/gen/gen_ankle_fit.py",
+    "track-a-cad/solidcraft/gen/gen_fit_checks.py"
   ]
 }

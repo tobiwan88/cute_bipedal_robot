@@ -43,6 +43,7 @@
     "stall_torque_nm": 2.94, "max_speed_rad_s": 5.0,
     "_verify": "case_height, main_body_height, rear_step and axis_from_shaft_end retain the legacy fixture references. Measured local dimensions and estimated mounting rise are separate. Pin bore depth unmeasured."
   },
+  "fit": {"increment": 0.1},
   "idler_bearing": {"model": "MF106ZZ", "bore": 6.0, "od": 10.0, "width": 3.0, "flange_d": 11.2, "flange_thickness": 0.6},
   "print": {"clearance": 0.2, "wall": 3.5, "wire_channel": 10.0, "insert_hole_m3": 4.2, "m3_clear": 3.4, "m2_clear": 2.4,
             "bearing_seat_d": 10.1, "m5_clear": 5.5, "m8_clear": 8.6, "m8_nut_af": 13.3, "m8_nut_h": 6.5,
@@ -64,7 +65,7 @@
               "_doc": "Rows on the bed. R reflects the oriented left mesh. A trailing * requests an outer brim.",
               "filament": {"PETG": "Bambu PETG Matte @BBL P1P 0.4 nozzle", "PLA": "Bambu PLA Matte @BBL P1S 0.4 nozzle"},
               "quality": {
-                "plates": ["petg_15_ankle_fit", "petg_15_servo_fit", "petg_15_small", "petg_15_support_left", "petg_15_support_right", "petg_15_feet", "petg_15_carrier",
+                "plates": ["petg_15_gauges", "petg_15_electronics_fit", "petg_15_ankle_fit", "petg_15_servo_fit", "petg_15_small", "petg_15_support_left", "petg_15_support_right", "petg_15_feet", "petg_15_carrier",
                            "pla_2w5_ears", "pla_3w15_small", "pla_4w15_shell_front", "pla_4w15_shell_rear"],
                 "process": {"PLA": "0.16mm High Quality @BBL X1C"},
                 "speeds": {
@@ -79,6 +80,8 @@
                 }
               },
               "plates": {
+                "petg_15_gauges": ["P18 P22"],
+                "petg_15_electronics_fit": ["P19 P20 P21"],
                 "petg_15_ankle_fit": ["P17"],
                 "petg_15_servo_fit": ["P16"],
                 "petg_25_hip": ["P02L P02R"],
@@ -102,7 +105,12 @@
               "P01c_yaw_servo_cap":   {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "z_up",   "supports": "none"},
               "P02_hip_yaw_bracket":  {"material": "PETG", "walls": 4, "infill_pct": 25, "orient": "flip", "supports": "none"},
               "P03_hip_roll_bracket": {"material": "PETG", "walls": 4, "infill_pct": 25, "orient": "y_up", "supports": "tree, including on model"},
-              "P17_ankle_fit":        {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "z_up", "supports": "none"},
+              "P18_bearing_fit": {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "z_up", "rotate_xy": true, "supports": "none"},
+              "P19_display_fit": {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "x_down", "supports": "none"},
+              "P20_board_fit": {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "z_up", "supports": "none"},
+              "P21_plug_fit": {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "flip", "supports": "none"},
+              "P22_fastener_fit": {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "z_up", "supports": "none"},
+              "P17_ankle_fit":        {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "z_up", "rotate_xy": true, "supports": "none"},
               "P16_servo_fit":        {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "flip", "supports": "none"},
               "P04_thigh":            {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "x_down", "supports": "build plate only, under the servo pocket roof (both clevis plates flat on bed)"},
               "P05_shin":             {"material": "PETG", "walls": 4, "infill_pct": 15, "orient": "x_down", "supports": "build plate only, under the servo pocket roof (both clevis plates flat on bed)"},

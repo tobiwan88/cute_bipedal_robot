@@ -1,0 +1,207 @@
+"""Small trial prints for the MF106ZZ, screw fits, display, mainboard and plugs."""
+
+import json
+from pathlib import Path
+
+RECIPES = Path(__file__).resolve().parents[1]
+
+
+def write(part, doc, params, derived, steps):
+    data = {
+        "part": part,
+        "doc": doc,
+        "params": params,
+        "derived": derived,
+        "steps": steps,
+    }
+    (RECIPES / f"{part}.json").write_text(json.dumps(data, indent=2) + "\n")
+
+
+def box(name, dims, center, cut=False):
+    params = {
+        "name": name,
+        "length": dims[0],
+        "width": dims[1],
+        "height": dims[2],
+        "center": center,
+    }
+    if cut:
+        params["operation"] = "cut"
+    else:
+        params["body_name"] = "Part"
+    return {"command": "solid.box", "params": params}
+
+
+def drill(name, diameter, base, height, axis=(0, 0, 1)):
+    return {
+        "command": "solid.cylinder",
+        "params": {
+            "name": name,
+            "diameter": diameter,
+            "base": base,
+            "height": height,
+            "axis": axis,
+            "operation": "cut",
+        },
+    }
+
+
+def bearings():
+    params = [
+        "print.wall",
+        "print.clearance",
+        "print.bearing_seat_d",
+        "fit.increment",
+        "idler_bearing.width",
+        "idler_bearing.flange_thickness",
+        "idler_bearing.flange_d",
+        "servo_sts3215.rear_pin_d",
+        "servo_sts3215.measured.pin_to_horn",
+        "servo_sts3215.rear_boss_h",
+        "foot.bearing_servo_gap",
+        "foot.tab_wall",
+        "link.clevis_inner",
+    ]
+    derived = [
+        ["pitch", "idler_bearing_flange_d + 2*print_clearance + print_wall"],
+        ["seat", "idler_bearing_width - idler_bearing_flange_thickness"],
+        ["guide", "servo_rear_boss_h - foot_bearing_servo_gap + 2*print_clearance"],
+        [
+            "depth",
+            "link_clevis_inner/2 + foot_tab_wall - servo_measured_pin_to_horn/2 + guide - 2*print_clearance",
+        ],
+    ]
+    # Same horizontal bore direction, flange stop and open pin guide as P17.
+    steps = [box("Strip", ["5*pitch", "depth", "pitch"], [0, "-depth/2", "pitch/2"])]
+    for i in range(-2, 3):
+        x = f"{i}*pitch"
+        steps.extend(
+            [
+                drill(
+                    f"Seat{i + 3}",
+                    f"print_bearing_seat_d + ({i})*fit_increment",
+                    [x, "-depth - 1 mm", "pitch/2"],
+                    "depth + 2 mm",
+                    (0, 1, 0),
+                ),
+                drill(
+                    f"Flange{i + 3}",
+                    "idler_bearing_flange_d + 2*print_clearance",
+                    [x, "-depth - 1 mm", "pitch/2"],
+                    "depth - seat + 1 mm",
+                    (0, 1, 0),
+                ),
+                box(
+                    f"Guide{i + 3}",
+                    ["servo_rear_pin_d + 2*print_clearance", "guide + 1 mm", "pitch"],
+                    [x, "(1 mm - guide)/2", "pitch"],
+                    True,
+                ),
+            ]
+        )
+    steps.append(
+        box(
+            "LargestEnd",
+            ["print_wall", "depth + 2 mm", "print_wall"],
+            ["5*pitch/2", "-depth/2", "pitch"],
+            True,
+        )
+    )
+    write(
+        "P18_bearing_fit",
+        "Horizontal seats ascending to notched end. Flange faces the larger opening. Remove a sample before testing the next.",
+        params,
+        derived,
+        steps,
+    )
+
+
+def fasteners():
+    params = [
+        "print.insert_hole_m3",
+        "print.m2_clear",
+        "print.m3_clear",
+        "print.wall",
+        "fit.increment",
+        "pelvis.insert_boss[0]",
+        "pelvis.insert_boss[1]",
+    ]
+    derived = [["pitch", "pelvis_insert_boss_0 + print_wall"], ["base_t", "print_wall"]]
+    steps = [box("Strip", ["5*pitch", "pitch", "base_t"], [0, 0, "base_t/2"])]
+    for i in range(-1, 2):
+        x = f"{i}*pitch"
+        steps.append(
+            {
+                "command": "solid.cylinder",
+                "params": {
+                    "name": f"Boss{i + 2}",
+                    "diameter": "pelvis_insert_boss_0",
+                    "height": "pelvis_insert_boss_1",
+                    "base": [x, 0, "base_t"],
+                    "axis": [0, 0, 1],
+                    "operation": "join",
+                },
+            }
+        )
+        steps.append(
+            drill(
+                f"Insert{i + 2}",
+                f"print_insert_hole_m3 + ({i})*fit_increment",
+                [x, 0, "base_t"],
+                "pelvis_insert_boss_1 + 1 mm",
+            )
+        )
+    for d, sign in [("m2", "-"), ("m3", "")]:
+        steps.append(
+            drill(
+                d.upper(),
+                f"print_{d}_clear",
+                [sign + "2*pitch", 0, "-1 mm"],
+                "base_t + 2 mm",
+            )
+        )
+    write(
+        "P22_fastener_fit",
+        "M2 end to M3 end: three ascending M3 insert pilot holes. End holes are screw clearances.",
+        params,
+        derived,
+        steps,
+    )
+
+
+def carrier():
+    src = json.loads((RECIPES / "P07_stack_carrier.json").read_text())
+    for name, prefixes in [
+        ("P19_display_fit", ("LcdPlate", "LcdWindow", "LcdM25")),
+        (
+            "P20_board_fit",
+            (
+                "BoardDeck",
+                "DeckWireCutout",
+                "PcbBoss",
+                "PcbHole",
+                "EarBridgeHole",
+                "ToolAccess",
+            ),
+        ),
+    ]:
+        steps = [
+            step
+            for step in src["steps"]
+            if step["params"].get("name", "").startswith(prefixes)
+        ]
+        steps[0]["params"].pop("targets", None)
+        steps[0]["params"].update(operation="new", body_name="Part")
+        write(
+            name,
+            "P07 carrier features in their original coordinate frame. Check hole alignment and plug access without power.",
+            src["params"],
+            src["derived"],
+            steps,
+        )
+
+
+if __name__ == "__main__":
+    bearings()
+    fasteners()
+    carrier()

@@ -36,22 +36,37 @@ def main():
             }
         )
     recipe = {
-        "part": "P16_servo_fit",
-        "doc": "End slice of the link pocket. Print closed ring face down, open notch up. Slide over the servo tail.",
         "params": ["legs.thigh", *link["params"]],
         "derived": [
             ["length", "legs_thigh", "parent link length"],
             *link["derived"],
-            [
-                "coupon_start",
-                "min(zm2_top, zm2_bot) - link_cheek_wall",
-                "one wall before the first hole centre",
-            ],
         ],
         "steps": steps,
         "checks": [c for c in link["checks"] if c["name"].startswith("servo slides")],
     }
-    (RECIPES / "P16_servo_fit.json").write_text(json.dumps(recipe, indent=2) + "\n")
+    for name, start, doc in (
+        (
+            "P16_servo_fit",
+            "min(zm2_top, zm2_bot) - link_cheek_wall",
+            "Short M2 fit ring",
+        ),
+        (
+            "P21_plug_fit",
+            "servo_mount_grid_axis_offset",
+            "Extended ring includes the complete open connector window",
+        ),
+    ):
+        part = {
+            **recipe,
+            "part": name,
+            "doc": doc
+            + ". Print closed face down. Slide over servo tail, notch toward sockets.",
+            "derived": [
+                *recipe["derived"],
+                ["coupon_start", start, "lower trim plane"],
+            ],
+        }
+        (RECIPES / f"{name}.json").write_text(json.dumps(part, indent=2) + "\n")
 
 
 if __name__ == "__main__":
