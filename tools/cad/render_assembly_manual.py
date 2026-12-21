@@ -512,7 +512,7 @@ def render_details(scene, meshes):
     rim = link["clevis_inner"] / 2 + wall
     foot_rim = link["clevis_inner"] / 2 + foot["tab_wall"]
     half = servo["measured"]["mount_land_span"] / 2
-    cheek = servo["case_height"] / 2 + cfg["print"]["clearance"] + link["cheek_wall"]
+    cheek = half + cfg["print"]["clearance"] + link["cheek_wall"]
     dz = servo["connector_socket_z"]
     socket_x = -servo["connector_socket"][0] / 4
     plug_y = -half - 3

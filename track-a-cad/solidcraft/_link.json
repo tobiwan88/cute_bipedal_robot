@@ -1,7 +1,7 @@
 {
  "doc": "Link template for P04 thigh / P05 shin (DFM 2026-12-03 A2, A3, B5-B8). Link frame: lower servo axis along Y at the origin, link along +Z to the upper (parent) axis at z = length; servo horn side +Y. The servo slides into the cradle from below (no floor stop) and is held by the far M2 pair through both cheeks; connector window in the -Y cheek; closed box spine; clevis faces flush with the spine so the part prints X-down (+X face on the bed). O18-B (D28): bridge gap 6, 5 x 5 bridge chamfers for the knee range, 8 mm clevis skirt (spine side wall to plate outer face under the bridge) for the horn-torque load path. The root fillet edge picks are expressions [0, +-py0, zb] (bridge top meets the clevis plate inner face), evaluated by sc_build.py, so they follow length and bridge gap; the probes rebuild the link at another length and bridge gap and FAIL when the fillet loses its edges. Literal 1, 2, 4, 6 and 10 mm and the multiples of xo in the steps are cut-through overruns of tool bodies; 150, 162, -69, 60, 100, 200 mm and the 0.05 to 2 mm offsets in the checks are keep-out tool sizes and margins. The gaps row shows print.wire_channel (spec section 3), which no feature reads.",
- "params": ["servo_sts3215.body[0]", "servo_sts3215.body[1]", "servo_sts3215.body[2]", "servo_sts3215.case_height",
-            "servo_sts3215.rear_step[0]", "servo_sts3215.rear_step[1]", "servo_sts3215.rear_step[2]", "servo_sts3215.rear_step_z",
+ "params": ["servo_sts3215.body[0]", "servo_sts3215.body[1]", "servo_sts3215.body[2]", "servo_sts3215.measured.mount_land_span",
+            "servo_sts3215.measured.rear_pad[0]", "servo_sts3215.measured.front_pad_width", "servo_sts3215.measured.max_housing_thickness", "servo_sts3215.measured.axis_from_end_approx",
             "servo_sts3215.axis_from_shaft_end", "servo_sts3215.horn_diameter", "servo_sts3215.horn_clearance", "servo_sts3215.horn_thickness",
             "servo_sts3215.horn_bolt_circle", "servo_sts3215.horn_relief_diameter",
             "servo_sts3215.mount_grid_top[0]", "servo_sts3215.mount_grid_top[1]",
@@ -18,9 +18,10 @@
   ["xc", "link_clevis_depth_x/2", "clevis half depth (x), = xo for X-down printing"],
   ["yo", "link_spine_width_y/2", "spine half width (y)"],
   ["z_lo", "-servo_axis_from_shaft_end - print_clearance", "pocket bottom"],
-  ["z_hi", "servo_body_0 - servo_axis_from_shaft_end + print_clearance", "pocket top"],
+  ["z_hi", "servo_body_0 - servo_measured_axis_from_end_approx + print_clearance", "pocket top"],
   ["sweep", "hypot(servo_axis_from_shaft_end, servo_body_1/2)", "radius swept by a servo end about its axis"],
-  ["hc", "servo_case_height/2 + print_clearance", "cheek inner face |y| against 29 mm flat servo case"],
+  ["hc", "servo_measured_mount_land_span/2 + print_clearance", "cheek inner face |y| at ST3215 mounting lands"],
+  ["pad_y", "servo_measured_max_housing_thickness/2 + print_clearance", "relief half span, centered maximum housing envelope"],
   ["hco", "hc + link_cheek_wall", "cheek outer face |y|"],
   ["py0", "link_clevis_inner/2", "clevis plate inner face |y|"],
   ["py1", "py0 + print_wall", "clevis plate outer face |y|"],
@@ -34,9 +35,9 @@
   ["rtrim", "sweep + link_cradle_trim_gap", "cradle trim radius below the axis"]
  ],
  "steps": [
-  {"command": "solid.box", "params": {"length": "xo - hw", "width": "2*yo", "height": "zs0 - zw", "center": ["(xo + hw)/2", 0, "(zs0 + zw)/2"],
+  {"command": "solid.box", "params": {"length": "xo - hw", "width": "2*hco", "height": "zs0 - zw", "center": ["(xo + hw)/2", 0, "(zs0 + zw)/2"],
     "name": "CradleWallFront", "body_name": "Part"}},
-  {"command": "solid.box", "params": {"length": "xo - hw", "width": "2*yo", "height": "zs0 - zw", "center": ["-(xo + hw)/2", 0, "(zs0 + zw)/2"],
+  {"command": "solid.box", "params": {"length": "xo - hw", "width": "2*hco", "height": "zs0 - zw", "center": ["-(xo + hw)/2", 0, "(zs0 + zw)/2"],
     "operation": "join", "name": "CradleWallBack"}},
   {"command": "solid.box", "params": {"length": "2*xo", "width": "link_cheek_wall", "height": "zs0 - sweep", "center": [0, "(hc + hco)/2", "(zs0 + sweep)/2"],
     "operation": "join", "name": "CheekHorn"}},
@@ -73,6 +74,10 @@
     "center": ["-xo + link_spine_wall + link_spine_cap_hole_1/2", 0, "zs0 + link_spine_wall/2"], "operation": "cut", "name": "WireHoleBottom"}},
   {"command": "solid.box", "params": {"length": "link_spine_cap_hole_1", "width": "link_spine_cap_hole_0", "height": "zb - zs1 + link_spine_wall + 2 mm",
     "center": ["-xo + link_spine_wall + link_spine_cap_hole_1/2", 0, "(zs1 - link_spine_wall + zb)/2"], "operation": "cut", "name": "WireHoleTop"}},
+  {"command": "solid.box", "params": {"length": "servo_measured_front_pad_width + 2*print_clearance", "width": "pad_y", "height": "z_hi - zw",
+    "center": [0, "pad_y/2", "(z_hi + zw)/2"], "operation": "cut", "name": "HornPadRelief"}},
+  {"command": "solid.box", "params": {"length": "servo_measured_rear_pad_0 + 2*print_clearance", "width": "pad_y", "height": "z_hi - zw",
+    "center": [0, "-pad_y/2", "(z_hi + zw)/2"], "operation": "cut", "name": "RearPadRelief"}},
   {"command": "solid.box", "params": {"length": "servo_connector_window_0", "width": "link_cheek_wall + 2 mm", "height": "servo_connector_window_1",
     "center": [0, "-(hc + hco)/2", "servo_connector_window_z"], "operation": "cut", "name": "ConnectorWindow"}},
   {"command": "solid.cylinder", "params": {"diameter": "print_m2_clear", "height": "link_cheek_wall + 2 mm", "base": ["servo_mount_grid_top_1/2", "hc - 1 mm", "zm2_top"],
@@ -100,7 +105,7 @@
   {"command": "solid.combine", "params": {"target": "Part", "tools": ["Trim"], "operation": "cut", "name": "CradleTrim"}}
  ],
  "gaps": [
-  {"name": "wire channel beyond the servo far end (print.wire_channel, spec section 3)", "value": "zs0 - (servo_body_0 - servo_axis_from_shaft_end)", "min": "print_wire_channel",
+  {"name": "wire channel beyond the servo far end (print.wire_channel, spec section 3)", "value": "zs0 - (servo_body_0 - servo_measured_axis_from_end_approx)", "min": "print_wire_channel",
    "known": "L1 (leg drawing sheet, not yet in DECISIONS): the 5264 lead leaves through the -Y cheek connector window; decide after servo #1 shows where the sockets exit", "pin_mm": 3.2, "tol_mm": 0.05}
  ],
  "probes": [
@@ -109,11 +114,13 @@
  ],
  "checks": [
   {"name": "servo slides in from below (main case)", "kind": "clear", "steps": [
-    {"command": "solid.box", "params": {"length": "servo_body_1", "width": "servo_case_height", "height": "servo_body_0 - servo_axis_from_shaft_end + 150 mm",
-      "center": [0, 0, "(servo_body_0 - servo_axis_from_shaft_end - 150 mm)/2"], "operation": "cut", "targets": ["Part"]}}]},
-  {"name": "servo slides in from below (rear raised step clears -Y cheek cutout)", "kind": "clear", "steps": [
-    {"command": "solid.box", "params": {"length": "servo_rear_step_0", "width": "servo_rear_step_2", "height": "servo_rear_step_z + servo_rear_step_1/2 + 150 mm",
-      "center": [0, "-(servo_case_height + servo_rear_step_2)/2", "(servo_rear_step_z + servo_rear_step_1/2 - 150 mm)/2"], "operation": "cut", "targets": ["Part"]}}]},
+    {"command": "solid.box", "params": {"length": "servo_body_1", "width": "servo_measured_mount_land_span", "height": "servo_body_0 - servo_measured_axis_from_end_approx + 150 mm",
+      "center": [0, 0, "(servo_body_0 - servo_measured_axis_from_end_approx - 150 mm)/2"], "operation": "cut", "targets": ["Part"]}}]},
+  {"name": "servo slides in from below (both raised pads)", "kind": "clear", "steps": [
+    {"command": "solid.box", "params": {"length": "servo_measured_rear_pad_0", "width": "servo_measured_max_housing_thickness/2", "height": "z_hi - zw",
+      "center": [0, "-servo_measured_max_housing_thickness/4", "(z_hi + zw)/2"], "operation": "cut", "targets": ["Part"]}},
+    {"command": "solid.box", "params": {"length": "servo_measured_front_pad_width", "width": "servo_measured_max_housing_thickness/2", "height": "z_hi - zw",
+      "center": [0, "servo_measured_max_housing_thickness/4", "(z_hi + zw)/2"], "operation": "cut", "targets": ["Part"]}}]},
   {"name": "servo bosses (body[2]) pass below cheeks", "kind": "clear", "steps": [
     {"command": "solid.box", "params": {"length": "servo_body_1", "width": "servo_body_2", "height": "162 mm",
       "center": [0, 0, "-69 mm"], "operation": "cut", "targets": ["Part"]}}]},

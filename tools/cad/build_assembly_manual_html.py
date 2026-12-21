@@ -520,8 +520,8 @@ def servo_check(cfg: dict) -> str:
     s = cfg["servo_sts3215"]
     clearance = cfg["print"]["clearance"]
     m = s["measured"]
-    sw, sh, rise = m["rear_pad"]
-    ww, wh = s["connector_window"]
+    sw, _, rise = m["rear_pad"]
+    wh = s["connector_window"][1]
     near = s["mount_grid_axis_offset"]
     horn = near + s["mount_grid_top"][0]
     rear = near + s["mount_grid_bottom"][0]
@@ -546,10 +546,20 @@ def servo_check(cfg: dict) -> str:
             "Schraubflächen",
             m["mount_land_span"],
             "Innenabstand der Wangen",
-            s["case_height"] + 2 * clearance,
+            m["mount_land_span"] + 2 * clearance,
         ),
-        ("Breite des Absatzes", sw, "Breite des Fensters", ww),
-        ("Höhe des Absatzes", sh, "Höhe des CAD-Ausschnitts", wh),
+        (
+            "Breite des Absatzes",
+            sw,
+            "Breite der hinteren Aussparung",
+            sw + 2 * clearance,
+        ),
+        (
+            "Über beide Aufbauten",
+            m["max_housing_thickness"],
+            "Abstand in den Aussparungen",
+            m["max_housing_thickness"] + 2 * clearance,
+        ),
         ("B · Achse bis fernes M2-Paar", horn, "Hornseite · Lochhöhe", horn),
         ("A · Achse bis fernes M2-Paar", rear, "Fensterseite · Lochhöhe", rear),
     ]
@@ -565,14 +575,14 @@ def servo_check(cfg: dict) -> str:
       <div class="servo-photos">{photos}</div>
       {servo_sheet(cfg, boss_d)}
       <p><strong>Profil prüfen.</strong> Zwischen den tieferen Flächen A und B liegen {mm(s["axis_case_height"])} mm. Der hintere Aufbau steht ab A um {mm(rise)} mm vor, der vordere ab B um {mm(m["front_pad_rise"])} mm. An den Schraubflächen wurden {mm(m["mount_land_span"])} mm gemessen. Das Modell verteilt die Stufe gleichmäßig auf beide Seiten. Die größte Gehäusedicke beträgt {mm(m["max_housing_thickness"])} mm.</p>
-      <p><strong>Passung P04/P05.</strong> Zwischen den Wangen sind im CAD {mm(s["case_height"] + 2 * clearance)} mm frei. Bei zu engem Sitz den Servo nicht einpressen.</p>
+      <p><strong>Passung P04/P05.</strong> Zwischen den Wangen sind im CAD {mm(m["mount_land_span"] + 2 * clearance)} mm frei. Bei zu engem Sitz den Servo nicht einpressen.</p>
       <p><strong>Bestätigtes Gesamtmaß.</strong> Zapfen bis Horn außen ohne Schraube gemessen {mm(m["pin_to_horn"])} mm. Aus Zapfen, Gehäuse und Horn ergeben sich {mm(s["rear_boss_h"] + s["axis_case_height"] + s["horn_projection"])} mm. Das CAD-Profil über beide Aufbauten ergibt {mm(s["axis_case_height"] + rise + m["front_pad_rise"])} mm. Die Verteilung der Abweichungen ist offen.</p>
       <p><strong>Lochbild prüfen.</strong> Bei gleich großen Löchern von gleicher Kante zu gleicher Kante messen. Das erste Paar liegt auf beiden Seiten {mm(near)} mm von der Wellenachse entfernt. P04 und P05 greifen nur am jeweils weiter entfernten Paar. Die beiden Höhen unterscheiden sich um <strong>{mm(rear - horn)} mm</strong>.</p>
       <div class="fit-scroll"><table><caption>Passprobe · Istmaße in mm eintragen</caption>
         <thead><tr><th>Servo</th><th>Soll</th><th>Ist</th><th>Druckteil</th><th>Soll</th><th>Ist</th><th>Differenz</th></tr></thead>
         <tbody>{table}</tbody></table></div>
       <p class="diagram-note">Differenz = Druckteil minus Servo. Ein negativer Wert bei Breite oder Dicke zeigt eine Engstelle. Bei den Lochhöhen zählt der Versatz. Die Eingaben gelten nur für diese Ansicht und lassen sich mitdrucken.</p>
-      <p><strong>Am Druckteil prüfen.</strong> Miss die engste Stelle zwischen den Wangen. Der Absatz muss im offenen Ausschnitt laufen. Die Fensterhöhe ist das Maß des CAD-Schnitts. Bei offener Unterkante prüfst du die Oberkante bei {mm(s["connector_window_z"] + wh / 2)} mm über der Wellenachse. Der Stecker sitzt tiefer, seine Buchsenmitte liegt bei {mm(s["connector_socket_z"])} mm.</p>
+      <p><strong>Am Druckteil prüfen.</strong> Miss die engste Stelle zwischen den Wangen. Beide Aufbauten müssen in den inneren Aussparungen gleiten. Das offene Fenster liegt auf der Buchsenseite. Die Fensterhöhe ist das Maß des CAD-Schnitts. Bei offener Unterkante prüfst du die Oberkante bei {mm(s["connector_window_z"] + wh / 2)} mm über der Wellenachse. Der Stecker sitzt tiefer, seine Buchsenmitte liegt bei {mm(s["connector_socket_z"])} mm.</p>
       <div class="hold"><strong>Gegenlager noch nicht montieren.</strong> Zapfen Ø {mm(boss_d)} mm · MF106ZZ innen Ø {mm(cfg["idler_bearing"]["bore"])} mm. Bei mittigem Servo und außen aufliegendem Flansch erreicht der Zapfen den Innenring nicht. Abstand am Original messen und die Abstützung vor dem Fügen klären.</div>
     </section>"""
 
