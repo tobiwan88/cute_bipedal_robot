@@ -73,7 +73,20 @@ def check_idler(cfg):
     m = servo["measured"]
     local = servo["axis_case_height"]
     total = servo["rear_boss_h"] + local + servo["horn_projection"]
-    near("ST3215 pin to horn", total, m["pin_to_horn"], 0, "remeasure axial stack")
+    near(
+        "ST3215 pin to horn",
+        total,
+        m["pin_to_horn"],
+        0,
+        "individual offsets unresolved",
+    )
+    near(
+        "ST3215 max housing",
+        local + m["rear_pad"][2] + m["front_pad_rise"],
+        m["max_housing_thickness"],
+        0,
+        "check pad heights relative to A/B",
+    )
     opening = servo["case_height"] + 2 * cfg["print"]["clearance"]
     lands = local + 2 * m["mount_rise_approx"]
     row(
