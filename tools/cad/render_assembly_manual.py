@@ -837,6 +837,85 @@ def render_details(scene, meshes):
         obj.scale = (0.001,) * 3
         obj.color = hex_rgba(C_PETG)
         shot("thumb_" + code.split("_")[0], 37, 26)
+    # Torso datum is the upper surface of the pelvis plate. Positions follow P07/P07b.
+    origin = Vector(
+        (
+            0,
+            0,
+            _mesh_bounds(meshes["P01_pelvis_base"])[0].z
+            + cfg["pelvis"]["thickness"] / 1000,
+        )
+    )
+    ears, lcd = cfg["ears"], cfg["display"]
+    leg_y = ears["bridge_leg_y"]
+
+    def insert(p, normal, color):
+        direction = Vector(normal)
+        ring(
+            Vector(p) + direction * 9,
+            normal,
+            1.5,
+            cfg["print"]["insert_hole_m3"] / 2,
+            5,
+            color,
+        )
+        arrow(Vector(p) + direction * 21, Vector(p) + direction * 12, 0.85)
+
+    part("P07_stack_carrier")
+    for x in (-27, 23):
+        for y in (-40, 40):
+            insert((x, y, 52), (0, 0, 1), C_NEW_SECOND)
+    shot("step_03", 145, 54)
+    part("P07b_ear_bridge")
+    for sign in (-1, 1):
+        insert((-4, sign * leg_y, 48), (0, 0, -1), C_NEW_PRIMARY)
+    shot("detail_bridge_bottom", 67, -37)
+    part("P14_tail")
+    insert((-69.5, 0, 24), (1, 0, 0), C_NEW_ACCENT)
+    shot("detail_tail_insert", 43, 23)
+    part("P07_stack_carrier")
+    for x in (-28, 28):
+        for y in (-30, 30):
+            arrow((x, y, 72), (x, y, 49), 1.25)
+    shot("detail_access", 175, 73)
+    part("P07_stack_carrier")
+    for y in (-1, 1):
+        for z in (-1, 1):
+            cy = y * lcd["mount_grid"][0] / 2
+            cz = 62 + z * lcd["mount_grid"][1] / 2
+            arrow((72, cy, cz), (56, cy, cz), 1.05)
+    shot("detail_lcd_frame", 25, 12, (55, 0, 62), 112)
+    part("face_board", color="#157E77")
+    box((61.5, 0, 62), (1, *lcd["window"]), C_INK)
+    for y in (-1, 1):
+        for z in (-1, 1):
+            add_marker_cyl(
+                scene,
+                mm(
+                    (
+                        61.1,
+                        y * lcd["mount_grid"][0] / 2,
+                        62 + z * lcd["mount_grid"][1] / 2,
+                    )
+                ),
+                (1, 0, 0),
+                lcd["mount_hole_d"] / 2000,
+                0.0003,
+                C_NEW_PRIMARY,
+            )
+    shot("thumb_LCD", 20, 14)
+    part("P07_stack_carrier")
+    part("P07b_ear_bridge", (0, 0, 22), C_NEW_PRIMARY)
+    for sign in (-1, 1):
+        arrow((-4, sign * leg_y, 67), (-4, sign * leg_y, 49), 1.35)
+        bolt((-4, sign * leg_y, 29), (0, 0, -1), 3, 10)
+    shot("detail_bridge", 149, 19)
+    part("P07b_ear_bridge")
+    for sign in (-1, 1):
+        for dy in (-1, 1):
+            y = sign * ears["y_offset"] + dy * ears["servo_ear_pitch"] / 2
+            arrow((-4, y, 95), (-4, y, 83), 0.73)
+    shot("detail_ear_pocket", 84, 62, (-4, ears["y_offset"], 82), 56)
     scene.render.resolution_x, scene.render.resolution_y = 1280, 800
 
 
@@ -1095,12 +1174,12 @@ def main() -> None:
     )
 
     # ------------------------------------------------------------------
-    # STEP 24: Clamshell P08a + P08b + Ears — VISIBLE blue closure arrows outside shell!
+    # STEP 25: Clamshell P08a + P08b + Ears — VISIBLE blue closure arrows outside shell!
     # ------------------------------------------------------------------
     render_step(
         scene,
         z,
-        "step_24.png",
+        "step_25.png",
         base_parts=pelvis_core
         + [
             "P07_stack_carrier",
@@ -1112,6 +1191,8 @@ def main() -> None:
         ],
         new_parts=[
             ("P08a_shell_front", C_NEW_PRIMARY, (0.048, 0, 0)),
+            ("l_P12_arm", C_PLA, (0.048, 0, 0)),
+            ("r_P12_arm", C_PLA, (0.048, 0, 0)),
             ("P08b_shell_rear", C_PLA, (-0.048, 0, 0)),
             ("l_P10_ear", C_PLA, (0, 0, 0.038)),
             ("r_P10_ear", C_PLA, (0, 0, 0.038)),
@@ -1149,20 +1230,6 @@ def main() -> None:
     ]
     leg_upper = ["l_P04_thigh", "l_knee_servo", "l_P15_thigh_cover"]
 
-    # STEP 03: Heat-set inserts into P07 / P07b / P14
-    render_step(
-        scene,
-        z,
-        "step_03.png",
-        base_parts=["P07_stack_carrier"],
-        new_parts=[
-            ("P07b_ear_bridge", C_NEW_PRIMARY, (0, 0, 0)),
-            ("P14_tail", C_NEW_PRIMARY, (0, 0, 0)),
-        ],
-        az=38,
-        el=28,
-        margin=1.2,
-    )
     # STEP 06: Foot P06 coupled to shin P05 (ankle joint)
     render_step(
         scene,
@@ -1277,7 +1344,7 @@ def main() -> None:
         el=22,
         margin=1.25,
     )
-    # STEP 25: Passive paw arms P12 (shown slightly outboard)
+    # STEP 24: Passive paw arms P12 (shown slightly outboard)
     shell_core = torso_core + [
         "P08a_shell_front",
         "P08b_shell_rear",
@@ -1289,8 +1356,8 @@ def main() -> None:
     render_step(
         scene,
         z,
-        "step_25.png",
-        base_parts=shell_core,
+        "step_24.png",
+        base_parts=["P08a_shell_front"],
         new_parts=[
             ("l_P12_arm", C_NEW_PRIMARY, (0, 0.015, 0)),
             ("r_P12_arm", C_NEW_PRIMARY, (0, -0.015, 0)),

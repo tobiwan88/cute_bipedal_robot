@@ -7,8 +7,10 @@ followed by the 26 mechanical/electrical build steps (01-26).
 
 from __future__ import annotations
 
+import argparse
 import json
 import math
+import re
 from html import escape
 from pathlib import Path
 
@@ -136,68 +138,27 @@ SERVO_ID_MAP_SVG = """<svg viewBox="0 0 920 500" class="diagram-svg" xmlns="http
   <text x="460" y="266" text-anchor="middle" font-family="Inter,sans-serif" font-weight="600" font-size="10" fill="#22182C">MITTE 0°</text>
 </svg>"""
 
-WIRING_SVG = """<svg viewBox="0 0 920 390" class="diagram-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="B.U.N.N.Y. Power and Bus Wiring Schematic">
-  <rect width="920" height="390" rx="16" fill="#F7F6F2"/>
-  <rect x="28" y="42" width="176" height="82" rx="14" fill="#FFB703" stroke="#22182C" stroke-width="2.5"/>
-  <text x="116" y="70" text-anchor="middle" font-family="Sora,sans-serif" font-weight="800" font-size="13.5" fill="#22182C">3S LiPo 2200 mAh</text>
-  <text x="116" y="90" text-anchor="middle" font-family="Fira Code,monospace" font-size="10.5" fill="#22182C">11.1–12.6 V · 35C</text>
-  <text x="116" y="109" text-anchor="middle" font-family="Fira Code,monospace" font-size="9.5" fill="#22182C">Deans → XT60 (D16)</text>
-
-  <line x1="204" y1="83" x2="244" y2="83" stroke="#FF5D8F" stroke-width="4.5"/>
-  <rect x="244" y="54" width="136" height="58" rx="12" fill="#FF5D8F" stroke="#22182C" stroke-width="2.5"/>
-  <text x="312" y="79" text-anchor="middle" font-family="Sora,sans-serif" font-weight="800" font-size="13" fill="#22182C">XT60 Loop-Key</text>
-  <text x="312" y="98" text-anchor="middle" font-family="Fira Code,monospace" font-size="10.5" fill="#22182C">Entwurf · offen</text>
-
-  <line x1="380" y1="83" x2="432" y2="83" stroke="#FF5D8F" stroke-width="4.5"/>
-  <text x="406" y="72" text-anchor="middle" font-family="Fira Code,monospace" font-size="9.5" fill="#22182C">18 AWG</text>
-
-  <rect x="432" y="28" width="236" height="334" rx="18" fill="#22182C"/>
-  <rect x="444" y="40" width="212" height="310" rx="12" fill="#2E223B" stroke="rgba(247,246,242,0.18)" stroke-width="1.5"/>
-  <text x="550" y="68" text-anchor="middle" font-family="Sora,sans-serif" font-weight="800" font-size="14" fill="#F7F6F2">60×90 mm Mainboard</text>
-  <text x="550" y="88" text-anchor="middle" font-family="Fira Code,monospace" font-size="10.5" fill="#FFB703">ESP32-S31-DevKitC-3</text>
-
-  <rect x="462" y="106" width="176" height="34" rx="8" fill="#00A859"/>
-  <text x="550" y="128" text-anchor="middle" font-family="Fira Code,monospace" font-weight="600" font-size="11" fill="#22182C">IPD50P04 + INA226 (2 mΩ)</text>
-
-  <rect x="462" y="152" width="176" height="34" rx="8" fill="#0077E6"/>
-  <text x="550" y="174" text-anchor="middle" font-family="Fira Code,monospace" font-weight="600" font-size="11" fill="#FFFFFF">2× SN74LV4T125 · 1 Mbps</text>
-
-  <rect x="462" y="198" width="176" height="34" rx="8" fill="#3C2F4D" stroke="#FFB703" stroke-width="1.5"/>
-  <text x="550" y="220" text-anchor="middle" font-family="Fira Code,monospace" font-size="11" fill="#F7F6F2">LSM6DSV16X IMU (1 kHz)</text>
-
-  <rect x="462" y="244" width="176" height="34" rx="8" fill="#3C2F4D" stroke="#00A859" stroke-width="1.5"/>
-  <text x="550" y="266" text-anchor="middle" font-family="Fira Code,monospace" font-size="11" fill="#F7F6F2">TPS62933 (5V + 4.0V Ears)</text>
-
-  <rect x="462" y="290" width="176" height="34" rx="8" fill="#3C2F4D" stroke="#FF5D8F" stroke-width="1.5"/>
-  <text x="550" y="312" text-anchor="middle" font-family="Fira Code,monospace" font-size="11" fill="#F7F6F2">A.1 = 3V3 · B.1 = GND</text>
-
-  <line x1="668" y1="78" x2="720" y2="78" stroke="#0077E6" stroke-width="4"/>
-  <rect x="720" y="48" width="172" height="58" rx="12" fill="#FFFFFF" stroke="#0077E6" stroke-width="2.5"/>
-  <text x="806" y="72" text-anchor="middle" font-family="Sora,sans-serif" font-weight="700" font-size="13" fill="#22182C">BUS_L · Linkes Bein</text>
-  <text x="806" y="92" text-anchor="middle" font-family="Fira Code,monospace" font-size="11" fill="#0077E6">IDs 1 → 2 → 3 → 4 → 5</text>
-
-  <line x1="668" y1="154" x2="720" y2="154" stroke="#00A859" stroke-width="4"/>
-  <rect x="720" y="124" width="172" height="58" rx="12" fill="#FFFFFF" stroke="#00A859" stroke-width="2.5"/>
-  <text x="806" y="148" text-anchor="middle" font-family="Sora,sans-serif" font-weight="700" font-size="13" fill="#22182C">BUS_R · Rechtes Bein</text>
-  <text x="806" y="168" text-anchor="middle" font-family="Fira Code,monospace" font-size="11" fill="#007A40">IDs 6 → 7 → 8 → 9 → 10</text>
-
-  <line x1="668" y1="230" x2="720" y2="230" stroke="#FFB703" stroke-width="4"/>
-  <rect x="720" y="200" width="172" height="58" rx="12" fill="#FFFFFF" stroke="#FFB703" stroke-width="2.5"/>
-  <text x="806" y="224" text-anchor="middle" font-family="Sora,sans-serif" font-weight="700" font-size="13" fill="#22182C">2.0" ST7789V LCD</text>
-  <text x="806" y="244" text-anchor="middle" font-family="Fira Code,monospace" font-size="10.5" fill="#554A61">8-Pin PH2.0 · SPI2</text>
-
-  <line x1="668" y1="306" x2="720" y2="306" stroke="#FF5D8F" stroke-width="4"/>
-  <rect x="720" y="276" width="172" height="58" rx="12" fill="#FFFFFF" stroke="#FF5D8F" stroke-width="2.5"/>
-  <text x="806" y="300" text-anchor="middle" font-family="Sora,sans-serif" font-weight="700" font-size="13" fill="#22182C">2× DM-S0020 Ohren</text>
-  <text x="806" y="320" text-anchor="middle" font-family="Fira Code,monospace" font-size="10.5" fill="#22182C">J_EAR_L / J_EAR_R · 4.0V</text>
-
-  <rect x="28" y="156" width="352" height="206" rx="14" fill="#FFFFFF" stroke="#22182C" stroke-width="2"/>
-  <text x="48" y="186" font-family="Sora,sans-serif" font-weight="800" font-size="13" fill="#0077E6">KABEL-ZUGENTLASTUNG &amp; ROUTING</text>
-  <text x="48" y="214" font-family="Inter,sans-serif" font-size="12.5" fill="#22182C">• BUS_L / BUS_R durch P01 cable_pass (y = ±60)</text>
-  <text x="48" y="240" font-family="Inter,sans-serif" font-size="12.5" fill="#22182C">• 18 AWG Akku-Kabel unter P07 nach -X führen</text>
-  <text x="48" y="266" font-family="Inter,sans-serif" font-size="12.5" fill="#22182C">• PH2.0 Display-Kabel über P07-Oberkante</text>
-  <text x="48" y="292" font-family="Inter,sans-serif" font-size="12.5" fill="#22182C">• Ohren-Kabel an P07b-Außenstegen entlang</text>
-  <text x="48" y="322" font-family="Fira Code,monospace" font-size="11" fill="#007A40">Kabelbinder bündig abschneiden (Schale P08)</text>
+WIRING_SVG = """<svg viewBox="0 0 820 416" class="diagram-svg" role="img" aria-label="Bestückungsseite mit H1 oben links. Pin 1 liegt links unten und rechts oben.">
+  <rect width="820" height="416" rx="18" fill="#22182c"/>
+  <g font-family="sans-serif" font-size="19" fill="white">
+    <text x="32" y="38" font-weight="bold">Bestückungsseite · H1 oben links · nur Platinenbelegung</text>
+    <g fill="#f3f7fd"><rect x="30" y="61" width="370" height="161" rx="14"/><rect x="420" y="61" width="370" height="161" rx="14"/></g>
+    <g fill="#22182c" font-weight="bold">
+      <text x="52" y="99">J_BUS_L</text><text x="444" y="99">J_BUS_R</text>
+      <text x="52" y="140">Pin 1 unten ↓</text><text x="444" y="140">Pin 1 oben ↑</text>
+      <text x="280" y="104">3   NC</text><text x="280" y="151">2   GND</text><text x="280" y="198">1   DATA</text>
+      <text x="670" y="104">1   DATA</text><text x="670" y="151">2   GND</text><text x="670" y="198">3   NC</text>
+      <circle cx="250" cy="97" r="13" fill="#a2aab5"/><circle cx="250" cy="144" r="13"/><rect x="237" y="178" width="26" height="26" fill="#0077e6"/>
+      <rect x="627" y="84" width="26" height="26" fill="#0077e6"/><circle cx="640" cy="144" r="13"/><circle cx="640" cy="191" r="13" fill="#a2aab5"/>
+    </g>
+    <text x="32" y="259" fill="#ffcd45" font-weight="bold">NC = unbeschaltet · keine Servospannung an den Busbuchsen</text>
+    <g font-family="monospace" font-size="18">
+      <text x="32" y="300">PAD_L_HIP / PAD_R_HIP</text><text x="435" y="300">1 VSERVO       2 GND</text>
+      <text x="32" y="330">PAD_L_KNEE / PAD_R_KNEE</text><text x="435" y="330">1 VSERVO       2 GND</text>
+      <text x="32" y="360">PAD_SRV_IN</text><text x="435" y="360">1 VBAT_SRV_IN  2 GND</text>
+      <text x="32" y="390">PAD_TAP</text><text x="435" y="390">1 VBAT_TAP</text>
+    </g>
+  </g>
 </svg>"""
 
 THT_PARTS = [
@@ -512,6 +473,19 @@ def servo_sheet(cfg: dict, boss: float) -> str:
     return "".join(out) + "</svg>"
 
 
+def rear_idler_diameter() -> float:
+    recipe = json.loads((ROOT / "track-a-cad/solidcraft/ST3215_servo.json").read_text())
+    boss = next(
+        step["params"]["diameter"]
+        for step in recipe["steps"]
+        if step["params"].get("name") == "RearIdlerBoss"
+    )
+    return float(boss.removesuffix(" mm"))
+
+
+IDLER_DIAMETER = rear_idler_diameter()
+
+
 def servo_check(cfg: dict) -> str:
     s = cfg["servo_sts3215"]
     clearance = cfg["print"]["clearance"]
@@ -520,13 +494,7 @@ def servo_check(cfg: dict) -> str:
     near = s["mount_grid_axis_offset"]
     horn = near + s["mount_grid_top"][0]
     rear = near + s["mount_grid_bottom"][0]
-    recipe = json.loads((ROOT / "track-a-cad/solidcraft/ST3215_servo.json").read_text())
-    boss = next(
-        step["params"]["diameter"]
-        for step in recipe["steps"]
-        if step["params"].get("name") == "RearIdlerBoss"
-    )
-    boss_d = float(boss.removesuffix(" mm"))
+    boss_d = IDLER_DIAMETER
     views = [
         ("thumb_servo", "A · Horn und Lochkreis"),
         ("servo_rear", "B · Absatz und Buchsen"),
@@ -601,7 +569,7 @@ def link_step(num: str, part: str, joint: str, ids: str, target: str) -> dict:
             (
                 "detail_bearing",
                 "Lagersitz finden",
-                "Zuerst Zapfen und Lagerbohrung im Maßcheck vergleichen. Die Lasche mit nur einem Loch stützen. Lager mit dem breiten Rand zur Außenseite lose anlegen. Die vier kleinen Löcher gegenüber gehören zum Horn. Prüfe, ob der Zapfen fluchtet und der Rand Platz hat.",
+                "Zapfen und Lagerbohrung vergleichen. Lasche mit einem Loch stützen. Lager lose mit dem Rand nach außen anlegen. Fluchtet der Zapfen? Hat der Rand Platz? Die vier Löcher gegenüber gehören zum Horn.",
             ),
             (
                 "detail_plug",
@@ -621,7 +589,7 @@ def link_step(num: str, part: str, joint: str, ids: str, target: str) -> dict:
             (
                 "detail_m2",
                 "Fensterseite prüfen",
-                "Die zwei kleinen Löcher oberhalb des Fensters müssen mit dem weiter von der Welle entfernten Gewindepaar fluchten. Der Absatz liegt im Ausschnitt, die Buchsen darunter. Das Kabel ist zur Sichtkontrolle ausgeblendet. Das Kabel darf weder unter den Schraubenkopf noch zwischen Servo und Wand geraten.",
+                "Die Löcher über dem Fenster müssen zum Gewindepaar weiter weg von der Welle passen. Der Absatz sitzt im Ausschnitt, die Buchsen darunter. Das ausgeblendete Kabel von Schraubenkopf und Gehäusespalt fernhalten.",
             ),
             (
                 "detail_m2_back",
@@ -642,7 +610,11 @@ def link_step(num: str, part: str, joint: str, ids: str, target: str) -> dict:
     }
 
 
-STEPS = [
+EARS = CFG["ears"]
+DISPLAY = CFG["display"]
+BRIDGE_SPAN = mm(2 * EARS["bridge_leg_y"])
+
+STEPS: list[dict] = [
     # ================= CHAPTER 0: BENCH PREP & HEAT-SET INSERTS =================
     {
         "num": "01",
@@ -651,6 +623,7 @@ STEPS = [
         "title": "Servos IDs 1–10 vergeben & auf 2048 zentrieren",
         "subtitle": "Alle 10 ST3215-Servos erhalten vor dem Einbau ihre feste Bus-ID, Return Delay = 0 und die mechanische Mittelstellung 2048.",
         "svg": SERVO_ID_MAP_SVG,
+        "gate": "Werkbank · Vor Portzugriff, EEPROM-Schreiben und Bewegung jeweils die Freigabe einholen. Die ID-Zuordnung lässt sich vorher stromlos vorbereiten.",
         "parts": [("servo", "10×", "ST3215 12 V")],
         "hardware": [
             "USB-TTL Bus-Adapter",
@@ -660,12 +633,13 @@ STEPS = [
         ],
         "actions": [
             "Immer nur <strong>ein einzelnes ST3215-Servo</strong> gleichzeitig an den Bus-Adapter stecken.",
-            "Mit <code>sts_bench.py --port ... setid 1 &lt;NEU&gt;</code> die IDs <strong>1–5</strong> (Linkes Bein) und <strong>6–10</strong> (Rechtes Bein) vergeben, danach <code>sts_bench.py --port ... delay0 &lt;ID&gt;</code> ausführen.",
-            "Jedes Servo direkt beschriften (<strong>1–10</strong>) und über das Feetech FD-Debug-Tool (oder ein kurzes Bench-Skript) exakt auf Position <strong>2048 (0°)</strong> fahren.",
+            "Mit <code>sts_bench.py --port &lt;PORT&gt; scan</code> die aktuelle ID feststellen. Nur bei genau einer Antwort fortfahren. Ziel-ID aus der Grafik ablesen.",
+            "Nur bei abweichender ID <code>setid &lt;ALT&gt; &lt;NEU&gt;</code> verwenden. Danach erneut scannen und die Ziel-ID bestätigen. Erst dann <code>delay0 &lt;ID&gt;</code> mit demselben Port verwenden. Beide Befehle ändern das Servo-EEPROM.",
+            "Servo mit der bestätigten ID beschriften. Für die Zentrierung im FD-Tool den Positionsmodus und den Zielwert <strong>2048</strong> prüfen. Nur nach Bewegungsfreigabe unbelastet anfahren und Istwert ablesen. Ohne bestätigte Mitte kein Horn montieren. Das Bench-Skript hat keinen Zentrierbefehl.",
             f"Die 25T-Metallhörner (Ø{mm(CFG['servo_sts3215']['horn_diameter'])} mm) für Knie (4/9), Sprunggelenk (5/10), Hip-Pitch (3/8) und Hip-Roll (2/7) gerade (0°) aufstecken. <strong>Die Hip-Yaw-Hörner (ID 1 &amp; 6) noch NICHT montieren</strong> — sie werden erst in Schritt 13 von unten auf den Zapfen unterhalb von P01 gesetzt.",
         ],
         "warn": "Niemals zwei unkonfigurierte Servos (Werks-ID 1) gleichzeitig am Bus konfigurieren!",
-        "tip": "Jedes Servo auf der Werkbank kurz um ±100 Ticks testen, bevor es im Bein verschraubt wird.",
+        "tip": "Vor dem nächsten Servo die Versorgung trennen. Die Etiketten müssen auch nach dem Einsetzen noch lesbar sein.",
     },
     {
         "num": "02",
@@ -682,30 +656,43 @@ STEPS = [
             "<strong>4× Äußere Schalen-Bosse (korall):</strong> Bei <code>(±48, ±66)</code> — tragen die 4 Montage-Laschen von <code>P08a</code> und <code>P08b</code>.",
             "Jedes Insert langsam, gerade und bündig mit der Stirnfläche einschmelzen.",
         ],
-        "warn": "Überschüssiges PETG am Rand sofort mit einer flachen Metallklinge plan andrücken, damit P07, P01c und P08a/b spannungsfrei aufliegen!",
+        "warn": "Einsatz abkühlen lassen. Bei schiefem Sitz oder überstehendem Material keine Baugruppe mit den Schrauben auf die Auflage zwingen.",
         "tip": "Nach dem Abkühlen eine M3-Schraube kurz von Hand durch jedes Insert drehen, um saubere Gewindegänge zu prüfen.",
     },
     {
         "num": "03",
         "chapter": "prep",
         "chapter_label": "0 · Werkbank & Gewindeeinsätze",
-        "title": "7× M3 Heat-Set Inserts in P07 (4×), P07b (2×) & P14 (1×) einpressen",
-        "subtitle": "Elektronik-Träger, Ohren-Brücke und Watte-Schwanz erhalten ihre Gewindeeinsätze bei materialgerechter Temperatur.",
-        "img": "img/step_03.png",
+        "title": "Gewindeeinsätze für Träger, Brücke und Schwanz",
+        "subtitle": "Drei Einzelteile, drei Einsetzrichtungen. Zuerst P07 und P07b aus PETG bearbeiten, zum Schluss P14 aus PLA.",
         "parts": [
-            ("P07", "1×", "Stack Carrier (PETG)"),
-            ("P07b", "1×", "Ear Servo Bridge (PETG)"),
-            ("P14", "1×", "Cotton-Tail (Matte PLA)"),
+            ("P07", "1×", "Elektronikträger"),
+            ("P07b", "1×", "Ohrenbrücke"),
+            ("P14", "1×", "Schwanz"),
         ],
-        "hardware": ["7× M3 Insert (Ø4.2 mm)", "PETG ~220 °C", "Matte PLA ~195 °C"],
+        "hardware": ["7× M3-Gewindeeinsatz", "Einsetzspitze für M3"],
+        "panels": [
+            (
+                "step_03",
+                "P07 · von oben",
+                "Vier Einsätze in die erhöhten Sockel setzen. Die benachbarten flachen Bohrungen bleiben als Werkzeugzugang frei.",
+            ),
+            (
+                "detail_bridge_bottom",
+                "P07b · von unten",
+                f"Brücke wenden. Je einen Einsatz in die Stirnfläche der beiden Füße setzen. Abstand von Mitte zu Mitte {BRIDGE_SPAN} mm.",
+            ),
+            (
+                "detail_tail_insert",
+                "P14 · von der flachen Seite",
+                "Spitze auf die für das PLA erprobte Temperatur abkühlen lassen. Den letzten Einsatz mittig und bündig einsetzen.",
+            ),
+        ],
         "actions": [
-            "<strong>P07 Stack Carrier (4× grün, PETG ~220 °C):</strong> 4× M3 Inserts von oben in die 4 erhöhten Mainboard-Bosse (<code>50 × 80 mm</code> Raster) einschmelzen.",
-            "<strong>P07b Ear Servo Bridge (2× PETG ~220 °C):</strong> 2× M3 Inserts von unten in die beiden Standfüße (<code>y = ±48.5 mm</code>) einschmelzen — hier greifen später die <code>M3 × 10</code> Schrauben von unterhalb des P07-Decks.",
-            "<strong>Lötkolben auf ~195 °C abkühlen lassen</strong> (für Matte PLA).",
-            "<strong>P14 Cotton-Tail (1× korall, Matte PLA ~195 °C):</strong> 1× M3 Insert senkrecht in die flache Rückseite des Watte-Schwanzes pressen.",
+            "Nach dem Abkühlen alle sieben Einsätze auf geraden Sitz prüfen. Eine M3-Schraube muss sich von Hand ansetzen lassen.",
+            "P07b probeweise auf die Randbohrungen von P07 stellen. Beide Füße müssen gleichzeitig flach aufliegen und die Gewinde mittig über den Löchern stehen.",
         ],
-        "warn": "Bei Matte PLA (P14) unbedingt auf ~195 °C reduzieren! Zu hohe Temperatur verformt die dünne Kugeloberfläche.",
-        "tip": "Damit sind alle 19 M3 Heat-Set Inserts im gesamten Roboter fertig eingesetzt.",
+        "warn": "Bei Versatz die Druckversionen vergleichen. Die Brücke nicht mit den Schrauben in Position ziehen.",
     },
     # ================= CHAPTER 1: LEGS (2x L + R MIRRORED, UP TO P03) =================
     {
@@ -747,7 +734,7 @@ STEPS = [
         ],
         "actions": [
             "Vor dem Kleben die gewählte Seite mit Servo und Horn abgleichen. Die vier kleinen Bohrungen müssen zum Horn zeigen.",
-            "Folie abziehen und das Pad von einer Kante zur anderen in die Tasche drücken. Bei 3 mm Padstärke und 2 mm Taschentiefe bleibt 1 mm Überstand.",
+            "Erst nach Freigabe der Druckvariante die Folie abziehen und das Pad von einer Kante zur anderen in die Tasche drücken. Bei 3 mm Padstärke und 2 mm Taschentiefe bleibt 1 mm Überstand.",
         ],
     },
     link_step("05", "P05", "Sprunggelenk", "5 links · 10 rechts", "Knie, ID 4 / 9"),
@@ -763,9 +750,9 @@ STEPS = [
         "actions": [
             "Vorbereiteten Fuß <strong>P06</strong> (gold) von unten über das Sprunggelenk-Servo in <strong>P05</strong> führen.",
             "<strong>Ausrichtung prüfen:</strong> 15°-Zehenfase zeigt nach vorn (<code>+X</code>). 4-Loch-Lasche liegt am 25T-Horn an, Lager-Lasche auf dem hinteren Idler-Zapfen.",
-            "Mit <code>4× M3 × 8</code> (14 mm Lochkreis) über Kreuz festschrauben.",
+            "Alle vier Bohrungen am Horn zur Deckung bringen. Die M3 × 8 nur anlegen. Bei Versatz den Fuß abnehmen und die Hornstellung prüfen.",
         ],
-        "tip": "Bei Servoposition 2048 steht der Unterschenkel im 90°-Winkel senkrecht auf der Fußsohle.",
+        "gate": "Passprobe · Die Servomitte allein legt den Fußwinkel nicht fest. Hornstellung und Flanschseite am Original prüfen. Nichts festziehen.",
         "panels": [
             (
                 "step_06",
@@ -775,7 +762,7 @@ STEPS = [
             (
                 "detail_horn_06",
                 "Vier Schrauben über Kreuz",
-                "Alle vier M3 × 8 zunächst locker ansetzen. Abwechselnd gegenüberliegende Schrauben anziehen. Die Lasche muss flach aufliegen.",
+                "Alle vier M3 × 8 zunächst locker ansetzen. Erst nach Freigabe über Kreuz anziehen. Die Lasche muss flach aufliegen.",
             ),
         ],
         "extra": [("M3", "4×", "M3 × 8 · Horn")],
@@ -784,6 +771,7 @@ STEPS = [
     link_step("07", "P04", "Knie", "4 links · 9 rechts", "Hüfte, ID 3 / 8"),
     {
         "num": "08",
+        "gate": "Passprobe · Hülsen lose lassen. Den Zugang zur zweiten Kniebuchse mit beiden Hülsen prüfen.",
         "chapter": "legs",
         "chapter_label": "1 · Beine · inkl. Kabelführung",
         "repeat": "JE BEIN · MENGEN PRO SEITE",
@@ -794,14 +782,14 @@ STEPS = [
         "hardware": ["Optional: schmaler Streifen Schaumband"],
         "warn": "Diesen Schritt nicht überspringen — nach dem Verschrauben des Knie- und Hüftgelenks lässt sich die geschlossene Hülse P15 nicht mehr aufschieben! Hinweis: P15 hat keine Rastnasen; falls die Hülse nach unten rutscht, innen mit einem kleinen Streifen doppelseitigem Klebeband fixieren.",
         "actions": [
-            "Freies Kabelende zuerst durch die offene Hülse führen. Das Kabel flach neben das Lager legen. Den Stecker oben festhalten.",
+            "Pro Bein zwei gleiche P15 bereitlegen. Zuerst eine über P05 vor Schritt 09, die zweite über P04 vor Schritt 11. Jeweils das freie Kabelende von unten durch die Hülse fädeln und oben festhalten.",
             "Hülse zunächst nur lose von oben über die Gabel führen. Mit einem losen Gegenstecker prüfen, ob die zweite Kniebuchse noch erreichbar ist.",
             "Bei blockierter Buchse die Hülse wieder abnehmen. Anschlussreihenfolge klären, bevor du das Gelenk schließt. Erst bei freiem Zugang an P04 wiederholen.",
         ],
         "panels": [
             (
                 "step_08",
-                "Hülse einfädeln",
+                "P15 von oben aufschieben",
                 "Die goldene Hülse kommt von oben. Das Kabel gehört in die Hülse, außerhalb des Gelenkspalts.",
             ),
             (
@@ -813,6 +801,7 @@ STEPS = [
     },
     {
         "num": "09",
+        "gate": "Passprobe · Nur lose zusammenstecken. Solange Lagerseite und Kabelführung offen sind, keine Gelenkschrauben festziehen.",
         "chapter": "legs",
         "chapter_label": "1 · Beine · inkl. Kabelführung",
         "repeat": "JE BEIN · MENGEN PRO SEITE",
@@ -821,9 +810,9 @@ STEPS = [
         "img": "img/step_09.png",
         "parts": [("P05", "1×", "Unterschenkel + Cover + Fuß")],
         "actions": [
-            "Obere Clevis von <strong>P05_shin</strong> über das Knie-Servo in <strong>P04_thigh</strong> setzen und mit <code>4× M3 × 8</code> am Knie-Horn festschrauben.",
+            "Die Gabel oben am Unterschenkel P05 über das Knie des Oberschenkels P04 setzen. Die Seite mit vier Löchern gehört ans Horn, die Lagerseite an den gegenüberliegenden Zapfen.",
             "<strong>Kabel-Verbindung:</strong> Das von unten kommende <code>5264</code>-Kabel (ID 5 / ID 10) mit einer sanften <strong>Biegeschlaufe</strong> (hellblau) an Port 2 des Knie-Servos (ID 4 / ID 9) anstecken.",
-            "Knie stromlos über <code>0° bis +110°</code> schwenken: Das Kabel darf bei <code>110°</code> weder spannen noch im Gelenkspalt einklemmen.",
+            "Das Knie stromlos und ohne Kraft nur im freien Bereich bewegen. Beobachte den Bogen beim Beugen und Strecken. Bei Zug, Reibung oder Kontakt zum Gelenk sofort anhalten.",
         ],
         "panels": [
             (
@@ -834,7 +823,7 @@ STEPS = [
             (
                 "detail_horn_09",
                 "Vier Schrauben über Kreuz",
-                "Alle vier M3 × 8 zunächst locker ansetzen. Abwechselnd gegenüberliegende Schrauben anziehen. Die Lasche muss flach aufliegen.",
+                "Alle vier M3 × 8 zunächst locker ansetzen. Erst nach Freigabe über Kreuz anziehen. Die Lasche muss flach aufliegen.",
             ),
             (
                 "detail_loop",
@@ -876,7 +865,7 @@ STEPS = [
         "img": "img/step_11.png",
         "parts": [("P03", "1×", "Hüft-Pitch-Einheit")],
         "actions": [
-            "Die <strong>P03</strong>-Einheit von oben in die obere Clevis von <strong>P04_thigh</strong> einsetzen und mit <code>4× M3 × 8</code> am Pitch-Horn verschrauben.",
+            "P03 von oben zwischen die beiden Laschen am Oberschenkel P04 setzen. Erst Lager und Zapfen ausrichten, dann die vier Bohrungen am Horn vergleichen. Nach Freigabe mit <code>4× M3 × 8</code> befestigen.",
             "<strong>Kabel-Verbindung:</strong> Das aus dem Oberschenkel kommende <code>5264</code>-Kabel (ID 4 / ID 9) mit Bewegungsschlaufe (<code>±60°</code> Pitch-Bereich) an das Hip-Pitch-Servo (ID 3 / ID 8) stecken.",
         ],
         "panels": [
@@ -888,7 +877,7 @@ STEPS = [
             (
                 "detail_horn_11",
                 "Vier Schrauben über Kreuz",
-                "Alle vier M3 × 8 zunächst locker ansetzen. Abwechselnd gegenüberliegende Schrauben anziehen. Die Lasche muss flach aufliegen.",
+                "Alle vier M3 × 8 zunächst locker ansetzen. Erst nach Freigabe über Kreuz anziehen. Die Lasche muss flach aufliegen.",
             ),
         ],
         "extra": [("M3", "4×", "M3 × 8 · Horn")],
@@ -917,7 +906,7 @@ STEPS = [
     {
         "num": "13",
         "chapter": "pelvis",
-        "chapter_label": "2 · Becken & Hochzeit",
+        "chapter_label": "2 · Becken & Beine",
         "title": "Beide Hip-Yaw-Servos (ID 1 & 6) in P01 einsetzen & Hörner aufstecken",
         "subtitle": "Die Hüft-Yaw-Servos sitzen mit der Welle nach unten im Becken. Das CAD zeigt das Horn bereits montiert. Die 25T-Hörner werden anschließend von unten auf den Vielzahn-Zapfen gesetzt.",
         "img": "img/step_13.png",
@@ -938,7 +927,7 @@ STEPS = [
     {
         "num": "14",
         "chapter": "pelvis",
-        "chapter_label": "2 · Becken & Hochzeit",
+        "chapter_label": "2 · Becken & Beine",
         "title": "Druckkappen P01c auf die Yaw-Servos schrauben",
         "subtitle": "Die beiden Kappen verschrauben sich in die 4 blauen M3-Inserts aus Schritt 02 und leiten Landestöße auf Druck ins Becken.",
         "img": "img/step_14.png",
@@ -953,7 +942,7 @@ STEPS = [
     {
         "num": "15",
         "chapter": "pelvis",
-        "chapter_label": "2 · Becken & Hochzeit",
+        "chapter_label": "2 · Becken & Beine",
         "title": "Leere Hüft-Käfige P02 zuerst an die P01 Yaw-Hörner schrauben",
         "subtitle": "Solange noch kein Roll-Servo in P02 sitzt, sind alle 4 Yaw-Schrauben von unten frei mit dem Inbus erreichbar.",
         "img": "img/step_15.png",
@@ -969,9 +958,9 @@ STEPS = [
     {
         "num": "16",
         "chapter": "pelvis",
-        "chapter_label": "2 · Becken & Hochzeit · inkl. Kabelführung",
-        "title": "Hochzeit: Roll-Servos in P02, Beine (P03) koppeln & Buskabel durch P01",
-        "subtitle": "Jetzt ziehen die Roll-Servos ein, beide Beine werden gekoppelt und die Buskabel durch die P01 cable_pass-Schlitze nach oben geführt.",
+        "chapter_label": "2 · Becken & Beine · inkl. Kabelführung",
+        "title": "Roll-Servos in P02, Beine (P03) koppeln & Buskabel durch P01",
+        "subtitle": "Jetzt ziehen die Roll-Servos ein, beide Beine werden gekoppelt und die Buskabel durch die seitlichen Schlitze in P01 nach oben geführt.",
         "img": "img/step_16.png",
         "parts": [
             ("servo", "2×", "ID 2 (L) & ID 7 (R) Roll"),
@@ -979,11 +968,11 @@ STEPS = [
         ],
         "actions": [
             "Je ein <code>~100 mm</code> <code>5264</code>-Kabel an Port 1 der Roll-Servos (<strong>ID 2</strong> links / <strong>ID 7</strong> rechts) stecken, dann beide Servos (gold) in die verschraubten <strong>P02</strong>-Käfige einschieben und mit je <code>4× M2 × 8</code> sichern.",
-            "Beide Beine (<strong>P03</strong>-Sattel) von unten auf die Roll-Hörner und die hinteren <code>MF105ZZ</code>-Lager setzen (blaue Pfeile, Fußspitzen nach <code>+X</code>) und mit je <code>4× M3 × 8</code> an den vorderen Roll-Laschen verschrauben.",
+            "Beide Beine (<strong>P03</strong>-Sattel) von unten auf die Roll-Hörner und die hinteren <code>MF105ZZ</code>-Lager setzen (blaue Pfeile, Fußspitzen nach vorn) und mit je <code>4× M3 × 8</code> an den vorderen Roll-Laschen verschrauben.",
             "Das freie <code>~80 mm</code> Kabel von Hip-Pitch (ID 3/8) an Port 2 des Roll-Servos (ID 2/7) stecken (Spiel für <code>-25°/+35°</code> Roll lassen).",
-            "<strong>Kabel-Durchführung P01:</strong> Das <code>~100 mm</code> Kabel vom Roll-Servo (hellblau links, grün rechts) durch den jeweiligen <code>cable_pass</code>-Schlitz in <strong>P01</strong> (<code>y = ±60, x = 24..36 mm</code>) nach oben fädeln und mit ca. <strong>25 mm Bewegungsspiel</strong> (für <code>-20°/+35°</code> Yaw) an <strong>ID 1</strong> bzw. <strong>ID 6</strong> stecken. Je eine Leitung für ID 1 und ID 6 beschriften. Bis zur Prüfung in Schritt 21 lose lassen.",
+            "Das freie Kabel jedes Roll-Servos durch den Schlitz derselben Seite in P01 nach oben führen. Links zur ID 1, rechts zur ID 6 legen. Beide Enden beschriften und bis zur Prüfung in Schritt 21 lose lassen.",
         ],
-        "warn": "Am cable_pass-Schlitz genügend Spiel für die volle Yaw-Drehung (-20° bis +35°) lassen, damit kein Zug auf den 5264-Steckern entsteht!",
+        "warn": "Am Schlitz in P01 genügend Spiel für die volle Yaw-Drehung (-20° bis +35°) lassen, damit kein Zug auf den 5264-Steckern entsteht!",
         "route": True,
         "panels": [
             (
@@ -1011,13 +1000,23 @@ STEPS = [
         "chapter_label": "3 · Elektronik-Kern",
         "title": "Elektronik-Träger P07 auf das Becken schrauben",
         "subtitle": "P07 verschraubt sich durch 4 Werkzeug-Zugangsbohrungen im Deck direkt in die 4 goldenen M3-Inserts von P01.",
-        "img": "img/step_17.png",
+        "panels": [
+            (
+                "step_17",
+                "Träger aufsetzen",
+                "Displayrahmen nach vorn. Die vier Füße auf die mittleren Aufnahmen stellen. Beide Busleitungen bleiben außerhalb der Füße.",
+            ),
+            (
+                "detail_access",
+                "Werkzeug senkrecht führen",
+                "Die Pfeile markieren die Werkzeugöffnungen. Die Schrauben sitzen eine Ebene tiefer in den Füßen. Die erhöhten Sockel bleiben für das Mainboard frei.",
+            ),
+        ],
         "parts": [("P07", "1×", "Stack Carrier (mit 4 Inserts)")],
         "hardware": ["4× M3 × 12 SHCS", "Inbus 2.5 mm"],
         "actions": [
-            "Die beiden nach oben gelegten Buskabel (<code>BUS_L</code> &amp; <code>BUS_R</code>) außen an den Seitenträgern von <strong>P07</strong> vorbeiführen.",
-            "<strong>P07_stack_carrier</strong> (gold) von oben auf die 4 zentralen Boss-Säulen <code>(±28, ±30)</code> von <strong>P01</strong> setzen (Display-Rahmen nach vorn <code>+X</code>).",
-            "Die <code>4× M3 × 12</code> Schrauben in die Füße einsetzen und mit dem <strong>2.5 mm Inbus senkrecht von oben durch die 4 Ø4.5 mm Zugangsbohrungen im P07-Deck</strong> in die M3-Inserts festziehen.",
+            "Je eine M3 × 12 in die vier Füße setzen. Den 2,5-mm-Inbus durch die Öffnungen im Deck führen und alle Schrauben zunächst lose ansetzen.",
+            "Kontrollieren, dass kein Kabel unter einem Fuß liegt. Über Kreuz anziehen und prüfen, ob der Träger eben aufliegt.",
         ],
     },
     # ================= PART 1: PCBA ACCEPTANCE + HAND THT =================
@@ -1188,40 +1187,70 @@ STEPS = [
         "num": "19",
         "chapter": "elec",
         "chapter_label": "3 · Elektronik-Kern · inkl. Kabelführung",
-        "title": '2.0" IPS-Display verschrauben & 8-Pin PH2.0-Kabel verlegen',
-        "subtitle": "Das Display wird mit 4× M2.5 am Front-Rahmen von P07 befestigt und über die Oberkante sauber mit dem Mainboard verbunden.",
-        "img": "img/step_19.png",
-        "parts": [("mainboard", "1×", '2.0" ST7789V IPS LCD')],
-        "hardware": ["8-Pin PH2.0 Kabel", "4× M2.5 × 8 + Muttern"],
-        "actions": [
-            'Das 8-polige <code>PH2.0</code>-Kabel (korall) zuerst hinten am <strong>2.0" ST7789V Display</strong> anstecken (Pinfolge: <code>VCC, GND, DIN, CLK, CS, DC, RST, BL</code>).',
-            "Display (gold) in Richtung des blauen Pfeils am Front-Rahmen von <strong>P07</strong> anlegen und mit <code>4× M2.5 × 8</code> (+ M2.5 Muttern) an den 4 <code>Ø2.7 mm</code> Eckbohrungen befestigen.",
-            "<strong>Kabelführung:</strong> Das <code>PH2.0</code>-Kabel im Bogen sauber <strong>über die Oberkante des P07-Rahmens</strong> direkt auf den Display-Header des Mainboards stecken (nicht durch den Sichtausschnitt führen, kein Überstand nach vorn für Schale <code>P08a</code>).",
+        "title": "Display am Frontrahmen ausrichten",
+        "subtitle": f"2,0″ IPS-Display · Waveshare ST7789V · Platine {mm(DISPLAY['size'][0])} × {mm(DISPLAY['size'][1])} mm",
+        "parts": [
+            ("LCD", "1×", "Waveshare ST7789V"),
+            ("P07", "1×", "Bereits montierter Träger"),
         ],
+        "hardware": ["8-poliges PH2.0-Kabel", "4× M2,5 × 8 mit Muttern · Länge prüfen"],
+        "panels": [
+            (
+                "detail_lcd_frame",
+                "Lochbild am IPS-Display prüfen",
+                f"Abstand der Lochmitten {mm(DISPLAY['mount_grid'][0])} × {mm(DISPLAY['mount_grid'][1])} mm. Platine quer anhalten. Alle vier Ecken müssen gleichzeitig fluchten.",
+            ),
+            (
+                "step_19",
+                "Kabel über die Oberkante führen",
+                "Stecker vor dem Anlegen auf der Rückseite einsetzen. Den Kabelbogen über den Rahmen legen. Der Sichtausschnitt bleibt frei. Die Linie zeigt den Weg schematisch.",
+            ),
+        ],
+        "actions": [
+            "Pin 1 und Reihenfolge an beiden Enden vergleichen. An J_DISP laufen die Signale ab Pin 1 in der Reihenfolge VCC, GND, DIN, CLK, CS, DC, RST, BL.",
+            "Displayfläche nach vorn halten. Schrauben und Muttern zuerst lose ansetzen. Prüfen, ob die Muttern vollständig greifen und kein Schraubenkopf auf das Glas drückt.",
+            "Kabel bis J_DISP legen und die Brücke probeweise aufsetzen. Der Stecker muss frei bleiben. Erst nach dieser Kontrolle die Schrauben über Kreuz anziehen.",
+        ],
+        "warn": "Falls die Platine sich wölbt, ein Loch versetzt ist oder das Kabel unter der Brücke liegt, wieder lösen und die Passung klären.",
     },
     {
         "num": "20",
         "chapter": "elec",
-        "chapter_label": "3 · Elektronik-Kern · inkl. Kabelführung",
-        "title": "Ohren-Brücke P07b, Mikro-Servos & Ohren-Kabel montieren",
-        "subtitle": "P07b wird von unten durch den äußeren P07-Deckrand direkt in die beiden M3-Inserts aus Schritt 03 verschraubt.",
-        "img": "img/step_20.png",
-        "parts": [("P07b", "1×", "Ear Servo Bridge (mit 2 Inserts)")],
-        "hardware": ["2× M3 × 10 SHCS", "2× DM-S0020 Mikro-Servo"],
-        "actions": [
-            "<strong>P07b_ear_bridge</strong> (gold) auf die äußeren Deck-Kanten von <strong>P07</strong> (<code>y = ±48.5 mm</code>, komplett außerhalb des Mainboards) aufsetzen (blaue Pfeile).",
-            "<strong>Von unten</strong> durch die beiden <code>Ø3.4 mm</code> Durchgangsbohrungen im P07-Deck mit <code>2× M3 × 10</code> fest in die beiden M3-Inserts von <strong>P07b</strong> verschrauben.",
-            "Beide <strong>DM-S0020</strong> Mikro-Servos (korall) bei <code>y = ±28 mm</code> montieren und die beiden 3-adrigen Kabel (hellblau) an den Außenstegen von <strong>P07b</strong> nach unten zu <code>J_EAR_L</code> (GPIO 44) bzw. <code>J_EAR_R</code> (GPIO 45) führen.",
+        "chapter_label": "3 · Elektronik-Kern · Passprobe",
+        "title": "Ohrenbrücke und Mikroservos anprobieren",
+        "subtitle": "P07b überspannt das Mainboard. Vor dem Verschrauben die Füße, den Displaystecker und beide Servotaschen prüfen.",
+        "parts": [("P07b", "1×", "Brücke mit zwei Einsätzen")],
+        "hardware": ["2× M3 × 10 für die Füße", "2× DM-S0020"],
+        "gate": "O59 · Die Maße im CAD beruhen auf Fotos. Gehäuse, Befestigungslaschen und Hornaufnahme am Original prüfen. Bis zur Freigabe nur lose anhalten.",
+        "panels": [
+            (
+                "detail_bridge",
+                "Brücke lose auflegen",
+                f"Fußabstand {BRIDGE_SPAN} mm. Die beiden M3-Schrauben gehen später von unten durch P07. Im Bild sind Platine und Kabel ausgeblendet.",
+            ),
+            (
+                "detail_ear_pocket",
+                "Befestigungslaschen vergleichen",
+                f"Je zwei Bohrungen pro Tasche. Lochabstand {mm(EARS['servo_ear_pitch'])} mm, Bohrungsdurchmesser {mm(EARS['servo_screw_d'])} mm. Das sind keine M3-Aufnahmen.",
+            ),
+            (
+                "step_20",
+                "Freiraum kontrollieren",
+                "Die Blöcke zeigen die Servogehäuse. Prüfe den Abstand zum aufgesteckten DevKit, zum J_DISP-Stecker und zur Leitung am äußeren Steg.",
+            ),
         ],
-        "warn": "WARN · O59 offen: Die exakte Baugröße und Schraubbohrung der DM-S0020 Mikro-Servos ist noch UNVERIFIED (O59) — nach Ankunft vermessen und ggf. Servo-Sitze auf P07b anpassen.",
-        "gate": "Stopp O59 · Servogehäuse, Schraubabstände und Hornaufnahme am Original messen. Die Darstellung zeigt die geplante Lage. Bis zur Bestätigung nur lose anhalten.",
+        "actions": [
+            "Nach Freigabe die beiden M3 × 10 von unten in die Füße eindrehen. Die Brücke darf weder wippen noch die Platine belasten.",
+            "Leitungen nach Seite beschriften. Links zu J_EAR_L und rechts zu J_EAR_R führen. Vor dem Stecken die Reihenfolge Signal, V_EAR, GND ab Pin 1 mit dem Servo vergleichen.",
+        ],
+        "warn": "Die Befestigung der Servos und die Verbindung zum Ohr bleiben offen. J_DBG ist kein Servoanschluss.",
     },
     {
         "num": "21",
         "chapter": "elec",
         "chapter_label": "3 · Elektronik-Kern · VERKABELUNG",
         "title": "Busleitungen zuordnen und Kabelweg prüfen",
-        "subtitle": "Das Schema zeigt den Entwurf. Die Pfeile in den beiden Reihen zeigen die Reihenfolge der Servos vom Mainboard aus.",
+        "subtitle": "Drehe die Platine mit den Bauteilen zu dir und H1 nach links oben. Die Buchsen sind gegeneinander gedreht. Die Pfeile unter der Karte zeigen die Reihenfolge der Servo-IDs.",
         "svg": WIRING_SVG,
         "parts": [("mainboard", "1×", "Verkabelter Torso-Kern")],
         "hardware": [
@@ -1234,8 +1263,8 @@ STEPS = [
         "route": True,
         "actions": [
             "Beide Busleitungen beschriften und bis zum jeweiligen Anschluss legen. Links endet an J_BUS_L, rechts an J_BUS_R.",
-            "Auf dem Mainboard führt Pin 1 DATA, Pin 2 GND. Pin 3 ist unbeschaltet. Vor dem Anstecken die tatsächliche Kontaktfolge am Kabel prüfen.",
-            "Die separaten Versorgungszweige und ihre Zugentlastung sind noch offen. Leitungen nur lose auslegen. Prüfen, ob Schale, Schrauben und Klappe den vorgesehenen Weg freilassen.",
+            "Die abgerundeten Rechteckpads markieren Pin 1. Die Karte zeigt die Platine, nicht die Steckerseite des Kabels. Für den Übergang von XH auf 5264 fehlen die bestätigte Kontaktfolge und die Zuordnung der Versorgung. Keinen Stecker einsetzen.",
+            "Die sechs Padgruppen in der Karte am Board suchen und frei lassen. Vor Freigabe werden ein Kabelplan für beide Enden, die Einspeisepunkte und eine stromlose Durchgangsprüfung jeder Ader benötigt.",
         ],
         "warn": "Der dreipolige Busanschluss liefert keine Servoversorgung. Erst nach Freigabe des Kabelbaums weiterarbeiten.",
     },
@@ -1281,9 +1310,25 @@ STEPS = [
         "num": "24",
         "chapter": "shell",
         "chapter_label": "4 · Bunny-Schale & Finale",
+        "title": "Passive Pfoten-Arme P12 seitlich montieren",
+        "subtitle": "Vorgeschlagene Reihenfolge für die Passprobe. Die Frontschale P08a bleibt lose, damit du die Mutter von innen erreichst. Zugang und Schraubenlänge am Original prüfen.",
+        "img": "img/step_24.png",
+        "parts": [("P08a", "1×", "Lose Frontschale"), ("P12", "2×", "Pfotenarm")],
+        "hardware": ["2× M3 × 16 SHCS", "2× Nylon-Scheibe", "2× M3 Nyloc-Mutter"],
+        "actions": [
+            "Die Frontschale P08a mit der offenen Seite zu dir halten. Je einen Arm P12 außen an die seitliche Achsbohrung legen.",
+            f"Von außen je eine M3 × 16 durch den Arm führen. Die Nylon-Scheibe zwischen Arm und Schale legen. Schraube durch die {mm(CFG['shell']['wall'])} mm starke Schalenwand schieben.",
+            "M3-Nyloc-Mutter innen ansetzen. Prüfen, ob das Gewinde den Sicherungsring erreicht und der Arm frei schwingt. Bei zu kurzem Gewinde oder klemmendem Arm abbrechen.",
+        ],
+        "stack": True,
+    },
+    {
+        "num": "25",
+        "chapter": "shell",
+        "chapter_label": "4 · Bunny-Schale & Finale",
         "title": "Zweiteilige Schale (P08a + P08b) verschrauben & Ohren aufsetzen",
         "subtitle": "Front- und Heckschale verschrauben sich an den 4 inneren Bodenlaschen direkt in die 4 Eck-Inserts von P01 (Darstellung ohne Beine).",
-        "img": "img/step_24.png",
+        "img": "img/step_25.png",
         "parts": [
             ("P08a", "1×", "Shell Front (Matte PLA)"),
             ("P08b", "1×", "Shell Rear (Matte PLA)"),
@@ -1291,28 +1336,12 @@ STEPS = [
         ],
         "hardware": ["4× M3 × 8 SHCS", "Ohren-Montage (nach O59)"],
         "actions": [
-            "<strong>P08a_shell_front</strong> (gold) von vorn (<code>+X</code>, blauer Pfeil) über den Display-Rahmen schieben (prüfen, dass das <code>PH2.0</code>-Kabel frei liegt) und die beiden vorderen Bodenlaschen mit <code>2× M3 × 8</code> in die vorderen <strong>P01</strong>-Eck-Inserts <code>(+48, ±66)</code> schrauben.",
-            "<strong>P08b_shell_rear</strong> von hinten (<code>-X</code>, blauer Pfeil) an der Trennfuge (<code>x = 0</code>) schließen und die beiden hinteren Bodenlaschen mit <code>2× M3 × 8</code> in <code>(-48, ±66)</code> sichern.",
+            "Frontschale mit beiden Armen von vorn über den Displayrahmen führen. Displaykabel und Innenmuttern auf Freigang prüfen. Beide vorderen Laschen mit je einer M3 × 8 lose ansetzen.",
+            "Heckschale von hinten anlegen. Die Fuge muss ohne Druck schließen. Leitungen an der Fuge kontrollieren, dann die hinteren Laschen mit je einer M3 × 8 ansetzen und alle vier Schrauben gleichmäßig anziehen.",
             "Beide Ohren (<strong>P10 + P10i</strong>) von oben durch die Schalen-Öffnungen über den zentrierten <code>DM-S0020</code>-Wellen ausrichten (grüne Pfeile, <code>12°</code> nach außen geneigt).",
         ],
         "warn": "WARN · O59 offen: P10_ear erhält die exakte Servohorn-Aufnahme erst nach Vermessung der DM-S0020 Hörner (O59).",
         "gate": "Stopp · Erst nach bestandenem Test aus Schritt 22 und bestätigter Ohrenaufnahme O59 schließen. Kopffreiheit und Kabel mit beiden losen Schalenhälften prüfen.",
-    },
-    {
-        "num": "25",
-        "chapter": "shell",
-        "chapter_label": "4 · Bunny-Schale & Finale",
-        "title": "Passive Pfoten-Arme P12 seitlich montieren",
-        "subtitle": "Die Pfoten schwingen leichtgängig an einer M3×16 Achsschraube durch die Ø3.4 mm Bohrungen von P08a — die Innenmutter wird vor dem Akku durch die Heckklappe gegengehalten.",
-        "img": "img/step_25.png",
-        "parts": [("P12", "2×", "Passive Paw Arm (Matte PLA)")],
-        "hardware": ["2× M3 × 16 SHCS", "2× Nylon-Scheibe", "2× M3 Nyloc-Mutter"],
-        "actions": [
-            "Beide <strong>P12_arm</strong> (gold) links und rechts an die beiden <code>Ø3.4 mm</code> Achsbohrungen von <strong>P08a</strong> (<code>x = 6 mm, z = 22 mm</code>) anlegen (blaue Pfeile, <code>28°</code> nach vorn geneigt).",
-            "Von außen jeweils <code>1× M3 × 16</code> durch den Arm (<code>8.5 mm</code> Restwand unter der Senkung), Nylon-Scheibe und die <code>2.0 mm</code> Schalenwand führen.",
-            "<strong>Innenmutter vor dem Akku montieren:</strong> Die <code>M3</code>-Nyloc-Mutter durch die noch offene <code>54 × 40 mm</code> Heckklappe im Schalen-Inneren gegenhalten und nur so weit anziehen, dass der Arm spielfrei, aber noch leicht beweglich bleibt.",
-        ],
-        "stack": True,
     },
     {
         "num": "26",
@@ -1365,6 +1394,15 @@ def render_bom_cards() -> str:
     return "\n".join(cards)
 
 
+def step_status(s: dict) -> str:
+    num = s["num"]
+    if num in {"10", "13", "20", "21", "22", "25", "26"}:
+        return "Stopp"
+    if num in {"11", "12", "14", "15", "16", "24"}:
+        return "Planung"
+    return "Passprobe" if s.get("gate") else "Montage"
+
+
 def render_step_card(s: dict) -> str:
     num = s["num"]
     chapter_label = s.get("chapter_label", "Teil 1 · PCBA-Annahme & THT-Handbestückung")
@@ -1375,12 +1413,18 @@ def render_step_card(s: dict) -> str:
     parts_items = []
     for code, qty, label in s.get("parts", []) + s.get("extra", []):
         src = "img/tht_pcba.png" if code == "pcba" else f"img/thumb_{code}.png"
+        display_code = {
+            "servo": "ST3215",
+            "J_EAR_L": "J_EAR_L / R + J_DBG",
+            "J_BUS_L": "J_BUS_L / R",
+            "J_DEVKIT_A": "J_DEVKIT_A / B",
+        }.get(code, code)
         parts_items.append(f"""
           <div class="part-pill">
             <a class="lens" href="{src}"><img src="{src}" alt="{escape(label)}" /></a>
             <div class="part-pill-text">
               <span class="part-qty">{qty}</span>
-              <span class="part-code mono">{code if code != "servo" else "ST3215"}</span>
+              <span class="part-code mono">{display_code}</span>
               <span class="part-label">{label}</span>
             </div>
           </div>""")
@@ -1424,11 +1468,33 @@ def render_step_card(s: dict) -> str:
         <path d="M515 60H556L571 73V80H515Z M515 98H571V105L556 118H515Z" fill="#39485b"/>
         <text x="92" y="162">M3 × 16</text><text x="229" y="162">P12</text><text x="335" y="162">Nylon</text>
         <text x="423" y="162">P08a</text><text x="545" y="162">Nyloc</text></g></svg>"""
+    status = step_status(s)
     gate = f'<div class="hold">{s["gate"]}</div>' if s.get("gate") else ""
-
+    if num in {"04", "05", "06", "07", "09", "10"}:
+        gate += f'<div class="hold"><strong>Vor dem Fügen messen.</strong> CAD-Zapfen Ø {mm(IDLER_DIAMETER)} mm · MF105ZZ innen Ø 5 mm. Ist der Zapfen größer als die Bohrung, hier stoppen. <a href="#servo-check">Zum Maßcheck</a></div>'
+    if status == "Planung":
+        gate = '<div class="hold">Nur zur Planung. Die zugehörige Baugruppe ist noch nicht freigegeben. <a href="#open-issues">Offene Punkte ansehen</a></div>'
     plan = (
-        "<h3>Geplanter Ablauf nach Freigabe</h3>" if num in {"13", "20", "24"} else ""
+        "<h3>Geplanter Ablauf nach Freigabe</h3>"
+        if status == "Planung" or num in {"13", "20", "25"}
+        else ""
     )
+    if status in {"Stopp", "Planung"}:
+        controls = (
+            f'<a class="blocked" href="#open-issues">{status} · offene Punkte</a>'
+        )
+    else:
+        labels = [("", "Geprüft" if status == "Passprobe" else "Erledigt")]
+        if s["chapter"] == "legs":
+            labels = [("-L", "Links"), ("-R", "Rechts")]
+        controls = (
+            '<div class="toggles">'
+            + "".join(
+                f'<label class="done-toggle"><input type="checkbox" class="step-check" data-step="{num}{suffix}" aria-label="Schritt {num} · {label}"><span class="done-box">{label}</span></label>'
+                for suffix, label in labels
+            )
+            + "</div>"
+        )
     actions_html = "\n".join(f"<li>{a}</li>" for a in s["actions"])
 
     callouts = []
@@ -1447,7 +1513,7 @@ def render_step_card(s: dict) -> str:
         else ""
     )
     return f"""
-    <article class="step-card" id="step-{num}" data-step="{num}" data-chapter="{s["chapter"]}">
+    <article class="step-card" id="step-{num}" data-step="{num}" data-chapter="{s["chapter"]}" data-status="{status}">
       <header class="step-header">
         <div class="step-num-wrap">
           <div class="step-number">{num}</div>
@@ -1459,10 +1525,7 @@ def render_step_card(s: dict) -> str:
         </div>
         <div class="step-header-right">
           {repeat_html}
-          <label class="done-toggle" title="Schritt als erledigt markieren">
-            <input type="checkbox" class="step-check" data-step="{num}"/>
-            <span class="done-box">✓ Erledigt</span>
-          </label>
+          {controls}
         </div>
       </header>
       {gate}
@@ -1509,12 +1572,12 @@ def build_html() -> str:
         ),
         (
             "legs",
-            "1 · Beine & interne Kabelführung (2× L + R)",
+            "Beine · Mengen je Seite",
             "Druckvariante prüfen, dann beide Beine bis P03 inkl. 5264-Kabel & Service-Loops",
         ),
         (
             "pelvis",
-            "2 · Becken & Bein-Hochzeit",
+            "Becken und Beine verbinden",
             "Hip-Yaw-Servos, Druckkappen, leeres P02 zuerst verschrauben, dann Roll-Servos & Beine",
         ),
         (
@@ -1530,8 +1593,15 @@ def build_html() -> str:
     ]
 
     steps_sections = []
+    menu = []
+    for_check = sum(step_status(s) in {"Montage", "Passprobe"} for s in STEPS)
     for ch_id, ch_title, ch_desc in chapters:
         ch_steps = [s for s in STEPS if s["chapter"] == ch_id]
+        options = "".join(
+            f'<option value="step-{st["num"]}">{st["num"]} · {step_status(st)} · {escape(st["title"])}</option>'
+            for st in ch_steps
+        )
+        menu.append(f'<optgroup label="{escape(ch_title)}">{options}</optgroup>')
         steps_html = "\n".join(render_step_card(s) for s in ch_steps)
         steps_sections.append(f"""
         <section class="chapter-section" id="ch-{ch_id}">
@@ -1555,7 +1625,7 @@ def build_html() -> str:
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>B.U.N.N.Y. v1.3 · Teil 1 PCBA + 26 Schritte Bauanleitung · TRMK</title>
+  <title>B.U.N.N.Y. v1.3 · Bauanleitung · {total} Schritte inkl. PCBA · TRMK</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -2184,7 +2254,7 @@ def build_html() -> str:
     @media (max-width: 900px) {{
       .hero-grid, .preflight-grid, .step-body {{ grid-template-columns: 1fr; }}
       .spec-strip {{ grid-template-columns: repeat(2, 1fr); }}
-      .nav-pills {{ display: none; }}
+
     }}
 
     @page {{
@@ -2286,6 +2356,78 @@ def build_html() -> str:
       #servo-check :is(th,td) {{ padding:2px 6px; font-size:9pt; }}
       #servo-check .diagram-svg {{ max-height:84mm; }}
     }}
+
+    #jump {{ width:min(35vw,380px); min-width:0; font:inherit; font-weight:600; padding:9px; border:1px solid #beb6c6; border-radius:10px; background:white; color:#22182c; }}
+    .workshop,.chapter-section,.section-block {{ scroll-margin-top:85px; }}
+    .workshop {{ padding:22px; background:#22182c; color:white; border-radius:20px; margin:22px 0; break-inside:avoid; }}
+    .workshop-head,.toggles {{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }}
+    .workshop-head {{ justify-content:space-between; }}
+    .workshop h2 {{ margin:0; font-size:1.35rem; }}
+    #resume {{ padding:9px 16px; background:#ffbe28; color:#22182c; border-radius:12px; text-decoration:none; font-weight:700; }}
+    .decisions {{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }}
+    .decisions > div {{ background:#382d42; border-radius:13px; padding:15px; }}
+    .decisions strong {{ color:#ffce57; }}
+    .decisions a {{ display:block; font-size:.9rem; margin-top:9px; color:white; text-underline-offset:3px; }}
+    .blocked {{ color:#87203b; font-weight:700; font-size:.85rem; }}
+    [data-status="Passprobe"] .hold {{ border-color:#c98000; background:#fff6d8; color:#5e4111; }}
+    [data-status="Planung"] .hold {{ border-color:#766e85; background:#f4f1f8; color:#433850; }}
+    .done-toggle input {{ display:block; position:absolute; opacity:0; width:1px; height:1px; }}
+    .done-toggle input:focus-visible + span {{ outline:3px solid #0077e6; }}
+    .done-box::before {{ content:'○ '; }}
+    .done-toggle input:checked + .done-box::before {{ content:'✓ '; }}
+    .repeat-badge {{ white-space:normal; }}
+    @media(max-width:850px) {{
+      .decisions {{ grid-template-columns:1fr; }}
+      .brand-lockup .pill-tag,.btn-print {{ display:none; }}
+      .topbar-inner {{ gap:8px; padding:0 10px; }}
+      #jump {{ flex:1; font-size:14px; }}
+      .brand-lockup svg {{ height:16px; }}
+      .top-actions {{ flex-shrink:0; }}
+      .progress-pill {{ font-size:11px; padding:6px; }}
+      .step-header {{ flex-direction:column; }}
+      .step-header-right {{ align-items:flex-start; }}
+      .chapter-banner {{ flex-wrap:wrap; }}
+    }}
+    @media print {{ #resume, .blocked {{ display:none; }} .workshop a {{ text-decoration:none; }} }}
+    @media print {{
+      html {{ font-size:12px; }}
+      .chapter-banner {{ display:none; }}
+      .chapter-section,.section-block {{ margin:0; }}
+      .step-card {{ break-before:page; padding:3mm; margin:0; }}
+      .step-header {{ flex-direction:row; padding-bottom:2mm; margin-bottom:2mm; }}
+      .step-card .step-body,.step-card:has(.guide) .step-body {{ display:grid; grid-template-columns:46mm minmax(0,1fr); gap:3mm; margin-top:3mm; }}
+      .step-card:has(.guide) .parts-grid {{ display:flex; }}
+      .parts-tray,.part-pill,.guide figcaption,.hold,.callout {{ padding:2mm; gap:1.5mm; }}
+      .hold,.callout,.step-instructions {{ margin-top:2mm; }}
+      .step-instructions {{ padding-top:2mm; }}
+      .action-list,.guide,.parts-grid {{ gap:2mm; }}
+      .step-visual {{ min-height:0; }}
+      .step-visual img,.tht-pair img,.tht-pair svg {{ max-height:96mm; object-fit:contain; }}
+      .part-pill img {{ width:11mm; height:11mm; }}
+      .guide img,.guide figure:last-child:nth-child(odd) img {{ max-height:34mm; }}
+      .guide figcaption {{ font-size:8.5pt; line-height:1.3; }}
+      .guide strong {{ margin-bottom:1mm; }}
+      .hero-grid,.preflight-grid {{ grid-template-columns:1fr 1fr; }}
+      .bom-grid {{ gap:2mm; }}
+      .bom-card {{ break-inside:avoid; }}
+      .bom-thumb {{ height:17mm; }}
+      .bom-grid {{ grid-template-columns:repeat(5,1fr); }}
+      .bom-head {{ flex-wrap:wrap; }}
+      .decisions {{ grid-template-columns:repeat(3,1fr); }}
+      #servo-check {{ zoom:.88; }}
+      .step-card:is([data-step="1.2"],:has(.guide figure:nth-child(6))) .step-body {{ display:block; }}
+      .step-card:is([data-step="1.2"],:has(.guide figure:nth-child(6))) .parts-grid {{ display:grid; grid-template-columns:repeat(5,1fr); }}
+      .step-card:is([data-step="1.2"],:has(.guide figure:nth-child(6))) .part-pill {{ flex-direction:column; text-align:center; }}
+      .step-card:is([data-step="1.2"],:has(.guide figure:nth-child(6))) .parts-tray {{ gap:1mm; margin-bottom:2mm; }}
+      .hw-list {{ padding-top:1mm; gap:1mm; }}
+      .guide:has(figure:nth-child(6)) {{ grid-template-columns:repeat(3,1fr); }}
+      .step-card:has(.guide figure:nth-child(6)) {{ zoom:.82; }}
+      .step-card[data-step="1.2"] .diagram-svg {{ max-height:72mm; }}
+      .preflight-grid {{ break-before:page; }}
+      .step-card.is-done {{ border-color:#22182c; }}
+      .hold + .hold {{ margin-top:1mm; }}
+      .bom-info {{ padding:1.5mm; }}
+    }}
   </style>
 </head>
 <body>
@@ -2296,17 +2438,16 @@ def build_html() -> str:
         {TRMK_WORDMARK_SVG}
         <span class="pill-tag">B.U.N.N.Y. · v1.3</span>
       </a>
-      <nav class="nav-pills" aria-label="Kapitel">
-        <a href="#servo-check">Maßcheck</a>
-        <a href="#bom">Teileliste</a>
-        <a href="#ch-prep">0 · Prep &amp; Inserts</a>
-        <a href="#ch-legs">1 · Beine</a>
-        <a href="#ch-pelvis">2 · Becken</a>
-        <a href="#ch-elec">3 · Core &amp; Kabel</a>
-        <a href="#ch-shell">4 · Schale</a>
-      </nav>
+      <select id="jump" aria-label="Schritt oder Übersicht öffnen">
+        <option value="">Schritt auswählen …</option>
+        <option value="open-issues">Offene Punkte</option>
+        <option value="servo-check">Maßcheck</option>
+        <option value="gauge">Schrauben und Einsätze</option>
+        <option value="bom">Druckteile</option>
+        {"".join(menu)}
+      </select>
       <div class="top-actions">
-        <span class="progress-pill" id="progressText">0 / {total} fertig</span>
+        <span class="progress-pill" id="progressText">0 / {for_check} geprüft</span>
         <button class="btn-print" onclick="window.print()">PDF drucken</button>
       </div>
     </div>
@@ -2351,6 +2492,24 @@ def build_html() -> str:
       </div>
 
       <p class="diagram-note">Der ST3215 folgt dem CAD-Modell. Kabel, Stecker, Schrauben und Lager sind schematisch dargestellt. Die Farben zeigen die Funktion. Für Abmessungen, Polung und Passung zählt das reale Teil. Bei offenen Punkten ist der weitere Ablauf nur zur Planung dargestellt.</p>
+      <section id="open-issues" class="workshop">
+        <div class="workshop-head"><h2>Vor dem Aufbau</h2><a id="resume" href="#step-1.1">Zur ersten Prüfung →</a></div>
+        <p>Prototyp · {for_check} von {total} Karten lassen sich bearbeiten. Eine abgehakte Passprobe dokumentiert nur die Prüfung. Sie gibt keine Montage frei.</p>
+        <div class="decisions">
+         <div><strong>Passprobe · lose anlegen</strong>
+           <a href="#servo-check">Zapfen und Lagerbohrung vergleichen</a>
+           <a href="#step-04">04 · Rechte Druckvariante zuordnen</a>
+           <a href="#step-05">05 / 07 · Steckerweg und M2-Sitz prüfen</a></div>
+         <div><strong>Mechanik · vor Montage klären</strong>
+           <a href="#step-10">10 · P03 ohne Pitch-Befestigung</a>
+           <a href="#step-13">13 · Eingriff des Yaw-Horns</a>
+           <a href="#step-20">20 / 25 · Ohrenaufnahme am Original</a></div>
+         <div><strong>Stromlos lassen</strong>
+           <a href="#step-21">21 · Versorgung und Zugentlastung</a>
+           <a href="#step-22">22 · Halterung für den ganzen Roboter</a>
+           <a href="#step-26">26 · Akku und Zugang zum Loop-Key</a></div>
+        </div>
+      </section>
       <div class="preflight-grid">
         <div class="info-panel">
           <h3 class="panel-title">🎨 Farblegende der 3D-Ansichten</h3>
@@ -2366,6 +2525,10 @@ def build_html() -> str:
           <h3 class="panel-title">🛠️ Werkzeug-Checkliste</h3>
           <div class="tool-tags">
             <span class="tool-tag">Messschieber</span>
+            <span class="tool-tag">Inbus 2 mm für M2,5</span>
+            <span class="tool-tag">Kreuzschlitz passend zur Hornschraube</span>
+            <span class="tool-tag">Winkel für Gewindeeinsätze</span>
+            <span class="tool-tag">Sekundenkleber und optional doppelseitiges Klebeband</span>
             <span class="tool-tag">Inbus 1.5 mm (M2)</span>
             <span class="tool-tag">Kugelkopf-Inbus 2.5 mm (M3)</span>
             <span class="tool-tag">Lötkolben + M3 Insert-Spitze</span>
@@ -2390,9 +2553,6 @@ def build_html() -> str:
       <h2 class="section-title">3D-Druckteile · {len(BOM_PARTS)} Typen</h2>
       <div class="bom-grid">
         {render_bom_cards()}
-      </div>
-      <div class="bench-note">
-        <strong>Vor dem Aufbau prüfen</strong> · <a href="#step-04">Druckvariante</a> · <a href="#step-05">Lager und Kabel</a> · <a href="#step-10">P03-Befestigung</a> · <a href="#step-13">Yaw-Horn</a> · <a href="#step-20">Ohren</a> · <a href="#step-21">Versorgung</a> · <a href="#step-22">Prüfhalterung</a>
       </div>
     </section>
 
@@ -2491,6 +2651,11 @@ def build_html() -> str:
         }});
       }});
       const KEY = 'bunny_assembly_v13_tht_done';
+      const jump = document.getElementById('jump');
+      jump.onchange = () => {{
+        if (jump.value) location.hash = jump.value;
+        jump.selectedIndex = 0;
+      }};
       const checks = Array.from(document.querySelectorAll('.step-check'));
       const bar = document.getElementById('progressBar');
       const txt = document.getElementById('progressText');
@@ -2509,18 +2674,28 @@ def build_html() -> str:
       }}
       const done = load();
 
+      const cards = [...document.querySelectorAll('.step-card')].filter(card => card.querySelector('.step-check'));
+      const resume = document.getElementById('resume');
+      // Earlier versions stored one completed card for both legs.
+      for (const card of cards) {{
+        if (card.querySelectorAll('.step-check').length === 2 && done.delete(card.dataset.step)) {{
+          for (const cb of card.querySelectorAll('.step-check')) done.add(cb.dataset.step);
+        }}
+      }}
       function sync() {{
-        let count = 0;
-        checks.forEach(cb => {{
-          const card = cb.closest('.step-card');
-          const isDone = done.has(cb.dataset.step);
-          cb.checked = isDone;
-          if (card) card.classList.toggle('is-done', isDone);
-          if (isDone) count++;
-        }});
-        const pct = Math.round((count / checks.length) * 100);
-        bar.style.width = pct + '%';
-        txt.textContent = count + ' / ' + checks.length + ' fertig';
+        let count = 0, first;
+        for (const card of cards) {{
+          const fields = [...card.querySelectorAll('.step-check')];
+          fields.forEach(cb => cb.checked = done.has(cb.dataset.step));
+          const complete = fields.every(cb => cb.checked);
+          card.classList.toggle('is-done',complete);
+          if (complete) count++;
+          else if (!first) first = card;
+        }}
+        resume.href = first ? '#' + first.id : '#open-issues';
+        resume.textContent = first ? 'Weiter bei ' + first.dataset.step + ' →' : 'Prüfungen erfasst · Stopps beachten';
+        bar.style.width = Math.round(count / cards.length * 100) + '%';
+        txt.textContent = count + ' / ' + cards.length + ' geprüft';
       }}
 
       checks.forEach(cb => {{
@@ -2540,9 +2715,31 @@ def build_html() -> str:
 
 
 def main() -> None:
-    OUT_HTML.parent.mkdir(parents=True, exist_ok=True)
-    OUT_HTML.write_text(build_html(), encoding="utf-8")
-    print(f"wrote {OUT_HTML.relative_to(ROOT)} ({OUT_HTML.stat().st_size // 1024} KB)")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Check existing manual and images without writing",
+    )
+    parser.add_argument(
+        "--out", type=Path, default=OUT_HTML, help="HTML path beside the img directory"
+    )
+    args = parser.parse_args()
+    html = build_html()
+    if args.check:
+        ids = re.findall(r' id="([^"]+)"', html)
+        if len(set(ids)) != len(ids):
+            parser.error("Duplicate HTML IDs")
+        for src in set(re.findall(r'src="(img/[^"]+)"', html)):
+            if not (args.out.parent / src).is_file():
+                parser.error(f"Missing asset: {src}")
+        if not args.out.is_file() or args.out.read_text(encoding="utf-8") != html:
+            parser.error(f"Missing or outdated manual: {args.out}")
+        print(f"Checked {len(STEPS)} steps in {args.out}")
+        return
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(html, encoding="utf-8")
+    print(f"wrote {args.out}")
 
 
 if __name__ == "__main__":
