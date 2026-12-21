@@ -232,6 +232,11 @@ class AssemblyBuilder:
         assert worldbody is not None
         floor = worldbody.find("geom")
         assert floor is not None
+        # Parked simulation obstacles coincide below the floor. They are not
+        # components of the robot and would produce spurious overlap reports.
+        for geom in worldbody.findall("geom"):
+            if geom.get("name", "").startswith("obs_"):
+                geom.set("group", "3")
         floor.set("material", "grid")
         floor.attrib.pop("rgba", None)
 

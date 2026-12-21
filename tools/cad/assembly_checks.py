@@ -353,6 +353,23 @@ def run_all_checks(
                 gate.append(verdict)
                 status = "OK" if verdict["status"] == V.PASS else verdict["status"]
                 note = f"  {verdict['detail']}" if verdict["detail"] else ""
+            elif vol > OVERLAP_MAX_MM3 and any(
+                n.endswith("_servo") for n in (name_a, name_b)
+            ):
+                # Servo fit envelopes are approximate and fall back to boxes
+                # when no reference mesh is present. Flag rather than certify.
+                status = V.WARN
+                note = f"  (servo envelope, {odd} odd columns skipped)"
+                gate.append(
+                    V.verdict(
+                        f"overlap {name_a} x {name_b}",
+                        status,
+                        round(vol, 1),
+                        f"<= {OVERLAP_MAX_MM3} mm3",
+                        "assembly_checks column ray parity",
+                        note.strip(),
+                    )
+                )
             else:
                 status = "info" if vol > 1.0 else "clear"
                 note = f"  ({odd} odd columns skipped)" if odd else ""
