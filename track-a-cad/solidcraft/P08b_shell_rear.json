@@ -17,8 +17,8 @@
   {"command": "solid.box", "params": {"length": "100 mm", "width": "200 mm", "height": "180 mm", "center": ["50 mm", 0, "54 mm"], "operation": "cut", "targets": ["Part"], "name": "SplitKeepRear"}},
   {"command": "solid.box", "params": {"length": "14 mm", "width": "14 mm", "height": "3.5 mm", "center": ["-48 mm", "70 mm", "10 mm"], "operation": "join", "targets": ["Part"], "name": "MountTabBL"}},
   {"command": "solid.box", "params": {"length": "14 mm", "width": "14 mm", "height": "3.5 mm", "center": ["-48 mm", "-70 mm", "10 mm"], "operation": "join", "targets": ["Part"], "name": "MountTabBR"}},
-  {"command": "solid.box", "params": {"length": "6 mm", "width": "9 mm", "height": "3.5 mm", "center": ["-42 mm", "77.5 mm", "10 mm"], "operation": "join", "targets": ["Part"], "name": "BridgeRibBL"}},
-  {"command": "solid.box", "params": {"length": "6 mm", "width": "9 mm", "height": "3.5 mm", "center": ["-42 mm", "-77.5 mm", "10 mm"], "operation": "join", "targets": ["Part"], "name": "BridgeRibBR"}},
+  {"command": "solid.box", "params": {"length": "6 mm", "width": "9 mm", "height": "3.5 mm", "center": ["-43.5 mm", "77.5 mm", "10 mm"], "operation": "join", "targets": ["Part"], "name": "BridgeRibBL"}},
+  {"command": "solid.box", "params": {"length": "6 mm", "width": "9 mm", "height": "3.5 mm", "center": ["-43.5 mm", "-77.5 mm", "10 mm"], "operation": "join", "targets": ["Part"], "name": "BridgeRibBR"}},
   {"command": "solid.cylinder", "params": {"diameter": "print_m3_clear", "height": "8 mm", "base": ["-48 mm", "66 mm", "6 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "MountHoleBL"}},
   {"command": "solid.cylinder", "params": {"diameter": "print_m3_clear", "height": "8 mm", "base": ["-48 mm", "-66 mm", "6 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "MountHoleBR"}}
  ]

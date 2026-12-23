@@ -10,6 +10,7 @@ import re
 import sys
 from pathlib import Path
 
+import mujoco
 import numpy as np
 from bunny_env import ACT_DIM, CONTROL_DT, OBS_DIM, BunnyEnv, ObsStack
 from gen_mjcf import build
@@ -67,6 +68,7 @@ def _freq(mode, vx, vy):
 def rollout(xml):
     env = BunnyEnv(xml=xml, seed=0, randomize=False, task="stand")
     env.reset()
+    upright = env.d.qpos[:7].copy()
     stack = ObsStack(history=POLICY["history"])
     rows, step = [], 0
     for name, mode, vx, vy, wz, steps in SEGMENTS:
@@ -88,6 +90,10 @@ def rollout(xml):
                 )
             )
             env.step(action, auto_cmd=False)
+            if env._fallen():
+                # the open-loop actions do not balance, and the firmware refuses to run once tipped over
+                env.d.qpos[:7], env.d.qvel[:6] = upright, 0.0
+                mujoco.mj_forward(env.m, env.d)
             step += 1
     return env.q0, rows
 

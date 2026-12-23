@@ -18,6 +18,7 @@ def pocket_params(cap_boss=True):
         "servo_sts3215.body[0]",
         "servo_sts3215.body[1]",
         "servo_sts3215.axis_from_shaft_end",
+        "servo_sts3215.measured.axis_from_end_approx",
         "print.clearance",
     ]
     return p + (
@@ -34,7 +35,7 @@ def pocket_derived(cap_boss=True):
         ["hw", "servo_body_1/2 + print_clearance", "yaw pocket half width (y)"],
         [
             "xa",
-            "-(servo_body_0 - servo_axis_from_shaft_end) - print_clearance",
+            "-(servo_body_0 - servo_measured_axis_from_end_approx) - print_clearance",
             "yaw pocket -X end",
         ],
         ["xb", "servo_axis_from_shaft_end + print_clearance", "yaw pocket +X end"],
@@ -53,6 +54,59 @@ def pocket_derived(cap_boss=True):
             ],
         ]
     return d
+
+
+PAD_PARAMS = [
+    "servo_sts3215.horn_diameter",
+    "servo_sts3215.measured.mount_land_span",
+    "servo_sts3215.measured.max_housing_thickness",
+    "servo_sts3215.measured.front_pad_width",
+]
+
+
+def pad_relief(name, y):
+    """Recess for the raised pad beside the horn, so the servo sits on its mounting lands (plate top z = T)."""
+    depth = "(servo_measured_max_housing_thickness - servo_measured_mount_land_span)/2 + print_clearance"
+    return box(
+        name,
+        "-xa",
+        "servo_measured_front_pad_width + 2*print_clearance",
+        f"{depth} + 1 mm",
+        ["xa/2", y, f"T + (1 mm - ({depth}))/2"],
+        op="cut",
+    )
+
+
+def servo_seat_check(y):
+    """Servo dropped from above: case on its lands, raised pad below them, horn through the plate."""
+    pad = "(servo_measured_max_housing_thickness - servo_measured_mount_land_span)/2"
+    return [
+        box(
+            "koCase",
+            "servo_body_0",
+            "servo_body_1",
+            "40 mm",
+            ["(xa + xb)/2", y, "T + 20 mm"],
+            op="cut",
+            targets=["Part"],
+        ),
+        box(
+            "koPad",
+            "-xa - print_clearance",
+            "servo_measured_front_pad_width",
+            "40 mm",
+            ["(xa + print_clearance)/2", y, f"T - {pad} + 20 mm"],
+            op="cut",
+            targets=["Part"],
+        ),
+        cyl(
+            "koHorn",
+            "servo_horn_diameter",
+            "T + 40 mm",
+            [0, y, "-1 mm"],
+            "cut",
+        ),
+    ]
 
 
 def num(v):
@@ -111,6 +165,11 @@ def main():
         "pelvis.rib[1]",
         "pelvis.rib_x[0]",
         "pelvis.rib_x[1]",
+        "pelvis.edge_rib.x",
+        "pelvis.edge_rib.width",
+        "pelvis.edge_rib.length_y",
+        "pelvis.edge_rib.front_h",
+        "pelvis.edge_rib.rear_h",
         "pelvis.cap_boss[0]",
         "pelvis.cap_boss[1]",
         "pelvis.cap_boss_dy[0]",
@@ -134,7 +193,7 @@ def main():
         "print.insert_hole_m3",
         "print.m2_clear",
     ]
-    params += [k for k in pocket_params() if k not in params]
+    params += [k for k in pocket_params() + PAD_PARAMS if k not in params]
     params += [f"pelvis.inserts[{i}][{j}]" for i in range(8) for j in range(2)]
     derived = (
         [
@@ -200,6 +259,23 @@ def main():
                 ["(xa + xb)/2", y0, "T + pelvis_yaw_wall_height/2"],
             )
         )
+        # the rear outer pocket corner would touch the curved shell
+        st.append(
+            {
+                "command": "solid.fillet",
+                "params": {
+                    "edges": [
+                        [
+                            "xa - pelvis_yaw_wall",
+                            f"{'' if s > 0 else '-'}(hs + hw + pelvis_yaw_wall)",
+                            "T + pelvis_yaw_wall_height/2",
+                        ]
+                    ],
+                    "radius": "pelvis_yaw_wall",
+                    "name": f"YawCorner{n}",
+                },
+            }
+        )
         for k, x, dy in (
             ("Rear", "cbx0", "pelvis_cap_boss_dy_0"),
             ("Front", "cbx1", "pelvis_cap_boss_dy_1"),
@@ -239,6 +315,17 @@ def main():
                     [f"pelvis_rib_x_{i}", f"{sg}(yrail + yin)/2", "T + pelvis_rib_1/2"],
                 )
             )
+    for n, sg in (("Front", ""), ("Rear", "-")):
+        h = f"pelvis_edge_rib_{n.lower()}_h"
+        st.append(
+            box(
+                f"EdgeRib{n}",
+                "pelvis_edge_rib_width",
+                "pelvis_edge_rib_length_y",
+                h,
+                [f"{sg}pelvis_edge_rib_x", 0, f"T + {h}/2"],
+            )
+        )
     # inserts[0..3]: P08 shell tabs; inserts[4..7]: P07 deck standoffs (main board envelope), board mounting open (PD-4)
     for i in range(8):
         st.append(
@@ -273,23 +360,24 @@ def main():
                 "cut",
             )
         )
-        for gx, xexp in (
-            ("A", "-servo_mount_grid_axis_offset"),
-            ("B", "-servo_mount_grid_axis_offset - servo_mount_grid_top_0"),
+        st.append(pad_relief(f"HornPadRelief{n}", y0))
+        for gy, yexp in (
+            ("p", "+ servo_mount_grid_top_1/2"),
+            ("m", "- servo_mount_grid_top_1/2"),
         ):
-            for gy, yexp in (
-                ("p", "+ servo_mount_grid_top_1/2"),
-                ("m", "- servo_mount_grid_top_1/2"),
-            ):
-                st.append(
-                    cyl(
-                        f"YawM2{gx}{gy}{n}",
-                        "print_m2_clear",
-                        "T + 2 mm",
-                        [xexp, f"{y0} {yexp}", "-1 mm"],
-                        "cut",
-                    )
+            st.append(
+                cyl(
+                    f"YawM2{gy}{n}",
+                    "print_m2_clear",
+                    "T + 2 mm",
+                    [
+                        "-servo_mount_grid_axis_offset - servo_mount_grid_top_0",
+                        f"{y0} {yexp}",
+                        "-1 mm",
+                    ],
+                    "cut",
                 )
+            )
         st.append(
             box(
                 f"CablePass{n}",
@@ -344,48 +432,14 @@ def main():
         )
     checks = [
         {
-            "name": "yaw servo body fits each pocket",
+            "name": "yaw servo with horn drops into each pocket onto its lands",
             "kind": "clear",
-            "steps": [
-                {
-                    "command": "solid.box",
-                    "params": {
-                        "length": "servo_body_0",
-                        "width": "servo_body_1",
-                        "height": "servo_main_body_height",
-                        "center": [
-                            "(xa + xb)/2",
-                            f"{y}",
-                            "T + servo_main_body_height/2",
-                        ],
-                        "operation": "cut",
-                        "targets": ["Part"],
-                    },
-                }
-                for y in ("hs", "-hs")
-            ],
-        },
-        {
-            "name": "spline boss passes the horn holes",
-            "kind": "clear",
-            "steps": [
-                {
-                    "command": "solid.cylinder",
-                    "params": {
-                        "diameter": "servo_spline_boss_d",
-                        "height": "T + 2 mm",
-                        "base": [0, y, "-1 mm"],
-                        "operation": "cut",
-                        "targets": ["Part"],
-                    },
-                }
-                for y in ("hs", "-hs")
-            ],
+            "steps": [step for y in ("hs", "-hs") for step in servo_seat_check(y)],
         },
     ]
     rec = {
         "part": "P01_pelvis_base",
-        "doc": "P01 pelvis base (DFM 2026-12-03 B9-B11). Frame: plate underside z = 0, +X forward, yaw axes vertical at (0, +-legs_hip_spacing/2). Yaw servos stand shaft-down in pockets whose walls rise to main_body_height + clearance and carry the P01c cap (2 M3 inserts per pocket). Ribs along Y from the battery rails to the pocket walls. Horn hole only clears the spline boss: fit the horn after the servo is in. Deck standoff bosses inserts[4..7]: main board envelope, board mounting open (PD-4).",
+        "doc": "P01 pelvis base (DFM 2026-12-03 B9-B11). Frame: plate underside z = 0, +X forward, yaw axes vertical at (0, +-legs_hip_spacing/2). Yaw servos stand shaft-down in pockets whose walls rise to main_body_height + clearance and carry the P01c cap (2 M3 inserts per pocket). Ribs along Y from the battery rails to the pocket walls. The servo sits on its mounting lands; the horn is fitted before and passes the plate together with the P02 seat boss. Far M2 pair only. Deck standoff bosses inserts[4..7]: main board envelope, board mounting open (PD-4).",
         "params": params,
         "derived": derived,
         "steps": st,
@@ -406,11 +460,23 @@ def main():
         "pelvis.cap_boss_dy[1]",
         "pelvis.cap_thickness",
         "pelvis.cap_rim",
+        "servo_sts3215.connector_socket[1]",
+        "servo_sts3215.connector_socket_z",
+        "servo_sts3215.measured.rear_pad[0]",
+        "servo_sts3215.measured.rear_pad[1]",
         "pelvis.cap_rib[0]",
         "pelvis.cap_rib[1]",
     ]
     cparams += [k for k in pocket_params() if k not in cparams]
-    cder = pocket_derived() + [["t", "pelvis_cap_thickness", "cap thickness"]]
+    cder = pocket_derived() + [
+        ["t", "pelvis_cap_thickness", "cap thickness"],
+        [
+            "wx0",
+            "-(servo_connector_socket_z + servo_connector_socket_1/2 + servo_measured_rear_pad_1) - print_clearance",
+            "window end behind the raised rear pad",
+        ],
+        ["wx1", "xb - pelvis_cap_rim", "window end past the rear pin"],
+    ]
     cst = [
         box(
             "CapPlate",
@@ -459,10 +525,10 @@ def main():
         ),
         box(
             "ConnectorWindow",
-            "xb - xa - 2*pelvis_cap_rim",
-            "2*(hw - pelvis_cap_rim)",
+            "wx1 - wx0",
+            "servo_measured_rear_pad_0 + 2*print_clearance",
             "t + 2 mm",
-            ["(xa + xb)/2", 0, "t/2"],
+            ["(wx0 + wx1)/2", 0, "t/2"],
             op="cut",
         ),
         cyl(
@@ -482,7 +548,7 @@ def main():
     ]
     crec = {
         "part": "P01c_yaw_servo_cap",
-        "doc": "P01c yaw servo cap (DFM B9): plate + two ribs along X (bending stiffness between the two screws), bolts onto the two P01 boss columns of a pocket (2 x M3 into inserts) and takes the leg load in compression on the servo's upper face. Frame: yaw axis at the origin, cap underside z = 0 = boss column top = P01 plate top + servo main_body_height + print.clearance (the seat sits print.clearance above the servo top until the screws pull it down; the pocket walls end lower, at plate top + yaw_wall_height, and only locate the servo). Window for the connectors (pending servo #1). Drawn for the left (+Y) pocket; print one as is and one mirrored in Y for the right pocket.",
+        "doc": "P01c yaw servo cap (DFM B9): plate + two ribs along X (bending stiffness between the two screws), bolts onto the two P01 boss columns of a pocket (2 x M3 into inserts) and takes the leg load in compression on the servo's upper face. Frame: yaw axis at the origin, cap underside z = 0 = boss column top = P01 plate top + servo main_body_height + print.clearance (the seat sits print.clearance above the servo top until the screws pull it down; the pocket walls end lower, at plate top + yaw_wall_height, and only locate the servo). The window clears the raised rear pad and the connectors, so the cap presses on the mounting lands. Drawn for the left (+Y) pocket; print one as is and one mirrored in Y for the right pocket.",
         "params": cparams,
         "derived": cder,
         "steps": cst,

@@ -378,7 +378,6 @@ class AssemblyBuilder:
         half_hip = legs["hip_spacing"] / 2.0
         body_len, body_wid, _ = servo["body"]
         main_h = servo["main_body_height"]
-        case_h = servo.get("case_height", main_h)
         axis_off = servo["axis_from_shaft_end"]
         cap_z = main_h + prt["clearance"]
         servo_xc, servo_xl = span(-(body_len - axis_off), axis_off)
@@ -401,7 +400,7 @@ class AssemblyBuilder:
             self.add_servo(
                 "torso",
                 f"{prefix}_yaw_servo",
-                [0, side * half_hip, case_h / 2.0],
+                [0, side * half_hip, servo["measured"]["mount_land_span"] / 2.0],
                 [servo_xc, side * half_hip, main_h / 2.0],
                 [servo_xl, body_wid, main_h],
                 xyaxes="0 1 0 0 0 -1",
@@ -412,7 +411,7 @@ class AssemblyBuilder:
         self.add_box(
             "torso",
             "battery",
-            [-5.0, 0, bat_h / 2.0 + 2.0],
+            [0, 0, bat_h / 2.0],
             [min(bat_l, bay[0]), min(bat_w, bay[1]), bat_h],
             "battery",
             "battery",
@@ -451,7 +450,7 @@ class AssemblyBuilder:
             for side, prefix in ((1, "l"), (-1, "r")):
                 # P10_ear is built flat on XY (+Y = ear length, +Z = front); stand upright (+Z up, +X front) and tilt out
                 c, s = math.cos(side * tilt), math.sin(side * tilt)
-                xyaxes = fmt_vec(0.0, -c, s, 0.0, s, c)
+                xyaxes = fmt_vec(0.0, c, -s, 0.0, s, c)
                 self.add_mesh(
                     "torso",
                     f"{prefix}_P10_ear",
@@ -625,12 +624,22 @@ def set_pose(model, data, cfg: dict, pose: str) -> None:
         ][2]
         for s in "lr"
     )
+    limits = cfg["joint_limits_deg"]
     neutral = cfg["legs"]["neutral_pose_deg"]
     scale = 0.0 if pose == "zero" else 2.0
-    for side in "lr":
-        for joint in ("hip_pitch", "knee", "ankle"):
+    for side, roll in (("l", limits["hip_roll"][0]), ("r", -limits["hip_roll"][1])):
+        angles = {j: scale * neutral[j] for j in ("hip_pitch", "knee", "ankle")}
+        if pose == "hip_limits":
+            # left leg fully in, right leg fully out: the parts are mirrored, one pose covers both ends
+            angles = {
+                "hip_roll": roll,
+                "hip_pitch": limits["hip_pitch"][1],
+                "knee": 0,
+                "ankle": 0,
+            }
+        for joint, deg in angles.items():
             jid = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, f"{side}_{joint}")
-            data.qpos[model.jnt_qposadr[jid]] = math.radians(scale * neutral[joint])
+            data.qpos[model.jnt_qposadr[jid]] = math.radians(deg)
     mujoco.mj_forward(model, data)
     low_z = min(
         data.site_xpos[
@@ -772,7 +781,11 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="interactive viewer (macOS: run with mjpython)",
     )
-    ap.add_argument("--pose", choices=("neutral", "zero", "crouch"), default="neutral")
+    ap.add_argument(
+        "--pose",
+        choices=("neutral", "zero", "crouch", "hip_limits"),
+        default="neutral",
+    )
     ap.add_argument(
         "--mirror-right-leg",
         action="store_true",

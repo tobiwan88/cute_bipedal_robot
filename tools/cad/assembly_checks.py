@@ -28,7 +28,11 @@ sys.path.insert(0, str(ROOT / ".agents/skills/solidcraft-cad/scripts"))
 import verdict as V
 
 OVERLAP_MAX_MM3 = 1.0
-WARN_OVERLAPS: dict[tuple[str, str], str] = {}
+WARN_OVERLAPS: dict[tuple[str, str], str] = {
+    (f"{s}_{link}", f"{s}_P15_{cover}_cover"): "snap fit, leg_cover.grip"
+    for s in "lr"
+    for link, cover in (("P04_thigh", "thigh"), ("P05_shin", "shin"))
+}
 
 
 def cfg_get(cfg: dict, key: str):
@@ -356,10 +360,10 @@ def run_all_checks(
             elif vol > OVERLAP_MAX_MM3 and any(
                 n.endswith("_servo") for n in (name_a, name_b)
             ):
-                # Servo fit envelopes are approximate and fall back to boxes
-                # when no reference mesh is present. Flag rather than certify.
-                status = V.WARN
-                note = f"  (servo envelope, {odd} odd columns skipped)"
+                # Without the local reference mesh the servo is a rough box: flag only.
+                boxed = min(len(mesh_a.faces), len(mesh_b.faces)) <= 12
+                status = V.WARN if boxed else V.FAIL
+                note = f"  ({odd} odd columns skipped)"
                 gate.append(
                     V.verdict(
                         f"overlap {name_a} x {name_b}",

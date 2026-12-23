@@ -101,16 +101,7 @@ def check_idler(cfg):
         0,
         "fixture datum pending",
     )
-    # P03-P05 still have an outside flange on a flat cheek.
-    reach = local / 2 + servo["rear_boss_h"]
-    insertion = bearing["width"] - bearing["flange_thickness"]
-    gap = cfg["link"]["clevis_inner"] / 2 + cfg["print"]["wall"] - insertion - reach
-    row(
-        "WARN" if gap >= 0 else "OK",
-        f"P03-P05 {bearing['model']} reach",
-        f"centered pin to inner ring gap {gap:.2f} mm (negative = overlap)",
-    )
-    # P06/P17: the recessed flange seats from outside after pin insertion.
+    # The recessed flange seats from outside after pin insertion.
     foot = cfg["foot"]
     face = m["pin_to_horn"] / 2
     local_half = (
@@ -118,19 +109,23 @@ def check_idler(cfg):
     ) / 2
     inner = local_half + foot["bearing_servo_gap"]
     overlap = max(0, min(face, inner + bearing["width"]) - max(local_half, inner))
-    near("P06/P17 pin engagement", overlap, bearing["width"], 0)
-    grip = (
+    near("fork pin engagement", overlap, bearing["width"], 0)
+    foot_grip = (
         cfg["link"]["clevis_inner"] / 2
         + foot["tab_wall"]
         - foot["horn_head_recess"]
         - face
     )
-    thread = foot["horn_screw_length"] - grip
-    row(
-        "WARN" if not 0 < thread <= servo["horn_thickness"] else "OK",
-        "P06/P17 horn screws",
-        f"grip {grip:.2f} mm, nominal thread engagement {thread:.2f} mm",
-    )
+    for parts, grip in (
+        ("P06/P17", foot_grip),
+        ("P02-P05", cfg["joint_fork"]["horn_grip"]),
+    ):
+        thread = foot["horn_screw_length"] - grip
+        row(
+            "OK" if 0 < thread <= servo["horn_thickness"] else "WARN",
+            f"{parts} horn screws",
+            f"grip {grip:.2f} mm, nominal thread engagement {thread:.2f} mm",
+        )
 
 
 def check(cfg, req, mjcf=None):

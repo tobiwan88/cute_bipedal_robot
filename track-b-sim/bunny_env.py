@@ -25,6 +25,7 @@ from walk_gen import (
     BOUNCE_FREQ_HZ,
     FOOT_LEN,
     MOVING_ABOVE_M_S,
+    NOMINAL_Z,
     RUN_ABOVE_M_S,
     TURN_FREQ_HZ,
     Z_RUN,
@@ -45,7 +46,6 @@ CONTROL_DT = 1.0 / CONTROL_HZ
 DECIM = 10  # physics steps per control step (MJCF timestep = CONTROL_DT / DECIM)
 STALL_TORQUE = 2.94  # N·m (STS3215 12 V)
 MAX_SPEED = 5.0  # rad/s
-NOMINAL_Z = 0.255  # m
 PUSH_AFTER_STEP, PUSH_EVERY_STEPS, PUSH_MAX_M_S = 50, 200, 0.12
 CMD_RESAMPLE_STEPS = {"all": 100, "squat": 150}
 CMD_RESAMPLE_DEFAULT_STEPS = 250
@@ -990,7 +990,9 @@ class BunnyEnv:
 
         if squatting:
             rw_q = self.rw["squat"]
-            target_z = float(np.clip(NOMINAL_Z + self.cmd_dh, 0.198, 0.260))
+            target_z = float(
+                np.clip(NOMINAL_Z + self.cmd_dh, NOMINAL_Z - 0.057, NOMINAL_Z + 0.005)
+            )
             height_err = float(z_rel - target_z)
             depth_bonus = (
                 rw_q["depth_w"]
@@ -1507,7 +1509,7 @@ class BunnyEnv:
         z_rel = float(self.d.qpos[2]) - self._terrain_z(
             float(self.d.qpos[0]), float(self.d.qpos[1])
         )
-        return z_rel < 0.16 or g[2] > -0.7
+        return z_rel < NOMINAL_Z - 0.095 or g[2] > -0.7
 
 
 def selftest():
