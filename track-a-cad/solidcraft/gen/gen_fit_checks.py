@@ -244,7 +244,7 @@ def spacers():
 def carrier():
     src = json.loads((RECIPES / "P07_stack_carrier.json").read_text())
     for name, prefixes in [
-        ("P19_display_fit", ("LcdPlate", "LcdWindow", "LcdM25")),
+        ("P19_display_fit", ("LcdPlate", "LcdWindow", "LcdHole")),
         (
             "P20_board_fit",
             (

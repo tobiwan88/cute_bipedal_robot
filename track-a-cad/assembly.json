@@ -9,8 +9,7 @@
   "default_enabled": ["torso", "legs", "head", "placeholders"],
   "placeholders_mm": {
     "battery": [105.0, 34.0, 26.0],
-    "mainboard_thickness": 1.6,
-    "face_board_thickness": 6.0
+    "mainboard_thickness": 1.6
   },
   "colors": {
     "P01": [0.46, 0.45, 0.44, 1.0],

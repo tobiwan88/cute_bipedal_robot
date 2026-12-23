@@ -52,14 +52,17 @@
     "description": "Socket cap screw ISO 4762",
     "spec": {"standard": "ISO 4762", "thread": "M2.5", "length_mm": 8},
     "included_with": {"pn": "H20", "qty": 30},
-    "note": "check length at the display"
+    "status": "unused",
+    "note": "the display takes M2 screws"
   },
   "H09": {
     "name": "M2,5 Mutter",
     "kind": "generic",
     "description": "Hex nut",
     "spec": {"thread": "M2.5", "type": "hex nut"},
-    "included_with": {"pn": "H20", "qty": 120}
+    "included_with": {"pn": "H20", "qty": 120},
+    "status": "unused",
+    "note": "the display has its own standoffs"
   },
   "H10": {
     "name": "25T-Horn mit Mittelschraube",
@@ -112,7 +115,7 @@
       {"supplier": "BerryBase", "manufacturer": "BerryBase", "mpn": "M25X12D7985", "sku": "M25X12D7985", "url": "https://www.berrybase.de/schraube-m2.5x12-zylinderkopf-phillips-ph1-stahl", "pack_qty": 1, "price": "0.03", "currency": "EUR", "price_date": "2026-12-23"}
     ],
     "status": "unused",
-    "note": "assembly uses H08"
+    "note": "the display takes M2 screws"
   },
   "H91": {
     "name": "Nylon-Abstandshalter M3, 40 + 6 mm",

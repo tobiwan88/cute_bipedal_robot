@@ -427,13 +427,13 @@ class AssemblyBuilder:
             "mainboard",
         )
 
-        face_t = ph.get("face_board_thickness", 6.0)
-        disp_sz = self.cfg.get("display", {}).get("size", [58.0, 35.0])
+        shell, lcd = self.cfg["shell"], self.cfg["display"]
+        glass = shell["depth_x"] / 2 - shell["visor_lip"] - lcd["gap"]
         self.add_box(
             "torso",
             "face_board",
-            [55.0 + face_t / 2.0, 0, 62.0],
-            [face_t, disp_sz[0], disp_sz[1]],
+            [glass - lcd["depth"] / 2, lcd["mount_offset_y"], shell["visor_z"]],
+            [lcd["depth"], *lcd["size"]],
             "face",
             "face_board",
         )
