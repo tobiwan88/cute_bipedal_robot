@@ -1,0 +1,144 @@
+{
+  "W01": {
+    "name": "Servokabel 5264 3-polig, 120 mm",
+    "kind": "generic",
+    "description": "Leg bus link",
+    "spec": {"connector": "Molex 5264 3-pin both ends", "length_mm": 120},
+    "included_with": {"pn": "E01", "qty": 1},
+    "status": "open",
+    "note": "unverified that every servo ships a cable of this length"
+  },
+  "W02": {
+    "name": "Servokabel 5264 3-polig, 80 mm",
+    "kind": "generic",
+    "description": "Hip pitch to roll",
+    "spec": {"connector": "Molex 5264 3-pin both ends", "length_mm": 80},
+    "included_with": {"pn": "E01", "qty": 1},
+    "status": "open",
+    "note": "see W01"
+  },
+  "W03": {
+    "name": "Servokabel 5264 3-polig, 100 mm",
+    "kind": "generic",
+    "description": "Hip roll to yaw",
+    "spec": {"connector": "Molex 5264 3-pin both ends", "length_mm": 100},
+    "included_with": {"pn": "E01", "qty": 1},
+    "status": "open",
+    "note": "see W01"
+  },
+  "W04": {
+    "name": "Buskabel XH auf 5264",
+    "kind": "assembly",
+    "description": "Self-made from W06 and W07 plus one end of a servo cable",
+    "status": "open",
+    "note": "pin order and supply feed not released",
+    "bom": [
+      {"pn": "W06", "qty": 1},
+      {"pn": "W07", "qty": 3}
+    ]
+  },
+  "W05": {
+    "name": "Displaykabel PH2,0 8-polig, 200 mm",
+    "kind": "generic",
+    "description": "Module to J_DISP",
+    "spec": {"connector": "JST PH 2.0 mm 8-pin", "length_mm": 200},
+    "included_with": {"pn": "E03", "qty": 1}
+  },
+  "W06": {
+    "name": "XH-Gehäuse 3-polig",
+    "kind": "exact",
+    "description": "Mates with J_BUS_L and J_BUS_R",
+    "manufacturer": "JST",
+    "mpn": "XHP-3",
+    "datasheet": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2304140030_JST-XHP-3_C144402.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C144402", "url": "https://jlcpcb.com/partdetail/C144402", "pack_qty": 1, "price": "0.0261", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "status": "open",
+    "note": "cable plan not released"
+  },
+  "W07": {
+    "name": "XH-Crimpkontakt",
+    "kind": "exact",
+    "description": "AWG 28-22",
+    "manufacturer": "JST",
+    "mpn": "SXH-001T-P0.6",
+    "datasheet": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2304140030_JST-SXH-001T-P0-6_C140573.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C140573", "url": "https://jlcpcb.com/partdetail/C140573", "pack_qty": 1, "price": "0.0114", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "spare": 6,
+    "status": "open",
+    "note": "cable plan not released"
+  },
+  "W10": {
+    "name": "Sicherungshalter Mini-Flachsicherung",
+    "kind": "generic",
+    "description": "Inline, 14 AWG, 30 cm lead, 5 pcs",
+    "spec": {"fuse": "ATM mini blade", "wire": "14 AWG"},
+    "offers": [
+      {"supplier": "Amazon.de", "manufacturer": "KOLACEN", "mpn": "KLF010", "sku": "B07C5P2JV8", "url": "https://www.amazon.de/dp/B07C5P2JV8", "pack_qty": 5, "price": "8.69", "currency": "EUR", "price_date": "2026-12-23"}
+    ]
+  },
+  "W11": {
+    "name": "Mini-Flachsicherung 15 A",
+    "kind": "generic",
+    "description": "From a 36 pcs set, 2-40 A",
+    "spec": {"fuse": "ATM mini blade", "current_a": 15},
+    "offers": [
+      {"supplier": "Amazon.de", "manufacturer": "Riseuvo", "mpn": "Mini2036", "sku": "B0FKTDJGJB", "url": "https://www.amazon.de/dp/B0FKTDJGJB", "pack_qty": 1, "price": "5.79", "currency": "EUR", "price_date": "2026-12-23"}
+    ],
+    "note": "protects against shorts only"
+  },
+  "W12": {
+    "name": "Silikonleitung 18 AWG",
+    "kind": "generic",
+    "description": "5 m black and 5 m red",
+    "spec": {"wire": "18 AWG", "insulation": "silicone"},
+    "offers": [
+      {"supplier": "Amazon.de", "manufacturer": "Haerkn", "sku": "B07TS1SZK5", "url": "https://www.amazon.de/dp/B07TS1SZK5", "pack_qty": 1, "price": "9.98", "currency": "EUR", "price_date": "2026-12-23"}
+    ]
+  },
+  "W13": {
+    "name": "XT30-Paar, Loop-Key",
+    "kind": "generic",
+    "description": "Male and female, 14 AWG, 10 cm, 5 pairs",
+    "spec": {"connector": "XT30 male and female", "wire": "14 AWG", "length_mm": 100},
+    "offers": [
+      {"supplier": "Amazon.de", "manufacturer": "YIXISI", "sku": "B0CF8B8WWT", "url": "https://www.amazon.de/dp/B0CF8B8WWT", "pack_qty": 5, "price": "7.99", "currency": "EUR", "price_date": "2026-12-23"}
+    ],
+    "status": "open",
+    "note": "harness not released: XT30 here, earlier manual drafts planned XT60"
+  },
+  "W14": {
+    "name": "Adapter XT30 Stecker auf XT60 Buchse",
+    "kind": "generic",
+    "description": "14 AWG, 10 cm, 2 pcs",
+    "spec": {"connector": "XT30 male to XT60 female", "wire": "14 AWG", "length_mm": 100},
+    "offers": [
+      {"supplier": "Amazon.de", "manufacturer": "YIXISI", "mpn": "YE0003WWA11", "sku": "B0D9T6Q5BS", "url": "https://www.amazon.de/dp/B0D9T6Q5BS", "pack_qty": 2, "price": "6.99", "currency": "EUR", "price_date": "2026-12-23"}
+    ],
+    "status": "open",
+    "note": "see W13"
+  },
+  "W15": {
+    "name": "Balancer-Verlängerung JST-XH 3S",
+    "kind": "generic",
+    "description": "4-pin, 30 cm, 2 pcs",
+    "spec": {"connector": "JST-XH 4-pin (3S)", "length_mm": 300},
+    "offers": [
+      {"supplier": "Amazon.de", "manufacturer": "VUNIVERSUM", "mpn": "BLK-XH-3S-30CM", "sku": "B07JF651PG", "url": "https://www.amazon.de/dp/B07JF651PG", "pack_qty": 2, "price": "4.98", "currency": "EUR", "price_date": "2026-12-23"}
+    ]
+  },
+  "W90": {
+    "name": "Dupont-Kabelset 10 cm",
+    "kind": "generic",
+    "description": "40 pcs",
+    "spec": {"pitch_mm": 2.54, "length_mm": 100},
+    "offers": [
+      {"supplier": "BerryBase", "manufacturer": "BerryBase", "mpn": "DUPK-SET-10", "sku": "DUPK-SET-10", "url": "https://www.berrybase.de/40pin-jumper-dupont-kabel-set-je-1x-f-f-m-m-f-m-10cm", "pack_qty": 1, "price": "4.40", "currency": "EUR", "price_date": "2026-12-23"}
+    ],
+    "status": "unused",
+    "note": "display and DevKit plug into the mainboard; sold out"
+  }
+}

@@ -1,0 +1,108 @@
+{
+  "P01": {
+    "name": "Becken",
+    "kind": "printed"
+  },
+  "P01c": {
+    "name": "Yaw-Servokappe",
+    "kind": "printed"
+  },
+  "P02": {
+    "name": "Hüftkäfig Yaw zu Roll",
+    "kind": "printed"
+  },
+  "P03": {
+    "name": "Hüftsattel Roll zu Pitch",
+    "kind": "printed",
+    "status": "open",
+    "note": "servo fastening missing, cheek fracture: issue #17"
+  },
+  "P04": {
+    "name": "Oberschenkel",
+    "kind": "printed"
+  },
+  "P05": {
+    "name": "Unterschenkel",
+    "kind": "printed"
+  },
+  "P06": {
+    "name": "Fußplatte",
+    "kind": "printed"
+  },
+  "P07": {
+    "name": "Elektronikträger",
+    "kind": "printed"
+  },
+  "P07b": {
+    "name": "Ohrenbrücke",
+    "kind": "printed"
+  },
+  "P08a": {
+    "name": "Frontschale",
+    "kind": "printed"
+  },
+  "P08b": {
+    "name": "Heckschale",
+    "kind": "printed"
+  },
+  "P08c": {
+    "name": "Heckklappe",
+    "kind": "printed"
+  },
+  "P10": {
+    "name": "Ohr außen",
+    "kind": "printed"
+  },
+  "P10i": {
+    "name": "Ohr innen, rosa",
+    "kind": "printed"
+  },
+  "P11a": {
+    "name": "Tischklemme",
+    "kind": "printed"
+  },
+  "P11b": {
+    "name": "Yaw-Aufnahme",
+    "kind": "printed"
+  },
+  "P12": {
+    "name": "Pfotenarm",
+    "kind": "printed"
+  },
+  "P14": {
+    "name": "Schwanz",
+    "kind": "printed"
+  },
+  "P15": {
+    "name": "Bein-Cover",
+    "kind": "printed"
+  },
+  "P16": {
+    "name": "Lehre Servo",
+    "kind": "printed"
+  },
+  "P17": {
+    "name": "Lehre Sprunggelenk",
+    "kind": "printed"
+  },
+  "P18": {
+    "name": "Lehre Lager und Einsatz",
+    "kind": "printed"
+  },
+  "P19": {
+    "name": "Lehre Display",
+    "kind": "printed"
+  },
+  "P20": {
+    "name": "Lehre Platine",
+    "kind": "printed"
+  },
+  "P21": {
+    "name": "Lehre Stecker",
+    "kind": "printed"
+  },
+  "P22": {
+    "name": "Lehre Schrauben",
+    "kind": "printed"
+  }
+}

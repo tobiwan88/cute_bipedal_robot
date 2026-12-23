@@ -33,7 +33,7 @@ repos:
         name: parts catalogue and BOM
         entry: python3 -I tools/parts/bom.py check
         language: system
-        files: ^config/(parts|bom)\.csv$|^config/bunny\.json$|\.kicad_sch$|^tools/parts/bom\.py$
+        files: ^config/parts/|^config/bunny\.json$|\.kicad_(sch|pcb)$|^tools/parts/bom\.py$
         pass_filenames: false
       - id: privacy
         name: privacy check

@@ -1,0 +1,78 @@
+{
+  "T01": {
+    "name": "Aluprofil 2020 Nut 6, 300 mm",
+    "kind": "generic",
+    "description": "Bench post",
+    "spec": {"profile": "2020 slot 6", "length_mm": 300},
+    "offers": [
+      {"supplier": "Amazon.de", "manufacturer": "Alu-Verkauf", "sku": "B0F83F6NYF", "url": "https://www.amazon.de/dp/B0F83F6NYF", "pack_qty": 1, "price": "14.95", "currency": "EUR", "price_date": "2026-12-23"}
+    ]
+  },
+  "T02": {
+    "name": "M5 Nutenstein, Nut 6 Typ B",
+    "kind": "generic",
+    "description": "40 pcs",
+    "spec": {"thread": "M5", "slot": "6 type B"},
+    "offers": [
+      {"supplier": "Amazon.de", "manufacturer": "AoLongAo", "sku": "B0D2HLDMK5", "url": "https://www.amazon.de/dp/B0D2HLDMK5", "pack_qty": 40, "price": "5.99", "currency": "EUR", "price_date": "2026-12-23"}
+    ]
+  },
+  "T03": {
+    "name": "M5 × 10",
+    "kind": "generic",
+    "description": "Socket cap screw A2, 30 pcs",
+    "spec": {"standard": "ISO 4762", "thread": "M5", "length_mm": 10},
+    "offers": [
+      {"supplier": "Amazon.de", "manufacturer": "GUEEYUAW", "sku": "B0FHBBNTFH", "url": "https://www.amazon.de/dp/B0FHBBNTFH", "pack_qty": 30, "price": "5.99", "currency": "EUR", "price_date": "2026-12-23"}
+    ]
+  },
+  "T04": {
+    "name": "M8 × 40 mit Mutter und Scheibe",
+    "kind": "generic",
+    "description": "Hex bolt A2, 20 sets",
+    "spec": {"standard": "DIN 933", "thread": "M8", "length_mm": 40, "with": "nut and washer"},
+    "offers": [
+      {"supplier": "Amazon.de", "manufacturer": "NOLDAR", "sku": "B0C5RYGWZP", "url": "https://www.amazon.de/dp/B0C5RYGWZP", "pack_qty": 20, "price": "9.90", "currency": "EUR", "price_date": "2026-12-23"}
+    ]
+  },
+  "T05": {
+    "name": "Bus-Servo-Adapter (A)",
+    "kind": "exact",
+    "description": "USB bench adapter for the servo bus",
+    "manufacturer": "Waveshare",
+    "mpn": "WS-25514",
+    "offers": [
+      {"supplier": "BerryBase", "sku": "WS-25514", "url": "https://www.berrybase.de/waveshare-serielle-bus-servo-adapterplatine-253-st-sc-serie-steuerung-fuer-roboterarm-hexapod", "pack_qty": 1, "price": "4.90", "currency": "EUR", "price_date": "2026-12-23"}
+    ]
+  },
+  "T06": {
+    "name": "LiPo-Ladegerät B6neo",
+    "kind": "exact",
+    "description": "Runs from the borrowed DC supply",
+    "manufacturer": "SkyRC",
+    "mpn": "SK-100198-01",
+    "offers": [
+      {"supplier": "Amazon.de", "sku": "B0C86CZNP6", "url": "https://www.amazon.de/dp/B0C86CZNP6", "pack_qty": 1, "price": "40.95", "currency": "EUR", "price_date": "2026-12-04"}
+    ],
+    "note": "no single price readable on 2026-12-23"
+  },
+  "T07": {
+    "name": "LiPo-Tasche 18 × 23 cm",
+    "kind": "generic",
+    "description": "2 pcs",
+    "spec": {"size_mm": [180, 230]},
+    "offers": [
+      {"supplier": "Amazon.de", "manufacturer": "Moosono", "sku": "B0DKF6YVBX", "url": "https://www.amazon.de/dp/B0DKF6YVBX", "pack_qty": 2, "price": "7.99", "currency": "EUR", "price_date": "2026-12-23"}
+    ]
+  },
+  "T08": {
+    "name": "LiPo-Alarm 1-8S",
+    "kind": "generic",
+    "description": "2 pcs",
+    "spec": {"cells": "1-8S"},
+    "offers": [
+      {"supplier": "Amazon.de", "manufacturer": "ARCELI", "sku": "B077Z1N9CS", "url": "https://www.amazon.de/dp/B077Z1N9CS", "pack_qty": 2, "price": "5.99", "currency": "EUR", "price_date": "2026-12-23"}
+    ],
+    "note": "JST-XH plug not stated on the page"
+  }
+}

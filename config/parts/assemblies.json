@@ -1,0 +1,202 @@
+{
+  "A00": {
+    "name": "B.U.N.N.Y. Roboter",
+    "kind": "assembly",
+    "bom": [
+      {"pn": "A10", "qty": 2, "step": "16"},
+      {"pn": "A20", "qty": 1},
+      {"pn": "A30", "qty": 1},
+      {"pn": "A50", "qty": 1},
+      {"pn": "A60", "qty": 1}
+    ]
+  },
+  "A10": {
+    "name": "Bein bis P03",
+    "kind": "assembly",
+    "description": "Left as modelled, right mirrored",
+    "bom": [
+      {"pn": "A11", "qty": 1, "step": "06"},
+      {"pn": "H03", "qty": 4, "step": "06"},
+      {"pn": "A12", "qty": 1, "step": "09"},
+      {"pn": "H03", "qty": 4, "step": "09"},
+      {"pn": "A13", "qty": 1, "step": "11"},
+      {"pn": "H03", "qty": 4, "step": "11"},
+      {"pn": "A14", "qty": 1, "step": "11"}
+    ]
+  },
+  "A11": {
+    "name": "Fuß",
+    "kind": "assembly",
+    "bom": [
+      {"pn": "P06", "qty": 1, "step": "04"},
+      {"pn": "H01", "qty": 1, "step": "04"},
+      {"pn": "M03", "qty": 1, "step": "04"}
+    ]
+  },
+  "A12": {
+    "name": "Unterschenkel",
+    "kind": "assembly",
+    "bom": [
+      {"pn": "P05", "qty": 1, "step": "05"},
+      {"pn": "E01", "qty": 1, "step": "05"},
+      {"pn": "H01", "qty": 1, "step": "05"},
+      {"pn": "W01", "qty": 1, "step": "05"},
+      {"pn": "H02", "qty": 4, "step": "05"},
+      {"pn": "H10", "qty": 1, "step": "01"},
+      {"pn": "P15", "qty": 1, "step": "08"}
+    ]
+  },
+  "A13": {
+    "name": "Oberschenkel",
+    "kind": "assembly",
+    "bom": [
+      {"pn": "P04", "qty": 1, "step": "07"},
+      {"pn": "E01", "qty": 1, "step": "07"},
+      {"pn": "H01", "qty": 1, "step": "07"},
+      {"pn": "W01", "qty": 1, "step": "07"},
+      {"pn": "H02", "qty": 4, "step": "07"},
+      {"pn": "H10", "qty": 1, "step": "01"},
+      {"pn": "P15", "qty": 1, "step": "08"}
+    ]
+  },
+  "A14": {
+    "name": "Hüft-Pitch-Einheit",
+    "kind": "assembly",
+    "bom": [
+      {"pn": "P03", "qty": 1, "step": "10"},
+      {"pn": "E01", "qty": 1, "step": "10"},
+      {"pn": "H01", "qty": 1, "step": "10"},
+      {"pn": "H10", "qty": 1, "step": "01"},
+      {"pn": "W02", "qty": 1, "step": "12"}
+    ]
+  },
+  "A20": {
+    "name": "Becken mit Yaw und Roll",
+    "kind": "assembly",
+    "bom": [
+      {"pn": "P01", "qty": 1, "step": "02"},
+      {"pn": "H13", "qty": 12, "step": "02"},
+      {"pn": "H10", "qty": 2, "step": "01", "note": "roll"},
+      {"pn": "E01", "qty": 2, "step": "13", "note": "yaw"},
+      {"pn": "H02", "qty": 8, "step": "13"},
+      {"pn": "H10", "qty": 2, "step": "13", "note": "yaw"},
+      {"pn": "P01c", "qty": 2, "step": "14"},
+      {"pn": "H05", "qty": 4, "step": "14"},
+      {"pn": "P02", "qty": 2, "step": "15"},
+      {"pn": "H03", "qty": 8, "step": "15"},
+      {"pn": "E01", "qty": 2, "step": "16", "note": "roll"},
+      {"pn": "H02", "qty": 8, "step": "16"},
+      {"pn": "H03", "qty": 8, "step": "16"},
+      {"pn": "W03", "qty": 2, "step": "16"},
+      {"pn": "W04", "qty": 2, "step": "16"}
+    ]
+  },
+  "A30": {
+    "name": "Elektronik-Kern",
+    "kind": "assembly",
+    "bom": [
+      {"pn": "P07", "qty": 1, "step": "03"},
+      {"pn": "H13", "qty": 4, "step": "03", "note": "P07"},
+      {"pn": "P07b", "qty": 1, "step": "03"},
+      {"pn": "H13", "qty": 2, "step": "03", "note": "P07b"},
+      {"pn": "H05", "qty": 4, "step": "17"},
+      {"pn": "A40", "qty": 1, "step": "18"},
+      {"pn": "E02", "qty": 1, "step": "18"},
+      {"pn": "H03", "qty": 4, "step": "18"},
+      {"pn": "E03", "qty": 1, "step": "19"},
+      {"pn": "W05", "qty": 1, "step": "19"},
+      {"pn": "H08", "qty": 4, "step": "19"},
+      {"pn": "H09", "qty": 4, "step": "19"},
+      {"pn": "E04", "qty": 2, "step": "20"},
+      {"pn": "H04", "qty": 2, "step": "20"}
+    ]
+  },
+  "A50": {
+    "name": "Schale",
+    "kind": "assembly",
+    "bom": [
+      {"pn": "P08a", "qty": 1, "step": "24"},
+      {"pn": "P12", "qty": 2, "step": "24"},
+      {"pn": "H06", "qty": 2, "step": "24"},
+      {"pn": "H11", "qty": 2, "step": "24"},
+      {"pn": "H12", "qty": 2, "step": "24"},
+      {"pn": "P08b", "qty": 1, "step": "25"},
+      {"pn": "H03", "qty": 4, "step": "25"},
+      {"pn": "A51", "qty": 2, "step": "25"},
+      {"pn": "A52", "qty": 1, "step": "26"}
+    ]
+  },
+  "A51": {
+    "name": "Ohr",
+    "kind": "assembly",
+    "bom": [
+      {"pn": "P10", "qty": 1, "step": "23"},
+      {"pn": "P10i", "qty": 1, "step": "23"}
+    ]
+  },
+  "A52": {
+    "name": "Heckklappe mit Schwanz",
+    "kind": "assembly",
+    "bom": [
+      {"pn": "P14", "qty": 1, "step": "03"},
+      {"pn": "H13", "qty": 1, "step": "03", "note": "P14"},
+      {"pn": "P08c", "qty": 1, "step": "26"},
+      {"pn": "H04", "qty": 1, "step": "26"}
+    ]
+  },
+  "A60": {
+    "name": "Kabelbaum und Akku",
+    "kind": "assembly",
+    "bom": [
+      {"pn": "W10", "qty": 1, "step": "21"},
+      {"pn": "W11", "qty": 1, "step": "21"},
+      {"pn": "W12", "qty": 1, "step": "21"},
+      {"pn": "W13", "qty": 1, "step": "21"},
+      {"pn": "W14", "qty": 1, "step": "21"},
+      {"pn": "W15", "qty": 1},
+      {"pn": "E05", "qty": 1, "step": "26"},
+      {"pn": "M04", "qty": 1, "step": "26"}
+    ]
+  },
+  "A90": {
+    "name": "Prüfstand Einzelbein",
+    "kind": "assembly",
+    "bom": [
+      {"pn": "P11a", "qty": 1, "step": "22"},
+      {"pn": "P11b", "qty": 1, "step": "22"},
+      {"pn": "T01", "qty": 1},
+      {"pn": "T02", "qty": 2},
+      {"pn": "T03", "qty": 2},
+      {"pn": "T04", "qty": 1}
+    ]
+  },
+  "A91": {
+    "name": "Passlehren",
+    "kind": "assembly",
+    "bom": [
+      {"pn": "P16", "qty": 1},
+      {"pn": "P17", "qty": 1},
+      {"pn": "P18", "qty": 1},
+      {"pn": "P19", "qty": 1},
+      {"pn": "P20", "qty": 1},
+      {"pn": "P21", "qty": 1},
+      {"pn": "P22", "qty": 1}
+    ]
+  },
+  "A92": {
+    "name": "Werkstattbedarf",
+    "kind": "assembly",
+    "bom": [
+      {"pn": "M01", "qty": 1},
+      {"pn": "M02", "qty": 1},
+      {"pn": "M05", "qty": 1},
+      {"pn": "M06", "qty": 1},
+      {"pn": "M07", "qty": 1},
+      {"pn": "H20", "qty": 1},
+      {"pn": "T05", "qty": 1},
+      {"pn": "T06", "qty": 1},
+      {"pn": "T07", "qty": 1},
+      {"pn": "T08", "qty": 1}
+    ]
+  }
+}

@@ -1,0 +1,522 @@
+{
+  "A40": {
+    "name": "Mainboard, bestückt",
+    "kind": "assembly",
+    "bom": [
+      {"pn": "B01", "qty": 2, "refdes": ["U_BUCK5", "U_BUCK4"]},
+      {"pn": "B02", "qty": 1, "refdes": ["U_LDO3V3"]},
+      {"pn": "B03", "qty": 1, "refdes": ["U_INA226"]},
+      {"pn": "B04", "qty": 1, "refdes": ["U_IMU"]},
+      {"pn": "B05", "qty": 2, "refdes": ["U_TX_BUF", "U_RX_BUF"]},
+      {"pn": "B06", "qty": 1, "refdes": ["Q_LOAD"]},
+      {"pn": "B07", "qty": 2, "refdes": ["Q_EN", "Q_BUZ"]},
+      {"pn": "B08", "qty": 1, "refdes": ["D_TVS"]},
+      {"pn": "B09", "qty": 3, "refdes": ["D_REV", "D_5V", "D_FREEWHEEL"]},
+      {"pn": "B10", "qty": 2, "refdes": ["D_BUZ", "D_OC"]},
+      {"pn": "B11", "qty": 1, "refdes": ["D_GZ"]},
+      {"pn": "B12", "qty": 2, "refdes": ["D_LED1", "D_LED2"]},
+      {"pn": "B13", "qty": 1, "refdes": ["F2"]},
+      {"pn": "B14", "qty": 1, "refdes": ["F_EXT"]},
+      {"pn": "B15", "qty": 2, "refdes": ["L_5V", "L_4V"]},
+      {"pn": "B16", "qty": 1, "refdes": ["R_SHUNT"]},
+      {"pn": "B17", "qty": 1, "step": "1.7", "refdes": ["C_BULK"]},
+      {"pn": "B18", "qty": 1, "refdes": ["BZ1"]},
+      {"pn": "B19", "qty": 1, "refdes": ["J_DISP"]},
+      {"pn": "B20", "qty": 1, "refdes": ["J_QWIIC"]},
+      {"pn": "B21", "qty": 2, "step": "1.5", "refdes": ["J_BUS_L", "J_BUS_R"]},
+      {"pn": "B22", "qty": 3, "step": "1.3", "refdes": ["J_EAR_L", "J_EAR_R", "J_DBG"]},
+      {"pn": "B23", "qty": 1, "step": "1.4", "refdes": ["J_EXT"]},
+      {"pn": "B24", "qty": 2, "step": "1.6", "refdes": ["J_DEVKIT_A", "J_DEVKIT_B"]},
+      {"pn": "B25", "qty": 1, "refdes": ["SW_USR"]},
+      {"pn": "B26", "qty": 8, "refdes": ["C_IN5A", "C_IN5B", "C_OUT5A", "C_OUT5B", "C_IN4A", "C_IN4B", "C_OUT4A", "C_OUT4B"]},
+      {"pn": "B27", "qty": 2, "refdes": ["C_LDO_IN", "C_LDO_OUT"]},
+      {"pn": "B28", "qty": 1, "refdes": ["C_IMU_1U"]},
+      {"pn": "B29", "qty": 11, "refdes": ["C_IN5_HF", "C_IN4_HF", "C_BST5", "C_BST4", "C_SS", "C_IMU_VDD", "C_IMU_IO", "C_INA", "C_TXBUF", "C_RXBUF", "C_DISP"]},
+      {"pn": "B30", "qty": 2, "refdes": ["C_SS5", "C_SS4"]},
+      {"pn": "B31", "qty": 3, "refdes": ["R_EN_PD", "R_LDO_PD", "R_BUZ_PD"]},
+      {"pn": "B32", "qty": 1, "refdes": ["R_FB5_TOP"]},
+      {"pn": "B33", "qty": 1, "refdes": ["R_G_PU"]},
+      {"pn": "B34", "qty": 1, "refdes": ["R_FB4_TOP"]},
+      {"pn": "B35", "qty": 13, "refdes": ["R_EN_SER", "R_FB5_BOT", "R_FB4_BOT", "R_INA_PU", "R_IMU_CS", "R_TXEN_L", "R_TXEN_R", "R_TX_L_PU", "R_TX_R_PU", "R_PU_L", "R_PU_R", "R_LDO_EN", "R_SW_PU"]},
+      {"pn": "B36", "qty": 3, "refdes": ["R_G_SER", "R_SCL", "R_SDA"]},
+      {"pn": "B37", "qty": 2, "refdes": ["R_LED1", "R_LED2"]},
+      {"pn": "B38", "qty": 2, "refdes": ["R_EAR_L", "R_EAR_R"]},
+      {"pn": "B39", "qty": 4, "refdes": ["R_BUS_L", "R_BUS_R", "R_RX_L", "R_RX_R"]},
+      {"pn": "B40", "qty": 1, "refdes": ["R_BUZ_SER"]},
+      {"pn": "B41", "qty": 0, "refdes": ["JP_OC", "JP_EAR5V"], "note": "DNP"},
+      {"pn": "E06", "qty": 1, "step": "1.1"}
+    ]
+  },
+  "B01": {
+    "name": "TPS62933DRLR",
+    "kind": "exact",
+    "description": "3.8-30V 3A sync buck (EN/RT floating = enabled @ 500kHz; U_BUCK4 DNP if O43=5V)",
+    "manufacturer": "Texas Instruments",
+    "mpn": "TPS62933DRLR",
+    "datasheet": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2302220500_Texas-Instruments-TPS62933DRLR_C3200405.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C3200405", "url": "https://jlcpcb.com/partdetail/C3200405", "pack_qty": 1, "price": "0.4672", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B02": {
+    "name": "AP2112K-3.3TRG1",
+    "kind": "exact",
+    "description": "Dedicated 3.3V 600mA LDO from V5_SYS; EN sequenced from ESP_3V3 (zero back-feed)",
+    "manufacturer": "Diodes Incorporated",
+    "mpn": "AP2112K-3.3TRG1",
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Diodes-Incorporated-AP2112K-3-3TRG1_C51118.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C51118", "url": "https://jlcpcb.com/partdetail/C51118", "pack_qty": 1, "price": "0.1658", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B03": {
+    "name": "INA226AIDGSR",
+    "kind": "exact",
+    "description": "16-bit I2C current/voltage monitor (0x40, VBUS=VBAT_SHUNT_LO)",
+    "manufacturer": "Texas Instruments",
+    "mpn": "INA226AIDGSR",
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2312041157_Texas-Instruments-INA226AIDGSR_C49851.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C49851", "url": "https://jlcpcb.com/partdetail/C49851", "pack_qty": 1, "price": "0.6609", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B04": {
+    "name": "LSM6DSV16XTR",
+    "kind": "exact",
+    "description": "6-axis ST IMU (16g/4000dps, 10MHz SPI3, 1kHz INT1; verify CPL rotation)",
+    "manufacturer": "STMicroelectronics",
+    "mpn": "LSM6DSV16XTR",
+    "datasheet": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2309061516_STMicroelectronics-LSM6DSV16XTR_C5267406.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C5267406", "url": "https://jlcpcb.com/partdetail/C5267406", "pack_qty": 1, "price": "2.8437", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B05": {
+    "name": "SN74LV4T125PWR",
+    "kind": "exact",
+    "description": "Quad translating 3-state buffers w/ Ioff (U_TX_BUF@5V, U_RX_BUF@3.3V)",
+    "manufacturer": "Texas Instruments",
+    "mpn": "SN74LV4T125PWR",
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2410010131_Texas-Instruments-SN74LV4T125PWR_C90755.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C90755", "url": "https://jlcpcb.com/partdetail/C90755", "pack_qty": 1, "price": "0.6902", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B06": {
+    "name": "IPD50P04P4L-11",
+    "kind": "exact",
+    "description": "-40V -50A 13mOhm P-FET load switch (SERVO_EN; Vgs=-9V..-12V)",
+    "manufacturer": "TECH PUBLIC",
+    "mpn": "IPD50P04P4L-11",
+    "datasheet": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2303140930_TECH-PUBLIC-IPD50P04P4L-11_C5370996.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C5370996", "url": "https://jlcpcb.com/partdetail/C5370996", "pack_qty": 1, "price": "0.4151", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"},
+    "status": "open",
+    "note": "C5370996 is made by TECH PUBLIC, not Infineon: confirm the P-FET"
+  },
+  "B07": {
+    "name": "2N7002",
+    "kind": "exact",
+    "description": "Low-side N-FETs for Q_LOAD gate drive and buzzer",
+    "manufacturer": "Jiangsu Changjing Electronics Technology Co., Ltd.",
+    "mpn": "2N7002",
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Jiangsu-Changjing-Electronics-Technology-Co---Ltd--2N7002_C8545.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C8545", "url": "https://jlcpcb.com/partdetail/C8545", "pack_qty": 1, "price": "0.0153", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B08": {
+    "name": "SMBJ15A",
+    "kind": "exact",
+    "description": "15V standoff 600W TVS on VBAT_SRV_IN",
+    "manufacturer": "MDD(Microdiode Semiconductor)",
+    "mpn": "SMBJ15A",
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2407291900_MDD-Microdiode-Semiconductor-SMBJ15A-T3_C113988.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C113988", "url": "https://jlcpcb.com/partdetail/C113988", "pack_qty": 1, "price": "0.0582", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B09": {
+    "name": "SS54",
+    "kind": "exact",
+    "description": "40V 5A Schottky: logic rev-pol, 5V OR-ing, VSERVO negative kickback clamp",
+    "manufacturer": "MDD(Microdiode Semiconductor)",
+    "mpn": "SS54",
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2407101107_MDD-Microdiode-Semiconductor-SS54_C22452.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C22452", "url": "https://jlcpcb.com/partdetail/C22452", "pack_qty": 1, "price": "0.0433", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B10": {
+    "name": "1N4148WS",
+    "kind": "exact",
+    "description": "Buzzer flyback + wired-AND HW OC diode (prevents reset turn-on)",
+    "manufacturer": "Jiangsu Changjing Electronics Technology Co., Ltd.",
+    "mpn": "1N4148WS",
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_1810101110_Jiangsu-Changjing-Electronics-Technology-Co---Ltd--1N4148WS_C2128.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C2128", "url": "https://jlcpcb.com/partdetail/C2128", "pack_qty": 1, "price": "0.0097", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B11": {
+    "name": "BZT52C12",
+    "kind": "exact",
+    "description": "12V Zener clamp on Q_LOAD Vgs",
+    "manufacturer": "MDD(Microdiode Semiconductor)",
+    "mpn": "BZT52C12",
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2407261727_MDD-Microdiode-Semiconductor-BZT52C12_C173429.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C173429", "url": "https://jlcpcb.com/partdetail/C173429", "pack_qty": 1, "price": "0.0161", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B12": {
+    "name": "KT-0603R",
+    "kind": "generic",
+    "description": "Status LEDs (1=K, 2=A verified)",
+    "spec": {"package": "0603", "type": "LED red"},
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_1810231112_Hubei-KENTO-Elec-KT-0603R_C2286.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "manufacturer": "Hubei KENTO Elec", "mpn": "KT-0603R", "sku": "C2286", "url": "https://jlcpcb.com/partdetail/C2286", "pack_qty": 1, "price": "0.0076", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B13": {
+    "name": "SMD1812P200TF16",
+    "kind": "exact",
+    "description": "2A resettable PTC on logic tap",
+    "manufacturer": "RUILON(Shenzhen Ruilongyuan Elec)",
+    "mpn": "SMD1812P200TF16",
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_RUILON-Shenzhen-Ruilongyuan-Elec-SMD1812P200TF16_C20812.pdf",
+    "model": null,
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C20812", "url": "https://jlcpcb.com/partdetail/C20812", "pack_qty": 1, "price": "0.1143", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B14": {
+    "name": "nSMD050-33V",
+    "kind": "exact",
+    "description": "500mA 33V 1206 resettable PTC protecting J_EXT 5V output",
+    "manufacturer": "TECHFUSE",
+    "mpn": "nSMD050-33V",
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_1809211126_TECHFUSE-nSMD050-33V_C70077.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C70077", "url": "https://jlcpcb.com/partdetail/C70077", "pack_qty": 1, "price": "0.0573", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B15": {
+    "name": "6.8uH 5A",
+    "kind": "exact",
+    "description": "6.8uH shielded power inductor for TPS62933 bucks",
+    "manufacturer": "COILMX",
+    "mpn": "MSA75-6R8M",
+    "datasheet": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/1912111437_COILMX-MSA75-6R8M_C396425.pdf",
+    "model": null,
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C396425", "url": "https://jlcpcb.com/partdetail/C396425", "pack_qty": 1, "price": "0.1965", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B16": {
+    "name": "2mOhm 2512 3W",
+    "kind": "exact",
+    "description": "2mOhm 1% 3W 2512 Kelvin current-sense shunt for INA226",
+    "manufacturer": "Milliohm",
+    "mpn": "HoLLR2512-3W-2mR-1%",
+    "datasheet": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2204121445_Milliohm-HoLLR2512-3W-2mR-1-_C2994640.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C2994640", "url": "https://jlcpcb.com/partdetail/C2994640", "pack_qty": 1, "price": "0.0683", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B17": {
+    "name": "Elko 470 µF / 25 V, Raster 5 mm",
+    "kind": "exact",
+    "description": "470uF 25V low-ESR radial bulk cap after Q_LOAD (hand-solder THT)",
+    "manufacturer": "Panasonic",
+    "mpn": "EEU-FM1E471",
+    "offers": [
+      {"supplier": "DigiKey", "sku": "EEU-FM1E471", "url": "https://www.digikey.be/en/products/detail/panasonic-industry/EEU-FM1E471/613749", "pack_qty": 1, "price": "0.80", "currency": "EUR", "price_date": "2026-12-23"}
+    ],
+    "status": "open",
+    "note": "price from a search snippet; schematic field C970707 is an SMD part of another maker"
+  },
+  "B18": {
+    "name": "MLT-5020",
+    "kind": "exact",
+    "description": "3V 5.2x5.2mm SMD magnetic transducer buzzer (powered from 3V3_BRD via 20R 1206)",
+    "manufacturer": "Jiangsu Huaneng Elec",
+    "mpn": "MLT-5020",
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2108131530_Jiangsu-Huaneng-Elec-MLT-5020_C94598.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C94598", "url": "https://jlcpcb.com/partdetail/C94598", "pack_qty": 1, "price": "0.3918", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B19": {
+    "name": "B8B-PH-SM4-TB",
+    "kind": "exact",
+    "description": "Waveshare 2in ST7789V LCD header (VCC,GND,DIN,CLK,CS,DC,RST,BL)",
+    "manufacturer": "JST",
+    "mpn": "B8B-PH-SM4-TB(LF)(SN)",
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2004071010_JST-B8B-PH-SM4-TB-LF-SN_C495548.pdf",
+    "model": null,
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C495548", "url": "https://jlcpcb.com/partdetail/C495548", "pack_qty": 1, "price": "0.586", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B20": {
+    "name": "SM04B-SRSS-TB",
+    "kind": "exact",
+    "description": "Qwiic / STEMMA QT I2C port (GND,3V3,SDA,SCL)",
+    "manufacturer": "JST",
+    "mpn": "SM04B-SRSS-TB(LF)(SN)",
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_JST-SM04B-SRSS-TB-LF-SN_C160404.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C160404", "url": "https://jlcpcb.com/partdetail/C160404", "pack_qty": 1, "price": "0.2263", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B21": {
+    "name": "JST XH B3B-XH-A, 2,50 mm",
+    "kind": "exact",
+    "description": "Left/Right ST3215 half-duplex DATA+GND headers",
+    "manufacturer": "JST",
+    "mpn": "B3B-XH-A(LF)(SN)",
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_JST-B3B-XH-A-LF-SN_C144394.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C144394", "url": "https://jlcpcb.com/partdetail/C144394", "pack_qty": 1, "price": "0.0477", "currency": "USD", "price_date": "2026-12-23"}
+    ]
+  },
+  "B22": {
+    "name": "Stiftleiste 1×3, 2,54 mm",
+    "kind": "generic",
+    "description": "Ear PWM headers + 3-pin debug header",
+    "spec": {"rows": 1, "pins": 3, "pitch_mm": 2.54, "type": "male header, vertical THT"},
+    "datasheet": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2201121800_XFCN-PZ254V-11-03P_C2937625.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "manufacturer": "XFCN", "mpn": "PZ254V-11-03P", "sku": "C2937625", "url": "https://jlcpcb.com/partdetail/C2937625", "pack_qty": 1, "price": "0.0189", "currency": "USD", "price_date": "2026-12-23"}
+    ]
+  },
+  "B23": {
+    "name": "Stiftleiste 2×8, 2,54 mm",
+    "kind": "generic",
+    "description": "16-pin stackable sensor extension header",
+    "spec": {"rows": 2, "pins": 16, "pitch_mm": 2.54, "type": "male header, vertical THT"},
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2003191006_XFCN-PZ254V-12-16P_C492425.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "manufacturer": "XFCN", "mpn": "PZ254V-12-16P", "sku": "C492425", "url": "https://jlcpcb.com/partdetail/C492425", "pack_qty": 1, "price": "0.0987", "currency": "USD", "price_date": "2026-12-23"}
+    ]
+  },
+  "B24": {
+    "name": "Buchsenleiste 1×40, auf 31 gekürzt",
+    "kind": "generic",
+    "description": "ESP32-S31-DevKitC-3 sockets (33.02mm row pitch)",
+    "spec": {"rows": 1, "pins": 31, "pitch_mm": 2.54, "type": "female header, vertical THT"},
+    "offers": [
+      {"supplier": "BerryBase", "manufacturer": "BerryBase", "mpn": "FEMH-1X40P", "sku": "FEMH-1X40P", "url": "https://www.berrybase.de/buchsenleiste-1x-40-polig-rm-2-54-gerade", "pack_qty": 1, "price": "0.35", "currency": "EUR", "price_date": "2026-12-23"}
+    ]
+  },
+  "B25": {
+    "name": "TS-1187A-B-A-B",
+    "kind": "exact",
+    "description": "User / E-stop test button on GPIO0 (active low)",
+    "manufacturer": "XKB Connection",
+    "mpn": "TS-1187A-B-A-B",
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_XKB-Connection-TS-1187A-B-A-B_C318884.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C318884", "url": "https://jlcpcb.com/partdetail/C318884", "pack_qty": 1, "price": "0.0196", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B26": {
+    "name": "22uF 25V X5R",
+    "kind": "generic",
+    "description": "Buck input/output ceramics",
+    "spec": {"package": "0805", "capacitance": "22uF", "voltage_min": "25V", "dielectric": "X5R"},
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL21A226MAQNNNE_C45783.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "manufacturer": "Samsung Electro-Mechanics", "mpn": "CL21A226MAQNNNE", "sku": "C45783", "url": "https://jlcpcb.com/partdetail/C45783", "pack_qty": 1, "price": "0.0489", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B27": {
+    "name": "10uF 10V X5R",
+    "kind": "generic",
+    "description": "AP2112K-3.3 input/output ceramics",
+    "spec": {"package": "0603", "capacitance": "10uF", "voltage_min": "10V", "dielectric": "X5R"},
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL10A106KP8NNNC_C19702.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "manufacturer": "Samsung Electro-Mechanics", "mpn": "CL10A106KP8NNNC", "sku": "C19702", "url": "https://jlcpcb.com/partdetail/C19702", "pack_qty": 1, "price": "0.0126", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B28": {
+    "name": "1uF 16V X7R",
+    "kind": "generic",
+    "description": "IMU VDD bulk bypass",
+    "spec": {"package": "0603", "capacitance": "1uF", "voltage_min": "16V", "dielectric": "X7R"},
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL10A105KB8NNNC_C15849.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "manufacturer": "Samsung Electro-Mechanics", "mpn": "CL10A105KB8NNNC", "sku": "C15849", "url": "https://jlcpcb.com/partdetail/C15849", "pack_qty": 1, "price": "0.0087", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B29": {
+    "name": "100nF 25V X7R",
+    "kind": "generic",
+    "description": "Decoupling, buck HF VIN bypass, bootstrap, and P-FET soft-start",
+    "spec": {"package": "0603", "capacitance": "100nF", "voltage_min": "25V", "dielectric": "X7R"},
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2211101700_YAGEO-CC0603KRX7R9BB104_C14663.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "manufacturer": "YAGEO", "mpn": "CC0603KRX7R9BB104", "sku": "C14663", "url": "https://jlcpcb.com/partdetail/C14663", "pack_qty": 1, "price": "0.0044", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B30": {
+    "name": "10nF 50V X7R",
+    "kind": "generic",
+    "description": "TPS62933 SS/PG soft-start caps (>=6.8nF required)",
+    "spec": {"package": "0603", "capacitance": "10nF", "voltage_min": "50V", "dielectric": "X7R"},
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_FH--Guangdong-Fenghua-Advanced-Tech-0603B103K500NT_C57112.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "manufacturer": "FH (Guangdong Fenghua Advanced Tech)", "mpn": "0603B103K500NT", "sku": "C57112", "url": "https://jlcpcb.com/partdetail/C57112", "pack_qty": 1, "price": "0.0044", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B31": {
+    "name": "100k 1%",
+    "kind": "generic",
+    "description": "Gate and LDO EN pull-downs",
+    "spec": {"package": "0603", "resistance": "100k", "tolerance": "1%"},
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010045_UNI-ROYAL-Uniroyal-Elec-0603WAF1003T5E_C25803.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "manufacturer": "UNI-ROYAL(Uniroyal Elec)", "mpn": "0603WAF1003T5E", "sku": "C25803", "url": "https://jlcpcb.com/partdetail/C25803", "pack_qty": 1, "price": "0.002", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B32": {
+    "name": "51k 1%",
+    "kind": "generic",
+    "description": "5V buck FB top (4.88V, Basic)",
+    "spec": {"package": "0603", "resistance": "51k", "tolerance": "1%"},
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010116_UNI-ROYAL-Uniroyal-Elec-0603WAF5102T5E_C23196.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "manufacturer": "UNI-ROYAL(Uniroyal Elec)", "mpn": "0603WAF5102T5E", "sku": "C23196", "url": "https://jlcpcb.com/partdetail/C23196", "pack_qty": 1, "price": "0.0015", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B33": {
+    "name": "47k 1%",
+    "kind": "generic",
+    "description": "Q_LOAD gate pull-up (with 4.7k series -> Vgs=-9V..-12V)",
+    "spec": {"package": "0603", "resistance": "47k", "tolerance": "1%"},
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010045_UNI-ROYAL-Uniroyal-Elec-0603WAF4702T5E_C25819.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "manufacturer": "UNI-ROYAL(Uniroyal Elec)", "mpn": "0603WAF4702T5E", "sku": "C25819", "url": "https://jlcpcb.com/partdetail/C25819", "pack_qty": 1, "price": "0.0033", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B34": {
+    "name": "39k 1%",
+    "kind": "generic",
+    "description": "4.0V ear buck FB top (3.92V, Basic; DNP if O43=5V)",
+    "spec": {"package": "0603", "resistance": "39k", "tolerance": "1%"},
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010116_UNI-ROYAL-Uniroyal-Elec-0603WAF3902T5E_C23153.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "manufacturer": "UNI-ROYAL(Uniroyal Elec)", "mpn": "0603WAF3902T5E", "sku": "C23153", "url": "https://jlcpcb.com/partdetail/C23153", "pack_qty": 1, "price": "0.0017", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B35": {
+    "name": "10k 1%",
+    "kind": "generic",
+    "description": "Series protection, FB bottom, pull-ups",
+    "spec": {"package": "0603", "resistance": "10k", "tolerance": "1%"},
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010045_UNI-ROYAL-Uniroyal-Elec-0603WAF1002T5E_C25804.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "manufacturer": "UNI-ROYAL(Uniroyal Elec)", "mpn": "0603WAF1002T5E", "sku": "C25804", "url": "https://jlcpcb.com/partdetail/C25804", "pack_qty": 1, "price": "0.0017", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B36": {
+    "name": "4.7k 1%",
+    "kind": "generic",
+    "description": "Q_LOAD gate series + I2C pull-ups",
+    "spec": {"package": "0603", "resistance": "4.7k", "tolerance": "1%"},
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010116_UNI-ROYAL-Uniroyal-Elec-0603WAF4701T5E_C23162.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "manufacturer": "UNI-ROYAL(Uniroyal Elec)", "mpn": "0603WAF4701T5E", "sku": "C23162", "url": "https://jlcpcb.com/partdetail/C23162", "pack_qty": 1, "price": "0.0016", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B37": {
+    "name": "1k 1%",
+    "kind": "generic",
+    "description": "Status LED current limit",
+    "spec": {"package": "0603", "resistance": "1k", "tolerance": "1%"},
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010130_UNI-ROYAL-Uniroyal-Elec-0603WAF1001T5E_C21190.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "manufacturer": "UNI-ROYAL(Uniroyal Elec)", "mpn": "0603WAF1001T5E", "sku": "C21190", "url": "https://jlcpcb.com/partdetail/C21190", "pack_qty": 1, "price": "0.0015", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B38": {
+    "name": "220R 1%",
+    "kind": "generic",
+    "description": "Ear PWM series protection",
+    "spec": {"package": "0603", "resistance": "220R", "tolerance": "1%"},
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010130_UNI-ROYAL-Uniroyal-Elec-0603WAF2200T5E_C22962.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "manufacturer": "UNI-ROYAL(Uniroyal Elec)", "mpn": "0603WAF2200T5E", "sku": "C22962", "url": "https://jlcpcb.com/partdetail/C22962", "pack_qty": 1, "price": "0.0016", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B39": {
+    "name": "100R 1%",
+    "kind": "generic",
+    "description": "Servo bus TX/RX series protection (crisp 1Mbps edges)",
+    "spec": {"package": "0603", "resistance": "100R", "tolerance": "1%"},
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2411221126_UNI-ROYAL-Uniroyal-Elec-0603WAF1000T5E_C22775.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "manufacturer": "UNI-ROYAL(Uniroyal Elec)", "mpn": "0603WAF1000T5E", "sku": "C22775", "url": "https://jlcpcb.com/partdetail/C22775", "pack_qty": 1, "price": "0.0016", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B40": {
+    "name": "20R 1% 1206",
+    "kind": "generic",
+    "description": "Buzzer series resistor (20R 250mW 1206, safe even at 100% DC)",
+    "spec": {"package": "1206", "resistance": "20R", "tolerance": "1%"},
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010145_UNI-ROYAL-Uniroyal-Elec-1206W4F200JT5E_C17955.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "manufacturer": "UNI-ROYAL(Uniroyal Elec)", "mpn": "1206W4F200JT5E", "sku": "C17955", "url": "https://jlcpcb.com/partdetail/C17955", "pack_qty": 1, "price": "0.0048", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B41": {
+    "name": "0R (DNP)",
+    "kind": "generic",
+    "description": "DNP jumpers: JP_OC (wired-AND HW OC via D_OC), JP_EAR5V (5V ears)",
+    "spec": {"package": "0603", "resistance": "0R"},
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2411221126_UNI-ROYAL-Uniroyal-Elec-0603WAF0000T5E_C21189.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "manufacturer": "UNI-ROYAL(Uniroyal Elec)", "mpn": "0603WAF0000T5E", "sku": "C21189", "url": "https://jlcpcb.com/partdetail/C21189", "pack_qty": 1, "price": "0.002", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  }
+}

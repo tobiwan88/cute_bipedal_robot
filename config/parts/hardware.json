@@ -1,0 +1,128 @@
+{
+  "H01": {
+    "name": "Flanschlager MF106ZZ",
+    "kind": "generic",
+    "description": "6 x 10 x 3 mm",
+    "spec": {"designation": "MF106ZZ", "bore_mm": 6, "od_mm": 10, "width_mm": 3, "flange_mm": [11.2, 0.6]},
+    "offers": [
+      {"supplier": "NZ Miniature Bearings", "manufacturer": "NMB", "mpn": "MF106-ZZ", "sku": "MF106-ZZ", "url": "https://nzminiaturebearings.com/product/f6x10x3-mm-mf106-zz-flanged-bearing.html", "pack_qty": 1, "price": "4.03", "currency": "NZD", "price_date": "2026-12-23"}
+    ],
+    "status": "open",
+    "note": "ships from New Zealand: EU source wanted"
+  },
+  "H02": {
+    "name": "M2 × 8",
+    "kind": "generic",
+    "description": "Socket cap screw ISO 4762",
+    "spec": {"standard": "ISO 4762", "thread": "M2", "length_mm": 8},
+    "included_with": {"pn": "H20", "qty": 40}
+  },
+  "H03": {
+    "name": "M3 × 8",
+    "kind": "generic",
+    "description": "Socket cap screw ISO 4762",
+    "spec": {"standard": "ISO 4762", "thread": "M3", "length_mm": 8},
+    "included_with": {"pn": "H20", "qty": 20}
+  },
+  "H04": {
+    "name": "M3 × 10",
+    "kind": "generic",
+    "description": "Socket cap screw ISO 4762",
+    "spec": {"standard": "ISO 4762", "thread": "M3", "length_mm": 10},
+    "included_with": {"pn": "H20", "qty": 20}
+  },
+  "H05": {
+    "name": "M3 × 12",
+    "kind": "generic",
+    "description": "Socket cap screw ISO 4762",
+    "spec": {"standard": "ISO 4762", "thread": "M3", "length_mm": 12},
+    "status": "open",
+    "note": "not in H20, no source yet"
+  },
+  "H06": {
+    "name": "M3 × 16",
+    "kind": "generic",
+    "description": "Socket cap screw ISO 4762",
+    "spec": {"standard": "ISO 4762", "thread": "M3", "length_mm": 16},
+    "included_with": {"pn": "H20", "qty": 20}
+  },
+  "H08": {
+    "name": "M2,5 × 8",
+    "kind": "generic",
+    "description": "Socket cap screw ISO 4762",
+    "spec": {"standard": "ISO 4762", "thread": "M2.5", "length_mm": 8},
+    "included_with": {"pn": "H20", "qty": 30},
+    "note": "check length at the display"
+  },
+  "H09": {
+    "name": "M2,5 Mutter",
+    "kind": "generic",
+    "description": "Hex nut",
+    "spec": {"thread": "M2.5", "type": "hex nut"},
+    "included_with": {"pn": "H20", "qty": 120}
+  },
+  "H10": {
+    "name": "25T-Horn mit Mittelschraube",
+    "kind": "exact",
+    "description": "Aluminium, 20 mm",
+    "included_with": {"pn": "E01", "qty": 1},
+    "note": "check on delivery"
+  },
+  "H11": {
+    "name": "Nylon-Scheibe M3",
+    "kind": "generic",
+    "description": "Between arm and shell",
+    "spec": {"thread": "M3", "material": "nylon", "type": "flat washer"},
+    "status": "open",
+    "note": "no source yet"
+  },
+  "H12": {
+    "name": "M3 Nyloc-Mutter",
+    "kind": "generic",
+    "description": "ISO 10511",
+    "spec": {"standard": "ISO 10511", "thread": "M3", "type": "nylon insert lock nut"},
+    "status": "open",
+    "note": "no source yet"
+  },
+  "H13": {
+    "name": "M3-Gewindeeinsatz 5,7 mm",
+    "kind": "exact",
+    "description": "Brass, 100 pcs",
+    "manufacturer": "CNC Kitchen",
+    "offers": [
+      {"supplier": "3DJake", "sku": "CNC-X001FCE4M5", "url": "https://www.3djake.de/cnc-kitchen/gewindeeinsatz-m3-standard", "pack_qty": 100, "price": "11.99", "currency": "EUR", "price_date": "2026-12-23"}
+    ]
+  },
+  "H20": {
+    "name": "Schraubenset M2 / M2,5 / M3",
+    "kind": "exact",
+    "description": "720 pcs with nuts; lengths see included_with",
+    "manufacturer": "JinZeYou",
+    "offers": [
+      {"supplier": "Amazon.de", "sku": "B0G6Y9P378", "url": "https://www.amazon.de/dp/B0G6Y9P378", "pack_qty": 1, "price": "8.99", "currency": "EUR", "price_date": "2026-12-23"}
+    ],
+    "note": "M3 x 12 missing"
+  },
+  "H90": {
+    "name": "M2,5 × 12",
+    "kind": "generic",
+    "description": "Cheese head, Phillips",
+    "spec": {"standard": "DIN 7985", "thread": "M2.5", "length_mm": 12},
+    "offers": [
+      {"supplier": "BerryBase", "manufacturer": "BerryBase", "mpn": "M25X12D7985", "sku": "M25X12D7985", "url": "https://www.berrybase.de/schraube-m2.5x12-zylinderkopf-phillips-ph1-stahl", "pack_qty": 1, "price": "0.03", "currency": "EUR", "price_date": "2026-12-23"}
+    ],
+    "status": "unused",
+    "note": "assembly uses H08"
+  },
+  "H91": {
+    "name": "Nylon-Abstandshalter M3, 40 + 6 mm",
+    "kind": "generic",
+    "description": "50 pcs",
+    "spec": {"thread": "M3", "material": "nylon", "length_mm": [40, 6]},
+    "offers": [
+      {"supplier": "Amazon.de", "manufacturer": "Yokive", "sku": "B0BWXKZ918", "url": "https://www.amazon.de/dp/B0BWXKZ918", "pack_qty": 50, "price": "10.29", "currency": "EUR", "price_date": "2026-12-23"}
+    ],
+    "status": "unused",
+    "note": "replaced by P07"
+  }
+}

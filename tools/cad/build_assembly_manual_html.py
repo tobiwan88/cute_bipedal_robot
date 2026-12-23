@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/parts"))
-from bom import ROBOT, Bom, refs
+from bom import ROBOT, Bom, cost_text, first_offer, maker, spec_text
 
 BOM = Bom.load()
 QTY = BOM.totals(ROBOT)
@@ -1377,12 +1377,12 @@ def step_parts(s: dict) -> list[tuple[str, str, str]]:
     """New parts from the BOM, then parts carried over from earlier steps."""
     sides = 2 if s["chapter"] == "legs" else 1
     items = []
-    for part, total in BOM.step(s["num"]):
+    for pn, total in BOM.step(s["num"]):
         qty, rest = divmod(total, sides)
         if rest:
-            raise ValueError(f"step {s['num']}: {part['pn']} is not even per leg")
+            raise ValueError(f"step {s['num']}: {pn} is not even per leg")
         items.append(
-            (part["pn"], f"{qty}×", s.get("labels", {}).get(part["pn"], part["name"]))
+            (pn, f"{qty}×", s.get("labels", {}).get(pn, BOM.parts[pn]["name"]))
         )
     return items + s.get("parts", [])
 
@@ -1393,7 +1393,7 @@ def step_links(pn: str) -> str:
         line["step"]
         for root in (ROBOT, "A90")
         for line, _ in BOM.usage(root)
-        if line["pn"] == pn and line["step"]
+        if line["pn"] == pn and "step" in line
     )
     if missing := used.keys() - known:
         raise ValueError(f"{pn}: unknown step {missing}")
@@ -1414,11 +1414,54 @@ def table(title: str, header: list[str], rows: list[list[str]]) -> str:
           <div class="fit-scroll"><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div></details>"""
 
 
-def shop_link(part: dict) -> str:
-    label = escape(part["supplier"] or "offen")
-    if not part["url"]:
-        return label
-    return f'<a href="{escape(part["url"])}">{label}</a>'
+def anchor(url: str, label: str) -> str:
+    return f'<a href="{escape(url)}">{escape(label)}</a>' if url else ""
+
+
+KIND_LABELS = {
+    "assembly": "Baugruppe",
+    "printed": "Druckteil",
+    "exact": "exakt",
+    "generic": "generisch",
+}
+
+
+def part_links(pn: str) -> str:
+    part = BOM.parts[pn]
+    offer = first_offer(part)
+    model = BOM.models.get(pn, "")
+    if model and not model.startswith("http"):
+        model = f"../../{model}"
+    links = (
+        anchor(offer.get("url", ""), offer.get("supplier", "")),
+        anchor(part.get("datasheet", ""), "Datenblatt"),
+        anchor(model, "3D-Modell"),
+    )
+    return " · ".join(link for link in links if link)
+
+
+def tree_row(line: dict) -> str:
+    pn = line["pn"]
+    part = BOM.parts[pn]
+    facts = [maker(part), spec_text(part), " ".join(line.get("refdes", []))]
+    if source := part.get("included_with"):
+        facts.append(f"liegt {source['pn']} bei")
+    cost = cost_text(BOM.piece_cost(pn)).replace(".", ",")
+    row = f"""<span class="tree-qty">{line["qty"]}×</span><span class="mono bom-id">{pn}</span>
+      <span><b>{escape(part["name"])}</b> <span class="kind kind-{part["kind"]}">{KIND_LABELS[part["kind"]]}</span>
+      <small>{escape(" · ".join(f for f in facts if f))}</small></span>
+      <span class="tree-cost">{cost}</span><span class="tree-links">{part_links(pn)}</span>"""
+    if "bom" not in part:
+        return f'<div class="tree-row">{row}</div>'
+    return f"""<details class="tree"><summary class="tree-row">{row}</summary>
+      <div class="tree-body">{"".join(tree_row(child) for child in part["bom"])}</div></details>"""
+
+
+def structure_tree() -> str:
+    top = tree_row({"pn": ROBOT, "qty": 1}).replace("<details", "<details open", 1)
+    return f"""<h3>Aufbau · Baugruppen zum Aufklappen</h3>
+      <p>Kosten je Stück oder Baugruppe, ohne Filament und Packungsreste. Generisch heißt, jedes Teil mit diesen Daten passt. Exakt heißt, genau dieser Typ.</p>
+      {top}"""
 
 
 def material_register() -> str:
@@ -1426,64 +1469,33 @@ def material_register() -> str:
         [
             row["pn"],
             escape(row["name"]),
-            escape(
-                " ".join(filter(None, (row["manufacturer"], row["mpn"] or row["sku"])))
-            ),
+            KIND_LABELS[row["kind"]],
+            escape(row["spec"] or row["maker"] or row["sku"]),
             f"{row['need']} + {row['spare']}" if row["spare"] else str(row["need"]),
             f"{row['packs']} × {row['pack_qty']}",
             price_label(row["price"], row["currency"]),
             price_label(row["total"], row["currency"]),
-            shop_link(row),
+            anchor(row["url"], row["supplier"]) or "offen",
             escape(row["note"]),
         ]
         for row in BOM.order()
     ]
-    board = []
-    for line in BOM.lines:
-        if refs(line):
-            part = BOM.parts[line["pn"]]
-            board.append(
-                [
-                    part["pn"],
-                    escape(line["refdes"]),
-                    escape(part["name"]),
-                    escape(f"{part['manufacturer']} {part['mpn']}"),
-                    line["note"] or line["qty"],
-                    price_label(part["price"], part["currency"]),
-                    shop_link(part),
-                ]
-            )
-    cost = " + ".join(price_label(f"{v:.2f}", k) for k, v in BOM.cost().items())
+    header = [
+        "Nr.",
+        "Artikel",
+        "Art",
+        "Anforderung oder MPN",
+        "Bedarf",
+        "Packungen",
+        "Preis",
+        "Summe",
+        "Bestellen",
+        "Hinweis",
+    ]
+    total = cost_text(BOM.cost()).replace(".", ",")
     return (
-        table(
-            "Einkauf",
-            [
-                "Nr.",
-                "Artikel",
-                "Hersteller und MPN / Artikelnr.",
-                "Bedarf",
-                "Packungen",
-                "Preis",
-                "Summe",
-                "Bestellen",
-                "Hinweis",
-            ],
-            order,
-        )
-        + f"<p>Summe der Positionen mit Preis · {cost} · ohne Versand.</p>"
-        + table(
-            "Mainboard · alle Bestückungspositionen",
-            [
-                "Nr.",
-                "Positionen",
-                "Bauteil",
-                "Hersteller und MPN",
-                "Anzahl",
-                "Stückpreis",
-                "Bestellen",
-            ],
-            board,
-        )
+        table("Einkauf", header, order)
+        + f"<p>Summe der Positionen mit Preis · {total} · ohne Versand.</p>"
     )
 
 
@@ -1561,7 +1573,8 @@ def assembly_inventory() -> str:
       <p><strong>Verbrauchsmaterial</strong> · Elektroniklot, Flussmittel, Entlötlitze, Fixierband, Etiketten, Mini-Kabelbinder, Schrumpfschlauch und Klettband. Optional doppelseitiges Band für P15 und Sekundenkleber für die Ohren.</p>
       {bench}</section>
       <section id="bom-source" class="stock-group">
-      <h3>Einkauf und Platine</h3>
+      {structure_tree()}
+      <h3>Einkauf</h3>
       <p>Bedarf für Roboter, Prüfstand und Werkstatt. Reserve steht hinter dem Plus.</p>
       {material_register()}</section></section>"""
 
@@ -2624,6 +2637,18 @@ def build_html() -> str:
     .stock-links a:hover {{ text-decoration:underline; }}
     #bom .bom-info {{ display:flex; flex:1; flex-direction:column; }}
     #bom .stock-links {{ margin-top:auto; padding-top:6px; }}
+    #bom-source .tree {{ margin:0; border:0; border-radius:0; background:none; }}
+    #bom-source .tree-row {{ display:grid; grid-template-columns:44px 48px minmax(0,1fr) 170px 210px; gap:10px; align-items:start; padding:8px 12px; border-top:1px solid #e3e7ec; background:white; font-size:13px; font-weight:400; }}
+    #bom-source summary.tree-row {{ background:#edf3f9; }}
+    #bom-source summary.tree-row b::after {{ content:" ▸"; }}
+    #bom-source .tree[open] > summary.tree-row b::after {{ content:" ▾"; }}
+    #bom-source .tree-body {{ margin-left:22px; border-left:3px solid #bcd2e8; }}
+    #bom-source .tree-row small {{ display:block; color:var(--trmk-muted); overflow-wrap:anywhere; }}
+    #bom-source .tree-qty {{ text-align:right; }}
+    #bom-source .kind {{ font-size:11px; padding:1px 7px; border-radius:9px; background:#e6e6ea; }}
+    #bom-source .kind-generic {{ background:#d5f2e2; }}
+    #bom-source .kind-exact {{ background:#ffe7ad; }}
+    @media (max-width:760px) {{ #bom-source .tree-row {{ grid-template-columns:34px 42px minmax(0,1fr); }} #bom-source :is(.tree-cost,.tree-links) {{ grid-column:3; }} #bom-source .tree-body {{ margin-left:8px; }} }}
     #bom-source summary {{ padding:14px; cursor:pointer; font-weight:700; }}
     #bom-source details {{ background:white; border:1px solid #ddd; border-radius:12px; margin:10px 0; }}
     #bom-source table {{ border-collapse:collapse; width:100%; min-width:630px; font-size:13px; }}
