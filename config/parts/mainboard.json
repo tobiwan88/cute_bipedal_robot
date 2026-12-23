@@ -19,14 +19,14 @@
       {"pn": "B14", "qty": 1, "refdes": ["F_EXT"]},
       {"pn": "B15", "qty": 2, "refdes": ["L_5V", "L_4V"]},
       {"pn": "B16", "qty": 1, "refdes": ["R_SHUNT"]},
-      {"pn": "B17", "qty": 1, "step": "1.7", "refdes": ["C_BULK"]},
+      {"pn": "B17", "qty": 1, "step": "7", "refdes": ["C_BULK"]},
       {"pn": "B18", "qty": 1, "refdes": ["BZ1"]},
       {"pn": "B19", "qty": 1, "refdes": ["J_DISP"]},
       {"pn": "B20", "qty": 1, "refdes": ["J_QWIIC"]},
-      {"pn": "B21", "qty": 2, "step": "1.5", "refdes": ["J_BUS_L", "J_BUS_R"]},
-      {"pn": "B22", "qty": 3, "step": "1.3", "refdes": ["J_EAR_L", "J_EAR_R", "J_DBG"]},
-      {"pn": "B23", "qty": 1, "step": "1.4", "refdes": ["J_EXT"]},
-      {"pn": "B24", "qty": 2, "step": "1.6", "refdes": ["J_DEVKIT_A", "J_DEVKIT_B"]},
+      {"pn": "B21", "qty": 2, "step": "5", "refdes": ["J_BUS_L", "J_BUS_R"]},
+      {"pn": "B22", "qty": 3, "step": "3", "refdes": ["J_EAR_L", "J_EAR_R", "J_DBG"]},
+      {"pn": "B23", "qty": 1, "step": "4", "refdes": ["J_EXT"]},
+      {"pn": "B24", "qty": 2, "step": "6", "refdes": ["J_DEVKIT_A", "J_DEVKIT_B"]},
       {"pn": "B25", "qty": 1, "refdes": ["SW_USR"]},
       {"pn": "B26", "qty": 8, "refdes": ["C_IN5A", "C_IN5B", "C_OUT5A", "C_OUT5B", "C_IN4A", "C_IN4B", "C_OUT4A", "C_OUT4B"]},
       {"pn": "B27", "qty": 2, "refdes": ["C_LDO_IN", "C_LDO_OUT"]},
@@ -44,7 +44,7 @@
       {"pn": "B39", "qty": 4, "refdes": ["R_BUS_L", "R_BUS_R", "R_RX_L", "R_RX_R"]},
       {"pn": "B40", "qty": 1, "refdes": ["R_BUZ_SER"]},
       {"pn": "B41", "qty": 0, "refdes": ["JP_OC", "JP_EAR5V"], "note": "DNP"},
-      {"pn": "E06", "qty": 1, "step": "1.1"}
+      {"pn": "E06", "qty": 1, "step": "1"}
     ]
   },
   "B01": {
