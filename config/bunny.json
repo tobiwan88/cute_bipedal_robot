@@ -82,7 +82,8 @@
               "plates": {
                 "petg_15_gauges": ["P18 P22"],
                 "petg_15_electronics_fit": ["P19 P20 P21"],
-                "petg_15_ankle_fit": ["P17 P23"],
+                "petg_15_ankle_fit": ["P17"],
+                "petg_15_disc_spacers": ["P23"],
                 "petg_15_servo_fit": ["P16"],
                 "petg_50_hip": ["P02L P02R"],
                 "petg_15_hip_roll*": ["P03L P03R"],
