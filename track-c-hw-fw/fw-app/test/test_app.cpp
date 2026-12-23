@@ -3,6 +3,7 @@
 #include "bny_face.hpp"
 #include "bny_face_assets_gen.hpp"
 #include "bny_mailbox.hpp"
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cassert>
@@ -96,38 +97,53 @@ int main() {
     assert(e.forward_speed.is_zero() && e.mode == Mode::Estop);
 
     // 4. Face renderer pixel checks + PPM dump for visual review.
-    // All expressions compose generated parts (head + eyes/nose/mouth/blush);
-    // blink swaps only the eyes, look shifts eyes most. Error/LowBatt add
-    // procedural marks (red X eyes / battery icon) on the head.
+    // Eyes and mouth on plain white; blink swaps only the eyes, look shifts them most.
+    // Error/LowBatt add procedural marks (red X eyes / battery icon).
     const FaceParams fp;
     std::array<std::uint16_t, kFaceW * kFaceH> fb{};
-    const int hox = (kFaceW - kHeadW) / 2, hoy = (kFaceH - kHeadH) / 2;
-    const int head_top_x = hox + kHeadW / 2, head_top_y = hoy + 4;
-    const int eye_cx = hox + kPartEyeOpenLX + kPartEyeOpenLW / 2, eye_cy = hoy + kPartEyeOpenLY + kPartEyeOpenLH / 2;
-    const int nose_cx = hox + kPartNoseX + kPartNoseW / 2, nose_cy = hoy + kPartNoseY + kPartNoseH / 2;
+    constexpr int kHidden = 9; // px the shell opening may cover at each edge
+    const auto edge_is_plain = [&] {
+        for (int y = 0; y < kFaceH; ++y)
+            for (int x = 0; x < kFaceW; ++x)
+                if ((x < kHidden || x >= kFaceW - kHidden || y < kHidden || y >= kFaceH - kHidden) &&
+                    pix(fb, x, y) != fp.bg)
+                    return false;
+        return true;
+    };
+    // An overflowing blend shows up as a green or blue speck; the art is only brown, pink, white and grey.
+    const auto no_colour_specks = [&] {
+        return std::all_of(fb.begin(), fb.end(), [](std::uint16_t v) {
+            const int r = (v >> 11) * 8, g = ((v >> 5) & 0x3F) * 4, b = (v & 0x1F) * 8;
+            return g <= r + 24 && b <= r + 24;
+        });
+    };
+    const int eye_cx = kPartEyeOpenLX + kPartEyeOpenLW / 2, eye_cy = kPartEyeOpenLY + kPartEyeOpenLH / 2;
+    const auto mouth = [&] {
+        std::uint32_t sum = 0;
+        for (int y = kPartMouthWY; y < kPartMouthWY + kPartMouthWH; ++y)
+            for (int x = kPartMouthWX; x < kPartMouthWX + kPartMouthWW; ++x)
+                sum = sum * 31 + pix(fb, x, y);
+        return sum;
+    };
     render_face(fb, fp);
-    assert(pix(fb, 2, 2) == fp.bg); // outside the head
-    assert(
-        pix(fb, head_top_x, head_top_y) ==
-        kHead[static_cast<std::size_t>(4) * static_cast<std::size_t>(kHeadW) + static_cast<std::size_t>(kHeadW / 2)]);
-    assert(pix(fb, eye_cx, eye_cy) != pix(fb, head_top_x, head_top_y)); // iris, not bare head
+    assert(fp.bg == 0xFFFF && edge_is_plain() && no_colour_specks());
+    assert(pix(fb, eye_cx, eye_cy) != fp.bg);
     const auto idle_fb = fb;
-    const std::uint16_t idle_eye = pix(fb, eye_cx, eye_cy), idle_nose = pix(fb, nose_cx, nose_cy);
+    const std::uint16_t idle_eye = pix(fb, eye_cx, eye_cy);
+    const std::uint32_t idle_mouth = mouth();
     FaceParams happy = fp;
     happy.expr = Expression::Happy;
     render_face(fb, happy);
     assert(fb != idle_fb);
-    assert(pix(fb, head_top_x, head_top_y) == pix(idle_fb, head_top_x, head_top_y)); // same head
     FaceParams focus = fp;
     focus.expr = Expression::Focus;
     render_face(fb, focus);
     assert(fb != idle_fb);
-    assert(pix(fb, nose_cx, nose_cy) == idle_nose); // only eyes differ
+    assert(mouth() == idle_mouth); // only eyes differ
     FaceParams err = fp;
     err.expr = Expression::Error;
     render_face(fb, err);
     assert(pix(fb, eye_cx, eye_cy) == err.accent); // red X centered on the open-eye spot
-    assert(pix(fb, head_top_x, head_top_y) == pix(idle_fb, head_top_x, head_top_y)); // still the same head
     FaceParams low = fp;
     low.expr = Expression::LowBatt;
     render_face(fb, low);
@@ -137,14 +153,12 @@ int main() {
     render_face(fb, blink);
     assert(fb != idle_fb); // blink swaps in the closed eyes...
     assert(pix(fb, eye_cx, eye_cy) != idle_eye);
-    assert(pix(fb, nose_cx, nose_cy) == idle_nose); // ...and nothing else
-    assert(pix(fb, head_top_x, head_top_y) == pix(idle_fb, head_top_x, head_top_y));
+    assert(mouth() == idle_mouth); // ...and nothing else
     FaceParams look = fp;
-    look.look_x = 1; // eyes +3 px, features +1 px, head stays
+    look.look_x = 1; // eyes +3 px, mouth +1 px
     render_face(fb, look);
     assert(fb != idle_fb);
     assert(pix(fb, eye_cx + 3, eye_cy) == idle_eye);
-    assert(pix(fb, head_top_x, head_top_y) == pix(idle_fb, head_top_x, head_top_y));
     { // sprite storage copy (flash -> caller buffer) must not change a pixel
         static std::uint8_t blob[200 * 1024];
         assert(face_sprite_storage_bytes() <= sizeof(blob));
@@ -165,6 +179,8 @@ int main() {
         FaceParams p = fp;
         p.expr = sheet[i];
         render_face(frames[i], p);
+        fb = frames[i];
+        assert(edge_is_plain() && no_colour_specks());
     }
     FILE* f = std::fopen("build/faces.ppm", "wb");
     assert(f);

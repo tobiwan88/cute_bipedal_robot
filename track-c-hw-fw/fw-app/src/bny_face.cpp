@@ -106,8 +106,8 @@ void rect_outline(std::span<std::uint16_t> fb, int w, int h, int x, int y, int r
     line(fb, w, h, x, y + rh, x, y, 1, c);
 }
 
-// Premultiplied RGB565 parts with per-pixel alpha: a part pixel over the head is src + dst * (255-a) / 255 per
-// channel. Placements are relative to the head sprite's top-left.
+// Premultiplied RGB565 parts with per-pixel alpha: a part pixel is src + dst * (255-a) / 255 per
+// channel. Placements are frame coordinates.
 struct Sprite {
     std::span<const std::uint16_t> rgb;
     std::span<const std::uint8_t> alpha;
@@ -115,9 +115,6 @@ struct Sprite {
 };
 
 enum class Part : std::size_t {
-    BlushL,
-    BlushR,
-    Nose,
     MouthW,
     MouthOpen,
     EyeOpenL,
@@ -132,11 +129,7 @@ enum class Part : std::size_t {
 };
 
 // The one mutable sprite state: spans point into flash until face_sprites_to_ram moves them to PSRAM.
-std::span<const std::uint16_t> g_head = kHead;
 std::array<Sprite, static_cast<std::size_t>(Part::Count)> g_sprites{{
-    {kPartBlushL, kPartBlushLAlpha, kPartBlushLX, kPartBlushLY, kPartBlushLW, kPartBlushLH},
-    {kPartBlushR, kPartBlushRAlpha, kPartBlushRX, kPartBlushRY, kPartBlushRW, kPartBlushRH},
-    {kPartNose, kPartNoseAlpha, kPartNoseX, kPartNoseY, kPartNoseW, kPartNoseH},
     {kPartMouthW, kPartMouthWAlpha, kPartMouthWX, kPartMouthWY, kPartMouthWW, kPartMouthWH},
     {kPartMouthOpen, kPartMouthOpenAlpha, kPartMouthOpenX, kPartMouthOpenY, kPartMouthOpenW, kPartMouthOpenH},
     {kPartEyeOpenL, kPartEyeOpenLAlpha, kPartEyeOpenLX, kPartEyeOpenLY, kPartEyeOpenLW, kPartEyeOpenLH},
@@ -150,7 +143,6 @@ std::array<Sprite, static_cast<std::size_t>(Part::Count)> g_sprites{{
 }};
 
 template <typename Visit> void visit_sprite_arrays(Visit&& visit) {
-    visit(g_head);
     for (Sprite& sprite : g_sprites) {
         visit(sprite.rgb);
         visit(sprite.alpha);
@@ -164,22 +156,6 @@ constexpr std::size_t align4(std::size_t n) {
 // An unaligned destination start costs up to 3 bytes before the first array.
 constexpr std::size_t kUnalignedStartSlack = 3;
 
-// Opaque head blit with clipping.
-void blit_head(std::span<std::uint16_t> fb, int w, int h, int ox, int oy) {
-    for (int y = 0; y < h; ++y) {
-        const int sy = y - oy;
-        if (sy < 0 || sy >= kHeadH) continue;
-        const int x0 = std::max(ox, 0);
-        const int x1 = std::min(ox + kHeadW, w);
-        if (x0 >= x1) continue;
-        std::memcpy(fb.data() + static_cast<std::size_t>(y) * static_cast<std::size_t>(w) +
-                        static_cast<std::size_t>(x0),
-                    g_head.data() + static_cast<std::size_t>(sy) * static_cast<std::size_t>(kHeadW) +
-                        static_cast<std::size_t>(x0 - ox),
-                    static_cast<std::size_t>(x1 - x0) * sizeof(std::uint16_t));
-    }
-}
-
 inline std::uint8_t expand5(std::uint16_t v) {
     return static_cast<std::uint8_t>(((v & 0x1F) << 3) | ((v & 0x1F) >> 2));
 }
@@ -187,19 +163,23 @@ inline std::uint8_t expand6(std::uint16_t v) {
     const std::uint8_t c = static_cast<std::uint8_t>((v >> 5) & 0x3F);
     return static_cast<std::uint8_t>((c << 2) | (c >> 4));
 }
+// Rounding in the 5/6-bit source can push a blended channel past 255 on a white background.
 inline std::uint16_t pack565(int r, int g, int b) {
+    r = std::min(r, 255);
+    g = std::min(g, 255);
+    b = std::min(b, 255);
     return static_cast<std::uint16_t>(((r >> 3) << 11) | (((g >> 2) & 0x3F) << 5) | (b >> 3));
 }
 
 // (dx, dy) is the look shift. Opaque runs copy with memcpy; only semi-transparent edge pixels blend per pixel.
-void draw_part(std::span<std::uint16_t> fb, int w, int h, int ox, int oy, const Sprite& p, int dx, int dy) {
+void draw_part(std::span<std::uint16_t> fb, int w, int h, const Sprite& p, int dx, int dy) {
     for (int sy = 0; sy < p.h; ++sy) {
-        const int y = oy + p.y + dy + sy;
+        const int y = p.y + dy + sy;
         if (y < 0 || y >= h) continue;
         std::uint16_t* row = fb.data() + static_cast<std::size_t>(y) * static_cast<std::size_t>(w);
         const std::uint8_t* arow = p.alpha.data() + static_cast<std::size_t>(sy) * static_cast<std::size_t>(p.w);
         const std::uint16_t* srow = p.rgb.data() + static_cast<std::size_t>(sy) * static_cast<std::size_t>(p.w);
-        const int dst_x = ox + p.x + dx;
+        const int dst_x = p.x + dx;
         const int sx0 = std::max(0, -dst_x);
         const int sx1 = std::min(p.w, w - dst_x);
         int sx = sx0;
@@ -255,22 +235,12 @@ bool face_sprites_to_ram(std::span<std::byte> dst) {
 void render_face(std::span<std::uint16_t> fb, const FaceParams& p) {
     constexpr int w = kFaceW, h = kFaceH;
     if (fb.size() < static_cast<std::size_t>(w) * static_cast<std::size_t>(h)) return;
-    const int ox = (w - kHeadW) / 2, oy = (h - kHeadH) / 2;
-    // bg only outside the head rect: a full-frame fill cost 1.65 ms of PSRAM writes on target.
-    for (int y = 0; y < h; ++y) {
-        if (y < oy || y >= oy + kHeadH) {
-            fill_span(fb, w, h, y, 0, w - 1, p.bg);
-        } else {
-            fill_span(fb, w, h, y, 0, ox - 1, p.bg);
-            fill_span(fb, w, h, y, ox + kHeadW, w - 1, p.bg);
-        }
-    }
-    blit_head(fb, w, h, ox, oy);
+    std::fill_n(fb.data(), static_cast<std::size_t>(w) * static_cast<std::size_t>(h), p.bg);
 
     const int eye_dx = static_cast<int>(p.look_x) * 3, eye_dy = static_cast<int>(p.look_y) * 2; // eyes lead the look
     const int feature_dx = p.look_x, feature_dy = p.look_y; // features follow at 1/3
     const auto draw = [&](Part part, int dx, int dy) {
-        draw_part(fb, w, h, ox, oy, g_sprites[static_cast<std::size_t>(part)], dx, dy);
+        draw_part(fb, w, h, g_sprites[static_cast<std::size_t>(part)], dx, dy);
     };
     const auto feature = [&](Part part) { draw(part, feature_dx, feature_dy); };
     const auto eyes = [&](Part left, Part right) {
@@ -278,9 +248,6 @@ void render_face(std::span<std::uint16_t> fb, const FaceParams& p) {
         draw(right, eye_dx, eye_dy);
     };
 
-    feature(Part::BlushL);
-    feature(Part::BlushR);
-    feature(Part::Nose);
     if (p.expr == Expression::Happy) {
         feature(Part::MouthOpen);
         eyes(Part::EyeHappyL, Part::EyeHappyR);
@@ -288,9 +255,9 @@ void render_face(std::span<std::uint16_t> fb, const FaceParams& p) {
     }
     feature(Part::MouthW);
     if (p.expr == Expression::Error) { // red X over the open-eye spots (no error-eye part exists)
-        const int centres_x[2] = {ox + kPartEyeOpenLX + kPartEyeOpenLW / 2 + eye_dx,
-                                  ox + kPartEyeOpenRX + kPartEyeOpenRW / 2 + eye_dx};
-        const int centre_y = oy + kPartEyeOpenLY + kPartEyeOpenLH / 2 + eye_dy;
+        const int centres_x[2] = {kPartEyeOpenLX + kPartEyeOpenLW / 2 + eye_dx,
+                                  kPartEyeOpenRX + kPartEyeOpenRW / 2 + eye_dx};
+        const int centre_y = kPartEyeOpenLY + kPartEyeOpenLH / 2 + eye_dy;
         const int half_w = kPartEyeOpenLW * 2 / 5, half_h = kPartEyeOpenLH * 2 / 5;
         for (const int cx : centres_x) {
             line(fb, w, h, cx - half_w, centre_y - half_h, cx + half_w, centre_y + half_h, 3, p.accent);

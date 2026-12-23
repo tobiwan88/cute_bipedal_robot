@@ -1,8 +1,7 @@
 #pragma once
 // Face renderer: pure function over an RGB565 framebuffer, logical frame 320x240 (the panel is mounted rotated).
-// Expressions compose generated parts (one head, eyes/nose/mouth/blush) over the bg; blink >= 50 swaps in the
-// closed eyes and look offsets shift the eyes most. Error adds red X eyes and LowBatt a battery icon.
-// The head bbox corners carry the sheet bg, so bg must stay at the default 0x1082.
+// Expressions compose eyes and a mouth over the plain white bg; blink >= 50 swaps in the closed eyes and look
+// offsets shift the eyes most. Error adds red X eyes and LowBatt a battery icon.
 #include "bny_command.hpp"
 #include <cstddef>
 #include <cstdint>
@@ -20,8 +19,8 @@ struct FaceParams {
     std::int8_t look_x = 0;        // -3..3 eye offset (px scaled x8)
     std::int8_t look_y = 0;        // -3..3
     std::uint8_t blink = 0;        // 0 open .. 100 closed
-    std::uint16_t bg = 0x1082;     // deep blue-grey
-    std::uint16_t fg = 0xFFFF;     // white eyes
+    std::uint16_t bg = 0xFFFF;     // white, like the shell
+    std::uint16_t fg = 0x4944;     // dark brown, like the lashes
     std::uint16_t accent = 0xF800; // red (error / low battery)
     bool operator==(const FaceParams&) const = default;
 };
