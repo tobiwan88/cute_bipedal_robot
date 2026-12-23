@@ -210,7 +210,7 @@ THUMBS = {
 }
 DRAWN = {
     *("A10", "A12", "A40", "E01", "E02", "E03", "E04", "E05", "M03", "W01", "W05"),
-    *("H01", "H02", "H03", "H04", "H05", "H06", "H08", "H09", "H10", "H11", "H12"),
+    *("H01", "H02", "H03", "H04", "H05", "H06", "H10", "H11", "H12"),
     *("H13", "P11a", "P11b"),
 }
 GAUGES = {line["pn"] for line, _ in BOM.usage("A91")}
@@ -663,8 +663,9 @@ STEPS: list[dict] = [
         "title": "Display",
         "frames": [
             ("lcd_plug", "Kabel hinten einstecken"),
-            ("lcd_screws", "Vier Schrauben, vier Muttern", {"H08": 4, "H09": 4}),
-            ("lcd_cable", "Kabel oben herum einstecken"),
+            ("lcd_join", "Display von vorn ansetzen"),
+            ("lcd_screws", "Vier Schrauben von hinten", {"H02": 4}),
+            ("lcd_cable", "Kabel seitlich zur Platine führen"),
         ],
         "warn": [("info", "Pin 1 an beiden Enden vergleichen")],
     },
@@ -746,7 +747,6 @@ DRIVERS = {
     "H04": "Inbus 2,5",
     "H05": "Inbus 2,5",
     "H06": "Inbus 2,5",
-    "H08": "Inbus 2",
 }
 ICONS = {
     "stop": f'<path d="M15 3H33L45 15V33L33 45H15L3 33V15Z" fill="{RED}"/><path d="M24 12V27M24 34V36" stroke="#fff" stroke-width="5" stroke-linecap="round"/>',

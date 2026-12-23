@@ -31,17 +31,20 @@ Vector = import_module("mathutils").Vector
 Matrix = import_module("mathutils").Matrix
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools" / "cad"))
+import blender_parts as bp
+
 OUT_IMG = ROOT / "docs" / "assembly-manual" / "img"
 OUT_IMG.mkdir(parents=True, exist_ok=True)
 
 C_BG = "#F7F6F2"
 C_INK = "#22182C"
-C_PETG = "#D5D2CA"
+C_PETG = "#B9B4AC"
 C_PLA = "#F2EEE5"
 C_PINK = "#F7B4C2"
 C_SERVO = "#3B4051"
 C_PCB = "#1D7A4C"
-C_BATT = "#DFB938"
+C_BATT = "#2B2D42"
 C_FACE = "#1D1628"
 C_NEW_PRIMARY = "#FFB703"  # TRMK Marigold
 C_NEW_SECOND = "#00A859"  # TRMK Emerald
@@ -104,11 +107,13 @@ def setup_scene(res_x: int = 1280, res_y: int = 800) -> bpy.types.Scene:
     scene.render.image_settings.compression = 95
     scene.render.film_transparent = False
     scene.view_settings.view_transform = "Standard"
-    scene.view_settings.exposure = 0.4
 
     world = bpy.data.worlds.new("TRMKWorld")
     scene.world = world
-    world.color = hex_rgba(C_BG)[:3]
+    world.use_nodes = True
+    sky = world.node_tree.nodes["Background"].inputs
+    sky["Color"].default_value, sky["Strength"].default_value = (1, 1, 1, 1), 0.55
+    scene.eevee.taa_render_samples = 32
     return scene
 
 
@@ -120,6 +125,7 @@ def load_all_meshes(mesh_dir: Path) -> dict[str, bpy.types.Mesh]:
         mesh = obj.data
         mesh.name = f"m_{mesh_dir.name}_{stl.stem}"
         mesh.use_fake_user = True
+        bp.smooth(mesh)
         cache[stl.stem] = mesh
         bpy.data.objects.remove(obj, do_unlink=True)
     return cache
@@ -207,13 +213,150 @@ def add_marker_cyl(
     radius: float,
     depth: float,
     color_hex: str,
+    sides: int = 36,
 ) -> bpy.types.Object:
-    bpy.ops.mesh.primitive_cylinder_add(vertices=36, radius=radius, depth=depth)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=sides, radius=radius, depth=depth)
     obj = bpy.context.active_object
     obj.location = Vector(pos)
     obj.rotation_euler = Vector(axis).normalized().to_track_quat("Z", "Y").to_euler()
     obj.color = hex_rgba(color_hex)
     return obj
+
+
+def dress(obj) -> None:
+    """Give plain coloured objects a studio finish of that colour."""
+    slots = obj.material_slots
+    if len(slots) > 1 or slots and slots[0].material:
+        return
+    if not slots:
+        obj.data.materials.append(None)
+    channels = (
+        c * 12.92 if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
+        for c in obj.color[:3]
+    )
+    slots[0].link = "OBJECT"
+    slots[0].material = bp.material(
+        "#" + "".join(f"{round(c * 255):02X}" for c in channels)
+    )
+    if obj.type == "MESH" and obj.data.users == 1:
+        bp.smooth(obj.data)
+
+
+def pixels(path: Path):
+    import numpy as np
+
+    image = bpy.data.images.load(str(path))
+    image.colorspace_settings.name = "Non-Color"
+    w, h = image.size
+    data = np.empty(w * h * 4, dtype=np.float32)
+    image.pixels.foreach_get(data)
+    bpy.data.images.remove(image)
+    return data.reshape(h, w, 4)
+
+
+def illustrate(scene, out_path: Path, targets, rotation) -> None:
+    """Soft studio light, then ink lines from the normals and the part outlines."""
+    import tempfile
+
+    import numpy as np
+
+    render, shading = scene.render, scene.display.shading
+    lamps = []
+    for direction, energy, angle in (
+        ((-0.45, 0.75, 0.9), 2.6, 0.35),
+        ((0.9, 0.15, 0.5), 0.9, 0.8),
+    ):
+        lamp = bpy.data.lights.new("sun", "SUN")
+        lamp.energy, lamp.angle = energy, angle
+        obj = bpy.data.objects.new("sun", lamp)
+        obj.rotation_euler = (
+            (rotation @ Vector(direction)).to_track_quat("Z", "Y").to_euler()
+        )
+        scene.collection.objects.link(obj)
+        lamps.append(obj)
+    colors = [obj.color[:] for obj in targets]
+    for i, obj in enumerate(targets):
+        quiet = obj.get("quiet") or len(obj.material_slots) > 6
+        group = i if not obj.get("group") else hash(obj["group"]) % 3600
+        obj.color = (
+            1.0 if quiet else 0.2,
+            (group % 60) / 60,
+            (group // 60 % 60) / 60,
+            1,
+        )
+    with tempfile.TemporaryDirectory() as tmp:
+        layers = {
+            name: Path(tmp) / f"{name}.png" for name in ("beauty", "id", "normal")
+        }
+        render.engine, render.film_transparent = "BLENDER_EEVEE", True
+        render.filepath = str(layers["beauty"])
+        bpy.ops.render.render(write_still=True)
+        render.engine, render.resolution_percentage = "BLENDER_WORKBENCH", 200
+        scene.display.render_aa = "OFF"
+        shading.show_object_outline = shading.show_cavity = shading.show_shadows = False
+        for name, light, color in (
+            ("id", "FLAT", "OBJECT"),
+            ("normal", "MATCAP", "SINGLE"),
+        ):
+            shading.light, shading.color_type = light, color
+            if light == "MATCAP":
+                shading.studio_light = "check_normal+y.exr"
+                shading.single_color = (1, 1, 1)
+            render.filepath = str(layers[name])
+            bpy.ops.render.render(write_still=True)
+        render.resolution_percentage = 100
+        beauty, ident, normal = (pixels(layers[k]) for k in ("beauty", "id", "normal"))
+    for obj, color in zip(targets, colors, strict=True):
+        obj.color = color
+    for lamp in lamps:
+        bpy.data.objects.remove(lamp, do_unlink=True)
+
+    solid = ident[..., 3:] > 0.5
+    ident = np.where(solid, ident, 0)
+    quiet = ident[..., 0] > 0.8
+    outline, crease = np.zeros(quiet.shape, bool), np.zeros(quiet.shape, bool)
+    for axis in (0, 1):
+        ahead = np.roll(ident, -1, axis)
+        outline |= np.abs(ident - ahead).max(-1) > 0.008
+        turn = np.linalg.norm(
+            normal[..., :3] - np.roll(normal, -1, axis)[..., :3], axis=-1
+        )
+        crease |= turn > 0.13
+    crease &= ~quiet & solid[..., 0]
+    for mask in (outline, crease):
+        mask[-2:] = mask[:, -2:] = False
+    small = render.resolution_x < 700
+
+    def widen(mask, steps):
+        for _ in range(steps):
+            mask = (
+                mask
+                | np.roll(mask, 1, 0)
+                | np.roll(mask, -1, 0)
+                | np.roll(mask, 1, 1)
+                | np.roll(mask, -1, 1)
+            )
+        return mask
+
+    def half(mask):
+        h, w = mask.shape
+        return mask.reshape(h // 2, 2, w // 2, 2).mean((1, 3))
+
+    ink = np.maximum(half(widen(outline, 0 if small else 1)), 0.62 * half(crease))[
+        ..., None
+    ]
+    alpha = beauty[..., 3:]
+    paper = beauty[..., :3] * alpha + 1 - alpha
+    dark = np.array([int(C_INK[i : i + 2], 16) / 255 for i in (1, 3, 5)])
+    result = np.ones_like(beauty)
+    result[..., :3] = paper * (1 - ink) + dark * ink
+    height, width = quiet.shape[0] // 2, quiet.shape[1] // 2
+    image = bpy.data.images.new("out", width, height)
+    image.pixels.foreach_set(result.astype(np.float32).ravel())
+    image.file_format = "PNG"
+    image.filepath_raw = str(out_path)
+    image.save()
+    bpy.data.images.remove(image)
 
 
 def frame_and_render(
@@ -228,14 +371,8 @@ def frame_and_render(
 ) -> None:
     bpy.context.view_layer.update()
     targets = [o for o in scene.collection.objects if o.type in ("MESH", "CURVE")]
-    if scene.get("detail_materials"):
-        for obj in targets:
-            if not obj.data.materials:
-                mat = bpy.data.materials.new(obj.name)
-                mat.diffuse_color = obj.color
-                obj.data.materials.append(mat)
-            elif len(obj.data.materials) == 1:
-                obj.data.materials[0].diffuse_color = obj.color
+    for obj in targets:
+        dress(obj)
     corners: list[Vector] = []
     for obj in targets:
         for c in obj.bound_box:
@@ -280,8 +417,11 @@ def frame_and_render(
     cam_obj.location = center + cam_dir * 2.0
     cam_obj.rotation_euler = rot_q.to_euler()
 
-    scene.render.filepath = str(out_path)
-    bpy.ops.render.render(write_still=True)
+    if scene.get("plain"):
+        scene.render.filepath = str(out_path)
+        bpy.ops.render.render(write_still=True)
+        return
+    illustrate(scene, out_path, targets, rot_m)
 
 
 # Signs per KiCad-import axis when mapping onto the placeholder board frame.
@@ -416,6 +556,7 @@ def render_tht() -> None:
         )
         scene = setup_scene(720, 480)
         scene.display.shading.color_type = "MATERIAL"
+        scene["plain"] = False
         bpy.ops.import_scene.gltf(filepath=str(glb))
         bpy.context.view_layer.update()
         parts = {}
@@ -550,11 +691,10 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
         (0, 0, _mesh_bounds(z["P01_pelvis_base"])[0].z + pelvis["thickness"] / 1000)
     )
     origin = leg
-    scene.display.shading.color_type = "MATERIAL"
-    scene["detail_materials"] = True
-    for color in (C_SERVO, "#B6C5D3", "#596F86", "#172337"):
+    for color in (C_SERVO, "#C5CFD8", "#2B3040", "#15171B"):
         mat = bpy.data.materials.new("ST3215")
-        mat.diffuse_color = hex_rgba(color)
+        mat.use_nodes = True
+        bp.finish(mat, color)
         mesh.materials.append(mat)
     for face in mesh.polygons:
         x, y, h = (face.center - leg) * 1000
@@ -568,6 +708,16 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
             and abs(x) <= servo["connector_socket"][0] / 2
         ):
             face.material_index = 3
+    indices = [face.material_index for face in mesh.polygons]
+    for key, other in z.items():
+        if (
+            key.endswith("_servo")
+            and other is not mesh
+            and len(other.polygons) == len(indices)
+        ):
+            for mat in mesh.materials:
+                other.materials.append(mat)
+            other.polygons.foreach_set("material_index", indices)
 
     def mm(p):
         return Vector(p) * 0.001
@@ -576,6 +726,17 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
         return add_mesh_obj(
             scene, cache[key], key, color or default_color(key), mm(offset) - origin
         )
+
+    def turned(draw, center, degrees):
+        """Draw at the origin, then turn about Z and move to `center`."""
+        before = set(scene.collection.objects)
+        draw(lambda p: Vector(p) * 0.001)
+        bpy.context.view_layer.update()
+        move = Matrix.Translation(mm(center)) @ Matrix.Rotation(
+            math.radians(degrees), 4, "Z"
+        )
+        for obj in set(scene.collection.objects) - before:
+            obj.matrix_world = move @ obj.matrix_world
 
     names = []
 
@@ -646,29 +807,25 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
         ring(center, axis, outer, bearing_spec["flange_d"] / 2, flange, C_NEW_PRIMARY)
 
     def bolt(p, axis, d=2, length=8, head="#9DAEC1"):
-        def cyl(distance, r, h, c):
-            add_marker_cyl(
+        tag = f"bolt {len(scene.collection.objects)}"
+
+        def cyl(distance, r, h, c, sides=36):
+            obj = add_marker_cyl(
                 scene,
                 mm(Vector(p) + Vector(axis) * distance),
                 axis,
                 r / 1000,
                 h / 1000,
                 c,
+                sides,
             )
+            obj["group"], obj["quiet"] = tag, True
 
         cyl(-length / 2, d * 0.46, length, "#A6B7C7")
         for i in range(1, length * 2):
             cyl(-i / 2, d / 2, 0.22, "#75889E")
         cyl(d / 2, d * 0.9, d, head)
-        bpy.ops.mesh.primitive_cylinder_add(
-            vertices=6,
-            radius=d * 0.00046,
-            depth=0.00008,
-            location=mm(Vector(p) + Vector(axis) * d),
-        )
-        socket = bpy.context.object
-        socket.rotation_euler = Vector(axis).to_track_quat("Z", "Y").to_euler()
-        socket.color = hex_rgba(C_INK)
+        cyl(d, d * 0.46, 0.08, C_INK, 6)
 
     def drive(p, axis, d=3, length=8, gap=14, r=0.9):
         """A screw held off its hole with an arrow towards it."""
@@ -1161,14 +1318,8 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
     shot("board_screws", 150, 40)
 
     def devkit(p):
-        x, y, h = p
-        box(p, (38, 84, 1.6), "#243848")
-        box((x, y + 20, h + 2.4), (19, 21, 3.2), "#ADBCC4")
-        box((x, y - 13, h + 1.8), (9, 9, 2), C_INK)
-        for dx in (-16.51, 16.51):
-            box((x + dx, y, h - 2), (2.54, 31 * 2.54, 2.4), C_INK)
-            for i in range(-15, 16):
-                box((x + dx, y + 2.54 * i, h - 6), (0.65, 0.65, 6), "#E5BB63")
+        # Module over the display end of the mainboard, where pin A.1 sits.
+        turned(lambda place: bp.devkit(place, (0, 0, 0)), (p[0], p[1] + 1.6, p[2]), 180)
 
     parts(core + upper[:1])
     part("mainboard")
@@ -1184,13 +1335,34 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
     devkit((0, 0, 0))
     shot("thumb_E02", -26, 42)
 
-    def screen(dx=0, front=True):
-        part("face_board", (dx, 0, 0), "#157E77")
-        if front:
-            box((61.5 + dx, 0, 62), (1, *lcd["window"]), C_INK)
+    face = face_material()
+
+    shell = cfg["shell"]
+    lcd_z = shell["visor_z"]
+    glass = shell["depth_x"] / 2 - shell["visor_lip"] - lcd["gap"]
+    rest = glass - lcd["depth"]
+
+    def screen(dx=0, z=lcd_z):
+        bp.screen(mm, (glass + dx, 0, z), lcd, face)
+
+    def ear_servo(y, lift=0):
+        turned(
+            lambda place: bp.micro_servo(
+                place,
+                (0, 0, 0),
+                ears["servo"],
+                ears["servo_ear_pitch"],
+                ears["servo_screw_d"],
+            ),
+            (-4, y, 86 + lift),
+            90,
+        )
 
     corners = [
-        (a * lcd["mount_grid"][0] / 2, 62 + b * lcd["mount_grid"][1] / 2)
+        (
+            lcd["mount_offset_y"] + a * lcd["mount_grid"][0] / 2,
+            lcd_z + b * lcd["mount_grid"][1] / 2,
+        )
         for a in (-1, 1)
         for b in (-1, 1)
     ]
@@ -1202,46 +1374,63 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
                 p[axis] += (i - 3.5) * 1.8
             add_cable(scene, [mm(p) for p in points], "#B8496F", 0.00082)
 
-    screen(front=False)
-    box((22, 0, 62), (6, 17, 5), "#FAFAF9")
-    ribbon([(19, 0, 62), (6, 0, 62), (-4, 0, 70), (-10, 0, 82)])
-    arrow((28, 0, 62), (54, 0, 62), 1.6)
-    shot("lcd_plug", 145, 22)
+    plug_x = glass - 6.8
+    screen()
+    box((plug_x, -46, lcd_z), (4.8, 7, 17), "#FAFAF9")
+    ribbon(
+        [
+            (plug_x, -49, lcd_z),
+            (plug_x, -58, lcd_z),
+            (plug_x - 10, -68, lcd_z + 4),
+            (plug_x - 24, -70, lcd_z + 12),
+        ],
+        2,
+    )
+    arrow((plug_x, -41, lcd_z), (plug_x, -25, lcd_z), 1.4)
+    shot("lcd_plug", 215, 22)
     parts(upper[:1])
-    screen(26)
+    screen(24)
+    for y in (-34, 34):
+        arrow((rest + 22, y, lcd_z), (rest + 2, y, lcd_z), 1.4)
+    shot("lcd_join", 40, 24)
+    parts(upper[:1])
+    screen()
     for y, h in corners:
-        drive((92, y, h), (1, 0, 0), 2.5, 8, 6, 0.8)
-        nut((26, y, h), (1, 0, 0), 2.5)
-    for y, h in corners:
-        arrow((84, y, h), (66, y, h), 0.9)
-    shot("lcd_screws", 62, 26)
+        drive((rest - lcd["plate"], y, h), (-1, 0, 0), 2, 8, 9, 0.7)
+    shot("lcd_screws", 150, 34, (rest - 8, 0, lcd_z), 100)
     parts(core + upper[:1])
     part("mainboard")
     screen()
     ribbon(
         [
-            (50, 0, 66),
-            (47, 0, 80),
-            (44, 0, 92),
-            (34, 0, 92),
-            (30, 0, 76),
-            (24, 0, board_z + 6),
-        ]
+            (plug_x, -24, lcd_z),
+            (plug_x, -34, lcd_z),
+            (rest - 8, -40, lcd_z + 6),
+            (30, -44, board_z + 28),
+            (12, -43, board_z + 26),
+            (3.5, -40.8, board_z + 8),
+        ],
+        2,
     )
-    shot("lcd_cable", 125, 30, (24, 0, 64), 150)
+    shot("lcd_cable", 235, 34, (28, -22, 60), 130)
 
     parts(core + upper)
     part("mainboard")
     screen()
-    for s, y in (("l", ears["y_offset"]), ("r", -ears["y_offset"])):
-        part(f"{s}_ear_servo", (0, 0, 40), "#305881")
+    for y in (ears["y_offset"], -ears["y_offset"]):
+        ear_servo(y, 40)
         arrow((10, y, 124), (10, y, 96), 1.6)
     shot("ear_servo", 40, 24)
 
-    torso = [*core, *upper, "l_ear_servo", "r_ear_servo", "mainboard"]
-    origin = deck
+    def electronics():
+        screen()
+        devkit((-2, 0, board_z + 12))
+        for y in (ears["y_offset"], -ears["y_offset"]):
+            ear_servo(y)
+
+    torso = [*core, *upper, "mainboard"]
     parts(torso + cages + limbs)
-    screen()
+    electronics()
     shot("robot_open", 38, 14)
 
     # Shell
@@ -1278,12 +1467,13 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
     arrow(pivot - out * 22, pivot - out * 6, 0.9)
     shot("arm", 28, 20, margin=1.04)
     parts(torso)
-    screen()
+    electronics()
     part("P08a_shell_front", (62, 0, 0), C_NEW_PRIMARY)
     parts(["l_P12_arm", "r_P12_arm"], (62, 0, 0))
     arrow((186, 0, 78), (138, 0, 78), 3)
     shot("shell_front", 48, 20)
     parts(["P08a_shell_front", "l_P12_arm", "r_P12_arm", *torso])
+    electronics()
     part("P08b_shell_rear", (-62, 0, 0), C_NEW_PRIMARY)
     arrow((-186, 0, 78), (-138, 0, 78), 3)
     shot("shell_rear", 132, 20)
@@ -1311,11 +1501,15 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
     # Finished robot in the neutral pose
     origin = Vector((0, 0, 0))
     for key in n:
-        if not key.startswith("obs_") and key != "battery":
+        if not key.startswith("obs_") and key not in {
+            "battery",
+            "face_board",
+            "l_ear_servo",
+            "r_ear_servo",
+        }:
             part(key, cache=n)
-    f0, f1 = (c * 1000 for c in _mesh_bounds(n["face_board"]))
-    if "P08a_shell_front" in n:
-        box((f1.x + 0.6, 0, (f0.z + f1.z) / 2), (1, *lcd["window"]), C_INK)
+    lower, upper_z = (c.z * 1000 for c in _mesh_bounds(n["face_board"]))
+    screen(z=(lower + upper_z) / 2)
     shot("robot", 32, 14, margin=1.06)
 
     # Thumbnails
@@ -1345,15 +1539,12 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
         ("H04", 3, 10),
         ("H05", 3, 12),
         ("H06", 3, 16),
-        ("H08", 2.5, 8),
     ):
         bolt((0, length / 2, 0), (0, 1, 0), diameter, length)
         shot("thumb_" + code, 28, 18, (0, 0.6, 0), 26)
-    for code, d in (("H09", 2.5), ("H12", 3)):
-        nut((0, 0, 0), (0, -0.5, 1), d)
-        if code == "H12":
-            ring((0, -0.6, 1.2), (0, -0.5, 1), 1.4, 2.5, 0.8, "#F4F4F2")
-        shot("thumb_" + code, -70, 30, (0, 0, 0), 14)
+    nut((0, 0, 0), (0, -0.5, 1))
+    ring((0, -0.6, 1.2), (0, -0.5, 1), 1.4, 2.5, 0.8, "#F4F4F2")
+    shot("thumb_H12", -70, 30, (0, 0, 0), 14)
     ring((0, 0, 0), (0, -0.5, 1), 1.6, 3.5, 0.6, "#F4F4F2")
     shot("thumb_H11", -70, 30, (0, 0, 0), 14)
     horn((0, 0, 0), (0, -0.5, 1))
@@ -1370,25 +1561,28 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
     for x in (-24, 24):
         box((x, 0, 0), (6, 17, 5), "#FAFAF9")
     shot("thumb_W05", -122, 34)
-    length, width, height = ears["servo"]
-    box((0, 0, 0), (length, width, height), "#305881")
-    for sign in (-1, 1):
-        ring(
-            (sign * ears["servo_ear_pitch"] / 2, 0, 4),
-            (0, 0, 1),
-            ears["servo_screw_d"] / 2,
-            2.6,
-            1.2,
-            "#305881",
-        )
-    ring((-length / 4, 0, height / 2 + 1), (0, 0, 1), 0.6, 2, 2, "#EEEEEE")
+    bp.micro_servo(
+        mm,
+        (0, 0, 0),
+        ears["servo"],
+        ears["servo_ear_pitch"],
+        ears["servo_screw_d"],
+    )
     shot("thumb_E04", -66, 30)
+    bp.battery(mm, (0, 0, 0))
+    shot("thumb_E05", 40, 28)
     for code in ("P11a_bench_clamp", "P11b_bench_leg_mount"):
         bpy.ops.wm.stl_import(filepath=str(ROOT / "track-a-cad/out" / f"{code}.stl"))
         obj = bpy.context.object
         obj.scale = (0.001,) * 3
         obj.color = hex_rgba(C_PETG)
         shot("thumb_" + code.split("_")[0], 37, 26)
+
+
+def face_material():
+    """The face the firmware draws, from the sheet its host test writes."""
+    sheet = ROOT / "track-c-hw-fw/fw-app/build/faces.ppm"
+    return bp.glowing(bp.face_image(sheet, 0, 0)) if sheet.exists() else None
 
 
 PART_MESHES = {
@@ -1410,7 +1604,6 @@ PART_MESHES = {
     "P14": "P14_tail",
     "P15": "l_P15_shin_cover",
     "A40": "mainboard",
-    "E05": "battery",
 }
 
 
