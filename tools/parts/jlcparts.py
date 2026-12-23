@@ -25,6 +25,7 @@ def query(keyword: str, size: int = 10) -> list[dict]:
         {
             "lcsc": c["componentCode"],
             "mpn": c["componentModelEn"],
+            "manufacturer": c.get("componentBrandEn"),
             "package": c.get("componentSpecificationEn"),
             "library": LIB.get(c["componentLibraryType"], c["componentLibraryType"]),
             "preferred": bool(c.get("preferredComponentFlag")),

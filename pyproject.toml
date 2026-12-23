@@ -10,11 +10,12 @@ python-version = "3.12"
 # stubs/ first: mujoco loads its C extension lazily, so ty cannot see its
 # attributes in the installed package (see stubs/mujoco/).
 # The skills scripts and track-b-sim provide modules imported via sys.path
-# manipulation at runtime (verdict, gen_mjcf).
+# manipulation at runtime (verdict, gen_mjcf, bom).
 extra-paths = [
     "stubs",
     ".agents/skills/solidcraft-cad/scripts",
     "track-b-sim",
+    "tools/parts",
 ]
 
 # Blender scripts only run inside Blender, where bpy/mathutils/bmesh exist.

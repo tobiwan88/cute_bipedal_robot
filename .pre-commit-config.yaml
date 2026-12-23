@@ -29,6 +29,12 @@ repos:
         language: system
         files: ^track-c-hw-fw/.*\.(c|cpp|h|hpp)$|^track-c-hw-fw/codechecker\.yaml$
         pass_filenames: false
+      - id: bom
+        name: parts catalogue and BOM
+        entry: python3 -I tools/parts/bom.py check
+        language: system
+        files: ^config/(parts|bom)\.csv$|^config/bunny\.json$|\.kicad_sch$|^tools/parts/bom\.py$
+        pass_filenames: false
       - id: privacy
         name: privacy check
         entry: scripts/privacy-check.sh

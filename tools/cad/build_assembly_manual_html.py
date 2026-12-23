@@ -8,14 +8,19 @@ followed by the 26 mechanical/electrical build steps (01-26).
 from __future__ import annotations
 
 import argparse
-import csv
 import json
 import math
 import re
+import sys
 from html import escape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools/parts"))
+from bom import ROBOT, Bom, refs
+
+BOM = Bom.load()
+QTY = BOM.totals(ROBOT)
 CFG = json.loads((ROOT / "config/bunny.json").read_text())
 OUT_HTML = ROOT / "docs" / "assembly-manual" / "index.html"
 
@@ -162,13 +167,52 @@ WIRING_SVG = """<svg viewBox="0 0 820 416" class="diagram-svg" role="img" aria-l
   </g>
 </svg>"""
 
-THT_PARTS = [
-    ("J_EAR_L", "3×", "Stiftleiste 1×3 · 2,54 mm"),
-    ("J_EXT", "1×", "Stiftleiste 2×8 · 2,54 mm"),
-    ("J_BUS_L", "2×", "JST XH B3B-XH-A · 2,50 mm"),
-    ("J_DEVKIT_A", "2×", "Buchsenleiste 1×31 · 2,54 mm"),
-    ("C_BULK", "1×", "EEU-FM1E471 · 470 µF / 25 V · Raster 5 mm"),
-]
+THUMBS = {
+    "A10": "thumb_P03",
+    "A11": "thumb_P06",
+    "A12": "thumb_P05",
+    "A14": "thumb_P03",
+    "A40": "thumb_mainboard",
+    "A51": "thumb_P10",
+    "B17": "thumb_C_BULK",
+    "B21": "thumb_J_BUS_L",
+    "B22": "thumb_J_EAR_L",
+    "B23": "thumb_J_EXT",
+    "B24": "thumb_J_DEVKIT_A",
+    "E01": "thumb_servo",
+    "E02": "thumb_DevKit",
+    "E03": "thumb_LCD",
+    "E04": "thumb_DM-S0020",
+    "E05": "thumb_battery",
+    "E06": "tht_pcba",
+    "H01": "thumb_MF106ZZ",
+    "H02": "thumb_M2",
+    "H03": "thumb_M3",
+    "H04": "thumb_M3_10",
+    "H05": "thumb_M3_12",
+    "H06": "thumb_M3_16",
+    "H08": "thumb_M25_8",
+    "H10": "detail_horn_06",
+    "H13": "detail_tail_insert",
+    "M03": "detail_sole",
+    "W01": "thumb_5264",
+    "W02": "thumb_5264",
+    "W03": "thumb_5264",
+    "W04": "tht_J_BUS_L",
+    "W05": "thumb_display_lead",
+}
+
+
+def image(pn: str) -> str | None:
+    if pn in THUMBS:
+        return f"img/{THUMBS[pn]}.png"
+    if pn[0] == "P" and pn not in GAUGES:
+        return f"img/thumb_{pn}.png"
+    return None
+
+
+GAUGES = {line["pn"] for line, _ in BOM.usage("A91")}
+THT = ("B22", "B23", "B21", "B24", "B17")
 
 SOLDER_SVG = """<svg viewBox="0 0 640 410" class="diagram-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lötseite im Schnitt. Spitze an Pin und Pad, Lot von gegenüber zuführen. Sollform und Fehlerbilder.">
   <rect width="640" height="410" rx="18" fill="#22182C"/>
@@ -255,101 +299,73 @@ def solder_view(stage: str, overview: bool) -> str:
     </div>"""
 
 
-SCREW_GAUGE_SVG = """<svg viewBox="0 0 920 130" class="gauge-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hardware & Screw Gauge">
+SCREW_GAUGE_SVG = f"""<svg viewBox="0 0 920 130" class="gauge-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hardware & Screw Gauge">
   <rect width="920" height="130" rx="14" fill="#FFFFFF" stroke="rgba(34,24,44,0.14)" stroke-width="1.5"/>
   <text x="20" y="26" font-family="Sora,sans-serif" font-weight="700" font-size="12" fill="#554A61">PLANMENGEN · P03 OFFEN · LÄNGE OHNE KOPF · NICHT MASSSTÄBLICH</text>
   <g transform="translate(24, 48)">
     <rect x="0" y="10" width="12" height="16" rx="2" fill="#22182C"/>
     <rect x="12" y="14" width="30" height="8" rx="1" fill="#554A61"/>
     <text x="0" y="54" font-family="Fira Code,monospace" font-weight="600" font-size="11.5" fill="#22182C">M2 × 8</text>
-    <text x="0" y="70" font-family="Inter,sans-serif" font-size="10.5" fill="#554A61">32× ohne P03</text>
+    <text x="0" y="70" font-family="Inter,sans-serif" font-size="10.5" fill="#554A61">{QTY["H02"]}× ohne P03</text>
   </g>
   <g transform="translate(150, 48)">
     <rect x="0" y="7" width="15" height="22" rx="2.5" fill="#22182C"/>
     <rect x="15" y="12" width="30" height="12" rx="1.5" fill="#0077E6"/>
     <text x="0" y="54" font-family="Fira Code,monospace" font-weight="600" font-size="11.5" fill="#22182C">M3 × 8</text>
-    <text x="0" y="70" font-family="Inter,sans-serif" font-size="10.5" fill="#554A61">48× inkl. Schale</text>
+    <text x="0" y="70" font-family="Inter,sans-serif" font-size="10.5" fill="#554A61">{QTY["H03"]}× inkl. Schale</text>
   </g>
   <g transform="translate(278, 48)">
     <rect x="0" y="7" width="15" height="22" rx="2.5" fill="#22182C"/>
     <rect x="15" y="12" width="38" height="12" rx="1.5" fill="#00A859"/>
     <text x="0" y="54" font-family="Fira Code,monospace" font-weight="600" font-size="11.5" fill="#22182C">M3 × 10</text>
-    <text x="0" y="70" font-family="Inter,sans-serif" font-size="10.5" fill="#554A61">3× P07b &amp; P14</text>
+    <text x="0" y="70" font-family="Inter,sans-serif" font-size="10.5" fill="#554A61">{QTY["H04"]}× P07b &amp; P14</text>
   </g>
   <g transform="translate(406, 48)">
     <rect x="0" y="7" width="15" height="22" rx="2.5" fill="#22182C"/>
     <rect x="15" y="12" width="46" height="12" rx="1.5" fill="#FFB703"/>
     <text x="0" y="54" font-family="Fira Code,monospace" font-weight="600" font-size="11.5" fill="#22182C">M3 × 12</text>
-    <text x="0" y="70" font-family="Inter,sans-serif" font-size="10.5" fill="#554A61">8× P01c &amp; P07</text>
+    <text x="0" y="70" font-family="Inter,sans-serif" font-size="10.5" fill="#554A61">{QTY["H05"]}× P01c &amp; P07</text>
   </g>
   <g transform="translate(534, 48)">
     <rect x="0" y="7" width="15" height="22" rx="2.5" fill="#22182C"/>
     <rect x="15" y="12" width="60" height="12" rx="1.5" fill="#FF5D8F"/>
     <text x="0" y="54" font-family="Fira Code,monospace" font-weight="600" font-size="11.5" fill="#22182C">M3 × 16</text>
-    <text x="0" y="70" font-family="Inter,sans-serif" font-size="10.5" fill="#554A61">2× P12 Arme + Nyloc</text>
+    <text x="0" y="70" font-family="Inter,sans-serif" font-size="10.5" fill="#554A61">{QTY["H06"]}× P12 Arme + Nyloc</text>
   </g>
   <g transform="translate(674, 48)">
     <rect x="0" y="8" width="22" height="20" rx="3" fill="#FFB703" stroke="#22182C" stroke-width="1.5"/>
     <line x1="6" y1="8" x2="6" y2="28" stroke="#22182C" stroke-width="1.2"/>
     <line x1="16" y1="8" x2="16" y2="28" stroke="#22182C" stroke-width="1.2"/>
     <text x="0" y="54" font-family="Fira Code,monospace" font-weight="600" font-size="11.5" fill="#22182C">M3 Insert</text>
-    <text x="0" y="70" font-family="Inter,sans-serif" font-size="10.5" fill="#554A61">19× Messing Ø4.2</text>
+    <text x="0" y="70" font-family="Inter,sans-serif" font-size="10.5" fill="#554A61">{QTY["H13"]}× Messing Ø4.2</text>
   </g>
   <g transform="translate(796, 48)">
     <circle cx="18" cy="18" r="15" fill="#00A859" stroke="#22182C" stroke-width="2"/>
     <circle cx="18" cy="18" r="7" fill="#F7F6F2" stroke="#22182C" stroke-width="1.5"/>
     <text x="0" y="54" font-family="Fira Code,monospace" font-weight="600" font-size="11.5" fill="#22182C">MF106ZZ</text>
-    <text x="0" y="70" font-family="Inter,sans-serif" font-size="10.5" fill="#554A61">8× Lager 6×10×3</text>
+    <text x="0" y="70" font-family="Inter,sans-serif" font-size="10.5" fill="#554A61">{QTY["H01"]}× Lager 6×10×3</text>
   </g>
 </svg>"""
 
-BOM_PARTS = [
-    ("P01", "Pelvis Base", "1×", "PETG 4w/35%", "88.2 g", "petg_35_pelvis"),
-    ("P01c", "Yaw Servo Cap (L+R)", "2×", "PETG 4w/15%", "7.1 g", "petg_15_small"),
-    (
-        "P02",
-        "Hip-Yaw-zu-Roll-Käfig (L+R)",
-        "2×",
-        "PETG 4w/25%",
-        "13.8 g",
-        "petg_25_hip",
-    ),
-    (
-        "P03",
-        "Hip-Roll-zu-Pitch-Sattel (L+R)",
-        "2×",
-        "PETG 4w/25%",
-        "14.7 g",
-        "petg_25_hip_roll",
-    ),
-    (
-        "P04",
-        "Thigh Link (L+R)",
-        "2×",
-        "PETG 4w/15%",
-        "37.4 g",
-        "petg_15_support_left / petg_15_support_right",
-    ),
-    (
-        "P05",
-        "Shin Link (L+R)",
-        "2×",
-        "PETG 4w/15%",
-        "37.4 g",
-        "petg_15_support_left / petg_15_support_right",
-    ),
-    ("P06", "Foot Plate (L+R)", "2×", "PETG 4w/15%", "35.3 g", "petg_15_feet"),
-    ("P07", "Stack Carrier", "1×", "PETG 4w/15%", "45.4 g", "petg_15_carrier"),
-    ("P07b", "Ear Servo Bridge", "1×", "PETG 4w/15%", "10.7 g", "petg_15_small"),
-    ("P08a", "Shell Front", "1×", "Matte PLA 4w/15%", "69.7 g", "pla_4w15_shell_front"),
-    ("P08b", "Shell Rear", "1×", "Matte PLA 4w/15%", "71.8 g", "pla_4w15_shell_rear"),
-    ("P08c", "Rear Hatch", "1×", "Matte PLA 3w/15%", "6.7 g", "pla_3w15_small"),
-    ("P10", "Outer Ear (L+R)", "2×", "Matte PLA 2w/5%", "9.0 g", "pla_2w5_ears"),
-    ("P10i", "Inner Ear Pink (L+R)", "2×", "Matte PLA 2w/5%", "2.3 g", "pla_2w5_ears"),
-    ("P12", "Passive Paw Arm", "2×", "Matte PLA 3w/15%", "5.3 g", "pla_3w15_small"),
-    ("P14", "Cotton-Tail Pull", "1×", "Matte PLA 2w/5%", "5.5 g", "pla_2w5_ears"),
-    ("P15", "Leg Cover Sleeve", "4×", "Matte PLA 3w/15%", "13.7 g", "pla_3w15_small"),
-]
+PRINT_MASS_G = {
+    "P01": 88.2,
+    "P01c": 7.1,
+    "P02": 13.8,
+    "P03": 14.7,
+    "P04": 37.4,
+    "P05": 37.4,
+    "P06": 35.3,
+    "P07": 45.4,
+    "P07b": 10.7,
+    "P08a": 69.7,
+    "P08b": 71.8,
+    "P08c": 6.7,
+    "P10": 9.0,
+    "P10i": 2.3,
+    "P12": 5.3,
+    "P14": 5.5,
+    "P15": 13.7,
+}
 
 
 def mm(value: float) -> str:
@@ -611,13 +627,11 @@ def link_step(num: str, part: str, joint: str, ids: str, target: str) -> dict:
         "repeat": "JE BEIN · MENGEN PRO SEITE",
         "title": f"{part} · {joint} vorbereiten",
         "subtitle": f"Je Bein ein Satz. Lege {part} mit der Gabel nach oben und dem rechteckigen Fenster zu dir. Das große einzelne Loch liegt oben auf derselben Seite.",
-        "parts": [
-            (part, "1×", "Gabel mit Fenster"),
-            ("servo", "1×", f"ID {ids}"),
-            ("MF106ZZ", "1×", "Flanschlager · 6 × 10 × 3 mm"),
-            ("5264", "1×", "3-polig · ca. 120 mm"),
-            ("M2", "4×", "M2 × 8 · Passprobe"),
-        ],
+        "labels": {
+            "E01": f"ID {ids}",
+            "P05": "Gabel mit Fenster",
+            "P04": "Gabel mit Fenster",
+        },
         "hardware": [
             "Pinzette oder Greifer für den Stecker",
             "Passender Schraubendreher",
@@ -682,7 +696,7 @@ STEPS: list[dict] = [
         "subtitle": "Alle 10 ST3215-Servos erhalten vor dem Einbau ihre feste Bus-ID, Return Delay = 0 und die mechanische Mittelstellung 2048.",
         "svg": SERVO_ID_MAP_SVG,
         "gate": "Werkbank · Vor Portzugriff, EEPROM-Schreiben und Bewegung jeweils die Freigabe einholen. Die ID-Zuordnung lässt sich vorher stromlos vorbereiten.",
-        "parts": [("servo", "10×", "ST3215 12 V")],
+        "parts": [("E01", "10×", "ST3215 12 V")],
         "hardware": [
             "USB-TTL Bus-Adapter",
             "12 V Netzteil",
@@ -706,8 +720,7 @@ STEPS: list[dict] = [
         "title": "12× M3 Heat-Set Inserts in Becken P01 einpressen",
         "subtitle": "Alle 12 Ø4.2 mm Gewindebohrungen im PETG-Becken werden im offenen Zustand senkrecht und bündig mit Messing-Inserts bestückt.",
         "img": "img/step_02.png",
-        "parts": [("P01", "1×", "Pelvis Base (PETG)")],
-        "hardware": ["12× M3 Insert (Ø4.2 mm)", "Lötkolben ~220 °C (PETG)"],
+        "hardware": ["Lötkolben ~220 °C (PETG)"],
         "actions": [
             "<strong>4× Zentrale Carrier-Bosse (gold):</strong> Bei <code>(±28, ±30)</code> — tragen den Elektronik-Träger <code>P07</code>.",
             "<strong>4× Hohe Yaw-Cap-Säulen (blau):</strong> Oben auf den 4 hohen Säulen neben den Servo-Taschen — tragen die Druckkappen <code>P01c</code>.",
@@ -723,12 +736,7 @@ STEPS: list[dict] = [
         "chapter_label": "0 · Werkbank & Gewindeeinsätze",
         "title": "Gewindeeinsätze für Träger, Brücke und Schwanz",
         "subtitle": "Drei Einzelteile, drei Einsetzrichtungen. Zuerst P07 und P07b aus PETG bearbeiten, zum Schluss P14 aus PLA.",
-        "parts": [
-            ("P07", "1×", "Elektronikträger"),
-            ("P07b", "1×", "Ohrenbrücke"),
-            ("P14", "1×", "Schwanz"),
-        ],
-        "hardware": ["7× M3-Gewindeeinsatz", "Einsetzspitze für M3"],
+        "hardware": ["Einsetzspitze für M3"],
         "panels": [
             (
                 "step_03",
@@ -762,11 +770,6 @@ STEPS: list[dict] = [
         "subtitle": "Jeder Fuß erhält das Gegenlager für die Doppelscherung und das EPDM-Schaumstoffpad für Teppich und Hartboden.",
         "img": "img/step_04.png",
         "tip": "Die 15°-Zehenfase zeigt nach vorn (+X) und verhindert das Hängenbleiben an Teppichkanten.",
-        "parts": [
-            ("P06", "1×", "Fußplatte"),
-            ("MF106ZZ", "1×", "Flanschlager · 6 × 10 × 3 mm"),
-        ],
-        "hardware": ["1× EPDM-Pad · 3 mm"],
         "gate": "Vor dem Kleben beide Füße mit den Zehen nach vorn legen. Die beiden Druckvarianten unten vergleichen. Die rechte Seite ist noch nicht festgelegt.",
         "panels": [
             (
@@ -804,7 +807,7 @@ STEPS: list[dict] = [
         "title": "Fuß P06 an Unterschenkel P05 koppeln (Sprunggelenk)",
         "subtitle": "Doppelscherung: Das 25T-Horn überträgt das Drehmoment, die Abstützung am MF106ZZ ist noch offen.",
         "img": "img/step_06.png",
-        "parts": [("P06", "1×", "Vorbereiteter Fuß")],
+        "parts": [("A11", "1×", "Vorbereiteter Fuß")],
         "actions": [
             "Zuerst P17 ohne Lager prüfen. Den Zapfen von oben in die Nut schieben, die Hornseite flach anlegen. Die Gabel nicht spreizen. Erst bei fluchtenden Achsen das MF106ZZ von außen mit dem Flansch nach außen bis zur Schulter einschieben. Falls es klemmt, abbrechen.",
             "<strong>Ausrichtung prüfen:</strong> 15°-Zehenfase zeigt nach vorn (<code>+X</code>). 4-Loch-Lasche liegt am 25T-Horn an, Lager-Lasche auf dem hinteren Idler-Zapfen.",
@@ -823,8 +826,6 @@ STEPS: list[dict] = [
                 "Alle vier M3 × 8 zunächst locker ansetzen. Erst nach Freigabe über Kreuz anziehen. Die Lasche muss flach aufliegen.",
             ),
         ],
-        "extra": [("M3", "4×", "M3 × 8 · Horn")],
-        "hardware": [],
     },
     link_step("07", "P04", "Knie", "4 links · 9 rechts", "Hüfte, ID 3 / 8"),
     {
@@ -836,7 +837,6 @@ STEPS: list[dict] = [
         "title": "Bein-Cover P15 von oben aufschieben (vor Knie-Montage)",
         "subtitle": "Die geschlossenen Matte-PLA-Hülsen umschließen Box-Spine und 5264-Buskabel — sie müssen vor dem Verschrauben der Gelenke aufgeschoben werden.",
         "img": "img/step_08.png",
-        "parts": [("P15", "2×", "Leg Cover Sleeve (Matte PLA)")],
         "hardware": ["Optional: schmaler Streifen Schaumband"],
         "warn": "Diesen Schritt nicht überspringen — nach dem Verschrauben des Knie- und Hüftgelenks lässt sich die geschlossene Hülse P15 nicht mehr aufschieben! Hinweis: P15 hat keine Rastnasen; falls die Hülse nach unten rutscht, innen mit einem kleinen Streifen doppelseitigem Klebeband fixieren.",
         "actions": [
@@ -866,7 +866,7 @@ STEPS: list[dict] = [
         "title": "Kniegelenk koppeln (P05 → P04) & Knie-Kabelschlaufe stecken",
         "subtitle": "Unter- und Oberschenkel werden verbunden und die beiden unteren Servos mit einer flexiblen Service-Schlaufe verdrahtet.",
         "img": "img/step_09.png",
-        "parts": [("P05", "1×", "Unterschenkel + Cover + Fuß")],
+        "parts": [("A12", "1×", "Unterschenkel mit Cover und Fuß")],
         "actions": [
             "Die Gabel oben am Unterschenkel P05 über das Knie des Oberschenkels P04 setzen. Die Seite mit vier Löchern gehört ans Horn, die Lagerseite an den gegenüberliegenden Zapfen.",
             "<strong>Kabel-Verbindung:</strong> Das von unten kommende <code>5264</code>-Kabel (ID 5 / ID 10) mit einer sanften <strong>Biegeschlaufe</strong> (hellblau) an Port 2 des Knie-Servos (ID 4 / ID 9) anstecken.",
@@ -889,11 +889,11 @@ STEPS: list[dict] = [
                 "Obere Hülse zur Ansicht ausgeblendet. Das Kabel vom Fuß mit einem lockeren Bogen seitlich am Lager vorbeilegen. Vorab prüfen, ob der Stecker auch mit P15 erreichbar bleibt.",
             ),
         ],
-        "extra": [("M3", "4×", "M3 × 8 · Horn")],
         "hardware": ["Kabel aus dem vorigen Bauabschnitt"],
     },
     {
         "num": "10",
+        "labels": {"E01": "ID 3 links · 8 rechts"},
         "chapter": "legs",
         "chapter_label": "1 · Beine",
         "repeat": "JE BEIN · MENGEN PRO SEITE",
@@ -901,11 +901,6 @@ STEPS: list[dict] = [
         "img": "img/step_10.png",
         "title": "P03 · Pitch-Servo und Lager zur Probe anlegen",
         "gate": "Montagestopp · Im aktuellen P03 fehlen die M2-Befestigungsbohrungen für den Pitch-Servo. Ab hier dienen die Folgeschritte der Planung. Erst mit freigegebener Befestigung weiterbauen.",
-        "parts": [
-            ("P03", "1×", "Hüftsattel"),
-            ("servo", "1×", "ID 3 links · 8 rechts"),
-            ("MF106ZZ", "1×", "Flanschlager · 6 × 10 × 3 mm"),
-        ],
         "hardware": ["Befestigung offen"],
         "actions": [
             "Die hintere Lasche hat nur eine Öffnung. Lager lose anhalten. Die gezeigte Flanschseite ist eine Passprobe.",
@@ -921,7 +916,7 @@ STEPS: list[dict] = [
         "title": "Bein an Hüft-Pitch-Sattel P03 koppeln & Kabel stecken",
         "subtitle": "Das Bein wird an der Hüft-Pitch-Achse befestigt und direkt mit dem Hip-Pitch-Servo verdrahtet.",
         "img": "img/step_11.png",
-        "parts": [("P03", "1×", "Hüft-Pitch-Einheit")],
+        "parts": [("A14", "1×", "Hüft-Pitch-Einheit")],
         "actions": [
             "P03 von oben zwischen die beiden Laschen am Oberschenkel P04 setzen. Erst Lager und Zapfen ausrichten, dann die vier Bohrungen am Horn vergleichen. Nach Freigabe mit <code>4× M3 × 8</code> befestigen.",
             "<strong>Kabel-Verbindung:</strong> Das aus dem Oberschenkel kommende <code>5264</code>-Kabel (ID 4 / ID 9) mit Bewegungsschlaufe (<code>±60°</code> Pitch-Bereich) an das Hip-Pitch-Servo (ID 3 / ID 8) stecken.",
@@ -938,7 +933,6 @@ STEPS: list[dict] = [
                 "Alle vier M3 × 8 zunächst locker ansetzen. Erst nach Freigabe über Kreuz anziehen. Die Lasche muss flach aufliegen.",
             ),
         ],
-        "extra": [("M3", "4×", "M3 × 8 · Horn")],
         "hardware": ["Kabel aus dem vorigen Bauabschnitt"],
     },
     {
@@ -949,7 +943,7 @@ STEPS: list[dict] = [
         "title": "Bein-Kabelbaum prüfen & freies Roll-Anschlusskabel stecken",
         "subtitle": "Bein-Baugruppe bis P03 ist komplett. P02 wird bewusst erst am Becken verschraubt, damit alle Yaw-Schrauben zugänglich bleiben.",
         "img": "img/step_12.png",
-        "parts": [("P03", "1×", "Bein-Baugruppe L / R (bis P03)")],
+        "parts": [("A10", "1×", "Bein-Baugruppe bis P03")],
         "actions": [
             "An Port 2 des Hip-Pitch-Servos (ID 3 / ID 8) ein <code>~80 mm</code> langes <code>5264</code>-Kabel anstecken und nach oben bereitlegen  — es verbindet sich in Schritt 16 mit dem Hip-Roll-Servo (ID 2 / ID 7).",
             "<strong>Bewegungstest:</strong> Sprunggelenk, Knie und Hip-Pitch von Hand durchbewegen. Die gesamte hellblaue Kabeltrasse muss an jeder Position frei und ohne Zug laufen.",
@@ -957,21 +951,18 @@ STEPS: list[dict] = [
         ],
         "tip": "Warum endet das Bein-Kapitel bei P03? In P02 sitzen die 4 Yaw-Schrauben direkt über dem Roll-Servo — daher verschrauben wir das leere P02 zuerst am Becken (Schritt 15) und setzen das Roll-Servo danach ein (Schritt 16).",
         "route": True,
-        "extra": [("5264", "1×", "Pitch → Roll · ca. 80 mm")],
         "hardware": ["Mini-Kabelbinder"],
     },
     # ================= CHAPTER 2: PELVIS & MARRIAGE =================
     {
         "num": "13",
+        "labels": {"E01": "ID 1 links · 6 rechts"},
         "chapter": "pelvis",
         "chapter_label": "2 · Becken & Beine",
         "title": "Beide Hip-Yaw-Servos (ID 1 & 6) in P01 einsetzen & Hörner aufstecken",
         "subtitle": "Die Hüft-Yaw-Servos sitzen mit der Welle nach unten im Becken. Das CAD zeigt das Horn bereits montiert. Die 25T-Hörner werden anschließend von unten auf den Vielzahn-Zapfen gesetzt.",
         "img": "img/step_13.png",
-        "parts": [
-            ("P01", "1×", "Pelvis Base (mit Inserts)"),
-            ("servo", "2×", "ID 1 (L) & ID 6 (R)"),
-        ],
+        "parts": [("P01", "1×", "Becken mit Einsätzen")],
         "actions": [
             "<strong>ST3215 ID 1</strong> (links, <code>+Y</code>) und <strong>ID 6</strong> (rechts, <code>-Y</code>) mit der <strong>Welle nach unten</strong> in die Taschen von <strong>P01_pelvis_base</strong> einsetzen (blaue Pfeile).",
             "Beide Servos <strong>von unten</strong> durch die Bodenplatte mit je <code>4× M2 × 8</code> verschrauben.",
@@ -979,8 +970,6 @@ STEPS: list[dict] = [
         ],
         "gate": "Stopp O52 · Nur am losen Aufbau prüfen, ob der Vielzahn durch P01 vollständig ins Horn greift. Die Passung ist noch offen.",
         "warn": "Das Horn darf weder auf der Bodenplatte schleifen noch nur mit der Spitze des Vielzahns greifen. Bei unklarer Überdeckung nicht verschrauben oder nachsenken.",
-        "extra": [("M2", "8×", "M2 × 8 · je 4")],
-        "hardware": ["2× 25T-Horn + Mittelschraube"],
     },
     {
         "num": "14",
@@ -989,8 +978,6 @@ STEPS: list[dict] = [
         "title": "Druckkappen P01c auf die Yaw-Servos schrauben",
         "subtitle": "Die beiden Kappen verschrauben sich in die 4 blauen M3-Inserts aus Schritt 02 und leiten Landestöße auf Druck ins Becken.",
         "img": "img/step_14.png",
-        "parts": [("P01c", "2×", "Yaw Servo Cap (L+R)")],
-        "hardware": ["4× M3 × 12 SHCS"],
         "actions": [
             "Linke und rechte (gespiegelte) <strong>P01c_yaw_servo_cap</strong> (gold) oben auf die hohen Boss-Säulen über den Yaw-Servos legen (blaue Pfeile).",
             "Mit je <code>2× M3 × 12</code> in die M3-Inserts festschrauben, bis die Kappe satt auf der Servo-Oberseite aufliegt.",
@@ -1004,8 +991,6 @@ STEPS: list[dict] = [
         "title": "Leere Hüft-Käfige P02 zuerst an die P01 Yaw-Hörner schrauben",
         "subtitle": "Solange noch kein Roll-Servo in P02 sitzt, sind alle 4 Yaw-Schrauben von unten frei mit dem Inbus erreichbar.",
         "img": "img/step_15.png",
-        "parts": [("P02", "2×", "P02 (Hip-Yaw-zu-Roll-Käfig, leer)")],
-        "hardware": ["8× M3 × 8 SHCS"],
         "actions": [
             "Linken (<code>+Y</code>) und rechten (<code>-Y</code>, gespiegelten) <strong>P02_hip_yaw_bracket</strong> (gold, noch <strong>ohne</strong> Roll-Servo) von unten auf die beiden Hip-Yaw-Hörner ausrichten (blaue Pfeile).",
             "Die offenen U-Käfige zeigen nach innen zur Robotermitte, die Vorderseiten nach <code>+X</code>.",
@@ -1015,15 +1000,13 @@ STEPS: list[dict] = [
     },
     {
         "num": "16",
+        "labels": {"E01": "ID 2 links · 7 rechts"},
         "chapter": "pelvis",
         "chapter_label": "2 · Becken & Beine · inkl. Kabelführung",
         "title": "Roll-Servos in P02, Beine (P03) koppeln & Buskabel durch P01",
         "subtitle": "Jetzt ziehen die Roll-Servos ein, beide Beine werden gekoppelt und die Buskabel durch die seitlichen Schlitze in P01 nach oben geführt.",
         "img": "img/step_16.png",
-        "parts": [
-            ("servo", "2×", "ID 2 (L) & ID 7 (R) Roll"),
-            ("P03", "2×", "Komplettes Bein L + R"),
-        ],
+        "parts": [("A10", "2×", "Komplettes Bein L + R")],
         "actions": [
             "Je ein <code>~100 mm</code> <code>5264</code>-Kabel an Port 1 der Roll-Servos (<strong>ID 2</strong> links / <strong>ID 7</strong> rechts) stecken, dann beide Servos (gold) in die verschraubten <strong>P02</strong>-Käfige einschieben und mit je <code>4× M2 × 8</code> sichern.",
             "Beide Beine (<strong>P03</strong>-Sattel) von unten auf die Roll-Hörner und die hinteren <code>MF106ZZ</code>-Lager setzen (blaue Pfeile, Fußspitzen nach vorn) und mit je <code>4× M3 × 8</code> an den vorderen Roll-Laschen verschrauben.",
@@ -1044,12 +1027,6 @@ STEPS: list[dict] = [
                 "Ausschnitt am linken Yaw-Platz, übrige Komponenten ausgeblendet. Das freie Kabelende durch den rechteckigen Schlitz neben der Tasche führen. Genug Spiel zum Drehen lassen.",
             ),
         ],
-        "extra": [
-            ("M2", "8×", "M2 × 8 · je 4"),
-            ("M3", "8×", "M3 × 8 · je 4"),
-            ("5264", "2×", "Roll → Yaw · ca. 100 mm"),
-        ],
-        "hardware": ["2× Leitung zum Board · Belegung offen"],
     },
     # ================= CHAPTER 3: ELECTRONICS CORE =================
     {
@@ -1070,8 +1047,8 @@ STEPS: list[dict] = [
                 "Die Pfeile markieren die Werkzeugöffnungen. Die Schrauben sitzen eine Ebene tiefer in den Füßen. Die erhöhten Sockel bleiben für das Mainboard frei.",
             ),
         ],
-        "parts": [("P07", "1×", "Stack Carrier (mit 4 Inserts)")],
-        "hardware": ["4× M3 × 12 SHCS", "Inbus 2.5 mm"],
+        "parts": [("P07", "1×", "Träger mit 4 Einsätzen")],
+        "hardware": ["Inbus 2.5 mm"],
         "actions": [
             "Je eine M3 × 12 in die vier Füße setzen. Den 2,5-mm-Inbus durch die Öffnungen im Deck führen und alle Schrauben zunächst lose ansetzen.",
             "Kontrollieren, dass kein Kabel unter einem Fuß liegt. Über Kreuz anziehen und prüfen, ob der Träger eben aufliegt.",
@@ -1084,7 +1061,6 @@ STEPS: list[dict] = [
         "title": "PCBA auspacken und prüfen",
         "subtitle": "Akku, USB und DevKit bleiben getrennt. Das Bild zeigt die Oberseite vor der Handbestückung. H1 liegt oben links, H2 oben rechts.",
         "stage": "pcba",
-        "parts": [("pcba", "1×", "Mainboard mit SMD-Bestückung")],
         "hardware": [
             "ESD-Matte",
             "Lupe",
@@ -1108,7 +1084,7 @@ STEPS: list[dict] = [
         "title": "Teile sortieren und die Lötstelle vorbereiten",
         "subtitle": "Neun Bauteile bereitlegen. In den folgenden Schritten steckst du sie von oben ein und lötest auf der Unterseite. Die Kabelpads bleiben frei.",
         "svg": SOLDER_SVG,
-        "parts": THT_PARTS,
+        "parts": [(pn, f"{QTY[pn]}×", BOM.parts[pn]["name"]) for pn in THT],
         "hardware": [
             "Lötstation mit Ablage",
             "Elektroniklot",
@@ -1135,7 +1111,6 @@ STEPS: list[dict] = [
         "title": "Stiftleisten für Ohren und Debug einlöten",
         "subtitle": "J_EAR_L sitzt links. Rechts liegt J_DBG über J_EAR_R. Alle drei Leisten haben je drei Stifte.",
         "stage": "J_EAR_L",
-        "parts": [THT_PARTS[0]],
         "hardware": ["Platinenhalter", "Lötstation und Lot", "Fixierband"],
         "actions": [
             "Jeweils die kurzen Enden durch die Platine stecken. Die langen Kontaktstifte zeigen nach oben. Den schwarzen Kunststoffsteg flach auflegen und mit hitzefestem Band sichern.",
@@ -1151,7 +1126,6 @@ STEPS: list[dict] = [
         "title": "Doppelreihe J_EXT gerade einsetzen",
         "subtitle": "Die Erweiterungsleiste gehört oben links unter H1. Beide Reihen müssen vollständig im Lochbild sitzen.",
         "stage": "J_EXT",
-        "parts": [THT_PARTS[1]],
         "hardware": ["Lötstation und Lot", "Lupe", "Fixierband"],
         "actions": [
             "Kurze Enden durchstecken. Von unten prüfen, ob in jeder der beiden Reihen acht Pins sichtbar sind. Den Kunststoffsteg plan fixieren.",
@@ -1166,7 +1140,6 @@ STEPS: list[dict] = [
         "title": "Beide JST-XH-Busstecker ausrichten",
         "subtitle": "J_BUS_L und J_BUS_R liegen unter den Ohrleisten. Die Gehäuse sind gegeneinander gedreht.",
         "stage": "J_BUS_L",
-        "parts": [THT_PARTS[2]],
         "hardware": ["Lötstation und Lot", "Lupe", "Passender loser Gegenstecker"],
         "actions": [
             "Bei H1 oben links die Gehäusekontur mit dem Aufdruck vergleichen. Pin 1 liegt bei J_BUS_L unten und bei J_BUS_R oben. Die seitlichen Aussparungen mit der Abbildung abgleichen.",
@@ -1181,7 +1154,6 @@ STEPS: list[dict] = [
         "title": "DevKit-Buchsen parallel einlöten",
         "subtitle": "J_DEVKIT_A liegt links, J_DEVKIT_B rechts. Die beiden Reihen haben 33,02 mm Abstand. Das DevKit dient hier nur als stromlose Lehre.",
         "stage": "J_DEVKIT_A",
-        "parts": [THT_PARTS[3]],
         "hardware": ["ESP32-S31-DevKitC-3", "Lötstation und Lot", "Lupe"],
         "actions": [
             "An jeder Buchsenleiste 31 unbeschädigte Kontakte zählen. Bei längeren Leisten außerhalb des Boards kürzen, Schnittkante entgraten und Späne entfernen.",
@@ -1198,7 +1170,6 @@ STEPS: list[dict] = [
         "title": "Elko C_BULK polrichtig einsetzen",
         "subtitle": "Der hohe Elko kommt zuletzt. Bei H1 oben links sitzt er rechts unter H2. Der Minusstreifen zeigt zum oberen Loch.",
         "stage": "C_BULK",
-        "parts": [THT_PARTS[4]],
         "hardware": ["Lötstation und Lot", "Schutzbrille", "Seitenschneider"],
         "actions": [
             "Auf dem Becher 470 µF und 25 V prüfen. Den mit Minuszeichen markierten Streifen suchen. Bei gekürzten Drähten ist die Beinlänge kein zuverlässiges Merkmal.",
@@ -1214,7 +1185,7 @@ STEPS: list[dict] = [
         "title": "Lötseite prüfen und Messwerte vergleichen",
         "subtitle": "Alle neun Teile sind montiert. Akku, USB, DevKit und Kabel bleiben für die Kontrolle getrennt.",
         "stage": "C_BULK",
-        "parts": [("mainboard", "1×", "Handbestückte PCBA")],
+        "parts": [("A40", "1×", "Handbestückte PCBA")],
         "hardware": ["Lupe", "Multimeter", "Messwerte aus 1.1", "Kamera"],
         "actions": [
             "Mit der Lupe jede markierte Stelle prüfen. Zähle 9 an den kleinen Stiftleisten, 16 an J_EXT, 6 an den Bussteckern, 62 an den Buchsen und 2 am Elko. Zusammen sind das 95 Lötstellen.",
@@ -1231,11 +1202,7 @@ STEPS: list[dict] = [
         "title": "Mainboard (60×90 mm) montieren & ESP32-S31 aufstecken",
         "subtitle": "Das Mainboard sitzt auf den 4 grünen M3-Inserts von P07.",
         "img": "img/step_18.png",
-        "parts": [
-            ("mainboard", "1×", "60×90 mm · Revision prüfen"),
-            ("DevKit", "1×", "ESP32-S31-DevKitC-3 · Schema"),
-        ],
-        "hardware": ["4× M3 × 8 SHCS"],
+        "parts": [("A40", "1×", "60 × 90 mm · Revision prüfen")],
         "actions": [
             "<code>60 × 90 mm</code> <strong>Mainboard</strong> (grün) auf das <code>50 × 80 mm</code> Raster von <strong>P07</strong> auflegen.",
             "<strong>Orientierung prüfen.</strong> Die Kante mit C_BULK und SW_USR liegt wie im Bild zur Heckklappe.",
@@ -1250,11 +1217,7 @@ STEPS: list[dict] = [
         "chapter_label": "3 · Elektronik-Kern · inkl. Kabelführung",
         "title": "Display am Frontrahmen ausrichten",
         "subtitle": f"2,0″ IPS-Display · Waveshare ST7789V · Platine {mm(DISPLAY['size'][0])} × {mm(DISPLAY['size'][1])} mm",
-        "parts": [
-            ("LCD", "1×", "Waveshare ST7789V"),
-            ("P07", "1×", "Bereits montierter Träger"),
-        ],
-        "hardware": ["8-poliges PH2.0-Kabel", "4× M2,5 × 8 mit Muttern · Länge prüfen"],
+        "parts": [("P07", "1×", "Bereits montierter Träger")],
         "panels": [
             (
                 "detail_lcd_frame",
@@ -1264,7 +1227,7 @@ STEPS: list[dict] = [
             (
                 "step_19",
                 "Kabel über die Oberkante führen",
-                "Zuerst die Displayvariante prüfen. Die Einkaufsliste nennt GH1,25, der Entwurf PH2,0. Nur bei bestätigter Passung und Belegung den Stecker auf der Rückseite einsetzen. Den Kabelbogen über den Rahmen legen. Der Sichtausschnitt bleibt frei. Die Linie zeigt den Weg schematisch.",
+                "Zuerst die Displayvariante prüfen. Der Entwurf verwendet PH2,0. Nur bei bestätigter Passung und Belegung den Stecker auf der Rückseite einsetzen. Den Kabelbogen über den Rahmen legen. Der Sichtausschnitt bleibt frei. Die Linie zeigt den Weg schematisch.",
             ),
         ],
         "actions": [
@@ -1280,11 +1243,7 @@ STEPS: list[dict] = [
         "chapter_label": "3 · Elektronik-Kern · Passprobe",
         "title": "Ohrenbrücke und Mikroservos anprobieren",
         "subtitle": "P07b überspannt das Mainboard. Vor dem Verschrauben die Füße, den Displaystecker und beide Servotaschen prüfen.",
-        "parts": [
-            ("P07b", "1×", "Brücke mit zwei Einsätzen"),
-            ("DM-S0020", "2×", "Ohrservo · Schema"),
-        ],
-        "hardware": ["2× M3 × 10 für die Füße"],
+        "parts": [("P07b", "1×", "Brücke mit zwei Einsätzen")],
         "gate": "O59 · Die Maße im CAD beruhen auf Fotos. Gehäuse, Befestigungslaschen und Hornaufnahme am Original prüfen. Bis zur Freigabe nur lose anhalten.",
         "panels": [
             (
@@ -1316,13 +1275,8 @@ STEPS: list[dict] = [
         "title": "Busleitungen zuordnen und Kabelweg prüfen",
         "subtitle": "Drehe die Platine mit den Bauteilen zu dir und H1 nach links oben. Die Buchsen sind gegeneinander gedreht. Die Pfeile unter der Karte zeigen die Reihenfolge der Servo-IDs.",
         "svg": WIRING_SVG,
-        "parts": [("mainboard", "1×", "Verkabelter Torso-Kern")],
-        "hardware": [
-            "XT60 Loop-Key 18 AWG",
-            "Deans→XT60 Adapter (D16)",
-            "BUS_L & BUS_R",
-            "Mini-Kabelbinder",
-        ],
+        "parts": [("A40", "1×", "Verkabelter Torso-Kern")],
+        "hardware": ["BUS_L & BUS_R", "Mini-Kabelbinder"],
         "gate": "Stopp · Der Versorgungs-Kabelbaum ist ungeprüft. Keine Leitungen anlöten, keinen Akku anschließen und keinen Loop-Key einsetzen.",
         "route": True,
         "actions": [
@@ -1340,10 +1294,6 @@ STEPS: list[dict] = [
         "title": "Prüfaufbau für den Gesamtroboter klären",
         "subtitle": "Das Bild zeigt den geplanten offenen Aufbau. P11b nimmt nur einen einzelnen Yaw-Servo auf.",
         "gate": "Test gesperrt · Eine bestätigte Halterung für den ganzen Roboter fehlt. P11b trägt ein einzelnes Bein. Nicht den kompletten Roboter daran hängen.",
-        "parts": [
-            ("P11a", "1×", "Tischklemme · Einzelbein"),
-            ("P11b", "1×", "Yaw-Aufnahme · Einzelbein"),
-        ],
         "hardware": ["Ganzkörperhalterung offen"],
         "actions": [
             "Vor einem Test müssen die Befestigung am Roboter, die Kippsicherheit und der freie Bewegungsraum beider Beine geklärt sein.",
@@ -1360,10 +1310,6 @@ STEPS: list[dict] = [
         "title": "Zweifarbige Bunny-Ohren (P10 + P10i) zusammensetzen",
         "subtitle": "Die pastellrosa Inlays werden bündig in die cremefarbenen Ohrenschalen eingesetzt.",
         "img": "img/step_23.png",
-        "parts": [
-            ("P10", "2×", "Outer Ear (Matte PLA)"),
-            ("P10i", "2×", "Inner Ear Pink (Matte PLA)"),
-        ],
         "hardware": ["Optional: 1 Tropfen CA-Kleber"],
         "actions": [
             "Pastellrosa <strong>P10i_ear_inner</strong> (korall) von vorn bündig in die Aussparung der cremefarbenen <strong>P10_ear</strong> Außenschale drücken (blaue Pfeile).",
@@ -1377,8 +1323,6 @@ STEPS: list[dict] = [
         "title": "Passive Pfoten-Arme P12 seitlich montieren",
         "subtitle": "Vorgeschlagene Reihenfolge für die Passprobe. Die Frontschale P08a bleibt lose, damit du die Mutter von innen erreichst. Zugang und Schraubenlänge am Original prüfen.",
         "img": "img/step_24.png",
-        "parts": [("P08a", "1×", "Lose Frontschale"), ("P12", "2×", "Pfotenarm")],
-        "hardware": ["2× M3 × 16 SHCS", "2× Nylon-Scheibe", "2× M3 Nyloc-Mutter"],
         "actions": [
             "Die Frontschale P08a mit der offenen Seite zu dir halten. Je einen Arm P12 außen an die seitliche Achsbohrung legen.",
             f"Von außen je eine M3 × 16 durch den Arm führen. Die Nylon-Scheibe zwischen Arm und Schale legen. Schraube durch die {mm(CFG['shell']['wall'])} mm starke Schalenwand schieben.",
@@ -1394,11 +1338,10 @@ STEPS: list[dict] = [
         "subtitle": "Front- und Heckschale verschrauben sich an den 4 inneren Bodenlaschen direkt in die 4 Eck-Inserts von P01 (Darstellung ohne Beine).",
         "img": "img/step_25.png",
         "parts": [
-            ("P08a", "1×", "Shell Front (Matte PLA)"),
-            ("P08b", "1×", "Shell Rear (Matte PLA)"),
-            ("P10", "2×", "Fertige Ohren"),
+            ("P08a", "1×", "Frontschale mit Armen"),
+            ("A51", "2×", "Fertige Ohren"),
         ],
-        "hardware": ["4× M3 × 8 SHCS", "Ohren-Montage (nach O59)"],
+        "hardware": ["Ohren-Montage (nach O59)"],
         "actions": [
             "Frontschale mit beiden Armen von vorn über den Displayrahmen führen. Displaykabel und Innenmuttern auf Freigang prüfen. Beide vorderen Laschen mit je einer M3 × 8 lose ansetzen.",
             "Heckschale von hinten anlegen. Die Fuge muss ohne Druck schließen. Leitungen an der Fuge kontrollieren, dann die hinteren Laschen mit je einer M3 × 8 ansetzen und alle vier Schrauben gleichmäßig anziehen.",
@@ -1413,14 +1356,8 @@ STEPS: list[dict] = [
         "chapter_label": "4 · Bunny-Schale & Finale",
         "img": "img/step_26.png",
         "parts": [
-            ("battery", "1×", "3S 2200 mAh LiPo + Deans→XT60"),
-            ("P08c", "1×", "Rear Hatch (Matte PLA)"),
-            ("P14", "1×", "Cotton-Tail (mit Insert)"),
-        ],
-        "hardware": [
-            "1× M3 × 10 SHCS",
-            "Klettband (Akku)",
-            "XT60 Loop-Key (außen zugänglich)",
+            ("P14", "1×", "Schwanz mit Einsatz"),
+            ("W13", "1×", "Loop-Key · außen zugänglich"),
         ],
         "title": "Heckklappe und Kabelweg trocken prüfen",
         "subtitle": "Die Explosionsansicht zeigt die geplante Lage von Akku, Klappe und Schwanz. Die Kabelführung ist offen.",
@@ -1436,247 +1373,180 @@ STEPS: list[dict] = [
 ]
 
 
-def material_register() -> str:
-    """Keep package counts and PCB designators separate from per-robot quantities."""
-    hw = ROOT / "track-c-hw-fw"
-    sections = []
-    for path, title, columns in (
-        (
-            hw / "bom.csv",
-            "Einkauf und Werkstatt",
-            {
-                "group": "Gruppe",
-                "item": "Artikel",
-                "description": "Lieferumfang / Variante",
-                "qty": "Bestellmenge",
-            },
-        ),
-        (
-            hw / "mainboard/jlcpcb_bom.csv",
-            "Mainboard · alle Bestückungspositionen",
-            {
-                "Designator": "Positionen",
-                "Comment": "Bauteil",
-                "MPN": "Typ",
-                "JLCPCB Class": "Klasse",
-                "Qty": "Anzahl",
-            },
-        ),
-    ):
-        with path.open(encoding="utf-8-sig", newline="") as stream:
-            rows = list(csv.DictReader(stream))
-        header = "".join(f"<th>{label}</th>" for label in columns.values())
-        body = "".join(
-            "<tr>"
-            + "".join(f"<td>{escape(row[key])}</td>" for key in columns)
-            + "</tr>"
-            for row in rows
+def step_parts(s: dict) -> list[tuple[str, str, str]]:
+    """New parts from the BOM, then parts carried over from earlier steps."""
+    sides = 2 if s["chapter"] == "legs" else 1
+    items = []
+    for part, total in BOM.step(s["num"]):
+        qty, rest = divmod(total, sides)
+        if rest:
+            raise ValueError(f"step {s['num']}: {part['pn']} is not even per leg")
+        items.append(
+            (part["pn"], f"{qty}×", s.get("labels", {}).get(part["pn"], part["name"]))
         )
-        sections.append(f"""<details><summary>{title} · {len(rows)} Positionen</summary>
-          <div class="fit-scroll"><table><thead><tr>{header}</tr></thead><tbody>{body}</tbody></table></div></details>""")
-    return "".join(sections)
+    return items + s.get("parts", [])
+
+
+def step_links(pn: str) -> str:
+    known = {s["num"] for s in STEPS}
+    used = dict.fromkeys(
+        line["step"]
+        for root in (ROBOT, "A90")
+        for line, _ in BOM.usage(root)
+        if line["pn"] == pn and line["step"]
+    )
+    if missing := used.keys() - known:
+        raise ValueError(f"{pn}: unknown step {missing}")
+    links = "".join(f'<a href="#step-{n}">{n}</a>' for n in sorted(used))
+    return f'<div class="stock-links">Schritt {links}</div>' if links else ""
+
+
+def price_label(price: str | None, currency: str) -> str:
+    return f"{price.replace('.', ',')} {currency}" if price else "offen"
+
+
+def table(title: str, header: list[str], rows: list[list[str]]) -> str:
+    head = "".join(f"<th>{h}</th>" for h in header)
+    body = "".join(
+        "<tr>" + "".join(f"<td>{cell}</td>" for cell in row) + "</tr>" for row in rows
+    )
+    return f"""<details><summary>{title} · {len(rows)} Positionen</summary>
+          <div class="fit-scroll"><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div></details>"""
+
+
+def shop_link(part: dict) -> str:
+    label = escape(part["supplier"] or "offen")
+    if not part["url"]:
+        return label
+    return f'<a href="{escape(part["url"])}">{label}</a>'
+
+
+def material_register() -> str:
+    order = [
+        [
+            row["pn"],
+            escape(row["name"]),
+            escape(
+                " ".join(filter(None, (row["manufacturer"], row["mpn"] or row["sku"])))
+            ),
+            f"{row['need']} + {row['spare']}" if row["spare"] else str(row["need"]),
+            f"{row['packs']} × {row['pack_qty']}",
+            price_label(row["price"], row["currency"]),
+            price_label(row["total"], row["currency"]),
+            shop_link(row),
+            escape(row["note"]),
+        ]
+        for row in BOM.order()
+    ]
+    board = []
+    for line in BOM.lines:
+        if refs(line):
+            part = BOM.parts[line["pn"]]
+            board.append(
+                [
+                    part["pn"],
+                    escape(line["refdes"]),
+                    escape(part["name"]),
+                    escape(f"{part['manufacturer']} {part['mpn']}"),
+                    line["note"] or line["qty"],
+                    price_label(part["price"], part["currency"]),
+                    shop_link(part),
+                ]
+            )
+    cost = " + ".join(price_label(f"{v:.2f}", k) for k, v in BOM.cost().items())
+    return (
+        table(
+            "Einkauf",
+            [
+                "Nr.",
+                "Artikel",
+                "Hersteller und MPN / Artikelnr.",
+                "Bedarf",
+                "Packungen",
+                "Preis",
+                "Summe",
+                "Bestellen",
+                "Hinweis",
+            ],
+            order,
+        )
+        + f"<p>Summe der Positionen mit Preis · {cost} · ohne Versand.</p>"
+        + table(
+            "Mainboard · alle Bestückungspositionen",
+            [
+                "Nr.",
+                "Positionen",
+                "Bauteil",
+                "Hersteller und MPN",
+                "Anzahl",
+                "Stückpreis",
+                "Bestellen",
+            ],
+            board,
+        )
+    )
+
+
+PART_NOTES = {
+    "E01": "Fünf je Bein · IDs 1–10",
+    "E03": "ST7789 · Variante und Stecker prüfen",
+    "E04": "Ein Ohrservo pro Seite · Schema · Aufnahme offen",
+    "E05": "Stecksystem offen · getrennt lassen",
+    "E06": "SMD vorbestückt",
+    "B17": "Polung prüfen",
+    "H01": "Vier je Bein · Axialen Sitz prüfen",
+    "H02": "Passprobe · ohne P03",
+    "H08": "Länge offen",
+    "H10": "Je ST3215 ein Satz · Lieferumfang prüfen",
+    "M03": "Ein Zuschnitt je Fuß",
+    "P11a": "Separates Druckteil für den Prüfstand",
+    "P11b": "Keine Halterung für den ganzen Roboter",
+    "W04": "Kontaktfolge und Einspeisung offen",
+    "W13": "Keine Verdrahtungsfreigabe",
+}
+
+
+def part_card(pn: str, qty: int, detail: str = "", badge: str = "") -> str:
+    name = escape(BOM.parts[pn]["name"])
+    src = image(pn)
+    picture = f'<img src="{src}" alt="{pn} {name}">' if src else ""
+    note = detail or escape(PART_NOTES.get(pn, ""))
+    return f"""<div class="bom-card">
+          <div class="bom-thumb">{picture}<span class="bom-qty">{qty}×</span></div>
+          <div class="bom-info">
+            <div class="bom-head"><span class="mono bom-id">{pn}</span>{badge}</div>
+            <div class="bom-name">{name}</div>
+            <div class="stock-note">{note}</div>
+            {step_links(pn)}</div></div>"""
 
 
 def assembly_inventory() -> str:
-    # Count each placement once. A leg card describes one side, pelvis cards both.
-    screws: dict[str, list[tuple[str, int]]] = {}
-    for step in STEPS:
-        labels = [
-            f"{qty} {label}"
-            for _, qty, label in step.get("parts", []) + step.get("extra", [])
-        ]
-        for label in labels + step.get("hardware", []):
-            match = re.match(r"(\d+)× (M\d(?:,\d)? × \d+)\b", label)
-            if match:
-                qty = int(match[1]) * (2 if step["chapter"] == "legs" else 1)
-                screws.setdefault(match[2], []).append((step["num"], qty))
+    def group(key: str, title: str, pns: list[str], totals=QTY) -> str:
+        cards = "".join(part_card(pn, totals[pn]) for pn in pns)
+        return f'<section class="stock-group" id="bom-{key}"><h3>{title}</h3><div class="bom-grid">{cards}</div></section>'
 
-    def card(image: str, qty: str, name: str, note: str, steps: str) -> str:
-        links = "".join(f'<a href="#step-{n}">{n}</a>' for n in steps.split())
-        return f"""<div class="bom-card">
-          <div class="bom-thumb"><img src="img/{image}.png" alt="{escape(name)} · {escape(note)}">
-            <span class="bom-qty">{qty}</span></div>
-          <div class="bom-info"><div class="bom-name">{escape(name)}</div>
-          <div class="stock-note">{escape(note)}</div>
-          <div class="stock-links">Schritt {links}</div></div></div>"""
+    def used(letter: str) -> list[str]:
+        return sorted(pn for pn in QTY if pn[0] == letter)
 
-    def group(key: str, title: str, items: list[str]) -> str:
-        return f'<section class="stock-group" id="bom-{key}"><h3>{title}</h3><div class="bom-grid">{"".join(items)}</div></section>'
-
-    modules = group(
-        "modules",
-        "Antriebe, Mainboard und Module",
-        [
-            card(
-                "thumb_servo", "10×", "ST3215 · 12 V", "Fünf je Bein · IDs 1–10", "01"
-            ),
-            card(
-                "thumb_DM-S0020",
-                "2×",
-                "DM-S0020",
-                "Ein Ohrservo pro Seite · Schema · Aufnahme offen",
-                "20",
-            ),
-            card(
-                "tht_pcba",
-                "1×",
-                "Mainboard · PCBA",
-                "SMD vorbestückt · nach dem Löten dieselbe Platine weiterverwenden",
-                "1.1 1.8 18",
-            ),
-            card(
-                "thumb_DevKit",
-                "1×",
-                "ESP32-S31-DevKitC-3",
-                "Steckmodul · 2 × 31 Pins · Schema",
-                "1.6 18",
-            ),
-            card(
-                "thumb_LCD",
-                "1×",
-                "IPS-Display · 2,0″",
-                "ST7789 · Variante und Stecker prüfen",
-                "19",
-            ),
-            card(
-                "thumb_battery",
-                "1×",
-                "LiPo · 3S · 2200 mAh",
-                "Stecksystem offen · getrennt lassen",
-                "26",
-            ),
-        ],
-    )
-    refs = {
-        "J_EAR_L": ("J_EAR_L, J_EAR_R, J_DBG", "1.3"),
-        "J_EXT": ("J_EXT", "1.4"),
-        "J_BUS_L": ("J_BUS_L, J_BUS_R", "1.5"),
-        "J_DEVKIT_A": ("J_DEVKIT_A, J_DEVKIT_B", "1.6"),
-        "C_BULK": ("C_BULK · Polung prüfen", "1.7"),
-    }
+    screws = [
+        pn for pn in used("H") if re.match(r"M\d(,\d)? × \d+$", BOM.parts[pn]["name"])
+    ]
+    joints = [pn for pn in used("H") + used("M") if pn not in screws]
+    modules = group("modules", "Antriebe, Mainboard und Module", used("E"))
     tht = group(
         "tht",
         "THT · vor dem Löten mit der gelieferten Platine vergleichen",
-        [
-            card(f"thumb_{code}", qty, label, *refs[code])
-            for code, qty, label in THT_PARTS
-        ],
+        list(THT),
     )
-    wiring = group(
-        "wiring",
-        "Kabel und Versorgung · schematisch, Belegung offen",
-        [
-            card(
-                "thumb_5264",
-                "4×",
-                "5264 · ca. 120 mm",
-                "Je Bein Fuß → Knie und Knie → Pitch",
-                "05 07",
-            ),
-            card("thumb_5264", "2×", "5264 · ca. 80 mm", "Pitch → Roll", "12"),
-            card("thumb_5264", "2×", "5264 · ca. 100 mm", "Roll → Yaw", "16"),
-            card(
-                "tht_J_BUS_L",
-                "2×",
-                "Bus zum Mainboard",
-                "XH ↔ 5264 · Kontaktfolge und Einspeisung offen",
-                "16 21",
-            ),
-            card(
-                "thumb_display_lead",
-                "1×",
-                "Displayleitung",
-                "J_DISP · 8-polig · Gegenstecker prüfen",
-                "19",
-            ),
-            card(
-                "thumb_power_lead",
-                "offen",
-                "Versorgungskabelbaum",
-                "Leitung, Sicherung mit Halter, Adapter und Loop-Key · keine Verdrahtungsfreigabe",
-                "21 26",
-            ),
-        ],
-    )
-    mechanics = group(
-        "hardware",
-        "Gelenke, Einsätze und Sohlen",
-        [
-            card(
-                "detail_horn_06",
-                "10×",
-                "25T-Horn mit Mittelschraube",
-                "Je ST3215 ein Satz · Lieferumfang prüfen",
-                "01 13",
-            ),
-            card(
-                "thumb_MF106ZZ",
-                "8×",
-                "MF106ZZ · 6 × 10 × 3 mm",
-                "Vier je Bein · Axialen Sitz prüfen",
-                "04 05 07 10",
-            ),
-            card(
-                "detail_tail_insert",
-                "19×",
-                "M3-Gewindeeinsatz",
-                "12 in P01, 4 in P07, 2 in P07b, 1 in P14",
-                "02 03",
-            ),
-            card(
-                "detail_sole", "2×", "EPDM-Sohle · 3 mm", "Ein Zuschnitt je Fuß", "04"
-            ),
-        ],
-    )
-    notes = {
-        "M2 × 8": "Passprobe · ohne P03",
-        "M3 × 8": "Hörner, Mainboard und Schale",
-        "M3 × 10": "Ohrenbrücke und Heckklappe",
-        "M3 × 12": "Servokappen und Elektronikträger",
-        "M2,5 × 8": "Mit je einer Mutter · Länge offen",
-        "M3 × 16": "Je eine Nylon-Scheibe und M3-Nyloc-Mutter",
-    }
-    screw_images = {
-        "M2 × 8": "thumb_M2",
-        "M2,5 × 8": "thumb_M25_8",
-        "M3 × 8": "thumb_M3",
-        "M3 × 10": "thumb_M3_10",
-        "M3 × 12": "thumb_M3_12",
-        "M3 × 16": "thumb_M3_16",
-    }
-    fasteners = group(
-        "screws",
-        "Schrauben · Bedarf laut Montageplanung",
-        [
-            card(
-                screw_images[size],
-                f"{sum(q for _, q in uses)}×",
-                size,
-                notes.get(size, "Länge prüfen"),
-                " ".join(n for n, _ in uses),
-            )
-            for size, uses in sorted(screws.items())
-        ],
-    )
+    wiring = group("wiring", "Kabel und Versorgung · Belegung offen", used("W"))
+    mechanics = group("hardware", "Gelenke, Einsätze und Kleinteile", joints)
+    fasteners = group("screws", "Schrauben · Bedarf laut Stückliste", screws)
+    bench_qty = BOM.totals("A90")
     bench = group(
         "bench",
         "Prüfvorrichtung · nur für ein einzelnes Bein",
-        [
-            card(
-                "thumb_P11a",
-                "1×",
-                "P11a · Tischklemme",
-                "Separates Druckteil für den Prüfstand",
-                "22",
-            ),
-            card(
-                "thumb_P11b",
-                "1×",
-                "P11b · Yaw-Aufnahme",
-                "Keine Halterung für den ganzen Roboter",
-                "22",
-            ),
-        ],
+        sorted(bench_qty),
+        bench_qty,
     )
     return f"""<section class="section-block" id="bom">
       <h2 class="section-title">Teileübersicht · ein Roboter</h2>
@@ -1684,38 +1554,32 @@ def assembly_inventory() -> str:
       <nav class="stock-links" aria-label="Teilegruppen">
        <a href="#bom-modules">Servos &amp; Elektronik</a><a href="#bom-tht">THT</a><a href="#bom-wiring">Kabel</a>
        <a href="#bom-hardware">Mechanik</a><a href="#bom-screws">Schrauben</a><a href="#bom-bench">Prüfstand</a>
-       <a href="#bom-print">3D-Druck</a><a href="#bom-source">Stücklisten</a></nav>
+       <a href="#bom-print">3D-Druck</a><a href="#bom-source">Einkauf</a></nav>
       {modules}{tht}{wiring}
       <section id="bom-accessories">{mechanics}{fasteners}
       <p>Schraubenbilder zeigen die Bauform. Länge unter dem Kopf prüfen. Für P03 und die Ohren ist die Befestigung noch offen.</p>
       <p><strong>Verbrauchsmaterial</strong> · Elektroniklot, Flussmittel, Entlötlitze, Fixierband, Etiketten, Mini-Kabelbinder, Schrumpfschlauch und Klettband. Optional doppelseitiges Band für P15 und Sekundenkleber für die Ohren.</p>
       {bench}</section>
       <section id="bom-source" class="stock-group">
-      <h3>Stücklisten zum Abgleichen</h3>
-      <p>Die Einkaufsdatei zählt Packungen und Reserve. Die Platinenliste enthält auch die oben gezeigten THT-Teile und unbestückte Positionen (DNP). Mengen nicht addieren.</p>
-      <p class="hold">Vor dem Bestellen abgleichen. Einkauf und Bauentwurf unterscheiden sich bei Platinenrevision, Displayanschluss, Akkusteckern, Display-Schrauben und Druckmaterial.</p>
+      <h3>Einkauf und Platine</h3>
+      <p>Bedarf für Roboter, Prüfstand und Werkstatt. Reserve steht hinter dem Plus.</p>
       {material_register()}</section></section>"""
 
 
 def render_bom_cards() -> str:
     cards = []
-    for code, name, qty, mat, mass, plate in BOM_PARTS:
-        mat_cls = "badge-petg" if "PETG" in mat else "badge-pla"
-        cards.append(f"""
-        <div class="bom-card">
-          <div class="bom-thumb">
-            <img src="img/thumb_{code}.png" alt="{code} {name}" />
-            <span class="bom-qty">{qty}</span>
-          </div>
-          <div class="bom-info">
-            <div class="bom-head">
-              <span class="mono bom-id">{code}</span>
-              <span class="mat-badge {mat_cls}">{mat}</span>
-            </div>
-            <div class="bom-name">{name}</div>
-            <div class="bom-meta mono">{mass} · {plate}</div>
-          </div>
-        </div>""")
+    profiles = {k.split("_")[0]: v for k, v in CFG["print"]["parts"].items()}
+    plates = CFG["print"]["p1s"]["plates"]
+    for pn, mass in PRINT_MASS_G.items():
+        profile = profiles[pn]
+        material = profile["material"]
+        plate = " / ".join(
+            name.rstrip("*")
+            for name, rows in plates.items()
+            if pn in {token.rstrip("LR") for token in " ".join(rows).split()}
+        )
+        badge = f'<span class="mat-badge badge-{material.lower()}">{material} {profile["walls"]}w/{profile["infill_pct"]}%</span>'
+        cards.append(part_card(pn, QTY[pn], f"{mass} g · {plate}", badge))
     return "\n".join(cards)
 
 
@@ -1736,21 +1600,20 @@ def render_step_card(s: dict) -> str:
     )
 
     parts_items = []
-    for code, qty, label in s.get("parts", []) + s.get("extra", []):
-        src = "img/tht_pcba.png" if code == "pcba" else f"img/thumb_{code}.png"
-        display_code = {
-            "servo": "ST3215",
-            "J_EAR_L": "J_EAR_L / R + J_DBG",
-            "J_BUS_L": "J_BUS_L / R",
-            "J_DEVKIT_A": "J_DEVKIT_A / B",
-        }.get(code, code)
+    for code, qty, label in step_parts(s):
+        src = image(code)
+        picture = (
+            f'<a class="lens" href="{src}"><img src="{src}" alt="{escape(label)}" /></a>'
+            if src
+            else ""
+        )
         parts_items.append(f"""
           <div class="part-pill">
-            <a class="lens" href="{src}"><img src="{src}" alt="{escape(label)}" /></a>
+            {picture}
             <div class="part-pill-text">
               <span class="part-qty">{qty}</span>
-              <span class="part-code mono">{display_code}</span>
-              <span class="part-label">{label}</span>
+              <span class="part-code mono">{code}</span>
+              <span class="part-label">{escape(label)}</span>
             </div>
           </div>""")
 
@@ -2906,7 +2769,7 @@ def build_html() -> str:
     </section>
 
     <section class="section-block" id="bom-print">
-      <h2 class="section-title">3D-Druckteile · {len(BOM_PARTS)} Typen</h2>
+      <h2 class="section-title">3D-Druckteile · {len(PRINT_MASS_G)} Typen</h2>
       <div class="bom-grid">
         {render_bom_cards()}
       </div>
