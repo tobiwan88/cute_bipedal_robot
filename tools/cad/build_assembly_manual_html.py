@@ -487,11 +487,10 @@ STEPS: list[dict] = [
         "frames": [
             (ONE_SERVO, "Immer nur ein Servo anschließen"),
             (id_map(), "ID vergeben, Etikett aufkleben"),
-            ("servo_horn", "Mitte 2048 anfahren, Horn aufschrauben", {"H10": 8}),
+            ("servo_horn", "Mitte 2048 anfahren, Horn aufschrauben", {"H10": 10}),
         ],
         "warn": [
             ("stop", "Port, EEPROM, Bewegung: jeweils erst freigeben lassen"),
-            ("info", "Servos 1 und 6 bleiben ohne Horn"),
         ],
         "tools": ["USB-TTL-Adapter", "12-V-Netzteil", "Etiketten"],
     },
@@ -549,7 +548,7 @@ STEPS: list[dict] = [
         "chapter": "legs",
         "title": "Hülsen",
         "frames": [
-            ("cover_shin", "Kabel durchfädeln, Hülse aufschieben"),
+            ("cover_shin", "Kabel durchfädeln, Hülse einrasten"),
             ("cover_thigh", "Oberschenkel genauso"),
         ],
         "warn": [("info", "Hülsen passen nur vor dem Gelenk darüber")],
@@ -567,9 +566,12 @@ STEPS: list[dict] = [
     {
         "chapter": "legs",
         "title": "Hüftservo",
-        "stop": "Servo-Verschraubung im Hüftteil noch offen",
         "notes": {"E01": "ID 3 · rechts 8"},
-        "frames": [("hip_servo", "Servo unter den Sattel")],
+        "frames": [
+            ("hip_servo", "Servo unter den Sattel"),
+            ("hip_m2_window", "Zwei Schrauben, Steckerseite", {"H02": 2}),
+            ("hip_m2_horn", "Zwei Schrauben, Hornseite", {"H02": 2}),
+        ],
     },
     {
         "chapter": "legs",
@@ -588,9 +590,8 @@ STEPS: list[dict] = [
         "carry": ["P01"],
         "notes": {"E01": "ID 1 links · 6 rechts"},
         "frames": [
-            ("yaw_servo", "Servos einsetzen, Welle unten"),
-            ("yaw_screws", "Von unten verschrauben", {"H02": 8}),
-            ("yaw_horn", "Mitte 2048, Hörner von unten", {"H10": 2}),
+            ("yaw_servo", "Servos einsetzen, Horn unten"),
+            ("yaw_screws", "Zwei Schrauben je Servo", {"H02": 4}),
         ],
     },
     {

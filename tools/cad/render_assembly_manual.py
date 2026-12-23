@@ -886,6 +886,16 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
     part("l_pitch_servo", (0, 0, -52))
     arrow((-14, -24, pitch - 46), (-14, -24, pitch - 20), 1.8)
     shot("hip_servo", -52, 14)
+    side = (_mesh_bounds(z["l_P03_hip_roll_bracket"])[1].y - leg.y) * 1000
+    for sign, grid, name, az in (
+        (-1, servo["mount_grid_bottom"], "hip_m2_window", -58),
+        (1, servo["mount_grid_top"], "hip_m2_horn", 122),
+    ):
+        hip_unit()
+        x = -near - grid[0]
+        for dv in (-grid[1] / 2, grid[1] / 2):
+            drive((x, sign * side, pitch + dv), (0, sign, 0), 2, 8, 9, 0.55)
+        shot(name, az, 14, (x + 12, sign * side, pitch + 8), 110)
 
     for name in ("hip_plug", "hip_join"):
         upper_leg(color=None)
@@ -980,25 +990,13 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
             insert((cx, cy, tall), (0, 0, 1))
     shot("pelvis_inserts", 26, 42)
 
-    land = (floor + 2.4) + origin.z * 1000
-    for s, _ in sides:
-        z[f"{s}_bare"] = trimmed(z[f"{s}_yaw_servo"], lambda c: c.z > land)
-    spline = (servo["spline_d"] / 2000, 0.006)
-
-    def bare(shift=0):
-        for s, y in sides:
-            part(f"{s}_bare", (0, 0, shift), C_SERVO)
-            add_marker_cyl(
-                scene, mm((0, y, floor + 2 + shift)), (0, 0, 1), *spline, "#C5CFD8"
-            )
-
     part("P01_pelvis_base")
-    bare(46)
     for s, y in sides:
+        part(f"{s}_yaw_servo", (0, 0, 46))
         arrow((-13, y, plate + 44), (-13, y, plate + 14), 2.2)
     shot("yaw_servo", 38, 30)
     part("P01_pelvis_base")
-    bare()
+    parts(["l_yaw_servo", "r_yaw_servo"])
     far = -near - servo["mount_grid_top"][0]
     for _, y in sides:
         for dy in (-1, 1):
@@ -1011,14 +1009,6 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
                 0.8,
             )
     shot("yaw_screws", 38, -32)
-    part("P01_pelvis_base")
-    bare()
-    for _, y in sides:
-        horn((0, y, floor - 26), (0, 0, -1), C_NEW_PRIMARY)
-        arrow((0, y, floor - 23), (0, y, floor - 4), 1.8)
-        bolt((0, y, floor - 48), (0, 0, -1), 3, 8, C_NEW_PRIMARY)
-        arrow((0, y, floor - 39), (0, y, floor - 29), 1.2)
-    shot("yaw_horn", 38, -32)
 
     part("P01_pelvis_base")
     parts(["l_yaw_servo", "r_yaw_servo"])
