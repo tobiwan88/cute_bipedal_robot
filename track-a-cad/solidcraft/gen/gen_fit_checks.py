@@ -169,6 +169,78 @@ def fasteners():
     )
 
 
+def spacers():
+    params = [
+        "disc_fork.disc_d",
+        "disc_fork.ring_min",
+        "disc_fork.ring_step",
+        "disc_fork.sprue",
+        "servo_sts3215.rear_pin_d",
+        "servo_sts3215.horn_bolt_circle",
+        "print.clearance",
+        "print.m3_clear",
+    ]
+    derived = [
+        ["pitch", "disc_fork_disc_d + disc_fork_sprue"],
+        ["hbc", "servo_horn_bolt_circle/2 * cos(45 deg)"],
+    ]
+    steps = []
+    for i in range(5):
+        x = f"{i}*pitch"
+        t = f"disc_fork_ring_min + {i}*disc_fork_ring_step"
+        # sprue first: each join must already touch the body
+        if i:
+            sprue = box(
+                f"Sprue{i}",
+                ["disc_fork_sprue + 2 mm", "2 mm", "0.6 mm"],
+                [f"{i}*pitch - pitch/2", 0, "0.3 mm"],
+            )
+            sprue["params"].pop("body_name")
+            sprue["params"]["operation"] = "join"
+            steps.append(sprue)
+        ring = drill(f"Ring{i}", "disc_fork_disc_d", [x, 0, 0], t)
+        ring["params"]["operation"] = "join" if i else "new"
+        if not i:
+            ring["params"]["body_name"] = "Part"
+        steps.append(ring)
+    for i in range(5):
+        x = f"{i}*pitch"
+        steps.append(
+            drill(
+                f"Pin{i}",
+                "servo_rear_pin_d + 2*print_clearance",
+                [x, 0, "-1 mm"],
+                "8 mm",
+            )
+        )
+        for j, (sx, sy) in enumerate([(1, 1), (1, -1), (-1, 1), (-1, -1)]):
+            steps.append(
+                drill(
+                    f"Bolt{i}_{j}",
+                    "print_m3_clear",
+                    [f"{x} + ({sx})*hbc", f"({sy})*hbc", "-1 mm"],
+                    "8 mm",
+                )
+            )
+        # notch count identifies the ring after it is cut off: 1 = thinnest
+        for n in range(i + 1):
+            steps.append(
+                drill(
+                    f"Mark{i}_{n}",
+                    "1.2 mm",
+                    [f"{x} + ({n - i / 2})*1.6 mm", "disc_fork_disc_d/2", "-1 mm"],
+                    "8 mm",
+                )
+            )
+    write(
+        "P23_disc_spacers",
+        "Spacer rings between idler disc and fork cheek, 1 to 5 notches ascending. Use the thickest that leaves slight play.",
+        params,
+        derived,
+        steps,
+    )
+
+
 def carrier():
     src = json.loads((RECIPES / "P07_stack_carrier.json").read_text())
     for name, prefixes in [
@@ -203,5 +275,6 @@ def carrier():
 
 if __name__ == "__main__":
     bearings()
+    spacers()
     fasteners()
     carrier()

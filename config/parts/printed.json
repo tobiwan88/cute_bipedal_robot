@@ -104,5 +104,9 @@
   "P22": {
     "name": "Lehre Schrauben",
     "kind": "printed"
+  },
+  "P23": {
+    "name": "Lehre Distanzringe",
+    "kind": "printed"
   }
 }

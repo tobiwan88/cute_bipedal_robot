@@ -116,14 +116,18 @@ def check_idler(cfg):
         - foot["horn_head_recess"]
         - face
     )
-    for parts, grip in (
-        ("P06/P17", foot_grip),
-        ("P02-P05", cfg["joint_fork"]["horn_grip"]),
+    disc = cfg["disc_fork"]
+    length = foot["horn_screw_length"]
+    for parts, screw, grip in (
+        ("P06 horn", length, foot_grip),
+        ("P02-P05 horn", length, cfg["joint_fork"]["horn_grip"]),
+        ("P17 drive disc", length, disc["drive_grip"]),
+        ("P17 idler disc", disc["idler_screw_length"], disc["idler_grip"]),
     ):
-        thread = foot["horn_screw_length"] - grip
+        thread = screw - grip
         row(
             "OK" if 0 < thread <= servo["horn_thickness"] else "WARN",
-            f"{parts} horn screws",
+            f"{parts} screws",
             f"grip {grip:.2f} mm, nominal thread engagement {thread:.2f} mm",
         )
 
