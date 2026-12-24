@@ -101,18 +101,18 @@ def screws(cfg: dict, z, n) -> None:
     roll = pitch + legs["roll_above_pitch"]
     rim = link["clevis_inner"] / 2 + cfg["print"]["wall"]
     foot_rim = link["clevis_inner"] / 2 + cfg["foot"]["tab_wall"]
+    seat = servo["measured"]["pin_to_horn"] / 2 + cfg["joint_fork"]["horn_grip"]
     saddle = "P03_hip_roll_bracket"
-    lo, hi = (c * 1000 for c in manual._mesh_bounds(z[f"l_{saddle}"]))
+    lo, _ = (c * 1000 for c in manual._mesh_bounds(z[f"l_{saddle}"]))
     joints = [
-        ("P06_foot", (0, hip, ankle), (0, 1, 0), foot_rim, foot_rim),
-        ("P05_shin", (0, hip, knee), (0, 1, 0), rim, rim),
-        ("P04_thigh", (0, hip, pitch), (0, 1, 0), rim, rim),
-        (saddle, (0, hip, roll), (1, 0, 0), hi.x, -lo.x),
+        ("P06_foot", (0, hip, ankle), (0, 1, 0), foot_rim),
+        ("P05_shin", (0, hip, knee), (0, 1, 0), rim),
+        ("P04_thigh", (0, hip, pitch), (0, 1, 0), rim),
+        (saddle, (0, hip, roll), (1, 0, 0), -lo.x),
     ]
     h = servo["horn_bolt_circle"] / math.sqrt(8)
-    sink = cfg["joint_fork"].get("screw_sink", 1.6)
     for side, mirror in (("l", 1), ("r", -1)):
-        for key, center, axis, horn_face, pin_face in joints:
+        for key, center, axis, pin_face in joints:
             move = rigid(z[f"{side}_{key}"], n[f"{side}_{key}"])
             before = set(bpy.context.scene.collection.objects)
             out, mid = Vector(axis), Vector(center)
@@ -124,9 +124,11 @@ def screws(cfg: dict, z, n) -> None:
             real = Vector((axis[0], axis[1] * mirror, axis[2]))
             for a in (-h, h):
                 for b in (-h, h):
-                    p = mid + across * a + Vector((0, 0, b)) + out * (horn_face - sink)
-                    bp.rod(place, p, real, 2.7, 3, "#B4B6B8")
-                    bp.rod(place, p + out * 1.5, real, 1.45, 0.1, "#0B0D12", 6)
+                    p = mid + across * a + Vector((0, 0, b)) + out * (seat + 1.2)
+                    bp.rod(place, p, real, 2.8, 2.4, "#C9CDD1")
+                    for turn in (across, Vector((0, 0, 1))):
+                        cross = Vector((turn[0], turn[1] * mirror, turn[2]))
+                        bp.rod(place, p + out * 1.1, cross, 0.32, 3.2, "#0B0D12")
             p = mid - out * (pin_face - 1.4)
             bearing = cfg["idler_bearing"]
             bp.rod(place, p, real, bearing["od"] / 2 - 0.1, 2.6, "#B4B6B8")

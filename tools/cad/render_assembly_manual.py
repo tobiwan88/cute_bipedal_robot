@@ -824,17 +824,31 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
         cyl(-length / 2, d * 0.46, length, "#A6B7C7")
         for i in range(1, length * 2):
             cyl(-i / 2, d / 2, 0.22, "#75889E")
-        cyl(d / 2, d * 0.9, d, head)
-        cyl(d, d * 0.46, 0.08, C_INK, 6)
+        if length == 6:  # pan head with cross, supplied with the servos
+            cyl(d * 0.4, d * 0.93, d * 0.8, head)
+            u = Vector(axis).orthogonal().normalized()
+            for arm in (u, Vector(axis).cross(u)):
+                for side in (-1, 1):
+                    dot = Vector(p) + Vector(axis) * d * 0.8 + arm * side * d * 0.24
+                    slot = add_marker_cyl(
+                        scene,
+                        mm(dot),
+                        arm,
+                        d * 0.13 / 1000,
+                        d * 0.52 / 1000,
+                        C_INK,
+                        12,
+                    )
+                    slot["group"], slot["quiet"] = tag, True
+        else:
+            cyl(d / 2, d * 0.9, d, head)
+            cyl(d, d * 0.46, 0.08, C_INK, 6)
 
     def drive(p, axis, d=3, length=8, gap=14, r=0.9):
         """A screw held off its hole with an arrow towards it."""
         p, axis = Vector(p), Vector(axis)
         bolt(p + axis * (gap + length), axis, d, length, C_NEW_PRIMARY)
         arrow(p + axis * (gap - 1), p + axis, r)
-
-    def nut(p, axis, d=3):
-        ring(p, axis, d / 2, d * 1.05, d * 0.8, C_NEW_PRIMARY, 6)
 
     def plug(p):
         x, y, h = p
@@ -910,7 +924,7 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
 
     def horn_side(name, h, face):
         for x, v in square:
-            drive((x, face, h + v), (0, 1, 0), 3, 8, 12, 0.6)
+            drive((x, face, h + v), (0, 1, 0), 3, 6, 12, 0.6)
         shot(name, 42, 19, (0, face + 6, h), 88)
 
     def pin_side(name, h, face):
@@ -930,7 +944,7 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
     add_marker_cyl(scene, mm((0, half + 1.6, 0)), (0, 1, 0), 0.003, 0.0032, "#C5CFD8")
     horn((0, half + 20, 0), (0, 1, 0), C_NEW_PRIMARY)
     arrow((0, half + 17, 0), (0, half + 5, 0), 1.2)
-    bolt((0, half + 42, 0), (0, 1, 0), 3, 8, C_NEW_PRIMARY)
+    bolt((0, half + 40, 0), (0, 1, 0), 3, 6, C_NEW_PRIMARY)
     arrow((0, half + 33, 0), (0, half + 23, 0), 0.9)
     shot("servo_horn", 48, 18)
 
@@ -977,7 +991,7 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
         part("l_P05_shin")
         motor()
         for x in (-grid[1] / 2, grid[1] / 2):
-            drive((x, sign * cheek, h), (0, sign, 0), 2, 8, 9, 0.55)
+            drive((x, sign * cheek, h), (0, sign, 0), 2, 6, 9, 0.55)
         shot(name, az, 17, (0, sign * (cheek + 5), h - 7), 92)
     part("l_P05_shin")
     motor()
@@ -1051,7 +1065,7 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
         hip_unit()
         x = -near - grid[0]
         for dv in (-grid[1] / 2, grid[1] / 2):
-            drive((x, sign * side, pitch + dv), (0, sign, 0), 2, 8, 9, 0.55)
+            drive((x, sign * side, pitch + dv), (0, sign, 0), 2, 6, 9, 0.55)
         shot(name, az, 14, (x + 12, sign * side, pitch + 8), 110)
 
     for name in ("hip_plug", "hip_join"):
@@ -1127,7 +1141,7 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
 
     part("P01_pelvis_base")
     boss = plate + pelvis["insert_boss"][1]
-    for x, y in pelvis["inserts"]:
+    for x, y in pelvis["inserts"][4:]:
         insert((x, y, boss), (0, 0, 1))
     columns = [
         c.co * 1000 - origin * 1000
@@ -1161,7 +1175,7 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
                 (far, y + dy * servo["mount_grid_top"][1] / 2, floor),
                 (0, 0, -1),
                 2,
-                8,
+                6,
                 10,
                 0.8,
             )
@@ -1181,7 +1195,7 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
         mid = (c0.y + c1.y) / 2
         sign = 1 if s == "l" else -1
         for x, y in ((-40, mid - sign * 6), (14, mid)):
-            drive((x, y, plate + 40), (0, 0, 1), 3, 12, 12, 0.9)
+            drive((x, y, plate + 40), (0, 0, 1), 3, 6, 12, 0.9)
     shot("yaw_cap_screws", 38, 34)
 
     parts(core)
@@ -1193,7 +1207,7 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
     parts(cages[:2])
     for s, y in sides:
         for a, b in square:
-            drive((a, y + b, floor - 6), (0, 0, -1), 3, 8, 22, 0.8)
+            drive((a, y + b, floor - 6), (0, 0, -1), 3, 6, 22, 0.8)
     shot("cage_screws", 36, -34)
 
     parts(core)
@@ -1214,7 +1228,7 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
         face = hi2.x if sign == 1 else lo2.x
         y = hip - near - grid[0]
         for dv in (-1, 1):
-            drive((face, y, roll + dv * grid[1] / 2), (sign, 0, 0), 2, 8, 10, 0.6)
+            drive((face, y, roll + dv * grid[1] / 2), (sign, 0, 0), 2, 6, 10, 0.6)
         shot(
             "roll_screws_front" if sign == 1 else "roll_screws_back",
             az,
@@ -1264,7 +1278,7 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
     lo3, hi3 = ((c - origin) * 1000 for c in _mesh_bounds(z["l_P03_hip_roll_bracket"]))
     parts(hung)
     for a, b in square:
-        drive((hi3.x, hip + a, roll + b), (1, 0, 0), 3, 8, 12, 0.6)
+        drive((hi3.x, hip + a, roll + b), (1, 0, 0), 3, 6, 12, 0.6)
     shot("legs_screws", 38, 14, (hi3.x + 6, hip, roll), 105)
     parts(hung)
     bearing((lo3.x - 14, hip, roll), (-1, 0, 0))
@@ -1286,11 +1300,16 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
     part("P14_tail")
     insert((-69.5, 0, 24), (1, 0, 0))
     shot("tail_insert", 43, 23)
+    for key, x, az in (("P08a_shell_front", 48, 214), ("P08b_shell_rear", -48, 326)):
+        part(key)
+        for y in (-66, 66):
+            insert((x, y, 8), (0, 0, -1))
+        shot("inserts_" + key[:4], az, -38)
     part("P07_stack_carrier")
     part("P07b_ear_bridge", (0, 0, 26), C_NEW_PRIMARY)
     for sign in (-1, 1):
         arrow((8, sign * leg_y, 80), (8, sign * leg_y, 56), 1.8)
-        drive((-4, sign * leg_y, 46), (0, 0, -1), 3, 10, 10, 0.9)
+        drive((-4, sign * leg_y, 46), (0, 0, -1), 3, 6, 10, 0.9)
     shot("bridge_join", 149, 12)
 
     upper = ["P07_stack_carrier", "P07b_ear_bridge"]
@@ -1300,9 +1319,8 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
         arrow((0, y, 74), (0, y, 36), 2.6)
     shot("carrier_join", 38, 20)
     parts(core + upper[:1])
-    for x in (-28, 28):
-        for y in (-30, 30):
-            drive((x, y, 56), (0, 0, 1), 3, 12, 14, 1.2)
+    for x, y in pelvis["inserts"][4:]:
+        drive((x, y, 56), (0, 0, 1), 3, 6, 14, 1.2)
     shot("carrier_screws", 160, 48)
     parts(core + upper)
     part("mainboard", (0, 0, 34))
@@ -1314,7 +1332,7 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
     part("mainboard")
     for x in (-27, 23):
         for y in (-40, 40):
-            drive((x, y, board_z + 5), (0, 0, 1), 3, 8, 16, 1.2)
+            drive((x, y, board_z + 5), (0, 0, 1), 3, 6, 16, 1.2)
     shot("board_screws", 150, 40)
 
     def devkit(p):
@@ -1435,6 +1453,7 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
 
     # Shell
     skin = ["P08a_shell_front", "P08b_shell_rear"]
+    arms = [f"{s}_{k}" for k in ("P12_arm", "P24_arm_pin") for s in "lr"]
     shell_y = cfg["shell"]["width_y"] / 2
     ear_parts = [f"{s}_{k}" for k in ("P10_ear", "P10i_ear_inner") for s in "lr"]
     lo_ear, hi_ear = ((c - origin) * 1000 for c in _mesh_bounds(z["l_P10_ear"]))
@@ -1460,19 +1479,17 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
         )
         part(side + "_cut", color=C_PLA)
     part("l_P12_arm", (0, 34, 0), C_NEW_PRIMARY)
-    out = Vector((0, 1, 0))
-    ring(pivot + out * 17, out, 1.6, 3.5, 0.8, C_NEW_ACCENT)
-    drive(pivot + out * 50, out, 3, 16, 10, 0.9)
-    nut(pivot - out * 26, out)
-    arrow(pivot - out * 22, pivot - out * 6, 0.9)
+    part("l_P24_arm_pin", (0, 66, 0), C_NEW_ACCENT)
+    arrow(pivot + Vector((0, 56, 0)), pivot + Vector((0, 47, 0)), 0.9)
+    arrow(pivot + Vector((0, 20, 0)), pivot + Vector((0, 3, 0)), 0.9)
     shot("arm", 28, 20, margin=1.04)
     parts(torso)
     electronics()
     part("P08a_shell_front", (62, 0, 0), C_NEW_PRIMARY)
-    parts(["l_P12_arm", "r_P12_arm"], (62, 0, 0))
+    parts(arms, (62, 0, 0))
     arrow((186, 0, 78), (138, 0, 78), 3)
     shot("shell_front", 48, 20)
-    parts(["P08a_shell_front", "l_P12_arm", "r_P12_arm", *torso])
+    parts(["P08a_shell_front", *arms, *torso])
     electronics()
     part("P08b_shell_rear", (-62, 0, 0), C_NEW_PRIMARY)
     arrow((-186, 0, 78), (-138, 0, 78), 3)
@@ -1480,9 +1497,9 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
     parts(["P08a_shell_front", "P08b_shell_rear", *core])
     for x in (-48, 48):
         for y in (-66, 66):
-            drive((x, y, -pelvis["thickness"] - 2), (0, 0, -1), 3, 8, 16, 1.5)
+            drive((x, y, -pelvis["thickness"] - 2), (0, 0, -1), 3, 6, 16, 1.5)
     shot("shell_screws", 38, -34)
-    parts([*skin, "l_P12_arm", "r_P12_arm"])
+    parts([*skin, *arms])
     screen()
     for key in ear_parts:
         part(key, (0, 0, 42))
@@ -1491,9 +1508,9 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
     shot("ears_join", 32, 16)
     part("P08c_rear_hatch")
     part("P14_tail", (-26, 0, 0), C_NEW_PRIMARY)
-    drive((-60, 0, 24), (1, 0, 0), 3, 10, 12, 0.9)
+    drive((-60, 0, 24), (1, 0, 0), 3, 6, 12, 0.9)
     shot("tail_join", 40, 20)
-    parts([*skin, "l_P12_arm", "r_P12_arm", *ear_parts])
+    parts([*skin, *arms, *ear_parts])
     parts(["P08c_rear_hatch", "P14_tail"], (-52, 0, 0), C_NEW_PRIMARY)
     arrow((-150, 0, 58), (-118, 0, 58), 2.4)
     shot("hatch_join", 148, 16)
@@ -1535,20 +1552,12 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
     shot("thumb_H01", -48, 20)
     for code, diameter, length in (
         ("H02", 2, 8),
-        ("H03", 3, 8),
-        ("H04", 3, 10),
-        ("H05", 3, 12),
-        ("H06", 3, 16),
+        ("H14", 3, 6),
+        ("H15", 2, 6),
     ):
         bolt((0, length / 2, 0), (0, 1, 0), diameter, length)
         shot("thumb_" + code, 28, 18, (0, 0.6, 0), 26)
-    nut((0, 0, 0), (0, -0.5, 1))
-    ring((0, -0.6, 1.2), (0, -0.5, 1), 1.4, 2.5, 0.8, "#F4F4F2")
-    shot("thumb_H12", -70, 30, (0, 0, 0), 14)
-    ring((0, 0, 0), (0, -0.5, 1), 1.6, 3.5, 0.6, "#F4F4F2")
-    shot("thumb_H11", -70, 30, (0, 0, 0), 14)
     horn((0, 0, 0), (0, -0.5, 1))
-    bolt((0, -6, 12), (0, -0.5, 1), 3, 8)
     shot("thumb_H10", -70, 30)
     for i, color in enumerate(("#D9A441", "#B9852B", "#D9A441")):
         ring((0, 0, 1.9 * (i - 1)), (0, 0, 1), 1.5, 2.3 - 0.25 * (i % 2), 1.9, color)
@@ -1602,6 +1611,7 @@ PART_MESHES = {
     "P10i": "l_P10i_ear_inner",
     "P12": "l_P12_arm",
     "P14": "P14_tail",
+    "P24": "l_P24_arm_pin",
     "P15": "l_P15_shin_cover",
     "A40": "mainboard",
 }

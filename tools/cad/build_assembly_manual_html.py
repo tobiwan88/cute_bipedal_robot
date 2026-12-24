@@ -210,7 +210,7 @@ THUMBS = {
 }
 DRAWN = {
     *("A10", "A12", "A40", "E01", "E02", "E03", "E04", "E05", "M03", "W01", "W05"),
-    *("H01", "H02", "H03", "H04", "H05", "H06", "H10", "H11", "H12"),
+    *("H01", "H02", "H10", "H14", "H15"),
     *("H13", "P11a", "P11b"),
 }
 GAUGES = {line["pn"] for line, _ in BOM.usage("A91")}
@@ -487,7 +487,11 @@ STEPS: list[dict] = [
         "frames": [
             (ONE_SERVO, "Immer nur ein Servo anschließen"),
             (id_map(), "ID vergeben, Etikett aufkleben"),
-            ("servo_horn", "Mitte 2048 anfahren, Horn aufschrauben", {"H10": 10}),
+            (
+                "servo_horn",
+                "Mitte 2048 anfahren, Horn aufschrauben",
+                {"H10": 10, "H14": 10},
+            ),
         ],
         "warn": [
             ("stop", "Port, EEPROM, Bewegung: jeweils erst freigeben lassen"),
@@ -497,19 +501,19 @@ STEPS: list[dict] = [
     {
         "chapter": "prep",
         "title": "Einsätze im Becken",
-        "frames": [
-            ("pelvis_inserts", "Zwölf Einsätze bündig einschmelzen", {"H13": 12})
-        ],
+        "frames": [("pelvis_inserts", "Acht Einsätze bündig einschmelzen", {"H13": 8})],
         "warn": [("heat", "Heiß: Schutzbrille tragen, Dämpfe absaugen")],
         "tools": ["Lötkolben mit M3-Spitze"],
     },
     {
         "chapter": "prep",
-        "title": "Einsätze in Träger, Brücke, Schwanz",
+        "title": "Einsätze in Träger und Schale",
         "frames": [
             ("carrier_inserts", "Vier Einsätze von oben", {"H13": 4}),
             ("bridge_inserts", "Zwei Einsätze von unten", {"H13": 2}),
             ("tail_insert", "Ein Einsatz, flache Seite", {"H13": 1}),
+            ("inserts_P08a", "Frontschale: zwei Einsätze von unten", {"H13": 2}),
+            ("inserts_P08b", "Heckschale: zwei Einsätze von unten", {"H13": 2}),
         ],
         "warn": [("heat", "Heiß: Schutzbrille tragen, Dämpfe absaugen")],
         "tools": ["Lötkolben mit M3-Spitze"],
@@ -529,8 +533,8 @@ STEPS: list[dict] = [
         "frames": [
             ("servo_plug", "Kabel einstecken"),
             ("servo_slide", "Kabel durchs Fenster, Servo hochschieben"),
-            ("servo_m2_window", "Zwei Schrauben, Fensterseite", {"H02": 2}),
-            ("servo_m2_horn", "Zwei Schrauben, Hornseite", {"H02": 2}),
+            ("servo_m2_window", "Zwei Schrauben, Fensterseite", {"H15": 2}),
+            ("servo_m2_horn", "Zwei Schrauben, Hornseite", {"H15": 2}),
             ("servo_cable", "Kabel seitlich hochlegen"),
         ],
     },
@@ -540,7 +544,7 @@ STEPS: list[dict] = [
         "carry": ["A12"],
         "frames": [
             ("ankle_join", "Fuß von unten ansetzen"),
-            ("ankle_screws", "Vier Schrauben über Kreuz", {"H03": 4}),
+            ("ankle_screws", "Vier Schrauben über Kreuz", {"H14": 4}),
             ("ankle_bearing", "Lager von außen, Flansch außen", {"H01": 1}),
         ],
     },
@@ -559,7 +563,7 @@ STEPS: list[dict] = [
         "frames": [
             ("knee_plug", "Unteres Kabel zuerst einstecken"),
             ("knee_join", "Oberschenkel in die Gabel setzen"),
-            ("knee_screws", "Vier Schrauben über Kreuz", {"H03": 4}),
+            ("knee_screws", "Vier Schrauben über Kreuz", {"H14": 4}),
             ("knee_bearing", "Lager von außen, Flansch außen", {"H01": 1}),
         ],
     },
@@ -569,8 +573,8 @@ STEPS: list[dict] = [
         "notes": {"E01": "ID 3 · rechts 8"},
         "frames": [
             ("hip_servo", "Servo unter den Sattel"),
-            ("hip_m2_window", "Zwei Schrauben, Steckerseite", {"H02": 2}),
-            ("hip_m2_horn", "Zwei Schrauben, Hornseite", {"H02": 2}),
+            ("hip_m2_window", "Zwei Schrauben, Steckerseite", {"H15": 2}),
+            ("hip_m2_horn", "Zwei Schrauben, Hornseite", {"H15": 2}),
         ],
     },
     {
@@ -580,7 +584,7 @@ STEPS: list[dict] = [
         "frames": [
             ("hip_plug", "Beide Kabel einstecken"),
             ("hip_join", "Hüfte in die Gabel setzen"),
-            ("hip_screws", "Vier Schrauben über Kreuz", {"H03": 4}),
+            ("hip_screws", "Vier Schrauben über Kreuz", {"H14": 4}),
             ("hip_bearing", "Lager von außen, Flansch außen", {"H01": 1}),
         ],
     },
@@ -591,7 +595,7 @@ STEPS: list[dict] = [
         "notes": {"E01": "ID 1 links · 6 rechts"},
         "frames": [
             ("yaw_servo", "Servos einsetzen, Horn unten"),
-            ("yaw_screws", "Zwei Schrauben je Servo", {"H02": 4}),
+            ("yaw_screws", "Zwei Schrauben je Servo", {"H15": 4}),
         ],
     },
     {
@@ -599,7 +603,7 @@ STEPS: list[dict] = [
         "title": "Kappen",
         "frames": [
             ("yaw_cap", "Kappen auflegen"),
-            ("yaw_cap_screws", "Vier Schrauben", {"H05": 4}),
+            ("yaw_cap_screws", "Vier Schrauben", {"H14": 4}),
         ],
     },
     {
@@ -607,7 +611,7 @@ STEPS: list[dict] = [
         "title": "Hüftkäfige",
         "frames": [
             ("cage_join", "Leere Käfige von unten ansetzen"),
-            ("cage_screws", "Vier Schrauben je Seite", {"H03": 8}),
+            ("cage_screws", "Vier Schrauben je Seite", {"H14": 8}),
         ],
     },
     {
@@ -616,8 +620,8 @@ STEPS: list[dict] = [
         "notes": {"E01": "ID 2 links · 7 rechts"},
         "frames": [
             ("roll_servo", "Kabel einstecken, Servo einschieben"),
-            ("roll_screws_front", "Je zwei Schrauben vorn", {"H02": 4}),
-            ("roll_screws_back", "Je zwei Schrauben hinten", {"H02": 4}),
+            ("roll_screws_front", "Je zwei Schrauben vorn", {"H15": 4}),
+            ("roll_screws_back", "Je zwei Schrauben hinten", {"H15": 4}),
             ("cable_pass", "Buskabel durch den Schlitz"),
         ],
     },
@@ -627,7 +631,7 @@ STEPS: list[dict] = [
         "carry": ["A10"],
         "frames": [
             ("legs_join", "Beine ansetzen, Zehen vorn"),
-            ("legs_screws", "Vier Schrauben je Seite", {"H03": 8}),
+            ("legs_screws", "Vier Schrauben je Seite", {"H14": 8}),
             ("legs_bearing", "Lager von hinten, Flansch außen", {"H01": 2}),
         ],
     },
@@ -635,7 +639,7 @@ STEPS: list[dict] = [
         "chapter": "torso",
         "title": "Ohrenbrücke",
         "carry": ["P07", "P07b"],
-        "frames": [("bridge_join", "Brücke aufsetzen, zwei Schrauben", {"H04": 2})],
+        "frames": [("bridge_join", "Brücke aufsetzen, zwei Schrauben", {"H14": 2})],
         "warn": [("info", "Später kommst du nicht mehr heran")],
     },
     {
@@ -643,9 +647,10 @@ STEPS: list[dict] = [
         "title": "Träger",
         "frames": [
             ("carrier_join", "Träger aufsetzen, Rahmen vorn"),
-            ("carrier_screws", "Schrauben durch die Öffnungen", {"H05": 4}),
+            ("carrier_screws", "Schrauben durch die Öffnungen", {"H14": 4}),
         ],
-        "tools": ["Kugelkopf-Inbus"],
+        "tools": ["Langer Kreuz PH1"],
+        "warn": [("info", "Passt nur in einer Richtung")],
     },
     {
         "chapter": "torso",
@@ -653,7 +658,7 @@ STEPS: list[dict] = [
         "carry": ["A40"],
         "frames": [
             ("board_join", "Blauer Elko zeigt nach hinten"),
-            ("board_screws", "Vier Schrauben", {"H03": 4}),
+            ("board_screws", "Vier Schrauben", {"H14": 4}),
             ("devkit_join", "DevKit gerade eindrücken"),
         ],
         "warn": [("stop", "3V3 auf A.1, sonst DevKit defekt")],
@@ -705,24 +710,19 @@ STEPS: list[dict] = [
     {
         "chapter": "shell",
         "title": "Arme",
-        "frames": [
-            (
-                "arm",
-                "Mutter innen, Scheibe dazwischen, zweimal",
-                {"H06": 2, "H11": 2, "H12": 2},
-            )
-        ],
-        "warn": [("info", "Mutter nur so fest, dass Arme drehen")],
+        "carry": ["P08a"],
+        "frames": [("arm", "Zapfen durchstecken bis Klick, zweimal")],
+        "warn": [("info", "Lösen: Zapfen innen zusammendrücken")],
     },
     {
         "chapter": "shell",
         "title": "Schale",
         "stop": "Erst nach bestandenem Test schließen",
-        "carry": ["P08a", "A51"],
+        "carry": ["P08b", "A51"],
         "frames": [
             ("shell_front", "Frontschale aufsetzen"),
             ("shell_rear", "Heckschale aufsetzen"),
-            ("shell_screws", "Vier Schrauben von unten", {"H03": 4}),
+            ("shell_screws", "Vier Schrauben von unten", {"H14": 4}),
             ("ears_join", "Ohren aufstecken"),
         ],
     },
@@ -732,7 +732,7 @@ STEPS: list[dict] = [
         "stop": "Akku und Loop-Key bleiben draußen",
         "carry": ["P14"],
         "frames": [
-            ("tail_join", "Schwanz von innen anschrauben", {"H04": 1}),
+            ("tail_join", "Schwanz von innen anschrauben", {"H14": 1}),
             ("hatch_join", "Klappe hinten aufsetzen"),
         ],
         "warn": [("battery", "Akku nicht kurzschließen, quetschen oder anstechen")],
@@ -741,13 +741,7 @@ STEPS: list[dict] = [
 for index, item in enumerate(STEPS, 1):
     item["num"] = str(index)
 
-DRIVERS = {
-    "H02": "Inbus 1,5",
-    "H03": "Inbus 2,5",
-    "H04": "Inbus 2,5",
-    "H05": "Inbus 2,5",
-    "H06": "Inbus 2,5",
-}
+DRIVERS = {"H02": "Inbus 1,5", "H14": "Kreuz PH1", "H15": "Kreuz PH0"}
 ICONS = {
     "stop": f'<path d="M15 3H33L45 15V33L33 45H15L3 33V15Z" fill="{RED}"/><path d="M24 12V27M24 34V36" stroke="#fff" stroke-width="5" stroke-linecap="round"/>',
     "heat": f'<path d="M24 3L46 43H2Z" fill="{GOLD}" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/><path d="M17 36C13 31 21 28 17 22M25 36C21 31 29 28 25 20M33 36C29 31 35 29 32 25" stroke="{INK}" stroke-width="3" fill="none"/>',
