@@ -22,7 +22,7 @@ add_custom_command(
     OUTPUT ${CMAKE_CURRENT_SOURCE_DIR}/include/bny_face_assets_gen.hpp
     COMMAND ${BNY_PYTHON} gen_face_assets.py
     WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-    DEPENDS gen_face_assets.py
+    DEPENDS gen_face_assets.py ../../config/bunny.json
             assets/face/sheet_wink.png
             assets/face/sheet_happy.png
             assets/face/sheet_sleep.png

@@ -97,7 +97,7 @@ int main() {
     assert(e.forward_speed.is_zero() && e.mode == Mode::Estop);
 
     // 4. Face renderer pixel checks + PPM dump for visual review.
-    // Eyes and mouth on plain white; blink swaps only the eyes, look shifts them most.
+    // Eyes and mouth on the shell cream; blink swaps only the eyes, look shifts them most.
     // Error/LowBatt add procedural marks (red X eyes / battery icon).
     const FaceParams fp;
     std::array<std::uint16_t, kFaceW * kFaceH> fb{};
@@ -126,7 +126,7 @@ int main() {
         return sum;
     };
     render_face(fb, fp);
-    assert(fp.bg == 0xFFFF && edge_is_plain() && no_colour_specks());
+    assert(fp.bg == 0xF79C && edge_is_plain() && no_colour_specks());
     assert(pix(fb, eye_cx, eye_cy) != fp.bg);
     const auto idle_fb = fb;
     const std::uint16_t idle_eye = pix(fb, eye_cx, eye_cy);
@@ -191,9 +191,10 @@ int main() {
                 for (int x = 0; x < kFaceW; ++x) {
                     const std::uint16_t v =
                         frames[row * 3 + col][static_cast<std::size_t>(y) * kFaceW + static_cast<std::size_t>(x)];
-                    const std::uint8_t rgb[3] = {static_cast<std::uint8_t>((v >> 11) << 3),
-                                                 static_cast<std::uint8_t>(((v >> 5) & 0x3F) << 2),
-                                                 static_cast<std::uint8_t>((v & 0x1F) << 3)};
+                    const int r = v >> 11, g = (v >> 5) & 0x3F, b = v & 0x1F;
+                    const std::uint8_t rgb[3] = {static_cast<std::uint8_t>(r * 255 / 31),
+                                                 static_cast<std::uint8_t>(g * 255 / 63),
+                                                 static_cast<std::uint8_t>(b * 255 / 31)};
                     std::fwrite(rgb, 1, 3, f);
                 }
     std::fclose(f);

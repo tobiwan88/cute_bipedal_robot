@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate bny_face_assets_gen.hpp (RGB565 face parts) for the display renderer.
 
-The panel shows eyes and a mouth on plain white, so the lit screen reads as part of the
+The panel shows eyes and a mouth on the shell cream, so the lit screen reads as part of the
 shell. Parts come from assets/face/sheet_parts.png (dark background, keyed to alpha); happy
 eyes and the open mouth come from sheet_happy.png cell 1 (cream background, keyed by a
 feature mask). Placements are measured from assembled reference cells (sheet_wink_1,
@@ -12,6 +12,7 @@ Pillow only; connected components are a small two-pass union-find below.
 """
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -28,7 +29,8 @@ HERE = Path(__file__).resolve().parent
 ASSETS = HERE / "assets" / "face"
 OUT_H = HERE / "include" / "bny_face_assets_gen.hpp"
 FRAME = (320, 240)
-BG = (255, 255, 255)
+CMF = json.loads((HERE.parents[1] / "config/bunny.json").read_text())["cmf"]
+BG = tuple(round(c * 255) for c in CMF["head"])
 HEAD = (240, 216)  # reference head size the placements are measured in
 CENTRE = (120, 122)  # point of the reference head that sits at the screen centre
 ZOOM = 1.35
