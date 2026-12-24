@@ -175,7 +175,7 @@ def robot(meshes: Path):
     lo, hi = (c * 1000 for c in manual._mesh_bounds(n["face_board"]))
     sheet = ROOT / "track-c-hw-fw/fw-app/build/faces.ppm"
     faces = [bp.face_image(sheet, i, 0) for i in (0, 1)] if sheet.exists() else []
-    glow = bp.glowing(faces[0], 1.35) if faces else None
+    glow = bp.glowing(faces[0]) if faces else None
     bp.screen(
         mm,
         (hi.x, 0, (lo.z + hi.z) / 2),
