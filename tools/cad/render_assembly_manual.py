@@ -20,6 +20,7 @@ P11a/P11b come from the STLs in track-a-cad/out. Options go after a bare --.
 
 from __future__ import annotations
 
+import json
 import math
 import sys
 from importlib import import_module
@@ -36,6 +37,10 @@ import blender_parts as bp
 
 OUT_IMG = ROOT / "docs" / "assembly-manual" / "img"
 OUT_IMG.mkdir(parents=True, exist_ok=True)
+
+CFG = json.loads((ROOT / "config/bunny.json").read_text())
+H4 = CFG["servo_sts3215"]["horn_bolt_circle"] / math.sqrt(8)
+SQUARE = [(a * H4, b * H4) for a in (-1, 1) for b in (-1, 1)]
 
 C_BG = "#F7F6F2"
 C_INK = "#22182C"
@@ -645,11 +650,183 @@ def seat_inlays(cache: dict[str, bpy.types.Mesh]) -> None:
         inlay.transform(Matrix.Translation((hi.x + 0.0004 - front, 0, 0)))
 
 
+def mm(p):
+    return Vector(p) * 0.001
+
+
+def arrow(a, b, r=1.6):
+    add_arrow(bpy.context.scene, mm(a), mm(b), C_ARROW, r / 1000)
+
+
+def box(p, d, color):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=mm(p))
+    obj = bpy.context.object
+    obj.dimensions = mm(d)
+    obj.color = hex_rgba(color)
+
+
+def ring(p, axis, r1, r2, depth, color, sides=64):
+    verts = [
+        (
+            r * math.cos(i * math.tau / sides),
+            r * math.sin(i * math.tau / sides),
+            h,
+        )
+        for r, h in (
+            (r1, -depth / 2),
+            (r2, -depth / 2),
+            (r2, depth / 2),
+            (r1, depth / 2),
+        )
+        for i in range(sides)
+    ]
+    faces = [
+        tuple(
+            (j + b) % 4 * sides + (i + a) % sides
+            for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))
+        )
+        for j in range(4)
+        for i in range(sides)
+    ]
+    annulus = bpy.data.meshes.new("ring")
+    annulus.from_pydata([mm(v) for v in verts], [], faces)
+    obj = add_mesh_obj(bpy.context.scene, annulus, "ring", color, mm(p))
+    obj.rotation_euler = Vector(axis).to_track_quat("Z", "Y").to_euler()
+
+
+def bearing(p, axis=(0, -1, 0)):
+    bearing_spec = CFG["idler_bearing"]
+    depth, flange = bearing_spec["width"], bearing_spec["flange_thickness"]
+    outer = bearing_spec["od"] / 2
+    ring(p, axis, bearing_spec["bore"] / 2, 3.5, depth, "#DCE7EC")
+    ring(p, axis, 3.5, 4.4, depth - 0.4, "#82E2BA")
+    ring(p, axis, 4.4, outer, depth, C_NEW_PRIMARY)
+    center = Vector(p) + Vector(axis) * ((depth - flange) / 2)
+    ring(center, axis, outer, bearing_spec["flange_d"] / 2, flange, C_NEW_PRIMARY)
+
+
+def bolt(p, axis, d=2, length=8, head="#9DAEC1"):
+    tag = f"bolt {len(bpy.context.scene.collection.objects)}"
+
+    def cyl(distance, r, h, c, sides=36):
+        obj = add_marker_cyl(
+            bpy.context.scene,
+            mm(Vector(p) + Vector(axis) * distance),
+            axis,
+            r / 1000,
+            h / 1000,
+            c,
+            sides,
+        )
+        obj["group"], obj["quiet"] = tag, True
+
+    cyl(-length / 2, d * 0.46, length, "#A6B7C7")
+    for i in range(1, length * 2):
+        cyl(-i / 2, d / 2, 0.22, "#75889E")
+    if length == 6:  # pan head with cross, supplied with the servos
+        cyl(d * 0.4, d * 0.93, d * 0.8, head)
+        u = Vector(axis).orthogonal().normalized()
+        for arm in (u, Vector(axis).cross(u)):
+            for side in (-1, 1):
+                dot = Vector(p) + Vector(axis) * d * 0.8 + arm * side * d * 0.24
+                slot = add_marker_cyl(
+                    bpy.context.scene,
+                    mm(dot),
+                    arm,
+                    d * 0.13 / 1000,
+                    d * 0.52 / 1000,
+                    C_INK,
+                    12,
+                )
+                slot["group"], slot["quiet"] = tag, True
+    else:
+        cyl(d / 2, d * 0.9, d, head)
+        cyl(d, d * 0.46, 0.08, C_INK, 6)
+
+
+def drive(p, axis, d=3, length=8, gap=14, r=0.9):
+    """A screw held off its hole with an arrow towards it."""
+    p, axis = Vector(p), Vector(axis)
+    bolt(p + axis * (gap + length), axis, d, length, C_NEW_PRIMARY)
+    arrow(p + axis * (gap - 1), p + axis, r)
+
+
+def plug(p):
+    x, y, h = p
+    box(p, (8, 6, 4), "#FAFAF9")
+    box((x, y, h + 2.35), (4, 4, 0.7), "#B4BFCE")
+    for i in (-2.4, 0, 2.4):
+        box((x + i, y - 3, h), (1.4, 0.15, 1.7), C_INK)
+
+
+def wire(path, axis=0):
+    for shift, col in ((-1.25, "#007DBA"), (0, "#36CFFF"), (1.25, "#009EE6")):
+        points = [Vector(p) for p in path]
+        for p in points:
+            p[axis] += shift
+        add_cable(bpy.context.scene, [mm(p) for p in points], col, 0.00057)
+
+
+def horn(p, axis, color="#C5CFD8"):
+    p, axis = Vector(p), Vector(axis)
+    ring(
+        p,
+        axis,
+        3,
+        CFG["servo_sts3215"]["horn_diameter"] / 2,
+        CFG["servo_sts3215"]["horn_thickness"],
+        color,
+    )
+    u = axis.orthogonal().normalized()
+    v = axis.cross(u)
+    for a, b in SQUARE:
+        add_marker_cyl(
+            bpy.context.scene,
+            mm(p + u * a + v * b),
+            axis,
+            0.00125,
+            CFG["servo_sts3215"]["horn_thickness"] / 1000 + 0.0002,
+            C_INK,
+        )
+
+
+def paint_servo(mesh, axis) -> None:
+    """Give disc, pin, rear plate and sockets their own material; axis = servo axis."""
+    servo = CFG["servo_sts3215"]
+    half = servo["measured"]["mount_land_span"] / 2
+    dz = servo["connector_socket_z"]
+    for color in (C_SERVO, "#C5CFD8", "#2B3040", "#15171B"):
+        mat = bpy.data.materials.new("ST3215")
+        mat.use_nodes = True
+        bp.finish(mat, color)
+        mesh.materials.append(mat)
+    for face in mesh.polygons:
+        x, y, h = (face.center - axis) * 1000
+        if y > half + 0.01 or (y < -half - 0.01 and h < servo["rear_pin_d"] / 2):
+            face.material_index = 1
+        elif y < -half - 0.01:
+            face.material_index = 2
+        elif (
+            abs(h - dz) <= servo["connector_socket"][1] / 2
+            and y < 0
+            and abs(x) <= servo["connector_socket"][0] / 2
+        ):
+            face.material_index = 3
+
+
+def without_disc(mesh, axis) -> bpy.types.Mesh:
+    servo = CFG["servo_sts3215"]
+    face = axis.y * 1000 + servo["measured"]["mount_land_span"] / 2 - 1.3
+    radius = servo["horn_diameter"] / 2 + 0.3
+    return trimmed(
+        mesh,
+        lambda c: c.y < face or math.hypot(c.x, c.z - axis.z * 1000) > radius,
+    )
+
+
 def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
     """Every manual frame and part thumbnail. Millimetres relative to `origin`."""
-    import json
-
-    cfg = json.loads((ROOT / "config/bunny.json").read_text())
+    cfg = CFG
     servo, link, legs, foot = (
         cfg[k] for k in ("servo_sts3215", "link", "legs", "foot")
     )
@@ -691,23 +868,7 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
         (0, 0, _mesh_bounds(z["P01_pelvis_base"])[0].z + pelvis["thickness"] / 1000)
     )
     origin = leg
-    for color in (C_SERVO, "#C5CFD8", "#2B3040", "#15171B"):
-        mat = bpy.data.materials.new("ST3215")
-        mat.use_nodes = True
-        bp.finish(mat, color)
-        mesh.materials.append(mat)
-    for face in mesh.polygons:
-        x, y, h = (face.center - leg) * 1000
-        if y > half + 0.01 or (y < -half - 0.01 and h < servo["rear_pin_d"] / 2):
-            face.material_index = 1
-        elif y < -half - 0.01:
-            face.material_index = 2
-        elif (
-            abs(h - dz) <= servo["connector_socket"][1] / 2
-            and y < 0
-            and abs(x) <= servo["connector_socket"][0] / 2
-        ):
-            face.material_index = 3
+    paint_servo(mesh, leg)
     indices = [face.material_index for face in mesh.polygons]
     for key, other in z.items():
         if (
@@ -718,9 +879,6 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
             for mat in mesh.materials:
                 other.materials.append(mat)
             other.polygons.foreach_set("material_index", indices)
-
-    def mm(p):
-        return Vector(p) * 0.001
 
     def part(key, offset=(0, 0, 0), color=None, cache=z):
         return add_mesh_obj(
@@ -758,112 +916,6 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
             )
         clear_scene_objects(scene)
 
-    def arrow(a, b, r=1.6):
-        add_arrow(scene, mm(a), mm(b), C_ARROW, r / 1000)
-
-    def box(p, d, color):
-        bpy.ops.mesh.primitive_cube_add(size=1, location=mm(p))
-        obj = bpy.context.object
-        obj.dimensions = mm(d)
-        obj.color = hex_rgba(color)
-
-    def ring(p, axis, r1, r2, depth, color, sides=64):
-        verts = [
-            (
-                r * math.cos(i * math.tau / sides),
-                r * math.sin(i * math.tau / sides),
-                h,
-            )
-            for r, h in (
-                (r1, -depth / 2),
-                (r2, -depth / 2),
-                (r2, depth / 2),
-                (r1, depth / 2),
-            )
-            for i in range(sides)
-        ]
-        faces = [
-            tuple(
-                (j + b) % 4 * sides + (i + a) % sides
-                for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))
-            )
-            for j in range(4)
-            for i in range(sides)
-        ]
-        annulus = bpy.data.meshes.new("ring")
-        annulus.from_pydata([mm(v) for v in verts], [], faces)
-        obj = add_mesh_obj(scene, annulus, "ring", color, mm(p))
-        obj.rotation_euler = Vector(axis).to_track_quat("Z", "Y").to_euler()
-
-    bearing_spec = cfg["idler_bearing"]
-
-    def bearing(p, axis=(0, -1, 0)):
-        depth, flange = bearing_spec["width"], bearing_spec["flange_thickness"]
-        outer = bearing_spec["od"] / 2
-        ring(p, axis, bearing_spec["bore"] / 2, 3.5, depth, "#DCE7EC")
-        ring(p, axis, 3.5, 4.4, depth - 0.4, "#82E2BA")
-        ring(p, axis, 4.4, outer, depth, C_NEW_PRIMARY)
-        center = Vector(p) + Vector(axis) * ((depth - flange) / 2)
-        ring(center, axis, outer, bearing_spec["flange_d"] / 2, flange, C_NEW_PRIMARY)
-
-    def bolt(p, axis, d=2, length=8, head="#9DAEC1"):
-        tag = f"bolt {len(scene.collection.objects)}"
-
-        def cyl(distance, r, h, c, sides=36):
-            obj = add_marker_cyl(
-                scene,
-                mm(Vector(p) + Vector(axis) * distance),
-                axis,
-                r / 1000,
-                h / 1000,
-                c,
-                sides,
-            )
-            obj["group"], obj["quiet"] = tag, True
-
-        cyl(-length / 2, d * 0.46, length, "#A6B7C7")
-        for i in range(1, length * 2):
-            cyl(-i / 2, d / 2, 0.22, "#75889E")
-        if length == 6:  # pan head with cross, supplied with the servos
-            cyl(d * 0.4, d * 0.93, d * 0.8, head)
-            u = Vector(axis).orthogonal().normalized()
-            for arm in (u, Vector(axis).cross(u)):
-                for side in (-1, 1):
-                    dot = Vector(p) + Vector(axis) * d * 0.8 + arm * side * d * 0.24
-                    slot = add_marker_cyl(
-                        scene,
-                        mm(dot),
-                        arm,
-                        d * 0.13 / 1000,
-                        d * 0.52 / 1000,
-                        C_INK,
-                        12,
-                    )
-                    slot["group"], slot["quiet"] = tag, True
-        else:
-            cyl(d / 2, d * 0.9, d, head)
-            cyl(d, d * 0.46, 0.08, C_INK, 6)
-
-    def drive(p, axis, d=3, length=8, gap=14, r=0.9):
-        """A screw held off its hole with an arrow towards it."""
-        p, axis = Vector(p), Vector(axis)
-        bolt(p + axis * (gap + length), axis, d, length, C_NEW_PRIMARY)
-        arrow(p + axis * (gap - 1), p + axis, r)
-
-    def plug(p):
-        x, y, h = p
-        box(p, (8, 6, 4), "#FAFAF9")
-        box((x, y, h + 2.35), (4, 4, 0.7), "#B4BFCE")
-        for i in (-2.4, 0, 2.4):
-            box((x + i, y - 3, h), (1.4, 0.15, 1.7), C_INK)
-
-    def wire(path, axis=0):
-        for shift, col in ((-1.25, "#007DBA"), (0, "#36CFFF"), (1.25, "#009EE6")):
-            points = [Vector(p) for p in path]
-            for p in points:
-                p[axis] += shift
-            add_cable(scene, [mm(p) for p in points], col, 0.00057)
-
     def motor(h=0):
         part("l_ankle_servo", (0, 0, h), C_SERVO)
         box((0, -half + 1, dz + h), (0.45, 2, servo["connector_socket"][1]), "#CAD8DB")
@@ -888,24 +940,6 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
         )
         plug((-14, -29, h + knee + 10))
 
-    h4 = servo["horn_bolt_circle"] / math.sqrt(8)
-    square = [(a * h4, b * h4) for a in (-1, 1) for b in (-1, 1)]
-
-    def horn(p, axis, color="#C5CFD8"):
-        p, axis = Vector(p), Vector(axis)
-        ring(p, axis, 3, servo["horn_diameter"] / 2, servo["horn_thickness"], color)
-        u = axis.orthogonal().normalized()
-        v = axis.cross(u)
-        for a, b in square:
-            add_marker_cyl(
-                scene,
-                mm(p + u * a + v * b),
-                axis,
-                0.00125,
-                servo["horn_thickness"] / 1000 + 0.0002,
-                C_INK,
-            )
-
     def lower_leg(shift=0, cover=True):
         for key in ("l_P06_foot", "l_P05_shin", "l_P15_shin_cover"):
             if cover or "P15" not in key:
@@ -923,7 +957,7 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
         part("l_pitch_servo", (0, 0, shift))
 
     def horn_side(name, h, face):
-        for x, v in square:
+        for x, v in SQUARE:
             drive((x, face, h + v), (0, 1, 0), 3, 6, 12, 0.6)
         shot(name, 42, 19, (0, face + 6, h), 88)
 
@@ -933,13 +967,7 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
         shot(name, -48, 20, (0, -face - 4, h), 88)
 
     # Leg
-    z["bare"] = trimmed(
-        mesh,
-        lambda c: (
-            c.y < leg.y * 1000 + half - 1.3
-            or math.hypot(c.x, c.z - leg.z * 1000) > servo["horn_diameter"] / 2 + 0.3
-        ),
-    )
+    z["bare"] = without_disc(mesh, leg)
     part("bare", color=C_SERVO)
     add_marker_cyl(scene, mm((0, half + 1.6, 0)), (0, 1, 0), 0.003, 0.0032, "#C5CFD8")
     horn((0, half + 20, 0), (0, 1, 0), C_NEW_PRIMARY)
@@ -1206,7 +1234,7 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
     parts(core)
     parts(cages[:2])
     for s, y in sides:
-        for a, b in square:
+        for a, b in SQUARE:
             drive((a, y + b, floor - 6), (0, 0, -1), 3, 6, 22, 0.8)
     shot("cage_screws", 36, -34)
 
@@ -1277,7 +1305,7 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
     ]
     lo3, hi3 = ((c - origin) * 1000 for c in _mesh_bounds(z["l_P03_hip_roll_bracket"]))
     parts(hung)
-    for a, b in square:
+    for a, b in SQUARE:
         drive((hi3.x, hip + a, roll + b), (1, 0, 0), 3, 6, 12, 0.6)
     shot("legs_screws", 38, 14, (hi3.x + 6, hip, roll), 105)
     parts(hung)
