@@ -205,6 +205,8 @@ pb = [
     "print.m5_clear",
     "print.clearance",
     "print.m2_clear",
+    "fasteners.m2_grip",
+    "fasteners.m2_head_d",
     "servo_sts3215.body[0]",
     "servo_sts3215.body[1]",
     "servo_sts3215.axis_from_shaft_end",
@@ -267,6 +269,15 @@ for gy, yexp in (
     xexp = "-servo_mount_grid_axis_offset - servo_mount_grid_top_0"
     sb.append(
         cyl(f"YawM2{gy}", "print_m2_clear", "T + 2 mm", [xexp, yexp, "-1 mm"], "cut")
+    )
+    sb.append(
+        cyl(
+            f"YawM2Head{gy}",
+            "fasteners_m2_head_d",
+            "T - fasteners_m2_grip + 1 mm",
+            [xexp, yexp, "-1 mm"],
+            "cut",
+        )
     )
 # The plate is as thin as P01 so that P02 turns below it; two ribs carry the leg moment into the post block.
 for k, sx in (("Rear", "-"), ("Front", "+")):

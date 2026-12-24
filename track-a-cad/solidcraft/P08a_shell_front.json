@@ -1,7 +1,7 @@
 {
  "part": "P08a_shell_front",
  "doc": "Front half of the 2-piece smooth bunny egg shell (Matte PLA, 1.6 mm uniform solid.shell wall). Frame: torso frame (z = 0 at P01 pelvis plate top, shell bottom z = -6, crown z = 114 -> 373.5 mm robot height). Split on x = 0.",
- "params": ["shell.depth_x", "shell.width_y", "shell.height", "shell.wall", "print.m3_clear",
+ "params": ["shell.depth_x", "shell.width_y", "shell.height", "shell.wall", "print.insert_hole_m3", "pelvis.insert_boss[0]", "arms.pin.shell_hole_d",
             "shell.visor[0]", "shell.visor[1]", "shell.visor_r", "shell.visor_z",
             "shell.visor_recess[0]", "shell.visor_recess[1]", "shell.visor_lip"],
  "steps": [
@@ -17,14 +17,16 @@
   {"command": "solid.box", "params": {"length": "20 mm", "width": "shell_visor_recess_0", "height": "shell_visor_recess_1", "center": ["shell_depth_x / 2 - shell_visor_lip - 10 mm", 0, "shell_visor_z"], "operation": "cut", "targets": ["Part"], "name": "VisorRecess"}},
   {"command": "solid.cylinder", "params": {"diameter": "12 mm", "height": "30 mm", "base": ["-4 mm", "28 mm", "96 mm"], "axis": [0, "0.21", "0.98"], "operation": "cut", "targets": ["Part"], "name": "EarHoleL"}},
   {"command": "solid.cylinder", "params": {"diameter": "12 mm", "height": "30 mm", "base": ["-4 mm", "-28 mm", "96 mm"], "axis": [0, "-0.21", "0.98"], "operation": "cut", "targets": ["Part"], "name": "EarHoleR"}},
-  {"command": "solid.cylinder", "params": {"diameter": "print_m3_clear", "height": "14 mm", "base": ["6 mm", "80 mm", "22 mm"], "axis": [0, 1, 0], "operation": "cut", "targets": ["Part"], "name": "ArmHoleL"}},
-  {"command": "solid.cylinder", "params": {"diameter": "print_m3_clear", "height": "14 mm", "base": ["6 mm", "-94 mm", "22 mm"], "axis": [0, 1, 0], "operation": "cut", "targets": ["Part"], "name": "ArmHoleR"}},
+  {"command": "solid.cylinder", "params": {"diameter": "arms_pin_shell_hole_d", "height": "14 mm", "base": ["6 mm", "80 mm", "22 mm"], "axis": [0, 1, 0], "operation": "cut", "targets": ["Part"], "name": "ArmHoleL"}},
+  {"command": "solid.cylinder", "params": {"diameter": "arms_pin_shell_hole_d", "height": "14 mm", "base": ["6 mm", "-94 mm", "22 mm"], "axis": [0, 1, 0], "operation": "cut", "targets": ["Part"], "name": "ArmHoleR"}},
   {"command": "solid.box", "params": {"length": "100 mm", "width": "200 mm", "height": "180 mm", "center": ["-50 mm", 0, "54 mm"], "operation": "cut", "targets": ["Part"], "name": "SplitKeepFront"}},
-  {"command": "solid.box", "params": {"length": "14 mm", "width": "14 mm", "height": "3.5 mm", "center": ["48 mm", "70 mm", "10 mm"], "operation": "join", "targets": ["Part"], "name": "MountTabFL"}},
-  {"command": "solid.box", "params": {"length": "14 mm", "width": "14 mm", "height": "3.5 mm", "center": ["48 mm", "-70 mm", "10 mm"], "operation": "join", "targets": ["Part"], "name": "MountTabFR"}},
+  {"command": "solid.box", "params": {"length": "14 mm", "width": "14 mm", "height": "3.5 mm", "center": ["48 mm", "69 mm", "10 mm"], "operation": "join", "targets": ["Part"], "name": "MountTabFL"}},
+  {"command": "solid.box", "params": {"length": "14 mm", "width": "14 mm", "height": "3.5 mm", "center": ["48 mm", "-69 mm", "10 mm"], "operation": "join", "targets": ["Part"], "name": "MountTabFR"}},
   {"command": "solid.box", "params": {"length": "6 mm", "width": "9 mm", "height": "3.5 mm", "center": ["42 mm", "77.5 mm", "10 mm"], "operation": "join", "targets": ["Part"], "name": "BridgeRibFL"}},
   {"command": "solid.box", "params": {"length": "6 mm", "width": "9 mm", "height": "3.5 mm", "center": ["42 mm", "-77.5 mm", "10 mm"], "operation": "join", "targets": ["Part"], "name": "BridgeRibFR"}},
-  {"command": "solid.cylinder", "params": {"diameter": "print_m3_clear", "height": "8 mm", "base": ["48 mm", "66 mm", "6 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "MountHoleFL"}},
-  {"command": "solid.cylinder", "params": {"diameter": "print_m3_clear", "height": "8 mm", "base": ["48 mm", "-66 mm", "6 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "MountHoleFR"}}
+  {"command": "solid.cylinder", "params": {"diameter": "pelvis_insert_boss_0", "height": "7 mm", "base": ["48 mm", "66 mm", "8.25 mm"], "axis": [0, 0, 1], "operation": "join", "targets": ["Part"], "name": "MountBossFL"}},
+  {"command": "solid.cylinder", "params": {"diameter": "print_insert_hole_m3", "height": "7 mm", "base": ["48 mm", "66 mm", "7.25 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "MountInsertFL"}},
+  {"command": "solid.cylinder", "params": {"diameter": "pelvis_insert_boss_0", "height": "7 mm", "base": ["48 mm", "-66 mm", "8.25 mm"], "axis": [0, 0, 1], "operation": "join", "targets": ["Part"], "name": "MountBossFR"}},
+  {"command": "solid.cylinder", "params": {"diameter": "print_insert_hole_m3", "height": "7 mm", "base": ["48 mm", "-66 mm", "7.25 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "MountInsertFR"}}
  ]
 }

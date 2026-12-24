@@ -108,5 +108,9 @@
   "P23": {
     "name": "Lehre Distanzringe",
     "kind": "printed"
+  },
+  "P24": {
+    "name": "Armzapfen",
+    "kind": "printed"
   }
 }

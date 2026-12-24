@@ -22,29 +22,35 @@
     "kind": "generic",
     "description": "Socket cap screw ISO 4762",
     "spec": {"standard": "ISO 4762", "thread": "M3", "length_mm": 8},
-    "included_with": {"pn": "H20", "qty": 20}
+    "included_with": {"pn": "H20", "qty": 20},
+    "status": "unused",
+    "note": "replaced by H14"
   },
   "H04": {
     "name": "M3 × 10",
     "kind": "generic",
     "description": "Socket cap screw ISO 4762",
     "spec": {"standard": "ISO 4762", "thread": "M3", "length_mm": 10},
-    "included_with": {"pn": "H20", "qty": 20}
+    "included_with": {"pn": "H20", "qty": 20},
+    "status": "unused",
+    "note": "replaced by H14; the P17 test fork still takes 4 on its idler disc"
   },
   "H05": {
     "name": "M3 × 12",
     "kind": "generic",
     "description": "Socket cap screw ISO 4762",
     "spec": {"standard": "ISO 4762", "thread": "M3", "length_mm": 12},
-    "status": "open",
-    "note": "not in H20, no source yet"
+    "status": "unused",
+    "note": "replaced by H14"
   },
   "H06": {
     "name": "M3 × 16",
     "kind": "generic",
     "description": "Socket cap screw ISO 4762",
     "spec": {"standard": "ISO 4762", "thread": "M3", "length_mm": 16},
-    "included_with": {"pn": "H20", "qty": 20}
+    "included_with": {"pn": "H20", "qty": 20},
+    "status": "unused",
+    "note": "replaced by the snap pin P24"
   },
   "H08": {
     "name": "M2,5 × 8",
@@ -65,27 +71,26 @@
     "note": "the display has its own standoffs"
   },
   "H10": {
-    "name": "25T-Horn mit Mittelschraube",
+    "name": "25T-Horn",
     "kind": "exact",
     "description": "Aluminium, 20 mm",
-    "included_with": {"pn": "E01", "qty": 1},
-    "note": "check on delivery"
+    "included_with": {"pn": "E01", "qty": 1}
   },
   "H11": {
     "name": "Nylon-Scheibe M3",
     "kind": "generic",
     "description": "Between arm and shell",
     "spec": {"thread": "M3", "material": "nylon", "type": "flat washer"},
-    "status": "open",
-    "note": "no source yet"
+    "status": "unused",
+    "note": "replaced by the snap pin P24"
   },
   "H12": {
     "name": "M3 Nyloc-Mutter",
     "kind": "generic",
     "description": "ISO 10511",
     "spec": {"standard": "ISO 10511", "thread": "M3", "type": "nylon insert lock nut"},
-    "status": "open",
-    "note": "no source yet"
+    "status": "unused",
+    "note": "replaced by the snap pin P24"
   },
   "H13": {
     "name": "M3-Gewindeeinsatz 5,7 mm",
@@ -96,6 +101,29 @@
       {"supplier": "3DJake", "sku": "CNC-X001FCE4M5", "url": "https://www.3djake.de/cnc-kitchen/gewindeeinsatz-m3-standard", "pack_qty": 100, "price": "11.99", "currency": "EUR", "price_date": "2026-12-23"}
     ]
   },
+  "H14": {
+    "name": "M3 × 6",
+    "kind": "generic",
+    "description": "Pan head, Phillips",
+    "spec": {"standard": "ISO 7045", "thread": "M3", "length_mm": 6},
+    "included_with": {"pn": "E01", "qty": 9}
+  },
+  "H15": {
+    "name": "2 × 6 selbstschneidend",
+    "kind": "generic",
+    "description": "Pan head, Phillips, pointed",
+    "spec": {"standard": "ISO 7049", "thread": "ST2", "length_mm": 6},
+    "included_with": {"pn": "E01", "qty": 8}
+  },
+  "H16": {
+    "name": "3 × 5 selbstschneidend",
+    "kind": "generic",
+    "description": "Washer head, holds a disc on the idler pin",
+    "spec": {"thread": "ST3", "length_mm": 5},
+    "included_with": {"pn": "E01", "qty": 1},
+    "status": "unused",
+    "note": "the idler side runs in H01"
+  },
   "H20": {
     "name": "Schraubenset M2 / M2,5 / M3",
     "kind": "exact",
@@ -104,7 +132,7 @@
     "offers": [
       {"supplier": "Amazon.de", "sku": "B0G6Y9P378", "url": "https://www.amazon.de/dp/B0G6Y9P378", "pack_qty": 1, "price": "8.99", "currency": "EUR", "price_date": "2026-12-23"}
     ],
-    "note": "M3 x 12 missing"
+    "note": "only the M2 x 8 for the display are used"
   },
   "H90": {
     "name": "M2,5 × 12",

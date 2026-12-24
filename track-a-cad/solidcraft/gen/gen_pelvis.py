@@ -192,6 +192,11 @@ def main():
         "print.clearance",
         "print.insert_hole_m3",
         "print.m2_clear",
+        "print.m3_clear",
+        "fasteners.m2_grip",
+        "fasteners.m2_head_d",
+        "fasteners.m3_grip",
+        "fasteners.m3_head_d",
     ]
     params += [k for k in pocket_params() + PAD_PARAMS if k not in params]
     params += [f"pelvis.inserts[{i}][{j}]" for i in range(8) for j in range(2)]
@@ -326,7 +331,7 @@ def main():
                 [f"{sg}pelvis_edge_rib_x", 0, f"T + {h}/2"],
             )
         )
-    # inserts[0..3]: P08 shell tabs; inserts[4..7]: P07 deck standoffs (main board envelope), board mounting open (PD-4)
+    # inserts[0..3]: shell screws from below, the inserts sit in the P08 tabs; inserts[4..7]: P07 feet
     for i in range(8):
         st.append(
             cyl(
@@ -378,6 +383,19 @@ def main():
                     "cut",
                 )
             )
+            st.append(
+                cyl(
+                    f"YawM2Head{gy}{n}",
+                    "fasteners_m2_head_d",
+                    "T - fasteners_m2_grip + 1 mm",
+                    [
+                        "-servo_mount_grid_axis_offset - servo_mount_grid_top_0",
+                        f"{y0} {yexp}",
+                        "-1 mm",
+                    ],
+                    "cut",
+                )
+            )
         st.append(
             box(
                 f"CablePass{n}",
@@ -420,7 +438,20 @@ def main():
                     op="cut",
                 )
             )
-    for i in range(8):
+    top = "T + pelvis_insert_boss_1"
+    for i in range(4):
+        at = [f"pelvis_inserts_{i}_0", f"pelvis_inserts_{i}_1", "-1 mm"]
+        st += [
+            cyl(f"ShellScrew{i}", "print_m3_clear", f"{top} + 2 mm", at, "cut"),
+            cyl(
+                f"ShellHead{i}",
+                "fasteners_m3_head_d",
+                f"{top} - fasteners_m3_grip + 1 mm",
+                at,
+                "cut",
+            ),
+        ]
+    for i in range(4, 8):
         st.append(
             cyl(
                 f"InsertHole{i}",
@@ -435,6 +466,28 @@ def main():
             "name": "yaw servo with horn drops into each pocket onto its lands",
             "kind": "clear",
             "steps": [step for y in ("hs", "-hs") for step in servo_seat_check(y)],
+        },
+        {
+            "name": "shell screws reach the shell tabs from below",
+            "kind": "clear",
+            "steps": [
+                {
+                    "command": "solid.cylinder",
+                    "params": {
+                        "diameter": d,
+                        "height": h,
+                        "base": [f"pelvis_inserts_{i}_0", f"pelvis_inserts_{i}_1", 0],
+                        "axis": [0, 0, 1],
+                        "operation": "cut",
+                        "targets": ["Part"],
+                    },
+                }
+                for i in range(4)
+                for d, h in (
+                    ("3 mm", top),
+                    ("5.6 mm", f"{top} - fasteners_m3_grip"),
+                )
+            ],
         },
     ]
     rec = {

@@ -477,19 +477,29 @@ class AssemblyBuilder:
             z_a = arms.get("z_mount", 22.0)
             fwd = math.radians(arms.get("rest_fwd_deg", 28.0))
             cf, sf = math.cos(fwd), math.sin(fwd)
+            half = arms["pin"]["thickness"] / 2
             for side, prefix in ((1, "l"), (-1, "r")):
                 # P12_arm is built flat on XY (-Y = paw down, +Z = outer dome); z_local must point outward (+Y left, -Y right)
-                xyaxes = (
-                    fmt_vec(-cf, 0.0, sf, sf, 0.0, cf)
-                    if side > 0
-                    else fmt_vec(cf, 0.0, -sf, sf, 0.0, cf)
-                )
+                along = fmt_vec(-side * cf, 0.0, side * sf)
+                xyaxes = f"{along} {fmt_vec(sf, 0.0, cf)}"
                 self.add_mesh(
                     "torso",
                     f"{prefix}_P12_arm",
                     "P12_arm",
                     [6.0, side * 89.0, z_a],
                     xyaxes=xyaxes,
+                )
+                # The pin's +Y is the head, pointing outward; its prongs spread along the arm's x.
+                self.add_mesh(
+                    "torso",
+                    f"{prefix}_P24_arm_pin",
+                    "P24_arm_pin",
+                    [
+                        6.0 + half * sf,
+                        side * (89.0 + arms["pin"]["seat"]),
+                        z_a + half * cf,
+                    ],
+                    xyaxes=f"{along} 0 {side} 0",
                 )
         if tail.get("enabled"):
             z_t = tail.get("z_mount", 24.0)

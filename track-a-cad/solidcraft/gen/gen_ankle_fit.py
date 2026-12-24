@@ -35,10 +35,7 @@ def main():
     foot = json.loads((RECIPES / "P06_foot.json").read_text())
     steps = foot["steps"]
     horn = steps[index_of(steps, "TabHornBox") : index_of(steps, "BearingBoss")]
-    drive_cuts = steps[
-        index_of(steps, "HornBolt") : index_of(steps, "HornHeadRecess") + 1
-    ]
-    drive_cuts[-1]["params"]["height"] = "py1 - bolt_face + 1 mm"
+    drive_cuts = steps[index_of(steps, "HornBolt") : index_of(steps, "HornHeads") + 1]
 
     override = {
         "horn_seat_y": "servo_measured_mount_land_span/2 + servo_measured_drive_disc_over_land",

@@ -110,17 +110,10 @@ def check_idler(cfg):
     inner = local_half + foot["bearing_servo_gap"]
     overlap = max(0, min(face, inner + bearing["width"]) - max(local_half, inner))
     near("fork pin engagement", overlap, bearing["width"], 0)
-    foot_grip = (
-        cfg["link"]["clevis_inner"] / 2
-        + foot["tab_wall"]
-        - foot["horn_head_recess"]
-        - face
-    )
     disc = cfg["disc_fork"]
-    length = foot["horn_screw_length"]
+    length = cfg["fasteners"]["m3_length"]
     for parts, screw, grip in (
-        ("P06 horn", length, foot_grip),
-        ("P02-P05 horn", length, cfg["joint_fork"]["horn_grip"]),
+        ("P02-P06 horn", length, cfg["joint_fork"]["horn_grip"]),
         ("P17 drive disc", length, disc["drive_grip"]),
         ("P17 idler disc", disc["idler_screw_length"], disc["idler_grip"]),
     ):
