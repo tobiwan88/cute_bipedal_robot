@@ -6,7 +6,7 @@
             "display.window[0]", "display.window[1]", "display.mount_offset_y", "display.depth",
             "display.gap", "display.plate", "shell.depth_x", "shell.visor_lip", "shell.visor_z"],
  "derived": [
-  ["deck_w", "2 * (ears_bridge_leg_y + 3.5 mm)", "deck width (y) supporting P07b_ear_bridge outside mainboard J_DISP"],
+  ["deck_w", "2 * (ears_bridge_leg_y + 4.0 mm)", "deck width (y) supporting P07b_ear_bridge outside mainboard J_DISP"],
   ["lcd_hy", "display_mount_grid_0 / 2", "LCD mount half-span (y)"],
   ["lcd_hz", "display_mount_grid_1 / 2", "LCD mount half-span (z)"],
   ["lcd_x", "shell_depth_x / 2 - shell_visor_lip - display_gap - display_depth - display_plate / 2", "plate centre (x)"],
