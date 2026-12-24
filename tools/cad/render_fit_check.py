@@ -290,14 +290,13 @@ def ankle():
 
     part("P17")
     joint()
-    drive((0, fork_out - 5, axis_z), BACK, 3, 6, 24, 0.8)
     for x, z in SQUARE:
         drive((x, fork_out, axis_z + z), BACK, 3, 6, 9, 0.6)
     shot(
         "fit_p17_drive",
         42,
         19,
-        {"first": (0, fork_out + 45, axis_z - 1)},
+        None,
         (0, fork_out - 2, axis_z + 2),
         112,
     )

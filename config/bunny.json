@@ -45,7 +45,7 @@
   },
   "fit": {"increment": 0.1},
   "idler_bearing": {"model": "MF106ZZ", "bore": 6.0, "od": 10.0, "width": 3.0, "flange_d": 11.2, "flange_thickness": 0.6},
-  "print": {"clearance": 0.2, "wall": 3.5, "wire_channel": 10.0, "insert_hole_m3": 4.2, "m3_clear": 3.4, "m2_clear": 2.4,
+  "print": {"clearance": 0.2, "wall": 3.5, "wire_channel": 10.0, "insert_hole_m3": 4.4, "m3_clear": 3.4, "m2_clear": 2.4,
             "bearing_seat_d": 10.1, "m5_clear": 5.5, "m8_clear": 8.6, "m8_nut_af": 13.3, "m8_nut_h": 6.5,
             "line_width": 0.45, "overhang_max_deg": 45.0, "slide_clearance": 0.15, "screw_slide_clear": 3.4, "screw_locate_d": 3.2, "friction_plug": 0.05, "m3_nyloc_pocket": [5.9, 4.2],
             "_line_width": "extrusion line width of the P1S 0.4 profile; shell.wall = 4 lines (D47). overhang_max_deg: steepest unsupported overhang from vertical (head checks). slide_clearance: per side for a printed pin turning in a printed bore (ear hub 8.0 in 8.3). screw_slide_clear: bore a screw turns in (= m3_clear, arm axle). screw_locate_d: bore that centres an M3 screw (arm boss). friction_plug: interference per side of a printed push-on fit (ear D-spigot, break-away). m3_nyloc_pocket: [across flats, depth] of the hex pocket for an M3 nyloc nut (nut size UNVERIFIED until measured on the fit coupon P13). D48",
@@ -65,7 +65,7 @@
               "_doc": "Rows on the bed. R reflects the oriented left mesh. A trailing * requests an outer brim.",
               "filament": {"PETG": "Bambu PETG Matte @BBL P1P 0.4 nozzle", "PLA": "Bambu PLA Matte @BBL P1S 0.4 nozzle"},
               "quality": {
-                "plates": ["petg_15_fit", "petg_15_ankle_fit", "petg_15_small", "petg_15_support_left", "petg_15_support_right", "petg_15_feet", "petg_15_carrier",
+                "plates": ["petg_15_retest", "petg_15_fit", "petg_15_ankle_fit", "petg_15_small", "petg_15_support_left", "petg_15_support_right", "petg_15_feet", "petg_15_carrier",
                            "pla_2w5_ears", "pla_3w15_small", "pla_4w15_shell_front", "pla_4w15_shell_rear"],
                 "process": {"PLA": "0.16mm High Quality @BBL X1C"},
                 "speeds": {
@@ -80,7 +80,8 @@
                 }
               },
               "plates": {
-                "petg_15_fit": ["P20 P19 P18 P21", "P16 P22", "P23"],
+                "petg_15_retest": ["P22", "P23"],
+        "petg_15_fit": ["P20 P19 P18 P21", "P16"],
                 "petg_15_ankle_fit": ["P17"],
                 "petg_50_hip": ["P02L P02R"],
                 "petg_15_hip_roll*": ["P03L P03R"],
@@ -132,7 +133,7 @@
                  "_doc": "P02-P06 servo forks: horn seat at half the measured pin-to-horn span, bearing nose from outside, pin slot open upward. lobe_r keeps the thigh clear of the roll servo down to -25 deg roll. horn_grip = plastic under the M3x6 head, 2.5 mm thread stays for the 2.5 mm disc. All flares are 45 deg so the fork prints lying down without support."},
   "fasteners": {"m3_length": 6.0, "m3_grip": 3.0, "m3_head_d": 6.2, "m2_length": 6.0, "m2_grip": 3.0, "m2_head_d": 4.4,
                 "_doc": "Every screw is one of the two supplied with each ST3215: M3x6 pan head (9 pcs) and 2x6 self-tapping (8 pcs). grip = plastic under the head, so 3 mm stay for the insert or the servo housing; thicker walls get a counterbore of head_d. Servo discs use joint_fork.horn_grip. The display alone keeps M2x8 machine screws in its own standoffs."},
-  "disc_fork": {"disc_d": 19.2, "drive_grip": 3.5, "idler_grip": 7.9, "idler_screw_length": 10, "ring_min": 3.4, "ring_step": 0.2, "sprue": 3.0,
+  "disc_fork": {"disc_d": 19.2, "drive_grip": 3.5, "idler_grip": 7.9, "idler_screw_length": 10, "ring_min": 2.4, "ring_step": 0.2, "sprue": 3.0,
                 "_doc": "Forks screwed to both servo discs. grip = screw head seat to disc face: M3x6 into the 2.5 mm drive disc, M3x10 into the 2.2 mm idler disc without passing through it."},
   "hip_yaw_bracket": {"cheek_y": 11.5, "m2_head_gap": 3.0, "plate_gap": 1.0},
   "hip_roll_bracket": {"rear_plate": 5.5},

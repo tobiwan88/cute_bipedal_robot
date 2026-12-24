@@ -299,7 +299,6 @@ STEPS: list[dict] = [
         "tags": {"one": "1 Kerbe"},
         "take": ["Servo ohne Ring P21", "2 Scheiben", "Ring mit 1 Kerbe"],
         "do": "Scheiben auf beide Seiten. Ring auf den Stift der Buchsenseite.",
-        "note": "Mittelschrauben noch weglassen.",
     },
     {
         "title": "In die Gabel schieben",
@@ -314,9 +313,8 @@ STEPS: list[dict] = [
     {
         "title": "Antriebsseite schrauben",
         "pic": "fit_p17_drive",
-        "tags": {"first": "zuerst"},
-        "take": ["5 Schrauben M3 × 6", "Kreuz PH1"],
-        "do": "Erst die Mitte, dann 4 außen.",
+        "take": ["4 Schrauben M3 × 6", "Kreuz PH1"],
+        "do": "4 Schrauben durch die Gabel in die Scheibe.",
         "note": "Nur handfest.",
     },
     {
@@ -501,7 +499,7 @@ def build() -> str:
             "Servokabel",
             "1 Lager MF106ZZ",
             "3 Einsätze M3",
-            "5 Schrauben M3 × 6",
+            "4 Schrauben M3 × 6",
             f"4 Schrauben {IDLER}",
             "1 Schraube 2 × 6",
             "Display",
