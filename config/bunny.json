@@ -65,7 +65,7 @@
               "_doc": "Rows on the bed. R reflects the oriented left mesh. A trailing * requests an outer brim.",
               "filament": {"PETG": "Bambu PETG Matte @BBL P1P 0.4 nozzle", "PLA": "Bambu PLA Matte @BBL P1S 0.4 nozzle"},
               "quality": {
-                "plates": ["petg_15_gauges", "petg_15_electronics_fit", "petg_15_ankle_fit", "petg_15_servo_fit", "petg_15_small", "petg_15_support_left", "petg_15_support_right", "petg_15_feet", "petg_15_carrier",
+                "plates": ["petg_15_fit", "petg_15_ankle_fit", "petg_15_small", "petg_15_support_left", "petg_15_support_right", "petg_15_feet", "petg_15_carrier",
                            "pla_2w5_ears", "pla_3w15_small", "pla_4w15_shell_front", "pla_4w15_shell_rear"],
                 "process": {"PLA": "0.16mm High Quality @BBL X1C"},
                 "speeds": {
@@ -80,11 +80,8 @@
                 }
               },
               "plates": {
-                "petg_15_gauges": ["P18 P22"],
-                "petg_15_electronics_fit": ["P19 P20 P21"],
+                "petg_15_fit": ["P20 P19 P18 P21", "P16 P22", "P23"],
                 "petg_15_ankle_fit": ["P17"],
-                "petg_15_disc_spacers": ["P23"],
-                "petg_15_servo_fit": ["P16"],
                 "petg_50_hip": ["P02L P02R"],
                 "petg_15_hip_roll*": ["P03L P03R"],
                 "petg_15_pelvis": ["P01"],
