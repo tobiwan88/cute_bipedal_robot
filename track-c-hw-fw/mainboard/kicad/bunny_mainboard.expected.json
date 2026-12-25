@@ -1,5 +1,5 @@
 {
-  "_note": "Approved pin-level intent for bunny_mainboard.kicad_sch (Rev 2, post-EE review).",
+  "_note": "Pin-level intent for bunny_mainboard.kicad_sch (Rev 3): Rev 2 with J_BUS_R as 2-pin connector, 1 = GND, 2 = DATA.",
   "nets": {
     "3V3_BRD": [
       "C_DISP.1",
@@ -71,7 +71,7 @@
       "U_TX_BUF.1"
     ],
     "BUS_R_DATA": [
-      "J_BUS_R.1",
+      "J_BUS_R.2",
       "R_BUS_R.2",
       "R_PU_R.2",
       "U_RX_BUF.5"
@@ -230,7 +230,7 @@
       "D_LED2.1",
       "D_TVS.2",
       "J_BUS_L.2",
-      "J_BUS_R.2",
+      "J_BUS_R.1",
       "J_DBG.2",
       "J_DEVKIT_A.29",
       "J_DEVKIT_B.1",
@@ -339,9 +339,6 @@
     ],
     "NC_J_BUS_L_3": [
       "J_BUS_L.3"
-    ],
-    "NC_J_BUS_R_3": [
-      "J_BUS_R.3"
     ],
     "NC_J_DEVKIT_A_2": [
       "J_DEVKIT_A.2"

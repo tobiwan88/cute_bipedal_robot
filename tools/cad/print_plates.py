@@ -105,6 +105,7 @@ def slice_plate(key, rows, td):
         enable_prime_tower="0",
         brim_type="outer_only" if key.endswith("*") else "auto_brim",
         enable_support=str(int(mode != "off")),
+        **PLAN["process"],
     )
     if key.endswith("*"):
         process["brim_width"] = str(PLAN["brim_mm"])

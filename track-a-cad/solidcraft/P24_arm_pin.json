@@ -1,7 +1,7 @@
 {
  "part": "P24_arm_pin",
  "doc": "Snap pin that carries P12_arm. Frame: head seat at y = 0, prongs along -Y, prints flat. Push through arm and shell until the barbs click; squeeze them from inside to remove.",
- "params": ["arms.pin.width", "arms.pin.thickness", "arms.pin.grip_width", "arms.pin.barb", "arms.pin.tip", "arms.pin.slit", "arms.pin.head[0]", "arms.pin.head[1]", "arms.pin.seat", "arms.pin.gap", "arms.pin.play", "shell.wall"],
+ "params": ["arms.pin.width", "arms.pin.thickness", "arms.pin.grip_width", "arms.pin.barb", "arms.pin.tip", "arms.pin.slit", "arms.pin.head[0]", "arms.pin.head[1]", "arms.pin.seat", "arms.pin.gap", "arms.pin.play", "arms.pin.slot_play", "shell.wall"],
  "derived": [
   ["wall_out", "arms_pin_seat + arms_pin_gap", "shell outer face"],
   ["lock", "wall_out + shell_wall + arms_pin_play", "barb face behind the shell"],
@@ -18,5 +18,6 @@
   ]}},
   {"command": "sketch.finish", "params": {}},
   {"command": "solid.extrude", "params": {"sketch": "PinSk", "distance": "arms_pin_thickness", "operation": "new", "body_name": "Part", "name": "Pin"}}
- ]
+ ],
+ "gaps": [{"name": "prongs bend through the arm slot within 2.1 % PETG strain", "value": "0.021*(lock - 1.5 mm)^2/(1.5*(arms_pin_width - arms_pin_slit)/2)", "min": "(arms_pin_barb - arms_pin_width - arms_pin_slot_play)/2"}]
 }

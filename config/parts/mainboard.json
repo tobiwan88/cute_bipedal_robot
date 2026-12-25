@@ -8,25 +8,28 @@
       {"pn": "B03", "qty": 1, "refdes": ["U_INA226"]},
       {"pn": "B04", "qty": 1, "refdes": ["U_IMU"]},
       {"pn": "B05", "qty": 2, "refdes": ["U_TX_BUF", "U_RX_BUF"]},
-      {"pn": "B06", "qty": 1, "refdes": ["Q_LOAD"]},
+      {"pn": "B42", "qty": 1, "refdes": ["Q_LOAD"]},
       {"pn": "B07", "qty": 2, "refdes": ["Q_EN", "Q_BUZ"]},
       {"pn": "B08", "qty": 1, "refdes": ["D_TVS"]},
       {"pn": "B09", "qty": 3, "refdes": ["D_REV", "D_5V", "D_FREEWHEEL"]},
       {"pn": "B10", "qty": 2, "refdes": ["D_BUZ", "D_OC"]},
       {"pn": "B11", "qty": 1, "refdes": ["D_GZ"]},
-      {"pn": "B12", "qty": 2, "refdes": ["D_LED1", "D_LED2"]},
+      {"pn": "B12", "qty": 1, "refdes": ["D_LED1"]},
+      {"pn": "B50", "qty": 1, "refdes": ["D_LED2"]},
       {"pn": "B13", "qty": 1, "refdes": ["F2"]},
       {"pn": "B14", "qty": 1, "refdes": ["F_EXT"]},
-      {"pn": "B15", "qty": 2, "refdes": ["L_5V", "L_4V"]},
+      {"pn": "B43", "qty": 2, "refdes": ["L_5V", "L_4V"]},
       {"pn": "B16", "qty": 1, "refdes": ["R_SHUNT"]},
-      {"pn": "B17", "qty": 1, "step": "7", "refdes": ["C_BULK"]},
+      {"pn": "B44", "qty": 1, "refdes": ["C_BULK"]},
       {"pn": "B18", "qty": 1, "refdes": ["BZ1"]},
       {"pn": "B19", "qty": 1, "refdes": ["J_DISP"]},
       {"pn": "B20", "qty": 1, "refdes": ["J_QWIIC"]},
-      {"pn": "B21", "qty": 2, "step": "5", "refdes": ["J_BUS_L", "J_BUS_R"]},
-      {"pn": "B22", "qty": 3, "step": "3", "refdes": ["J_EAR_L", "J_EAR_R", "J_DBG"]},
-      {"pn": "B23", "qty": 1, "step": "4", "refdes": ["J_EXT"]},
-      {"pn": "B24", "qty": 2, "step": "6", "refdes": ["J_DEVKIT_A", "J_DEVKIT_B"]},
+      {"pn": "B45", "qty": 1, "refdes": ["J_BUS_L"]},
+      {"pn": "B46", "qty": 1, "refdes": ["J_BUS_R"]},
+      {"pn": "B22", "qty": 2, "refdes": ["J_EAR_L", "J_EAR_R"]},
+      {"pn": "B47", "qty": 1, "refdes": ["J_DBG"]},
+      {"pn": "B48", "qty": 1, "refdes": ["J_EXT"]},
+      {"pn": "B49", "qty": 2, "refdes": ["J_DEVKIT_A", "J_DEVKIT_B"]},
       {"pn": "B25", "qty": 1, "refdes": ["SW_USR"]},
       {"pn": "B26", "qty": 8, "refdes": ["C_IN5A", "C_IN5B", "C_OUT5A", "C_OUT5B", "C_IN4A", "C_IN4B", "C_OUT4A", "C_OUT4B"]},
       {"pn": "B27", "qty": 2, "refdes": ["C_LDO_IN", "C_LDO_OUT"]},
@@ -118,8 +121,8 @@
       {"supplier": "JLCPCB", "sku": "C5370996", "url": "https://jlcpcb.com/partdetail/C5370996", "pack_qty": 1, "price": "0.4151", "currency": "USD", "price_date": "2026-12-23"}
     ],
     "included_with": {"pn": "E06"},
-    "status": "open",
-    "note": "C5370996 is made by TECH PUBLIC, not Infineon: confirm the P-FET"
+    "status": "unused",
+    "note": "Rev 2 board only"
   },
   "B07": {
     "name": "2N7002",
@@ -199,7 +202,6 @@
     "manufacturer": "RUILON(Shenzhen Ruilongyuan Elec)",
     "mpn": "SMD1812P200TF16",
     "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_RUILON-Shenzhen-Ruilongyuan-Elec-SMD1812P200TF16_C20812.pdf",
-    "model": null,
     "offers": [
       {"supplier": "JLCPCB", "sku": "C20812", "url": "https://jlcpcb.com/partdetail/C20812", "pack_qty": 1, "price": "0.1143", "currency": "USD", "price_date": "2026-12-23"}
     ],
@@ -228,7 +230,9 @@
     "offers": [
       {"supplier": "JLCPCB", "sku": "C396425", "url": "https://jlcpcb.com/partdetail/C396425", "pack_qty": 1, "price": "0.1965", "currency": "USD", "price_date": "2026-12-23"}
     ],
-    "included_with": {"pn": "E06"}
+    "included_with": {"pn": "E06"},
+    "status": "unused",
+    "note": "Rev 2 board only"
   },
   "B16": {
     "name": "2mOhm 2512 3W",
@@ -251,8 +255,8 @@
     "offers": [
       {"supplier": "DigiKey", "sku": "EEU-FM1E471", "url": "https://www.digikey.be/en/products/detail/panasonic-industry/EEU-FM1E471/613749", "pack_qty": 1, "price": "0.80", "currency": "EUR", "price_date": "2026-12-23"}
     ],
-    "status": "open",
-    "note": "price from a search snippet; schematic field C970707 is an SMD part of another maker"
+    "status": "unused",
+    "note": "Rev 2 board only"
   },
   "B18": {
     "name": "MLT-5020",
@@ -273,7 +277,6 @@
     "manufacturer": "JST",
     "mpn": "B8B-PH-SM4-TB(LF)(SN)",
     "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2004071010_JST-B8B-PH-SM4-TB-LF-SN_C495548.pdf",
-    "model": null,
     "offers": [
       {"supplier": "JLCPCB", "sku": "C495548", "url": "https://jlcpcb.com/partdetail/C495548", "pack_qty": 1, "price": "0.586", "currency": "USD", "price_date": "2026-12-23"}
     ],
@@ -300,17 +303,20 @@
     "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_JST-B3B-XH-A-LF-SN_C144394.pdf",
     "offers": [
       {"supplier": "JLCPCB", "sku": "C144394", "url": "https://jlcpcb.com/partdetail/C144394", "pack_qty": 1, "price": "0.0477", "currency": "USD", "price_date": "2026-12-23"}
-    ]
+    ],
+    "status": "unused",
+    "note": "Rev 2 board only"
   },
   "B22": {
     "name": "Stiftleiste 1×3, 2,54 mm",
     "kind": "generic",
-    "description": "Ear PWM headers + 3-pin debug header",
+    "description": "Ear PWM headers, THT, soldered by JLCPCB",
     "spec": {"rows": 1, "pins": 3, "pitch_mm": 2.54, "type": "male header, vertical THT"},
     "datasheet": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2201121800_XFCN-PZ254V-11-03P_C2937625.pdf",
     "offers": [
       {"supplier": "JLCPCB", "manufacturer": "XFCN", "mpn": "PZ254V-11-03P", "sku": "C2937625", "url": "https://jlcpcb.com/partdetail/C2937625", "pack_qty": 1, "price": "0.0189", "currency": "USD", "price_date": "2026-12-23"}
-    ]
+    ],
+    "included_with": {"pn": "E06"}
   },
   "B23": {
     "name": "Stiftleiste 2×8, 2,54 mm",
@@ -320,7 +326,9 @@
     "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2003191006_XFCN-PZ254V-12-16P_C492425.pdf",
     "offers": [
       {"supplier": "JLCPCB", "manufacturer": "XFCN", "mpn": "PZ254V-12-16P", "sku": "C492425", "url": "https://jlcpcb.com/partdetail/C492425", "pack_qty": 1, "price": "0.0987", "currency": "USD", "price_date": "2026-12-23"}
-    ]
+    ],
+    "status": "unused",
+    "note": "Rev 2 board only"
   },
   "B24": {
     "name": "Buchsenleiste 1×40, auf 31 gekürzt",
@@ -329,7 +337,9 @@
     "spec": {"rows": 1, "pins": 31, "pitch_mm": 2.54, "type": "female header, vertical THT"},
     "offers": [
       {"supplier": "BerryBase", "manufacturer": "BerryBase", "mpn": "FEMH-1X40P", "sku": "FEMH-1X40P", "url": "https://www.berrybase.de/buchsenleiste-1x-40-polig-rm-2-54-gerade", "pack_qty": 1, "price": "0.35", "currency": "EUR", "price_date": "2026-12-23"}
-    ]
+    ],
+    "status": "unused",
+    "note": "Rev 2 board only"
   },
   "B25": {
     "name": "TS-1187A-B-A-B",
@@ -366,10 +376,10 @@
     "included_with": {"pn": "E06"}
   },
   "B28": {
-    "name": "1uF 16V X7R",
+    "name": "1uF 16V X5R",
     "kind": "generic",
     "description": "IMU VDD bulk bypass",
-    "spec": {"package": "0603", "capacitance": "1uF", "voltage_min": "16V", "dielectric": "X7R"},
+    "spec": {"package": "0603", "capacitance": "1uF", "voltage_min": "16V", "dielectric": "X5R"},
     "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL10A105KB8NNNC_C15849.pdf",
     "offers": [
       {"supplier": "JLCPCB", "manufacturer": "Samsung Electro-Mechanics", "mpn": "CL10A105KB8NNNC", "sku": "C15849", "url": "https://jlcpcb.com/partdetail/C15849", "pack_qty": 1, "price": "0.0087", "currency": "USD", "price_date": "2026-12-23"}
@@ -511,11 +521,120 @@
   "B41": {
     "name": "0R (DNP)",
     "kind": "generic",
-    "description": "DNP jumpers: JP_OC (wired-AND HW OC via D_OC), JP_EAR5V (5V ears)",
+    "description": "DNP jumpers: JP_OC (wired-AND HW OC via D_OC), JP_EAR5V (leave open with both converters fitted to avoid tying their outputs together)",
     "spec": {"package": "0603", "resistance": "0R"},
     "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2411221126_UNI-ROYAL-Uniroyal-Elec-0603WAF0000T5E_C21189.pdf",
     "offers": [
       {"supplier": "JLCPCB", "manufacturer": "UNI-ROYAL(Uniroyal Elec)", "mpn": "0603WAF0000T5E", "sku": "C21189", "url": "https://jlcpcb.com/partdetail/C21189", "pack_qty": 1, "price": "0.002", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B42": {
+    "name": "AOD403",
+    "kind": "exact",
+    "description": "-30V P-FET load switch, 8 mOhm max at -10V, Vgs +-25V (SERVO_EN)",
+    "manufacturer": "Alpha & Omega Semiconductor",
+    "mpn": "AOD403",
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_1811071514_Alpha---Omega-Semicon-AOD403_C28969.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C28969", "url": "https://jlcpcb.com/partdetail/C28969", "pack_qty": 1, "price": "0.4528", "currency": "USD", "price_date": "2026-12-25"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B43": {
+    "name": "6.8uH 3A",
+    "kind": "exact",
+    "description": "6.8uH shielded power inductor for TPS62933 bucks",
+    "manufacturer": "Sunlord",
+    "mpn": "SWPA6045S6R8MT",
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2310251551_Sunlord-SWPA6045S6R8MT_C57254.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C57254", "url": "https://jlcpcb.com/partdetail/C57254", "pack_qty": 1, "price": "0.086", "currency": "USD", "price_date": "2026-12-25"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B44": {
+    "name": "Hybrid-Elko 470 µF / 25 V, SMD",
+    "kind": "exact",
+    "description": "Bulk cap after Q_LOAD, D10x10.5, 20 mOhm, 2.8 A ripple",
+    "manufacturer": "Rubycon",
+    "mpn": "25PJV470MSPA10X10.5",
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_1912111437_Rubycon-25PJV470MSPA10X10-5_C239327.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C239327", "url": "https://jlcpcb.com/partdetail/C239327", "pack_qty": 1, "price": "0.6832", "currency": "USD", "price_date": "2026-12-25"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B45": {
+    "name": "XH-Stecker 3-polig, SMD",
+    "kind": "exact",
+    "description": "J_BUS_L, vertical, solder tabs",
+    "manufacturer": "Megastar",
+    "mpn": "ZX-XH2.54-3PLT",
+    "datasheet": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2306191415_Megastar-ZX-XH2-54-3PLT_C7429681.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C7429681", "url": "https://jlcpcb.com/partdetail/C7429681", "pack_qty": 1, "price": "0.0831", "currency": "USD", "price_date": "2026-12-25"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B46": {
+    "name": "XH-Stecker 2-polig, SMD",
+    "kind": "exact",
+    "description": "J_BUS_R, vertical, solder tabs; pin order reversed against J_BUS_L",
+    "manufacturer": "Megastar",
+    "mpn": "ZX-XH2.54-2PLT",
+    "datasheet": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2306191415_Megastar-ZX-XH2-54-2PLT_C7429680.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C7429680", "url": "https://jlcpcb.com/partdetail/C7429680", "pack_qty": 1, "price": "0.0764", "currency": "USD", "price_date": "2026-12-25"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B47": {
+    "name": "JST PH 3-polig, SMD",
+    "kind": "exact",
+    "description": "J_DBG, vertical, solder tabs",
+    "manufacturer": "JST",
+    "mpn": "B3B-PH-SM4-TB(LF)(SN)",
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_JST-B3B-PH-SM4-TB-LF-SN_C160353.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C160353", "url": "https://jlcpcb.com/partdetail/C160353", "pack_qty": 1, "price": "0.2513", "currency": "USD", "price_date": "2026-12-25"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B48": {
+    "name": "Wannenstecker 2×8, 2,54 mm, SMD",
+    "kind": "exact",
+    "description": "J_EXT, shrouded and keyed, 8.9 mm high",
+    "manufacturer": "hanxia",
+    "mpn": "HX JN2.54-2x8P TP H8.9",
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2408301019_hanxia-HX-JN2-54-2x8P-TP-H8-9_C41376031.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C41376031", "url": "https://jlcpcb.com/partdetail/C41376031", "pack_qty": 1, "price": "0.2996", "currency": "USD", "price_date": "2026-12-25"}
+    ],
+    "included_with": {"pn": "E06"}
+  },
+  "B49": {
+    "name": "Buchsenleiste 1×31, 2,54 mm",
+    "kind": "exact",
+    "description": "DevKit sockets (33.02mm row pitch), THT, 8.5 mm high, soldered by JLCPCB",
+    "manufacturer": "YIXINYING",
+    "mpn": "YXY-PM2.54-1X31PIN-DIP-H8.5Y",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C56435455", "url": "https://jlcpcb.com/partdetail/C56435455", "pack_qty": 1, "price": "0.2192", "currency": "USD", "price_date": "2026-12-25"}
+    ],
+    "included_with": {"pn": "E06"},
+    "status": "open",
+    "note": "only 80 pcs in stock on 2026-12-25, no datasheet listed"
+  },
+  "B50": {
+    "name": "19-217/GHC-YR1S2/6T",
+    "kind": "exact",
+    "description": "Green status LED D_LED2",
+    "manufacturer": "Everlight",
+    "mpn": "19-217/GHC-YR1S2/6T",
+    "datasheet": "https://www.everlighteurope.com/custom/files/datasheets/DSE-0025583.pdf",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C2986059", "url": "https://jlcpcb.com/partdetail/C2986059", "pack_qty": 1, "price": "0.0169", "currency": "USD", "price_date": "2026-12-25"}
     ],
     "included_with": {"pn": "E06"}
   }

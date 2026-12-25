@@ -273,8 +273,70 @@ def carrier():
         )
 
 
+def ear_servo():
+    params = [
+        "print.wall",
+        "fit.increment",
+        "ears.servo[0]",
+        "ears.servo[1]",
+        "ears.servo_press_clearance",
+        "ears.servo_ear_pitch",
+        "ears.servo_screw_d",
+        "servo_dm_s0020.ear_span",
+    ]
+    derived = [
+        [
+            "pitch",
+            "ears_servo_1 + 2*ears_servo_press_clearance + fit_increment + 2*print_wall",
+        ],
+        ["strip_y", "servo_dm_s0020_ear_span + 2*print_wall"],
+        ["bar_t", "4 mm"],
+        ["ear_hp", "ears_servo_ear_pitch / 2"],
+    ]
+    steps = [box("Strip", ["3*pitch", "strip_y", "bar_t"], [0, 0, "bar_t/2"])]
+    for i in range(-1, 2):
+        x = f"{i}*pitch"
+        px = f"ears_servo_1 + 2*ears_servo_press_clearance + ({i})*fit_increment"
+        py = f"ears_servo_0 + 2*ears_servo_press_clearance + ({i})*fit_increment"
+        steps.extend(
+            [
+                box(
+                    f"Pocket{i + 2}", [px, py, "bar_t + 2 mm"], [x, 0, "bar_t/2"], True
+                ),
+                drill(
+                    f"ScrewP{i + 2}",
+                    "ears_servo_screw_d",
+                    [x, "ear_hp", "-1 mm"],
+                    "bar_t + 2 mm",
+                ),
+                drill(
+                    f"ScrewN{i + 2}",
+                    "ears_servo_screw_d",
+                    [x, "-ear_hp", "-1 mm"],
+                    "bar_t + 2 mm",
+                ),
+            ]
+        )
+    steps.append(
+        box(
+            "LargestEnd",
+            ["print_wall", "print_wall", "bar_t + 2 mm"],
+            ["3*pitch/2", "strip_y/2", "bar_t/2"],
+            True,
+        )
+    )
+    write(
+        "P25_ear_servo_fit",
+        "Three ascending DM-S0020 press-fit pockets (-0.1, 0, +0.1 mm total around P07b nominal) with M1.4 pilot holes at 18.5 mm pitch. Notch marks the loosest pocket.",
+        params,
+        derived,
+        steps,
+    )
+
+
 if __name__ == "__main__":
     bearings()
     spacers()
     fasteners()
     carrier()
+    ear_servo()

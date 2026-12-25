@@ -6,11 +6,11 @@
   "f1_a": 15.0,
   "f2_a": 2.0,
   "shunt": {"ohm": 0.002, "rated_w": 3.0, "ina_full_scale_v": 0.08192, "ina_lsb_v": 2.5e-6, "source": "P INA226 SBOS547C"},
-  "fet": {"rds_on_ohm": 0.002, "vgs_max_v": 20.0, "vgs_source": "P references/sqjq141el-datasheet.pdf p1: VGS +-20 V, RDS(on) 2.0 mOhm max at -10 V (Vishay 77935 Rev A); SOA and Qg conditions not read", "gate_zener_v": 12.0},
+  "fet": {"rds_on_ohm": 0.008, "vgs_max_v": 25.0, "vgs_source": "P AOS AOD403 Rev 10.1 (C28969, B42): 8 mOhm max at -10 V, VGS +-25 V, Tj max 175 C", "gate_zener_v": 12.0, "rth_ja_k_w": 50.0, "tj_max_c": 175.0, "rth_source": "P steady-state maximum on 1 in2 of 2 oz copper, 25 C ambient; the board has more area but 1 oz; the RDSon rise with temperature is not included"},
   "tvs": {"clamp_v": 24.4, "buck_abs_max_v": 32.0, "ina226_abs_max_v": 36.0},
   "logic": {"v5_typ_a": 0.43, "v5_peak_a": 1.25, "ear_typ_a": 0.05, "ear_peak_a": 0.5, "buck_eff": 0.85, "source": "E reviewer estimate; S31 + BLE + display + HCT + 2 LEDs + buzzer"},
   "feeds": {"hip_servos": 3, "knee_servos": 2},
   "walk_avg_a": [2.0, 3.0, 4.0, 6.0],
-  "bus": {"v_pullup": 5.0, "pullup_ohm": 10000, "rx_top_ohm": 10000, "rx_bot_ohm": 20000, "servo_high_v": [3.3, 5.0], "mcu_vdd": 3.3, "mcu_vih_frac": 0.75, "margin_v": 0.3, "source": "netlist.csv BUS_*_DATA rows; servo logic high level and S31 VIH = 0.75 x VDD is read from references/esp32-s31-datasheet.pdf (v0.6 pre-release, DC characteristics table; confirm against the final revision); servo logic high level UNVERIFIED; margin_v is an estimate"},
-  "trace": {"copper_oz": 1.0, "rise_k": 30.0, "carry_a": 15.0}
+  "bus": {"v_pullup": 5.0, "servo_high_v": [3.3, 5.0], "buffer_vih_v": 1.35, "buffer_voh_v": 2.9, "mcu_vdd": 3.3, "mcu_vih_frac": 0.75, "margin_v": 0.3, "source": "netlist.csv BUS_*_DATA rows: U_RX_BUF at 3.3 V; buffer P SCLS749C table 8-2; S31 VIH = 0.75 x VDD is read from references/esp32-s31-datasheet.pdf (v0.6 pre-release, DC characteristics table; confirm against the final revision); servo logic high level UNVERIFIED; margin_v is an estimate"},
+  "trace": {"copper_oz": 1.0, "rise_k": 30.0, "carry_a": 15.0, "leg_power_nets": ["/VBAT_SRV_IN", "/VBAT_SHUNT_LO", "/VSERVO"]}
 }

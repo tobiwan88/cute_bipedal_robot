@@ -47,6 +47,7 @@ run python3 -I tools/calc/mass_budget.py
 step "cad gate logic"
 run python3 -I $SK/verdict.py --selftest
 run python3 -I $SK/sc_build.py --selftest
+run $PY $SK/dfa_checks.py --selftest
 
 step "lint hooks (ruff, ty, clang-format, codechecker, privacy)"
 if [ -x .venv/bin/pre-commit ]; then
@@ -72,6 +73,9 @@ if [ $full = 1 ]; then
     else skipped "assembly_view (no MuJoCo/trimesh)"; fi
   else skipped "solidcraft parts, stl_check, assembly_view (no solidcraft-cli)"; fi
 fi
+
+KPY=/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3
+if [ -x "$KPY" ]; then step "mainboard return paths"; run "$KPY" -I tools/ecad/return_path_audit.py --check 2>/dev/null; fi
 
 step "ecad wrapper selftest"; run python3 -I .agents/skills/kicad-review/scripts/review.py --selftest
 

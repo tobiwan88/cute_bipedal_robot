@@ -69,7 +69,8 @@ def schematic() -> dict[str, dict[str, str]]:
     text = MAINBOARD.with_suffix(".kicad_sch").read_text()
     for block in text.split("\n  (symbol (lib_id ")[1:]:
         props = dict(re.findall(r'\(property "(\w+)" "([^"]*)"', block))
-        if props.get("LCSC"):
+        if not props["Reference"].startswith("#"):
+            props["in_bom"] = "yes" if "(in_bom yes)" in block else "no"
             found[props["Reference"]] = props
     return found
 
@@ -358,7 +359,10 @@ class Bom:
         board = {r: line["pn"] for line in self.lines for r in line.get("refdes", [])}
         symbols = schematic()
         for ref in sorted(symbols.keys() - board.keys()):
-            errors.append(f"{ref}: in the schematic, not in the BOM")
+            if symbols[ref]["in_bom"] == "yes":
+                errors.append(f"{ref}: in the schematic, not in the BOM")
+        for ref in sorted(board.keys() - symbols.keys()):
+            errors.append(f"{ref}: in the BOM, not in the schematic")
         for ref, pn in board.items():
             offer = first_offer(self.parts[pn])
             lcsc = symbols.get(ref, {}).get("LCSC")

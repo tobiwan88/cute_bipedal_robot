@@ -1,23 +1,40 @@
 #!/usr/bin/env python3
 """Power harness check: currents, sag, fuse, shunt, INA226, contacts, FET gate, TVS, trace width, 5 V budget.
 
-Reads config/power.json. One row per check: OK | WARN | FAIL; WARN = a rating is exceeded or UNVERIFIED but a
+Reads config/power.json and the mainboard layout. One row per check: OK | WARN | FAIL; WARN = a rating is exceeded or UNVERIFIED but a
 decision (D26) covers it; FAIL = a hard limit is exceeded. Last line: power_harness: OK|FAILED. Exit 1 on FAIL.
 Formulas: I2R and Ohm; IPC-2221 external trace A[mil2] = (I / (0.048 dT^0.44))^(1/0.725), 1 oz = 1.378 mil;
 INA226 LSB 2.5 uV (SBOS547C). Usage: python3 -I tools/calc/power_harness.py [--selftest]
 """
 
 import json
+import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+PCB = ROOT / "track-c-hw-fw/mainboard/kicad/bunny_mainboard.kicad_pcb"
 MIL_MM = 0.0254
 
 
 def trace_width_mm(i_a, rise_k, oz):
     area = (i_a / (0.048 * rise_k**0.44)) ** (1 / 0.725)  # mil2
     return area / (1.378 * oz) * MIL_MM
+
+
+def widest_copper_mm(pcb, net):
+    """Widest track of a net in mm; infinite when the net has a filled zone."""
+    name = re.escape(net)
+    for zone in re.split(r"\n\t\(zone\n", pcb)[1:]:
+        if re.search(rf'\(net "{name}"\)', zone) and "(filled_polygon" in zone:
+            return float("inf")
+    tracks = re.findall(r"\n\t\(segment\n(.*?)\n\t\)", pcb, re.DOTALL)
+    widths = [
+        float(w[1])
+        for t in tracks
+        if f'(net "{net}")' in t and (w := re.search(r"\(width ([\d.]+)\)", t))
+    ]
+    return max(widths, default=0.0)
 
 
 def main():
@@ -112,7 +129,13 @@ def main():
             name,
             f"{i:.1f} A at stall = {i / h['contact_5264_a']:.1f}x of {h['contact_5264_a']:.0f} A per contact (UNVERIFIED); feed each leg at hip and knee, stall rule limits the time",
         )
-    row("OK", "FET conduction", f"{stall**2 * f['rds_on_ohm']:.2f} W at stall")
+    p_fet = f1**2 * f["rds_on_ohm"]
+    tj = 25 + p_fet * f["rth_ja_k_w"]
+    row(
+        "WARN" if tj > f["tj_max_c"] - 25 else "OK",
+        "FET conduction",
+        f"{stall**2 * f['rds_on_ohm']:.2f} W at stall; {p_fet:.2f} W at {f1:.0f} A continuous: Tj about {tj:.0f} C of {f['tj_max_c']:.0f} C (estimate)",
+    )
     vgs_clamp = t["clamp_v"]
     row(
         "WARN" if vgs_clamp > f["vgs_max_v"] else "OK",
@@ -138,25 +161,29 @@ def main():
         "board copper",
         f"{tr['copper_oz']:.0f} oz: {w_i:.1f} mm for {tr['carry_a']:.0f} A, {w_s:.1f} mm for {stall:.0f} A stall at +{tr['rise_k']:.0f} K (IPC-2221, external layer): pour the leg-power path 8 mm or wider",
     )
+    pcb = PCB.read_text()
+    for net in tr["leg_power_nets"]:
+        width = widest_copper_mm(pcb, net)
+        row(
+            "OK" if width >= w_i else "FAIL",
+            f"layout {net}",
+            "filled zone present (necks and vias not checked)"
+            if width == float("inf")
+            else f"no pour, widest track {width:.2f} mm of {w_i:.1f} mm for {tr['carry_a']:.0f} A",
+        )
     b = c["bus"]
-    vih, div = (
-        b["mcu_vih_frac"] * b["mcu_vdd"],
-        b["rx_bot_ohm"] / (b["rx_top_ohm"] + b["rx_bot_ohm"]),
-    )
-    v_idle = (
-        b["v_pullup"]
-        * (b["rx_top_ohm"] + b["rx_bot_ohm"])
-        / (b["pullup_ohm"] + b["rx_top_ohm"] + b["rx_bot_ohm"])
-    )
-    cases = [("idle, all Hi-Z", v_idle * div)] + [
-        (f"servo drives {v:.1f} V", v * div) for v in b["servo_high_v"]
+    vih = b["mcu_vih_frac"] * b["mcu_vdd"]
+    cases = [("idle, pull-up", b["v_pullup"], b["buffer_vih_v"])]
+    cases += [
+        (f"servo drives {v:.1f} V", v, b["buffer_vih_v"]) for v in b["servo_high_v"]
     ]
-    thin = [n for n, v in cases if v < vih + b["margin_v"]]
+    cases += [("buffer to MCU", b["buffer_voh_v"], vih)]
+    thin = [n for n, v, need in cases if v < need + b["margin_v"]]
     row(
         "WARN" if thin else "OK",
         "bus RX high level",
-        "; ".join(f"{n} {v:.2f} V" for n, v in cases)
-        + f" at the MCU vs VIH {vih:.3f} V +{b['margin_v']:.1f} V margin"
+        "; ".join(f"{n} {v:.2f} V of VIH {need:.3f} V" for n, v, need in cases)
+        + f", margin {b['margin_v']:.1f} V"
         + (
             f": thin or below for {', '.join(thin)} (UNVERIFIED servo level and VIH; review R4)"
             if thin
@@ -186,9 +213,11 @@ def selftest():
     assert abs(trace_width_mm(15, 30, 1.0) - 6.4) < 0.3  # worked IPC-2221 value
     assert abs(2 * 0.02095 * 0.35 - 0.014665) < 1e-9  # 18 AWG, 0.35 m out and back
     assert abs(27.0**2 * 0.002 - 1.458) < 1e-9  # 2 mOhm at 27 A
-    assert (
-        abs(5.0 * 30 / 40 * 20 / 30 - 2.5) < 1e-9
-    )  # bus idle: 10 k pull-up, 10 k + 20 k divider
+    track = '\n\t(segment\n\t\t(width 0.25)\n\t\t(net "/A")\n\t)'
+    zone = '\n\t(zone\n\t\t(net "/B")\n\t\t(filled_polygon\n\t\t)\n\t)'
+    assert widest_copper_mm(track + zone, "/A") == 0.25
+    assert widest_copper_mm(track + zone, "/B") == float("inf")
+    assert widest_copper_mm(track + zone, "/C") == 0.0
     print("power_harness selftest: OK")
 
 

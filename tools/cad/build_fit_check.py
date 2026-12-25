@@ -44,7 +44,8 @@ INSERTS = [de(prn["insert_hole_m3"] + i * step_mm) for i in range(-1, 2)]
 RINGS = [de(fork["ring_min"] + i * fork["ring_step"]) for i in range(5)]
 RING_NAMES = [f"{i + 1} Kerbe{'n' if i else ''} · {t}" for i, t in enumerate(RINGS)]
 LCD_W, LCD_H = (f"{v:g}" for v in lcd["mount_grid"])
-DECK = " × ".join(f"{v:g}" for v in CFG["deck"]["mount_grid"])
+holes = CFG["deck"]["mount_holes"]
+OFFSET = f"{abs(abs(holes[1][1]) - abs(holes[0][1])):g}"
 IDLER = f"M3 × {fork['idler_screw_length']}"
 HOLES = {"h0": "M2", "h1": INSERTS[0], "h2": INSERTS[1], "h3": INSERTS[2], "h4": "M3"}
 SIZES = {f"s{i}": t for i, t in enumerate(SEATS)} | {"notch": "Kerbe"}
@@ -360,8 +361,8 @@ STEPS: list[dict] = [
         "title": "Platine auflegen",
         "pic": "fit_p20_on",
         "take": ["P20", "Platine ohne Strom"],
-        "do": f"4 Löcher übereinander. Abstand {DECK} mm.",
-        "note": "Noch keine Platine? „fehlt“ ankreuzen, fertig.",
+        "do": f"4 Löcher übereinander. 1 Loch sitzt {OFFSET} mm weiter innen.",
+        "note": "Nur Platine Rev 3. Noch keine? „fehlt“ ankreuzen, fertig.",
         "picto": ("flat", "liegt flach, Löcher passen", "kippelt oder versetzt"),
         "ask": [pick("p20", "P20 Platine", "gut", "passt nicht", "Platine fehlt")],
     },

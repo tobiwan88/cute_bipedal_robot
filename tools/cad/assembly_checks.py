@@ -5,7 +5,9 @@ Checks:
   1. STL build parameters vs current config/bunny.json (stale_params)
   2. Leg assembly URDF joint offsets vs config lengths (urdf_rows)
   3. Placed CAD part features vs MuJoCo joint anchors (placement_checks)
-  4. CAD-CAD mesh interpenetration via column ray parity (overlap_checks)
+  4. P07 cannot be bolted on turned by 180 deg (dfa_checks)
+  5. Mainboard against the KiCad file: holes, one-way fit, plugs, cables, DevKit and screwdriver (board_checks)
+  6. CAD-CAD mesh interpenetration via column ray parity (overlap_checks)
 
 Usage:
     .venv/bin/python tools/cad/assembly_checks.py --selftest
@@ -14,9 +16,11 @@ Usage:
 from __future__ import annotations
 
 import json
+import math
 import re
 import sys
 import xml.etree.ElementTree as ET
+from itertools import combinations, permutations
 from pathlib import Path
 
 import numpy as np
@@ -25,6 +29,9 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "track-a-cad" / "out"
 
 sys.path.insert(0, str(ROOT / ".agents/skills/solidcraft-cad/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import board_data
+import dfa_checks
 import verdict as V
 
 OVERLAP_MAX_MM3 = 1.0
@@ -201,6 +208,100 @@ def overlap_volume(mesh_a, mesh_b, pitch: float) -> tuple[float, int]:
     return float(vol * pitch * pitch), odd
 
 
+def wrong_way_miss(holes: list[list[float]]) -> float:
+    """Least hole error (mm) of the pattern turned by 180 deg or put on upside down, shifted to fit best."""
+    worst = math.inf
+    for sx, sy in ((-1, -1), (-1, 1), (1, -1)):
+        for order in permutations(holes):
+            shift = [(sx * x - u, sy * y - v) for (x, y), (u, v) in zip(holes, order)]
+            spread = max(math.dist(a, b) for a, b in combinations(shift, 2))
+            worst = min(worst, spread / 2)
+    return worst
+
+
+def board_checks(cfg: dict, to_world, meshes_mm: dict) -> list[dict]:
+    """Mainboard as drawn in KiCad inside the robot; to_world maps torso millimetres to world millimetres."""
+    import trimesh
+
+    deck = cfg["deck"]
+    parts = board_data.parts()
+    size_x, size_y = deck["size"]
+    top = deck["height_above_pelvis"] + 1.6
+    method = "assembly_checks KiCad file vs CAD"
+    gate = []
+
+    def judge(name: str, ok: bool, got, want: str) -> None:
+        gate.append(V.judge(f"mainboard: {name}", bool(ok), got, want, method))
+
+    holes = [parts[f"H{i}"] for i in range(1, 5)]
+    off = max(
+        math.dist((size_x / 2 - h.x, h.y - size_y / 2), want)
+        for h, want in zip(holes, deck["mount_holes"], strict=True)
+    )
+    judge("holes H1..H4 match the board file", off < 0.01, round(off, 3), "< 0.01 mm")
+    miss = wrong_way_miss(deck["mount_holes"])
+    least = deck["mount_miss_min"]
+    judge("fits one way only", miss >= least, round(miss, 2), f">= {least} mm")
+
+    head = cfg["fasteners"]["m3_driver_d"] / 2
+    height = deck["part_height"] | deck["plug_height"]
+    solid = {
+        k: p.courtyard
+        for k, p in parts.items()
+        if p.courtyard and not k.startswith(("H", "FID"))
+    }
+    free, ref = min((b.distance(h.x, h.y), k) for h in holes for k, b in solid.items())
+    judge(f"screwdriver beside {ref}", free >= head, round(free, 2), f">= {head} mm")
+
+    kit = deck["devkit"]
+    mx, my = size_x / 2, size_y / 2 + kit["offset_y"]
+    w, h = kit["size"]
+    module = board_data.Box(mx - w / 2, my - h / 2, mx + w / 2, my + h / 2)
+    unknown = [k for k in parts if k.startswith("J_") and k not in height]
+    judge("every connector has a height", not unknown, unknown, "none missing")
+    under = {
+        k: v
+        for k, v in height.items()
+        if (box := parts[k].body or parts[k].courtyard) and box.overlaps(module)
+    }
+    tall = max(under, key=under.__getitem__)
+    judge(
+        f"{tall} stays below the DevKit",
+        under[tall] <= kit["underside"],
+        under[tall],
+        f"<= {kit['underside']} mm",
+    )
+
+    # part or plug with the cable bend above it, and the DevKit, against every mesh around the board
+    boxes = {
+        k: (b, v + deck["cable_bend"] * (k in deck["plug_height"]))
+        for k, v in height.items()
+        if (b := parts[k].courtyard)
+    }
+    boxes["DevKit"] = (module, kit["height"])
+    for name, (b, tallness) in boxes.items():
+        corners = [
+            to_world([deck["center_x"] + size_x / 2 - x, y - size_y / 2, z])
+            for x in (b.x0, b.x1)
+            for y in (b.y0, b.y1)
+            for z in (top, top + tallness)
+        ]
+        hull = trimesh.convex.convex_hull(np.array(corners))
+        hits = {
+            n: vol
+            for n, mesh in meshes_mm.items()
+            if n != "mainboard" and (vol := overlap_volume(hull, mesh, 0.5)[0]) > 0
+        }
+        worst = max(hits.values(), default=0.0)
+        judge(
+            f"space for {name}" + "".join(f", hits {n}" for n in hits),
+            worst <= OVERLAP_MAX_MM3,
+            round(worst, 1),
+            f"<= {OVERLAP_MAX_MM3} mm3",
+        )
+    return gate
+
+
 def run_all_checks(
     model,
     data,
@@ -229,8 +330,31 @@ def run_all_checks(
         )
         print(f"{'OK' if ok else 'FAIL':7s} {name:40s} {detail}")
 
-    print("\n== placement (world mm): CAD part feature vs MJCF")
+    if {"P01_pelvis_base", "P07_stack_carrier"} <= set(loaded_cad_parts):
+        gate.append(
+            dfa_checks.check_hole_pattern_poka_yoke(
+                "P07 on P01",
+                cfg["pelvis"]["inserts"][4:],
+                cfg["print"]["m3_clear"],
+                "z",
+            )
+        )
+        print(f"{gate[-1]['status']:5s} {gate[-1]['check']}")
+
     bid = lambda n: mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, n)
+    meshes_mm = {n: world_meshes[n][0].copy().apply_scale(1000.0) for n in world_meshes}
+
+    if "P07_stack_carrier" in loaded_cad_parts:
+        torso, turn = data.xpos[bid("torso")] * 1000, data.xmat[bid("torso")]
+        rows = board_checks(
+            cfg, lambda p: torso + turn.reshape(3, 3) @ np.array(p), meshes_mm
+        )
+        gate += rows
+        print("\n== mainboard from KiCad in the robot")
+        for row in rows:
+            print(f"{row['status']:5s} {row['check']}: {row['measured']}")
+
+    print("\n== placement (world mm): CAD part feature vs MJCF")
     anchor = lambda n: (
         data.xanchor[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, n)] * 1000
     )
@@ -327,7 +451,6 @@ def run_all_checks(
     )
     cad_names = [n for n in world_meshes if n in placements]
     other_names = [n for n in world_meshes if n not in placements]
-    meshes_mm = {n: world_meshes[n][0].copy().apply_scale(1000.0) for n in world_meshes}
 
     part_group = lambda n: re.sub(r"_(plate|cheek[fb]|bridge|rear)$", "", n)
     all_names = cad_names + other_names
@@ -405,6 +528,13 @@ def selftest() -> int:
         print(
             f"{'OK' if good else 'FAIL':4s} {label:20s} {vol:9.1f} mm3 (want {want:.1f})"
         )
+
+    square = [[25.0, -40.0], [-25.0, -40.0], [25.0, 40.0], [-25.0, 40.0]]
+    keyed = [[25.0, -40.0], [-25.0, -37.0], [25.0, 40.0], [-25.0, 40.0]]
+    for holes, want in ((square, 0.0), (keyed, 1.5)):
+        got = wrong_way_miss(holes)
+        ok &= abs(got - want) < 1e-6
+        print(f"{'OK' if abs(got - want) < 1e-6 else 'FAIL':4s} wrong way miss {got}")
 
     WARN_OVERLAPS[("ta", "tb")] = "Oxx"
     for args, want in (

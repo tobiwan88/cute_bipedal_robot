@@ -112,5 +112,9 @@
   "P24": {
     "name": "Armzapfen",
     "kind": "printed"
+  },
+  "P25": {
+    "name": "Lehre Ohrservo",
+    "kind": "printed"
   }
 }

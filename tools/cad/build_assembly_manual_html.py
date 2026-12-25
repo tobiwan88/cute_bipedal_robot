@@ -8,14 +8,18 @@ quantities come from the BOM, frame images from render_assembly_manual.py.
 from __future__ import annotations
 
 import argparse
-import re
 import sys
 from html import escape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools" / "cad"))
 sys.path.insert(0, str(ROOT / "tools" / "parts"))
+import board_data
 from bom import ROBOT, Bom, cost_text, first_offer, maker, spec_text
+
+sys.path.insert(0, str(ROOT / ".agents/skills/assembly-instructions/scripts"))
+import manual_kit as mk
 
 BOM = Bom.load()
 QTY = BOM.totals(ROBOT)
@@ -69,18 +73,35 @@ TRMK_CHIP_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"
         fill="none" stroke="url(#chipWaveFooter)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>"""
 
-WIRING_SVG = """<svg viewBox="0 0 820 416" class="diagram-svg" role="img" aria-label="Bestückungsseite mit H1 oben links. Pin 1 liegt links unten und rechts oben.">
+THEME = mk.Theme(
+    lang="de",
+    storage_key="bunny_manual_done",
+    labels={"per_side": "je Bein"},
+)
+STYLE = (
+    mk.base_style(THEME)
+    + """
+.halts li{display:flex;align-items:center;gap:8px;padding:2px 0;font-size:13px;font-weight:600}
+.halts a{display:inline-block;margin:0 0 0 7px;font-weight:800}
+.halts .icon{width:22px;height:22px}
+.stop+.stop{margin-top:-8px}
+@media print{.cover .kit svg{width:52px;height:52px}.parts{margin-bottom:8px;padding:6px 12px}.parts img,.parts i{width:78px;height:56px}
+ .stop{font-size:15px;padding:5px 12px;margin-bottom:6px}.stop+.stop{margin-top:0}.stop .icon{width:24px;height:24px}}
+"""
+)
+
+WIRING_SVG = """<svg viewBox="0 0 820 416" class="diagram-svg" role="img" aria-label="Bestückungsseite mit H1 oben links. J_BUS_L hat drei Pins, Pin 1 unten. J_BUS_R hat zwei Pins, Pin 1 oben.">
   <rect width="820" height="416" rx="18" fill="#22182c"/>
   <g font-family="sans-serif" font-size="19" fill="white">
-    <text x="32" y="38" font-weight="bold">Bestückungsseite · H1 oben links · nur Platinenbelegung</text>
+    <text x="32" y="38" font-weight="bold">Rev 3 · Bestückungsseite · H1 oben links</text>
     <g fill="#f3f7fd"><rect x="30" y="61" width="370" height="161" rx="14"/><rect x="420" y="61" width="370" height="161" rx="14"/></g>
     <g fill="#22182c" font-weight="bold">
       <text x="52" y="99">J_BUS_L</text><text x="444" y="99">J_BUS_R</text>
       <text x="52" y="140">Pin 1 unten ↓</text><text x="444" y="140">Pin 1 oben ↑</text>
       <text x="280" y="104">3   NC</text><text x="280" y="151">2   GND</text><text x="280" y="198">1   DATA</text>
-      <text x="670" y="104">1   DATA</text><text x="670" y="151">2   GND</text><text x="670" y="198">3   NC</text>
+      <text x="670" y="104">1   GND</text><text x="670" y="151">2   DATA</text>
       <circle cx="250" cy="97" r="13" fill="#a2aab5"/><circle cx="250" cy="144" r="13"/><rect x="237" y="178" width="26" height="26" fill="#0077e6"/>
-      <rect x="627" y="84" width="26" height="26" fill="#0077e6"/><circle cx="640" cy="144" r="13"/><circle cx="640" cy="191" r="13" fill="#a2aab5"/>
+      <rect x="627" y="84" width="26" height="26"/><circle cx="640" cy="144" r="13" fill="#0077e6"/>
     </g>
     <text x="32" y="259" fill="#ffcd45" font-weight="bold">NC = unbeschaltet · keine Servospannung an den Busbuchsen</text>
     <g font-family="monospace" font-size="18">
@@ -198,15 +219,11 @@ THUMBS = {
     "A13": "thumb_P04",
     "A14": "thumb_P03",
     "A51": "thumb_P10",
-    "B17": "thumb_C_BULK",
-    "B21": "thumb_J_BUS_L",
-    "B22": "thumb_J_EAR_L",
-    "B23": "thumb_J_EXT",
-    "B24": "thumb_J_DEVKIT_A",
-    "E06": "tht_pcba",
+    "E06": "board_top",
     "W02": "thumb_W01",
     "W03": "thumb_W01",
     "W04": "thumb_W01",
+    "W16": "thumb_W01",
 }
 DRAWN = {
     *("A10", "A12", "A40", "E01", "E02", "E03", "E04", "E05", "M03", "W01", "W05"),
@@ -228,90 +245,47 @@ def svg(box: str, label: str, body: str) -> str:
     return f'<svg viewBox="{box}" role="img" aria-label="{escape(label)}">{body}</svg>'
 
 
-# Pixel boxes in the KiCad top render, 15 px per mm.
-SPOTS = {
-    "J_EAR_L": (88, 600, 42, 118),
-    "J_EAR_R": (853, 652, 42, 118),
-    "J_DBG": (853, 510, 42, 118),
-    "J_EXT": (80, 188, 80, 307),
-    "J_BUS_L": (72, 732, 90, 152),
-    "J_BUS_R": (820, 797, 92, 151),
-    "J_DEVKIT_A": (223, 121, 41, 1182),
-    "J_DEVKIT_B": (718, 121, 41, 1182),
-    "C_BULK": (775, 190, 154, 155),
-    "PAD_L_HIP": (82, 952, 69, 102),
-    "PAD_L_KNEE": (82, 1087, 69, 101),
-    "PAD_R_HIP": (832, 967, 69, 103),
-    "PAD_R_KNEE": (832, 1100, 69, 101),
-    "PAD_SRV_IN": (340, 1252, 69, 102),
-    "PAD_TAP": (277, 1292, 45, 46),
-}
-# Pad 1 x/y in mm, row count, pitch along Y, column count.
-PADS = {
-    "J_EAR_L": (104.5, 140.5, 3, 2.54, 1),
-    "J_EAR_R": (155.5, 144, 3, 2.54, 1),
-    "J_DBG": (155.5, 134.5, 3, 2.54, 1),
-    "J_EXT": (104, 113, 8, 2.54, 2),
-    "J_BUS_L": (104.5, 155.5, 3, -2.5, 1),
-    "J_BUS_R": (155.5, 154.8, 3, 2.5, 1),
-    "J_DEVKIT_A": (113.49, 108.5, 31, 2.54, 1),
-    "J_DEVKIT_B": (146.51, 108.5, 31, 2.54, 1),
-    "C_BULK": (154, 119.5, 2, -5, 1),
-}
-PIN_COUNT = sum(n * cols for _, _, n, _, cols in PADS.values())
+# KiCad crops the orthographic render to 984 × 1376 px. Calibrated at H1–H4.
+PX, PX_X, PX_Y = 984 / 70, 0, (1376 - 96 * (984 / 70)) / 2
+BOARD = board_data.parts()
+POWER = ("PAD_L_HIP", "PAD_L_KNEE", "PAD_R_HIP", "PAD_R_KNEE", "PAD_SRV_IN", "PAD_TAP")
+WIRE_PADS = sum(len(BOARD[ref].pads) for ref in POWER)
 
 
-def top(stage: str, refs: tuple[str, ...], extra: str = "", color: str = GOLD) -> str:
+def pixel(x: float, y: float) -> tuple[int, int]:
+    return round(PX_X + PX * x), round(PX_Y + PX * y)
+
+
+def spot(ref: str) -> tuple[int, int, int, int]:
+    box = BOARD[ref].courtyard
+    assert box is not None, ref
+    x, y = pixel(box.x0, box.y0)
+    return x, y, round(PX * (box.x1 - box.x0)), round(PX * (box.y1 - box.y0))
+
+
+def top(refs: tuple[str, ...], extra: str = "", color: str = GOLD) -> str:
     """Board from above, everything but `refs` dimmed."""
-    boxes = [
-        (x - 14, y - 14, w + 28, h + 28) for x, y, w, h in (SPOTS[ref] for ref in refs)
-    ]
+    boxes = [spot(ref) for ref in refs]
     holes = "".join(f"M{x} {y}v{h}h{w}v{-h}z" for x, y, w, h in boxes)
     rings = "".join(
         f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="none" stroke="{color}" stroke-width="12"/>'
         for x, y, w, h in boxes
     )
     dim = (
-        f'<path fill="#fff" fill-opacity=".6" fill-rule="evenodd" d="M42 13H942V1363H42z{holes}"/>'
+        f'<path fill="#fff" fill-opacity=".6" fill-rule="evenodd" d="M0 13H984V1363H0z{holes}"/>'
         if boxes
         else ""
     )
     return svg(
         "0 0 984 1376",
         "Platine von oben, H1 oben links",
-        f'<image href="img/tht_{stage}.png" width="984" height="1376"/>{dim}{rings}{extra}',
+        f'<image href="img/board_top.png" width="984" height="1376"/>{dim}{rings}{extra}',
     )
 
 
-def bottom(refs: tuple[str, ...]) -> str:
-    """Solder side after turning the board over sideways, H1 at the upper right."""
-    marks = []
-    for ref, (x, y, count, pitch, columns) in PADS.items():
-        active = ref in refs
-        for i in range(count):
-            for j in range(columns):
-                px, py = 160 - x - j * 2.54, y - 100 + i * pitch
-                r = 1.05 if active else 0.8
-                corner = 0.2 if i == j == 0 else r
-                marks.append(
-                    f'<rect x="{px - r:.2f}" y="{py - r:.2f}" width="{2 * r}" height="{2 * r}" rx="{corner}" fill="{GOLD if active else "#54716D"}"/>'
-                )
-    return svg(
-        "-2.8 -.87 65.6 91.7",
-        "Platine von unten, H1 oben rechts, zu lötende Pins in Gold",
-        f"""<rect width="60" height="90" rx="3" fill="#183E38"/>
-        <path d="M5 5h.01M55 5h.01M5 85h.01M55 85h.01" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
-        <g fill="#fff" font-size="2.4" text-anchor="middle"><text x="9.5" y="5.9">H2</text><text x="50.5" y="5.9">H1</text></g>
-        {"".join(marks)}""",
-    )
-
-
-def both(stage: str, refs: tuple[str, ...], insert: str, solder: str) -> list[tuple]:
-    return [(top(stage, refs), insert), (bottom(refs), solder)]
-
-
+PLUS, MINUS = (pixel(x, y) for _, x, y in BOARD["PAD_SRV_IN"].pads)
 METER = f"""<g fill="none" stroke-width="13" stroke-linecap="round">
-  <path d="M660 1010C660 1130 460 1130 385 1272" stroke="{RED}"/><path d="M730 1010C730 1250 500 1250 385 1325" stroke="{INK}"/></g>
+  <path d="M660 1010C660 1130 460 1130 {PLUS[0] + 20} {PLUS[1]}" stroke="{RED}"/><path d="M730 1010C730 1250 500 1250 {MINUS[0] + 20} {MINUS[1]}" stroke="{INK}"/></g>
   <rect x="520" y="560" width="350" height="450" rx="36" fill="{GOLD}" stroke="{INK}" stroke-width="10"/>
   <rect x="560" y="604" width="270" height="120" rx="14" fill="#E4EFE6" stroke="{INK}" stroke-width="6"/>
   <text x="805" y="692" font-size="84" font-weight="700" text-anchor="end" fill="{INK}">? Ω</text>
@@ -320,29 +294,32 @@ METER = f"""<g fill="none" stroke-width="13" stroke-linecap="round">
 
 
 def solder(kind: str) -> str:
-    board = f"""<path d="M30 250H610" stroke="#31946A" stroke-width="44"/>
-      <path d="M210 230H430" stroke="{GOLD}" stroke-width="14"/>
-      <path d="M320 90V320" stroke="#9AA5B1" stroke-width="28"/>"""
-    iron = '<path d="M20 40L70 20L286 176L306 226L232 216Z" fill="#6F7E90"/>'
-    joint = '<path d="M236 226Q300 210 303 130H337Q340 210 404 226Z" fill="#C9D3DC" stroke="#8793A0" stroke-width="3"/>'
-    if kind == "heat":
-        body = board + iron
-    elif kind == "feed":
-        body = (
-            board
-            + joint
-            + iron
-            + f'<path d="M600 40Q440 70 356 196" stroke="#8793A0" stroke-width="16" fill="none"/><path d="M560 110L470 150" stroke="{BLUE}" stroke-width="12"/><path d="M448 160L484 122L496 158Z" fill="{BLUE}"/>'
-        )
+    """Stranded wire lying on a flat board pad."""
+
+    def pad(x: float, w: float) -> str:
+        return f'<path d="M{x} 230H{x + w}" stroke="{GOLD}" stroke-width="14"/>'
+
+    def wire(x: float, w: float, y: float = 200) -> str:
+        return f"""<path d="M{x} {y}H{x + 0.55 * w}" stroke="{RED}" stroke-width="46"/>
+          <path d="M{x + 0.55 * w} {y}H{x + w}" stroke="#D08B4F" stroke-width="26"/>"""
+
+    def blob(x: float, w: float, h: float) -> str:
+        return f'<path d="M{x} 226Q{x + 0.12 * w} {226 - h} {x + w / 2} {226 - h}T{x + w} 226Z" fill="#C9D3DC" stroke="#8793A0" stroke-width="3"/>'
+
+    board = '<path d="M20 260H620" stroke="#31946A" stroke-width="46"/>'
+    iron = '<path d="M590 20L625 56L470 178L410 206L438 146Z" fill="#6F7E90"/>'
+    if kind == "tin":
+        body = f"""{board}{pad(330, 200)}{blob(340, 180, 26)}{iron}{wire(20, 230, 90)}
+          <path d="M150 90H250" stroke="#C9D3DC" stroke-width="30"/>"""
+    elif kind == "join":
+        body = f"{board}{pad(300, 220)}{wire(40, 440)}{blob(310, 200, 46)}{iron}"
     else:
-        good = '<path d="M50 226Q100 212 103 130H137Q140 212 190 226Z" fill="#C9D3DC"/><circle cx="120" cy="60" r="34" fill="#00A859"/><path d="M104 60L116 73L138 46" stroke="#fff" stroke-width="9" fill="none"/>'
-        cross = '<circle cx="{0}" cy="60" r="34" fill="#D7263D"/><path d="M{1} 47L{2} 73M{2} 47L{1} 73" stroke="#fff" stroke-width="9"/>'
-        body = f"""<path d="M20 250H620" stroke="#31946A" stroke-width="44"/>
-          <path d="M50 230H190M250 230H370M430 230H600" stroke="{GOLD}" stroke-width="12"/>
-          <path d="M120 120V320M310 120V320M475 120V320M555 120V320" stroke="#9AA5B1" stroke-width="22"/>{good}
-          <circle cx="310" cy="190" r="36" fill="#C9D3DC"/>{cross.format(310, 297, 323)}
-          <path d="M435 224Q475 150 515 180Q555 150 595 224Z" fill="#C9D3DC"/>{cross.format(515, 502, 528)}"""
-    return svg("0 0 640 360", "Lötstelle im Schnitt", body)
+        good = '<circle cx="90" cy="60" r="34" fill="#00A859"/><path d="M74 60L86 73L108 46" stroke="#fff" stroke-width="9" fill="none"/>'
+        cross = f'<circle cx="{{0}}" cy="60" r="34" fill="{RED}"/><path d="M{{1}} 47L{{2}} 73M{{2}} 47L{{1}} 73" stroke="#fff" stroke-width="9"/>'
+        body = f"""{board}{pad(90, 110)}{wire(20, 170)}{blob(95, 100, 46)}{good}
+          {pad(300, 110)}{wire(230, 170, 170)}<circle cx="372" cy="170" r="24" fill="#C9D3DC"/>{cross.format(310, 297, 323)}
+          {pad(440, 70)}{pad(540, 70)}{blob(436, 178, 60)}{cross.format(525, 512, 538)}"""
+    return svg("0 0 640 360", "Draht auf der Lötfläche im Schnitt", body)
 
 
 def id_map() -> str:
@@ -380,11 +357,17 @@ ONE_SERVO = svg(
 )
 
 LABELS = "".join(
-    f'<text x="{x}" y="{y}" font-size="110" font-weight="800" text-anchor="middle" fill="{INK}" stroke="#fff" stroke-width="16" paint-order="stroke">{t}</text>'
-    for x, y, t in ((250, 850, "L"), (735, 915, "R"))
+    f'<text x="{x + w / 2 + shift}" y="{y - 40}" font-size="110" font-weight="800" text-anchor="middle" fill="{INK}" stroke="#fff" stroke-width="16" paint-order="stroke">{t}</text>'
+    for t, shift in (("L", 130), ("R", -130))
+    for x, y, w, _ in (spot(f"J_BUS_{t}"),)
 )
-POWER = ("PAD_L_HIP", "PAD_L_KNEE", "PAD_R_HIP", "PAD_R_KNEE", "PAD_SRV_IN", "PAD_TAP")
-NO_POWER = f'<circle cx="492" cy="640" r="190" fill="#fff" stroke="{RED}" stroke-width="44"/><path d="M365 510L620 770" stroke="{RED}" stroke-width="44"/><path d="M520 520L430 655H492L462 765L562 620H498Z" fill="{INK}"/>'
+
+REV3 = "Rev 3 erst nach Lasttest freigeben"
+REV2 = "Rev 2: kein Servostrom über die Platine"
+HARNESS = "Kabelbaum nicht freigegeben, nichts anlöten"
+LEG = "P03–P06 nicht freigegeben: P17-Nachtest offen"
+DEPTH = "Lochtiefe ungemessen: 2 × 6 ragt 3 mm"
+EARS = "Ohren nicht montierbar: Hornschnittstelle fehlt"
 
 CHAPTERS = {
     "board": "Platine",
@@ -400,82 +383,45 @@ STEPS: list[dict] = [
     {
         "chapter": "board",
         "title": "Platine prüfen",
-        "frames": [
-            (top("pcba", ()), "Nur am Rand anfassen"),
-            (top("pcba", ("PAD_SRV_IN",), METER), "Widerstand messen, Wert notieren"),
+        "stops": [
+            REV3,
+            REV2,
+            "JP_EAR5V offen lassen – Wandlerausgänge getrennt halten",
         ],
-        "warn": [("stop", "Dauerhaft nahe null Ohm: nicht einschalten")],
+        "frames": [
+            (top(()), "Nur am Rand anfassen"),
+            (top(("PAD_SRV_IN",), METER), "Widerstand messen, Wert notieren"),
+        ],
+        "warn": [
+            ("info", "Alle Bauteile sind schon bestückt"),
+            ("stop", "Dauerhaft nahe null Ohm: nicht einschalten"),
+        ],
         "tools": ["Multimeter"],
     },
     {
         "chapter": "board",
-        "title": "Richtig löten",
+        "title": "Drähte anlöten",
+        "stops": [HARNESS],
         "frames": [
-            (solder("heat"), "Pin und Pad erwärmen"),
-            (solder("feed"), "Lot von gegenüber zuführen"),
+            (top(POWER), f"Nur diese {WIRE_PADS} Flächen löten"),
+            (solder("tin"), "Fläche und Litze verzinnen"),
+            (solder("join"), "Litze auflegen, beides erhitzen"),
             (solder("check"), "Nur links ist richtig"),
         ],
-        "warn": [("heat", "Heiß: Schutzbrille tragen, Dämpfe absaugen")],
+        "warn": [
+            ("heat", "Heiß: Schutzbrille tragen, Dämpfe absaugen"),
+            ("info", "Später verdeckt der DevKit BATT und TAP"),
+        ],
         "tools": ["Lötkolben", "Lot", "Seitenschneider"],
     },
     {
         "chapter": "board",
-        "title": "Drei Stiftleisten",
-        "frames": both(
-            "J_EAR_L",
-            ("J_EAR_L", "J_EAR_R", "J_DBG"),
-            "Von oben einstecken",
-            "Wenden, neun Pins löten",
-        ),
-    },
-    {
-        "chapter": "board",
-        "title": "Doppelreihe",
-        "frames": both(
-            "J_EXT", ("J_EXT",), "Gerade einstecken", "Ecken zuerst, dann alle 16"
-        ),
-    },
-    {
-        "chapter": "board",
-        "title": "Busstecker",
-        "frames": both(
-            "J_BUS_L",
-            ("J_BUS_L", "J_BUS_R"),
-            "Gehäuse wie Aufdruck drehen",
-            "Sechs Pins löten",
-        ),
-    },
-    {
-        "chapter": "board",
-        "title": "Buchsenleisten",
-        "frames": [
-            (
-                top("J_DEVKIT_A", ("J_DEVKIT_A", "J_DEVKIT_B")),
-                "Beide Leisten einstecken",
-            ),
-            ("devkit_align", "DevKit hält beide Leisten parallel"),
-            (bottom(("J_DEVKIT_A", "J_DEVKIT_B")), "62 Pins löten"),
-        ],
-        "warn": [("info", "DevKit nach dem Löten wieder abziehen")],
-    },
-    {
-        "chapter": "board",
-        "title": "Elko",
-        "frames": both(
-            "C_BULK", ("C_BULK",), "Heller Streifen nach oben", "Zwei Pins löten"
-        ),
-        "warn": [("stop", "Minusstreifen zum oberen Loch")],
-    },
-    {
-        "chapter": "board",
         "title": "Platine nachmessen",
+        "stops": [HARNESS],
         "carry": ["A40"],
         "frames": [
-            (bottom(tuple(PADS)), f"Alle {PIN_COUNT} Lötstellen ansehen"),
-            (
-                top("C_BULK", ("PAD_SRV_IN",), METER),
-                "Messen, mit Schritt 1 vergleichen",
-            ),
+            (top(POWER), f"Alle {WIRE_PADS} Lötstellen ansehen"),
+            (top(("PAD_SRV_IN",), METER), "Messen, mit Schritt 1 vergleichen"),
         ],
         "warn": [("stop", "Dauerhaft nahe null Ohm: nicht einschalten")],
         "tools": ["Multimeter", "Lupe"],
@@ -483,18 +429,16 @@ STEPS: list[dict] = [
     {
         "chapter": "prep",
         "title": "Servos nummerieren",
+        "stops": ["Port, EEPROM, Bewegung: erst freigeben lassen"],
         "extra": [("E01", 10)],
         "frames": [
             (ONE_SERVO, "Immer nur ein Servo anschließen"),
             (id_map(), "ID vergeben, Etikett aufkleben"),
             (
                 "servo_horn",
-                "Mitte 2048 anfahren, Horn aufschrauben",
-                {"H10": 10, "H14": 10},
+                "Mitte 2048 anfahren, Horn aufstecken",
+                {"H10": 10},
             ),
-        ],
-        "warn": [
-            ("stop", "Port, EEPROM, Bewegung: jeweils erst freigeben lassen"),
         ],
         "tools": ["USB-TTL-Adapter", "12-V-Netzteil", "Etiketten"],
     },
@@ -521,6 +465,7 @@ STEPS: list[dict] = [
     {
         "chapter": "legs",
         "title": "Sohle",
+        "stops": [LEG],
         "frames": [("sole", "Sohle in die Tasche kleben")],
         "warn": [("info", "Rechtes Bein: gespiegelte Druckteile nehmen")],
         "tools": ["Sekundenkleber"],
@@ -528,6 +473,7 @@ STEPS: list[dict] = [
     {
         "chapter": "legs",
         "title": "Servo in Unter- und Oberschenkel",
+        "stops": [LEG, DEPTH],
         "times": 2,
         "notes": {"E01": "ID 4, 5 · rechts 9, 10"},
         "frames": [
@@ -541,6 +487,7 @@ STEPS: list[dict] = [
     {
         "chapter": "legs",
         "title": "Fuß",
+        "stops": [LEG],
         "carry": ["A12"],
         "frames": [
             ("ankle_join", "Fuß von unten ansetzen"),
@@ -551,6 +498,7 @@ STEPS: list[dict] = [
     {
         "chapter": "legs",
         "title": "Hülsen",
+        "stops": [LEG],
         "frames": [
             ("cover_shin", "Kabel durchfädeln, Hülse einrasten"),
             ("cover_thigh", "Oberschenkel genauso"),
@@ -560,6 +508,7 @@ STEPS: list[dict] = [
     {
         "chapter": "legs",
         "title": "Knie",
+        "stops": [LEG],
         "frames": [
             ("knee_plug", "Unteres Kabel zuerst einstecken"),
             ("knee_join", "Oberschenkel in die Gabel setzen"),
@@ -570,6 +519,7 @@ STEPS: list[dict] = [
     {
         "chapter": "legs",
         "title": "Hüftservo",
+        "stops": [LEG, DEPTH],
         "notes": {"E01": "ID 3 · rechts 8"},
         "frames": [
             ("hip_servo", "Servo unter den Sattel"),
@@ -580,6 +530,7 @@ STEPS: list[dict] = [
     {
         "chapter": "legs",
         "title": "Hüfte ans Bein",
+        "stops": [LEG],
         "carry": ["A14"],
         "frames": [
             ("hip_plug", "Beide Kabel einstecken"),
@@ -591,6 +542,7 @@ STEPS: list[dict] = [
     {
         "chapter": "pelvis",
         "title": "Drehservos",
+        "stops": [DEPTH],
         "carry": ["P01"],
         "notes": {"E01": "ID 1 links · 6 rechts"},
         "frames": [
@@ -610,6 +562,8 @@ STEPS: list[dict] = [
         "chapter": "pelvis",
         "title": "Hüftkäfige",
         "frames": [
+            ("cage_arrow", "Pfeil innen zeigt nach vorn"),
+            ("cage_open", "Servoöffnungen zeigen nach außen"),
             ("cage_join", "Leere Käfige von unten ansetzen"),
             ("cage_screws", "Vier Schrauben je Seite", {"H14": 8}),
         ],
@@ -617,6 +571,7 @@ STEPS: list[dict] = [
     {
         "chapter": "pelvis",
         "title": "Rollservos",
+        "stops": [DEPTH],
         "notes": {"E01": "ID 2 links · 7 rechts"},
         "frames": [
             ("roll_servo", "Kabel einstecken, Servo einschieben"),
@@ -628,6 +583,7 @@ STEPS: list[dict] = [
     {
         "chapter": "pelvis",
         "title": "Beine ans Becken",
+        "stops": [LEG],
         "carry": ["A10"],
         "frames": [
             ("legs_join", "Beine ansetzen, Zehen vorn"),
@@ -646,22 +602,34 @@ STEPS: list[dict] = [
         "chapter": "torso",
         "title": "Träger",
         "frames": [
+            ("strap", "Akkugurt zuerst einfädeln"),
             ("carrier_join", "Träger aufsetzen, Rahmen vorn"),
             ("carrier_screws", "Schrauben durch die Öffnungen", {"H14": 4}),
         ],
         "tools": ["Langer Kreuz PH1"],
-        "warn": [("info", "Passt nur in einer Richtung")],
+        "warn": [
+            ("info", "Passt nur in einer Richtung"),
+            ("info", "Platine verdeckt diese Schrauben später"),
+        ],
     },
     {
         "chapter": "torso",
         "title": "Platine",
+        "stops": [
+            REV3,
+            REV2,
+            "JP_EAR5V offen lassen – Wandlerausgänge getrennt halten",
+        ],
         "carry": ["A40"],
         "frames": [
-            ("board_join", "Blauer Elko zeigt nach hinten"),
+            ("board_join", "Aufdruck REAR zeigt nach hinten"),
             ("board_screws", "Vier Schrauben", {"H14": 4}),
             ("devkit_join", "DevKit gerade eindrücken"),
         ],
-        "warn": [("stop", "3V3 auf A.1, sonst DevKit defekt")],
+        "warn": [
+            ("stop", "3V3 auf A.1, sonst DevKit defekt"),
+            ("info", "Falsch herum passt eine Schraube nicht"),
+        ],
     },
     {
         "chapter": "torso",
@@ -677,33 +645,33 @@ STEPS: list[dict] = [
     {
         "chapter": "torso",
         "title": "Ohrservos",
-        "stop": "Ohraufnahme erst am Originalservo prüfen",
+        "stops": ["Ohraufnahme erst am Originalservo prüfen"],
         "frames": [("ear_servo", "Servos von oben einsetzen")],
-        "warn": [("info", "J_DBG ist kein Servoanschluss")],
+        "warn": [("info", "Signalkabel zum Aufdruck S")],
     },
     {
         "chapter": "torso",
         "title": "Kabel",
-        "stop": "Kabelbaum nicht freigegeben, nichts anlöten",
+        "stops": ["Kabelbaum nicht freigegeben, nicht anschließen", REV2],
         "frames": [
             (
-                top("C_BULK", ("J_BUS_L", "J_BUS_R"), LABELS),
-                "Links BUS_L, rechts BUS_R",
+                top(("J_BUS_L", "J_BUS_R"), LABELS),
+                "BUS_L drei Pins, BUS_R zwei",
             ),
-            (top("C_BULK", POWER, NO_POWER, RED), "Diese Flächen bleiben frei"),
         ],
         "warn": [("battery", "Akku getrennt lassen, nicht quetschen oder anstechen")],
     },
     {
         "chapter": "torso",
         "title": "Rohbau",
-        "stop": "Ständer fehlt, Roboter stromlos lassen",
+        "stops": ["Ständer fehlt, Roboter stromlos lassen", REV2],
         "frames": [("robot_open", "Hier endet der Aufbau")],
         "warn": [("info", "P11 trägt nur ein einzelnes Bein")],
     },
     {
         "chapter": "shell",
         "title": "Ohren",
+        "stops": [EARS],
         "frames": [("ear_inlay", "Rosa Inlay eindrücken, zweimal")],
         "tools": ["Sekundenkleber"],
     },
@@ -717,43 +685,37 @@ STEPS: list[dict] = [
     {
         "chapter": "shell",
         "title": "Schale",
-        "stop": "Erst nach bestandenem Test schließen",
-        "carry": ["P08b", "A51"],
+        "warn": [("info", "Stifte: 1,75-mm-Filament, je 9 mm")],
+        "stops": ["Erst nach bestandenem Test schließen"],
+        "carry": ["P08b"],
         "frames": [
+            ("dowels", "Fünf 9-mm-Stifte in Frontschale stecken"),
             ("shell_front", "Frontschale aufsetzen"),
             ("shell_rear", "Heckschale aufsetzen"),
             ("shell_screws", "Vier Schrauben von unten", {"H14": 4}),
-            ("ears_join", "Ohren aufstecken"),
         ],
     },
     {
         "chapter": "shell",
         "title": "Schwanz und Klappe",
-        "stop": "Akku und Loop-Key bleiben draußen",
+        "stops": ["Akku noch nicht einsetzen, Loop-Key draußen"],
         "carry": ["P14"],
         "frames": [
+            ("battery_in", "Später: Akku mit Nase nach unten"),
             ("tail_join", "Schwanz von innen anschrauben", {"H14": 1}),
-            ("hatch_join", "Klappe hinten aufsetzen"),
+            ("hatch_hook", "Untere Zunge einhaken"),
+            ("hatch_click", "Oben drücken bis Klick"),
         ],
-        "warn": [("battery", "Akku nicht kurzschließen, quetschen oder anstechen")],
+        "warn": [
+            ("battery", "Akku nicht kurzschließen, quetschen oder anstechen"),
+            ("info", "Öffnen: am Schwanz ziehen"),
+        ],
     },
 ]
 for index, item in enumerate(STEPS, 1):
     item["num"] = str(index)
 
 DRIVERS = {"H02": "Inbus 1,5", "H14": "Kreuz PH1", "H15": "Kreuz PH0"}
-ICONS = {
-    "stop": f'<path d="M15 3H33L45 15V33L33 45H15L3 33V15Z" fill="{RED}"/><path d="M24 12V27M24 34V36" stroke="#fff" stroke-width="5" stroke-linecap="round"/>',
-    "heat": f'<path d="M24 3L46 43H2Z" fill="{GOLD}" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/><path d="M17 36C13 31 21 28 17 22M25 36C21 31 29 28 25 20M33 36C29 31 35 29 32 25" stroke="{INK}" stroke-width="3" fill="none"/>',
-    "battery": f'<rect x="4" y="13" width="36" height="24" rx="4" fill="#fff" stroke="{RED}" stroke-width="4"/><path d="M43 20V30" stroke="{RED}" stroke-width="5"/><path d="M12 25H20M16 21V29M26 25H34" stroke="{INK}" stroke-width="3"/><path d="M5 45L43 5" stroke="{RED}" stroke-width="5"/>',
-    "info": f'<circle cx="24" cy="24" r="21" fill="{BLUE}"/><path d="M24 22V35M24 13V14" stroke="#fff" stroke-width="5" stroke-linecap="round"/>',
-}
-
-
-def icon(kind: str) -> str:
-    return (
-        f'<svg class="icon" viewBox="0 0 48 48" aria-hidden="true">{ICONS[kind]}</svg>'
-    )
 
 
 def step_parts(s: dict) -> list[tuple[str, int]]:
@@ -773,132 +735,49 @@ def step_parts(s: dict) -> list[tuple[str, int]]:
     return carried + items
 
 
-def shown(frame: tuple) -> dict[str, int]:
-    return frame[2] if len(frame) > 2 else {}
+def icon(kind: str) -> str:
+    return mk.icon(kind, THEME)
 
 
 def lint() -> list[str]:
     """Text stays short, BOM and frames agree on every fastener and step."""
-    issues = []
-    known = {s["num"] for s in STEPS}
-    for line, _ in [*BOM.usage(ROBOT), *BOM.usage("A90")]:
-        if line.get("step", "1") not in known:
-            issues.append(f"{line['pn']}: unknown step {line['step']}")
-    for s in STEPS:
-        where = f"step {s['num']}"
-        texts = [(f[1], 6) for f in s["frames"]]
-        texts += [(text, 8) for _, text in s.get("warn", [])]
-        texts += [(s["stop"], 8)] if "stop" in s else []
-        issues += [
-            f"{where}: more than {limit} words in {text!r}"
-            for text, limit in texts
-            if len(text.split()) > limit
-        ]
-        need = {pn: qty for pn, qty in step_parts(s) if pn[0] == "H"}
-        drawn: dict[str, int] = {}
-        for frame in s["frames"]:
-            for pn, qty in shown(frame).items():
-                drawn[pn] = drawn.get(pn, 0) + qty * s.get("times", 1)
-        if need != drawn:
-            issues.append(f"{where}: BOM has {need}, frames show {drawn}")
-    return issues
-
-
-def picture(source: str, label: str) -> str:
-    if source.startswith("<svg"):
-        return source
-    return f'<img src="img/{source}.png" alt="{escape(label)}" loading="lazy">'
+    refs = [
+        (line["pn"], line["step"])
+        for root in (ROBOT, "A90")
+        for line, _ in BOM.usage(root)
+        if "step" in line
+    ]
+    banners_as_notes = [
+        s | {"warn": s.get("warn", []) + [("stop", x) for x in s.get("stops", [])]}
+        for s in STEPS
+    ]
+    return mk.lint_steps(banners_as_notes, step_parts, bom_step_refs=refs)
 
 
 def render_step(s: dict) -> str:
-    num = s["num"]
-    parts = "".join(
-        f"""<li><a href="parts.html#{pn}">{f'<img src="{src}" alt="">' if (src := image(pn)) else f"<i>{escape(BOM.parts[pn]['name'])}</i>"}</a>
-        <b>{qty}×</b><span>{pn}{f"<br>{escape(size)}" if (size := BOM.parts[pn]["name"]) and size.startswith("M") and pn[0] == "H" else ""}{f"<br>{escape(s['notes'][pn])}" if pn in s.get("notes", {}) else ""}</span></li>"""
-        for pn, qty in step_parts(s)
+    sizes = {
+        pn: BOM.parts[pn]["name"]
+        for pn, _ in step_parts(s)
+        if pn in ("H13", "H14", "H15", "H02")
+    }
+    card = mk.render_step_card(
+        {k: v for k, v in s.items() if k != "notes"}
+        | {"notes": sizes | s.get("notes", {})},
+        parts=step_parts(s),
+        part_name_fn=lambda pn: BOM.parts[pn]["name"],
+        part_image_fn=image,
+        drivers=DRIVERS,
+        mirrored=s["chapter"] == "legs",
+        theme=THEME,
     )
-    tools = dict.fromkeys(
-        [DRIVERS[pn] for f in s["frames"] for pn in shown(f) if pn in DRIVERS]
-        + s.get("tools", [])
+    if "stops" not in s:
+        return card
+    banners = "".join(
+        f'<p class="stop">{icon("stop")}{escape(x)}</p>' for x in s["stops"]
     )
-    tool_row = (
-        f'<p class="tools">{"".join(f"<span>{t}</span>" for t in tools)}</p>'
-        if tools
-        else ""
-    )
-    frames = "".join(
-        f"""<figure><span class="n">{i}</span>{picture(f[0], f[1])}
-        {"".join(f'<span class="use"><img src="{image(pn)}" alt="{pn}">{qty}×</span>' for pn, qty in shown(f).items())}
-        <figcaption>{escape(f[1])}</figcaption></figure>"""
-        for i, f in enumerate(s["frames"], 1)
-    )
-    stop = (
-        f'<p class="stop">{icon("stop")}{escape(s["stop"])}</p>' if "stop" in s else ""
-    )
-    warn = "".join(f"<li>{icon(k)}{escape(t)}</li>" for k, t in s.get("warn", []))
-    legs = s["chapter"] == "legs"
-    repeat = '<b class="twice">2×<small>links + rechts</small></b>' if legs else ""
-    if s.get("times"):
-        repeat += f'<b class="twice blue">{s["times"]}×<small>je Bein</small></b>'
-    checks = "".join(
-        f'<label><input type="checkbox" data-key="{num}{side[:1]}">{side or "Fertig"}</label>'
-        for side in (("links", "rechts") if legs else ("",))
-    )
-    count = len(s["frames"])
-    return f"""<article class="step{" halt" if stop else ""}" id="step-{num}">
-      <header><strong>{num}</strong><h3>{escape(s["title"])}</h3>{repeat}</header>
-      {stop}{f'<ul class="parts">{parts}</ul>' if parts else ""}
-      <div class="frames c{count}{" tall" if s["frames"][0][0].startswith("<svg") else ""}">{frames}</div>
-      <footer>{f'<ul class="warn">{warn}</ul>' if warn else ""}{tool_row}<div class="done">{checks}</div></footer>
-    </article>"""
+    card = card.replace('<article class="step"', '<article class="step halt"', 1)
+    return card.replace("</header>", f"</header>{banners}", 1)
 
-
-STYLE = """
-:root{--ink:#22182C;--gold:#FFB703;--blue:#0077E6;--red:#D7263D;--line:#DDD8D0;--bg:#F1EEE8}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.35 Sora,system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-a{color:inherit} img,svg{display:block;max-width:100%} ul{list-style:none;margin:0;padding:0} p{margin:0}
-.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:20px;padding:10px 20px;background:#fff;border-bottom:3px solid var(--ink)}
-.bar svg{height:26px;width:auto} .bar nav{display:flex;gap:6px;flex:1;overflow-x:auto} .bar a{white-space:nowrap;text-decoration:none;font-weight:700;font-size:15px;padding:6px 10px}
-.bar output{font-weight:800;white-space:nowrap}
-main{max-width:1180px;margin:0 auto;padding:20px}
-.cover,.step,.sheet{background:#fff;border-radius:20px;padding:28px;margin:0 0 24px;scroll-margin-top:70px}
-.cover{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center}
-.cover h1{font-size:clamp(38px,6vw,68px);line-height:1;margin:0 0 6px;letter-spacing:-.03em}
-.cover>img{width:100%;max-height:800px;object-fit:contain}
-.cover h2{font-size:18px;margin:22px 0 8px}
-.kit{display:flex;flex-wrap:wrap;gap:10px} .kit li{width:104px;text-align:center;font-size:13px;font-weight:700} .kit svg{width:72px;height:72px;margin:0 auto 4px}
-.go{display:inline-block;margin-top:24px;background:var(--gold);padding:14px 26px;border-radius:40px;font-weight:800;text-decoration:none}
-.halts a{display:flex;align-items:center;gap:10px;padding:5px 0;text-decoration:none;font-size:16px;font-weight:600}
-.icon{width:38px;height:38px;flex:none}
-.chapter{font-size:40px;margin:44px 0 16px;letter-spacing:-.02em}
-.step{position:relative} .step.halt{box-shadow:inset 0 0 0 5px var(--red)}
-.step header{display:flex;align-items:center;gap:20px;margin-bottom:14px}
-.step header strong{font-size:76px;line-height:1;font-weight:800;letter-spacing:-.04em} .step h3{font-size:24px;margin:0;flex:1}
-.twice{background:var(--gold);border-radius:14px;padding:6px 14px;font-size:32px;line-height:1;text-align:center} .twice small{display:block;font-size:12px;margin-top:3px} .twice.blue{background:var(--blue);color:#fff}
-.stop{display:flex;align-items:center;gap:12px;background:var(--red);color:#fff;font-weight:800;font-size:21px;padding:10px 16px;border-radius:12px;margin-bottom:14px} .stop .icon path:first-child{stroke:#fff;stroke-width:3}
-.parts{display:inline-flex;flex-wrap:wrap;gap:6px 18px;border:3px solid var(--ink);border-radius:14px;padding:12px 16px;margin-bottom:18px;background:#EAF3FC}
-.parts li{display:grid;grid-template-columns:auto auto;column-gap:6px;align-items:end;justify-content:start} .parts a{grid-column:1/3} .parts img{width:104px;height:84px;object-fit:contain;mix-blend-mode:multiply}
-.parts i{display:flex;align-items:center;justify-content:center;width:104px;height:84px;font:700 13px/1.2 Sora,sans-serif;text-align:center;overflow-wrap:anywhere}
-.parts b{font-size:24px;line-height:1;align-self:start} .parts span{font-size:12px;line-height:1.25;font-weight:600;color:#5A4F64}
-.frames{display:grid;grid-template-columns:1fr 1fr;gap:18px} .frames.c1{grid-template-columns:1fr} .frames.c1 :is(figure>img,figure>svg){height:min(620px,72vw)}
-.frames.c3 figure:first-child,.frames.c5 figure:first-child{grid-column:1/3}
-figure{position:relative;margin:0;border:2px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
-figure>img,figure>svg{width:100%;height:min(410px,60vw);object-fit:contain;cursor:zoom-in;padding:6px}
-figcaption{padding:10px 16px 14px;font-weight:700;font-size:19px;text-align:center}
-.n{position:absolute;left:10px;top:10px;z-index:1;width:42px;height:42px;border-radius:50%;background:var(--ink);color:#fff;font-weight:800;font-size:22px;display:grid;place-items:center}
-.use{position:absolute;right:10px;top:10px;z-index:1;display:flex;align-items:center;background:#EAF3FC;border:2px solid var(--ink);border-radius:10px;padding:2px 10px 2px 2px;font-weight:800;font-size:22px} .use~.use{top:72px} .use~.use~.use{top:134px} .use img{width:64px;height:50px;object-fit:contain;mix-blend-mode:multiply}
-.step footer{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin-top:18px}
-.warn{display:flex;flex-wrap:wrap;gap:8px 22px} .warn li{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
-.tools{display:flex;gap:6px;flex-wrap:wrap} .tools span{border:2px solid var(--ink);border-radius:8px;padding:3px 10px;font-size:14px;font-weight:700}
-.done{margin-left:auto;display:flex;gap:18px} .done label{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px;cursor:pointer} .done input{width:30px;height:30px;accent-color:#00A859}
-dialog{border:0;border-radius:16px;padding:12px;max-width:96vw;max-height:96vh;background:#fff} dialog::backdrop{background:#22182Ccc} dialog :is(img,svg){width:min(92vw,1200px);height:88vh;object-fit:contain}
-@media(max-width:700px){main{padding:10px}.cover,.step,.sheet{padding:16px;border-radius:14px}.cover,.frames{grid-template-columns:1fr}.frames figure:first-child{grid-column:auto!important}.cover>img{order:-1;max-height:60vh}
- .step header strong{font-size:58px}.step h3{font-size:19px}.step header{gap:12px}.frames :is(figure>img,figure>svg){height:74vw!important}.bar nav{display:none}.bar{justify-content:space-between}}
-@media print{@page{size:A4;margin:9mm}body{background:#fff;font-size:12pt}.bar,.done,.go,.chapter{display:none}main{max-width:none;padding:0}
- .cover,.step{height:277mm;margin:0;padding:0;border-radius:0;break-after:page;break-inside:avoid;overflow:hidden}.step{display:flex;flex-direction:column}.step.halt{box-shadow:none}.parts{align-self:flex-start}
- .step:last-of-type{break-after:auto}.frames{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr)}.frames.c2:not(.tall){grid-template-columns:1fr}figure{display:flex;flex-direction:column;min-height:0}figure>img,figure>svg,.frames.c1 :is(figure>img,figure>svg){flex:1;min-height:0;height:0}}
-"""
 
 PARTS_STYLE = """
 .sheet h2{font-size:28px;margin:0 0 14px} .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -908,20 +787,6 @@ PARTS_STYLE = """
 .kind{font-size:11px;padding:1px 7px;border-radius:9px;background:#E6E6EA} .kind-generic{background:#D5F2E2} .kind-exact{background:#FFE7AD}
 @media(max-width:760px){.tree-row{grid-template-columns:32px 40px minmax(0,1fr)} :is(.tree-cost,.tree-links){grid-column:3} .tree-body{margin-left:6px}}
 @media print{.sheet{break-inside:auto}.card{break-inside:avoid}}
-"""
-
-SCRIPT = """
-const KEY='bunny_manual_done',boxes=[...document.querySelectorAll('.done input')],steps=[...document.querySelectorAll('.step')];
-let done;try{done=new Set(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch{done=new Set()}
-function sync(){boxes.forEach(b=>b.checked=done.has(b.dataset.key));
- const open=steps.filter(s=>[...s.querySelectorAll('.done input')].some(b=>!b.checked));
- document.querySelector('output').textContent=(steps.length-open.length)+' / '+steps.length;
- if(open.length)document.querySelector('.go').href='#'+open[0].id}
-boxes.forEach(b=>b.onchange=()=>{b.checked?done.add(b.dataset.key):done.delete(b.dataset.key);try{localStorage.setItem(KEY,JSON.stringify([...done]))}catch{}sync()});sync();
-const zoom=document.querySelector('dialog');
-document.querySelectorAll('figure>img,figure>svg').forEach(e=>{e.tabIndex=0;e.onclick=()=>{const c=e.cloneNode(true);c.removeAttribute('tabindex');zoom.replaceChildren(c);zoom.showModal()};e.onkeydown=k=>{if(k.key==='Enter')e.onclick()}});
-zoom.onclick=()=>zoom.close();
-addEventListener('beforeprint',()=>document.querySelectorAll('img').forEach(i=>i.loading='eager'));
 """
 
 KIT = [
@@ -953,11 +818,7 @@ KIT = [
 
 
 def page(title: str, style: str, body: str) -> str:
-    return f"""<!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
-<style>{style}</style></head><body>{body}</body></html>
-"""
+    return mk.wrap_page(title, style, body, THEME)
 
 
 def build_manual() -> str:
@@ -969,10 +830,15 @@ def build_manual() -> str:
         f'<li><svg viewBox="0 0 72 72" stroke="{INK}" stroke-linecap="round" stroke-linejoin="round">{shape}</svg>{name}</li>'
         for name, shape in KIT
     )
+    blocked: dict[str, list[str]] = {}
+    for s in STEPS:
+        for text in s.get("stops", []):
+            blocked.setdefault(text, []).append(s["num"])
     halts = "".join(
-        f'<li><a href="#step-{s["num"]}">{icon("stop")}<b>{s["num"]}</b>{escape(s["stop"])}</a></li>'
-        for s in STEPS
-        if "stop" in s
+        f"<li>{icon('stop')}<span>{escape(text)}"
+        + "".join(f'<a href="#step-{n}">{n}</a>' for n in nums)
+        + "</span></li>"
+        for text, nums in blocked.items()
     )
     nav = "".join(f'<a href="#{k}">{t}</a>' for k, t in CHAPTERS.items())
     return page(
@@ -982,7 +848,7 @@ def build_manual() -> str:
 <main id="top"><section class="cover"><div><h1>B.U.N.N.Y.</h1><p>{len(STEPS)} Schritte</p>
 <h2>Werkzeug</h2><ul class="kit">{kit}</ul><h2>Hier noch anhalten</h2><ul class="halts">{halts}</ul>
 <a class="go" href="#step-1">Los geht’s</a></div><img src="img/robot.png" alt="Fertiger Roboter"></section>
-{"".join(sections)}</main><dialog></dialog><script>{SCRIPT}</script>""",
+{"".join(sections)}</main><dialog></dialog><script>{mk.manual_script(THEME)}</script>""",
     )
 
 
@@ -1005,7 +871,6 @@ def build_parts() -> str:
         "Druckteile": [pn for pn in QTY if pn[0] == "P"],
         "Schrauben und Kleinteile": [pn for pn in QTY if pn[0] in "HM"],
         "Elektronik": [pn for pn in QTY if pn[0] == "E"],
-        "Platine, von Hand gelötet": [pn for pn, _ in BOARD_PARTS],
         "Kabel und Strom": [pn for pn in QTY if pn[0] == "W"],
     }
     sheets = "".join(
@@ -1025,15 +890,6 @@ def build_parts() -> str:
     )
 
 
-BOARD_PARTS = [
-    item
-    for s in STEPS
-    if s["chapter"] == "board"
-    for item in BOM.step(s["num"])
-    if item[0][0] == "B"
-]
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -1043,22 +899,8 @@ def main() -> None:
     if issues := lint():
         parser.error("\n".join(issues))
     pages = {"index.html": build_manual(), "parts.html": build_parts()}
-    ids = {name: re.findall(r' id="([^"]+)"', html) for name, html in pages.items()}
-    for name, html in pages.items():
-        if len(set(ids[name])) != len(ids[name]):
-            parser.error(f"{name}: duplicate HTML ids")
-        for src in set(re.findall(r'(?:src|href)="(img/[^"]+)"', html)):
-            if not (OUT_DIR / src).is_file():
-                parser.error(f"{name}: missing {src}")
-        for target, key in re.findall(r'href="([a-z.]*)#([^"]+)"', html):
-            if key not in ids[target or name] and key != "top":
-                parser.error(f"{name}: dead link {target}#{key}")
-        path = OUT_DIR / name
-        if not args.check:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(html, encoding="utf-8")
-        elif not path.is_file() or path.read_text(encoding="utf-8") != html:
-            parser.error(f"outdated {path}")
+    if issues := mk.check_or_write(pages, OUT_DIR, check_only=args.check):
+        parser.error("\n".join(issues))
     print(f"{'checked' if args.check else 'wrote'} {len(STEPS)} steps in {OUT_DIR}")
 
 
