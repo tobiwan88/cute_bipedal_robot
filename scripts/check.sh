@@ -47,6 +47,7 @@ run python3 -I tools/calc/mass_budget.py
 step "cad gate logic"
 run python3 -I $SK/verdict.py --selftest
 run python3 -I $SK/sc_build.py --selftest
+run $PY $SK/dfa_checks.py --selftest
 
 step "lint hooks (ruff, ty, clang-format, codechecker, privacy)"
 if [ -x .venv/bin/pre-commit ]; then

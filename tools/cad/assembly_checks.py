@@ -5,7 +5,8 @@ Checks:
   1. STL build parameters vs current config/bunny.json (stale_params)
   2. Leg assembly URDF joint offsets vs config lengths (urdf_rows)
   3. Placed CAD part features vs MuJoCo joint anchors (placement_checks)
-  4. CAD-CAD mesh interpenetration via column ray parity (overlap_checks)
+  4. P07 cannot be bolted on turned by 180 deg (dfa_checks)
+  5. CAD-CAD mesh interpenetration via column ray parity (overlap_checks)
 
 Usage:
     .venv/bin/python tools/cad/assembly_checks.py --selftest
@@ -25,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "track-a-cad" / "out"
 
 sys.path.insert(0, str(ROOT / ".agents/skills/solidcraft-cad/scripts"))
+import dfa_checks
 import verdict as V
 
 OVERLAP_MAX_MM3 = 1.0
@@ -228,6 +230,17 @@ def run_all_checks(
             )
         )
         print(f"{'OK' if ok else 'FAIL':7s} {name:40s} {detail}")
+
+    if {"P01_pelvis_base", "P07_stack_carrier"} <= set(loaded_cad_parts):
+        gate.append(
+            dfa_checks.check_hole_pattern_poka_yoke(
+                "P07 on P01",
+                cfg["pelvis"]["inserts"][4:],
+                cfg["print"]["m3_clear"],
+                "z",
+            )
+        )
+        print(f"{gate[-1]['status']:5s} {gate[-1]['check']}")
 
     print("\n== placement (world mm): CAD part feature vs MJCF")
     bid = lambda n: mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, n)

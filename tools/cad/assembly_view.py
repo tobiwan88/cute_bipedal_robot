@@ -442,6 +442,7 @@ class AssemblyBuilder:
         ears = self.cfg.get("ears", {})
         arms = self.cfg.get("arms", {})
         tail = self.cfg.get("tail", {})
+        shell = self.cfg["shell"]
         if ears.get("enabled"):
             y_off = ears.get("y_offset", 28.0)
             z_m = 115.0
@@ -508,7 +509,7 @@ class AssemblyBuilder:
                 "torso",
                 "P14_tail",
                 "P14_tail",
-                [-69.5, 0.0, z_t],
+                [-shell["depth_x"] / 2 - shell["hatch"]["flange"][1], 0.0, z_t],
                 xyaxes=fmt_vec(0.0, -1.0, 0.0, 0.0, 0.0, 1.0),
             )
 

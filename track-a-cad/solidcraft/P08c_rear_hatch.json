@@ -1,18 +1,48 @@
 {
  "part": "P08c_rear_hatch",
- "doc": "Rear battery/USB hatch door (Matte PLA). Frame: torso frame (fits into P08b_shell_rear 54 x 40 mm cutout at x = -69..-67.4, z = 4..44). Inner locating lip seats inside the shell opening; central M3 hole mounts P14_tail as the pull-knob. Prints flat on outer face with zero supports.",
- "params": ["print.m3_clear", "fasteners.m3_grip", "fasteners.m3_head_d"],
+ "doc": "Rear battery/USB hatch (Matte PLA), torso frame. The flange stops on the shell; the bottom tongue hooks behind the wall, then the top snaps in with two arms that bend flat in the print layers. Pull the tail to open. The central M3 hole carries P14_tail. Prints on its outer face without support.",
+ "params": ["print.m3_clear", "fasteners.m3_grip", "fasteners.m3_head_d", "shell.depth_x", "shell.wall", "shell.hatch_rear[0]", "shell.hatch_rear[1]", "shell.hatch_r", "tail.z_mount",
+            "shell.hatch.gap", "shell.hatch.flange[0]", "shell.hatch.flange[1]", "shell.hatch.plug", "shell.hatch.arm[0]", "shell.hatch.arm[1]", "shell.hatch.slit", "shell.hatch.catch[0]", "shell.hatch.catch[1]"],
+ "derived": [
+  ["xo", "-shell_depth_x/2", "shell outer face"],
+  ["xf", "xo - shell_hatch_flange_1", "hatch outer face"],
+  ["xp", "xo + shell_hatch_plug", "plug inner face"],
+  ["xs", "xo + shell_wall - shell_hatch_gap + 0.1 mm", "start of the 45 deg catches"],
+  ["zt", "tail_z_mount + shell_hatch_rear_1/2 - shell_hatch_gap", "plug top"],
+  ["zb", "tail_z_mount - shell_hatch_rear_1/2 + shell_hatch_gap", "plug bottom"],
+  ["ct", "shell_hatch_gap + shell_hatch_catch_0", "snap height on the plug"],
+  ["cb", "shell_hatch_gap + shell_hatch_catch_1", "tongue height on the plug"]
+ ],
  "steps": [
-  {"command": "sketch.create", "params": {"plane": "YZ", "offset": "-69.0 mm", "name": "HatchOuterSk"}},
-  {"command": "sketch.rectangle.rounded", "params": {"p0": ["-26.7 mm", "4.3 mm"], "p1": ["26.7 mm", "43.7 mm"], "radius": "9.7 mm"}},
+  {"command": "sketch.create", "params": {"plane": "YZ", "offset": "xf", "name": "FlangeSk"}},
+  {"command": "sketch.rectangle.rounded", "params": {"p0": ["-(shell_hatch_rear_0/2 + shell_hatch_flange_0)", "tail_z_mount - (shell_hatch_rear_1/2 + shell_hatch_flange_0)"], "p1": ["shell_hatch_rear_0/2 + shell_hatch_flange_0", "tail_z_mount + (shell_hatch_rear_1/2 + shell_hatch_flange_0)"], "radius": "shell_hatch_r + shell_hatch_flange_0"}},
   {"command": "sketch.finish", "params": {}},
-  {"command": "solid.extrude", "params": {"sketch": "HatchOuterSk", "distance": "2.0 mm", "operation": "new", "body_name": "Part", "name": "HatchPlate"}},
-  {"command": "sketch.create", "params": {"plane": "YZ", "offset": "-67.0 mm", "name": "HatchLipSk"}},
-  {"command": "sketch.rectangle.rounded", "params": {"p0": ["-24.5 mm", "6.5 mm"], "p1": ["24.5 mm", "41.5 mm"], "radius": "8.0 mm"}},
+  {"command": "solid.extrude", "params": {"sketch": "FlangeSk", "distance": "shell_hatch_flange_1", "operation": "new", "body_name": "Part", "name": "Flange"}},
+  {"command": "sketch.create", "params": {"plane": "YZ", "offset": "xo", "name": "PlugSk"}},
+  {"command": "sketch.rectangle.rounded", "params": {"p0": ["-(shell_hatch_rear_0/2 - shell_hatch_gap)", "tail_z_mount - (shell_hatch_rear_1/2 - shell_hatch_gap)"], "p1": ["shell_hatch_rear_0/2 - shell_hatch_gap", "tail_z_mount + (shell_hatch_rear_1/2 - shell_hatch_gap)"], "radius": "shell_hatch_r - shell_hatch_gap"}},
   {"command": "sketch.finish", "params": {}},
-  {"command": "solid.extrude", "params": {"sketch": "HatchLipSk", "distance": "3.0 mm", "operation": "join", "targets": ["Part"], "name": "HatchLip"}},
-  {"command": "solid.cylinder", "params": {"diameter": "print_m3_clear", "height": "10 mm",
-    "base": ["-71 mm", 0, "24 mm"], "axis": [1, 0, 0], "operation": "cut", "targets": ["Part"], "name": "TailScrewHole"}},
-  {"command": "solid.cylinder", "params": {"diameter": "fasteners_m3_head_d", "height": "5 mm", "base": ["-69 mm + fasteners_m3_grip", 0, "24 mm"], "axis": [1, 0, 0], "operation": "cut", "targets": ["Part"], "name": "TailScrewHead"}}
+  {"command": "solid.extrude", "params": {"sketch": "PlugSk", "distance": "shell_hatch_plug", "operation": "join", "targets": ["Part"], "name": "Plug"}},
+  {"command": "sketch.create", "params": {"plane": {"origin": [0, 0, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, "name": "SnapSk"}},
+  {"command": "sketch.line", "params": {"closed": true, "points": [["xs", "zt"], ["xs + ct", "zt + ct"], ["xs + 2*ct", "zt"], ["xs + 2*ct", "zt - 0.5 mm"], ["xs", "zt - 0.5 mm"]]}},
+  {"command": "sketch.finish", "params": {}},
+  {"command": "solid.extrude", "params": {"sketch": "SnapSk", "distance": "10 mm", "direction": "symmetric", "operation": "join", "targets": ["Part"], "name": "Snap"}},
+  {"command": "sketch.create", "params": {"plane": {"origin": [0, 0, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, "name": "TongueSk"}},
+  {"command": "sketch.line", "params": {"closed": true, "points": [["xs", "zb"], ["xs + cb", "zb - cb"], ["xp", "zb - cb"], ["xp", "zb + 0.5 mm"], ["xs", "zb + 0.5 mm"]]}},
+  {"command": "sketch.finish", "params": {}},
+  {"command": "solid.extrude", "params": {"sketch": "TongueSk", "distance": "30 mm", "direction": "symmetric", "operation": "join", "targets": ["Part"], "name": "Tongue"}},
+  {"command": "solid.box", "params": {"length": "shell_hatch_flange_1 + 1 mm", "width": "2*shell_hatch_arm_1", "height": "10 mm", "center": ["xo - (shell_hatch_flange_1 + 1 mm)/2", 0, "zt + 5 mm"], "operation": "cut", "targets": ["Part"], "name": "FlangeNotch"}},
+  {"command": "solid.box", "params": {"length": "20 mm", "width": "2*shell_hatch_arm_1", "height": "shell_hatch_slit", "center": ["xo", 0, "zt - shell_hatch_arm_0 - shell_hatch_slit/2"], "operation": "cut", "targets": ["Part"], "name": "ArmSlit"}},
+  {"command": "solid.box", "params": {"length": "20 mm", "width": "shell_hatch_slit", "height": "10 mm", "center": ["xo", 0, "zt - shell_hatch_arm_0 + 4.5 mm"], "operation": "cut", "targets": ["Part"], "name": "ArmSplit"}},
+  {"command": "solid.cylinder", "params": {"diameter": "print_m3_clear", "height": "10 mm", "base": ["xf - 1 mm", 0, "tail_z_mount"], "axis": [1, 0, 0], "operation": "cut", "targets": ["Part"], "name": "TailScrewHole"}},
+  {"command": "solid.cylinder", "params": {"diameter": "fasteners_m3_head_d", "height": "10 mm", "base": ["xf + fasteners_m3_grip", 0, "tail_z_mount"], "axis": [1, 0, 0], "operation": "cut", "targets": ["Part"], "name": "TailScrewHead"}}
+ ],
+ "checks": [
+  {"name": "tongue and snaps hold the hatch against a 1 mm pull", "kind": "hits", "min_mm3": 5, "steps": [
+   {"command": "sketch.create", "params": {"plane": "YZ", "offset": "-shell_depth_x/2 + 1 mm", "name": "WallSk"}},
+   {"command": "sketch.rectangle.rounded", "params": {"p0": ["-(shell_hatch_rear_0/2)", "tail_z_mount - (shell_hatch_rear_1/2)"], "p1": ["shell_hatch_rear_0/2", "tail_z_mount + (shell_hatch_rear_1/2)"], "radius": "shell_hatch_r"}},
+   {"command": "sketch.rectangle.rounded", "params": {"p0": ["-(40 mm)", "tail_z_mount - (30 mm)"], "p1": ["40 mm", "tail_z_mount + (30 mm)"], "radius": "1 mm"}},
+   {"command": "sketch.finish", "params": {}},
+   {"command": "solid.extrude", "params": {"sketch": "WallSk", "distance": "shell_wall", "operation": "cut", "targets": ["Part"]}}
+  ]}
  ]
 }
