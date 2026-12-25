@@ -3,14 +3,40 @@
 python3 tools/ecad/spacing_audit.py
 """
 
+import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "cad"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "parts"))
 import board_data
+import bom
 
 WIDTH, HEIGHT = 70, 96
-LIMIT = 1.0  # mm courtyard gap below which pairs are listed
+# https://jlcpcb.com/help/article/minimum-spacing-for-smd-components
+# Applicable package families on Rev 3. Courtyard boxes provide lower bounds
+# when the footprint encloses the complete package, including its leads.
+# Matrix order
+# 0603/0805, 1206, SOT, SOP
+MINIMUM = (
+    (0.18, 0.25, 0.20, 0.40),
+    (0.25, 0.35, 0.20, 0.40),
+    (0.20, 0.20, 0.40, 0.40),
+    (0.40, 0.40, 0.40, 0.50),
+)
+
+
+def family(name):
+    if re.match(r"(?:R|C|LED|Fuse)_(?:0603|0805)_", name):
+        return 0
+    if re.match(r"(?:R|C|Fuse)_1206_", name):
+        return 1
+    if name.startswith("SOT-"):
+        return 2
+    if name.startswith(("MSOP-", "TSSOP-", "SOIC-")):
+        return 3
+    return None
 
 
 def gap(a, b):
@@ -30,10 +56,53 @@ def main():
     pairs = sorted(
         (gap(a, b), k, o) for k, a in boxes.items() for o, b in boxes.items() if k < o
     )
-    close = [(d, k, o) for d, k, o in pairs if d < LIMIT]
-    print(f"== courtyard gaps < {LIMIT} mm: {len(close)}")
-    for d, k, o in close:
-        print(f"  {d:5.2f}  {k:12s} {o}")
+    fitted = {
+        ref
+        for row in bom.jlc_rows(bom.Bom.load())
+        for ref in row["Designator"].split(", ")
+    }
+    footprints = {
+        re.findall(r'"Reference" "([^"]*)"', block)[0]: block.split('"')[1].split(":")[
+            -1
+        ]
+        for block in board_data.PCB.read_text().split(board_data.SPLIT)[1:]
+    }
+    missing = fitted - boxes.keys()
+    if missing:
+        raise ValueError(f"Missing courtyards: {sorted(missing)}")
+    groups = {r: family(footprints[r]) for r in fitted}
+    print(
+        "Outside table (including THT):",
+        sorted({footprints[r] for r, g in groups.items() if g is None}),
+    )
+    counts = Counter()
+    margins = []
+    for d, k, o in pairs:
+        if d == 0:
+            blocked = True
+            print("Touching courtyards:", k, o)
+        if k not in fitted or o not in fitted:
+            counts["not both JLC-fitted"] += d < 1
+            continue
+        i, j = groups[k], groups[o]
+        if i is None or j is None:
+            if d < 1:
+                print(f"Review {k} / {o}: {d:.3f} mm")
+                counts["outside matrix"] += 1
+            continue
+        limit = MINIMUM[i][j]
+        margins.append((d - limit, k, o, d, limit))
+        counts["covered"] += d < 1
+        if d < limit:
+            blocked = True
+            print(f"Measure leads: {k} / {o} below {limit} mm courtyard screen")
+    print("Pairs below 1 mm:", dict(counts))
+    if not margins:
+        raise ValueError("No supported package pairs")
+    margin, k, o, d, limit = min(margins)
+    print(
+        f"{len(margins)} covered pairs. Least margin {margin:.3f} mm: {k} / {o}, {d:.3f} vs {limit:.2f} mm"
+    )
 
     print("== courtyard over board edge")
     for k, b in boxes.items():
@@ -52,9 +121,7 @@ def main():
     for d, k, o in pairs[:10]:
         print(f"  {d:5.2f}  {k:12s} {o}")
 
-    if not close and not blocked:
-        print("PASS: no pair under the limit")
-    return 1 if close or blocked else 0
+    return 1 if blocked else 0
 
 
 if __name__ == "__main__":
