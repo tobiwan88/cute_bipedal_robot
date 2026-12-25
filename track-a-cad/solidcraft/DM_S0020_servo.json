@@ -1,0 +1,52 @@
+{
+ "part": "DM_S0020_servo",
+ "doc": "DM-S0020 2.1 g micro ear servo initial fit envelope from first mat photos (2026-12-25). Local frame: X = thickness (body[1]), Y = length along mounting ears (body[0], +Y toward output shaft and wire exit), Z = 0 at underside of mounting ears (seating face on P07b_ear_bridge). Body thickness, ear hole pitch/diameter, and exact caliper tolerances still require verification from top/end photos and calipers.",
+ "params": [
+  "servo_dm_s0020.body[0]", "servo_dm_s0020.body[1]",
+  "servo_dm_s0020.case_top_h", "servo_dm_s0020.chamfer_start_h", "servo_dm_s0020.chamfer_run",
+  "servo_dm_s0020.ear_span", "servo_dm_s0020.ear_thickness", "servo_dm_s0020.ear_z_from_base",
+  "servo_dm_s0020.ear_pitch", "servo_dm_s0020.ear_hole_d",
+  "servo_dm_s0020.boss_length", "servo_dm_s0020.boss_top_h",
+  "servo_dm_s0020.shaft_offset_y", "servo_dm_s0020.spline_d", "servo_dm_s0020.spline_h",
+  "servo_dm_s0020.wire_z_from_base", "servo_dm_s0020.wire_size[0]", "servo_dm_s0020.wire_size[1]"
+ ],
+ "derived": [
+  ["hx", "servo_dm_s0020_body_1 / 2", "half case thickness (x)"],
+  ["hy", "servo_dm_s0020_body_0 / 2", "half case length (y)"],
+  ["z_bot", "-servo_dm_s0020_ear_z_from_base", "case bottom below mounting-ear datum"],
+  ["z_ch", "servo_dm_s0020_chamfer_start_h - servo_dm_s0020_ear_z_from_base", "upper-rear chamfer start z"],
+  ["z_top", "servo_dm_s0020_case_top_h - servo_dm_s0020_ear_z_from_base", "case top flat z"],
+  ["z_boss", "servo_dm_s0020_boss_top_h - servo_dm_s0020_ear_z_from_base", "gearbox boss top z"],
+  ["boss_h", "servo_dm_s0020_boss_top_h - servo_dm_s0020_case_top_h", "gearbox boss rise above case top"],
+  ["y_shaft", "servo_dm_s0020_shaft_offset_y", "output spline center y"],
+  ["y_boss_rear", "hy - servo_dm_s0020_boss_length", "rear edge of gearbox boss"],
+  ["y_ear_hole", "servo_dm_s0020_ear_pitch / 2", "mounting-ear hole half pitch"],
+  ["z_wire", "servo_dm_s0020_wire_z_from_base - servo_dm_s0020_ear_z_from_base", "wire exit center z"]
+ ],
+ "steps": [
+  {"command": "sketch.create", "params": {"plane": {"origin": ["-hx", 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, "name": "CaseProfileSk"}},
+  {"command": "sketch.line", "params": {"closed": true, "points": [
+   ["-hy", "z_bot"],
+   ["hy", "z_bot"],
+   ["hy", "z_top"],
+   ["-hy + servo_dm_s0020_chamfer_run", "z_top"],
+   ["-hy", "z_ch"]
+  ]}},
+  {"command": "sketch.finish", "params": {}},
+  {"command": "solid.extrude", "params": {"sketch": "CaseProfileSk", "distance": "servo_dm_s0020_body_1", "operation": "new", "body_name": "Part", "name": "MainCase"}},
+  {"command": "solid.box", "params": {"length": "servo_dm_s0020_body_1", "width": "servo_dm_s0020_ear_span", "height": "servo_dm_s0020_ear_thickness",
+    "center": [0, 0, "servo_dm_s0020_ear_thickness / 2"], "operation": "join", "targets": ["Part"], "name": "MountingFlange"}},
+  {"command": "solid.cylinder", "params": {"diameter": "servo_dm_s0020_ear_hole_d", "height": "servo_dm_s0020_ear_thickness + 1 mm",
+    "base": [0, "y_ear_hole", "-0.5 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "EarHoleP"}},
+  {"command": "solid.cylinder", "params": {"diameter": "servo_dm_s0020_ear_hole_d", "height": "servo_dm_s0020_ear_thickness + 1 mm",
+    "base": [0, "-y_ear_hole", "-0.5 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "EarHoleN"}},
+  {"command": "solid.cylinder", "params": {"diameter": "servo_dm_s0020_body_1", "height": "boss_h",
+    "base": [0, "y_shaft", "z_top"], "axis": [0, 0, 1], "operation": "join", "targets": ["Part"], "name": "GearBossMain"}},
+  {"command": "solid.box", "params": {"length": "servo_dm_s0020_body_1 - 0.8 mm", "width": "y_shaft - y_boss_rear", "height": "boss_h",
+    "center": [0, "(y_shaft + y_boss_rear) / 2", "z_top + boss_h / 2"], "operation": "join", "targets": ["Part"], "name": "GearBossShoulder"}},
+  {"command": "solid.cylinder", "params": {"diameter": "servo_dm_s0020_spline_d", "height": "servo_dm_s0020_spline_h",
+    "base": [0, "y_shaft", "z_boss"], "axis": [0, 0, 1], "operation": "join", "targets": ["Part"], "name": "OutputSpline"}},
+  {"command": "solid.box", "params": {"length": "servo_dm_s0020_wire_size_0", "width": "2.0 mm", "height": "servo_dm_s0020_wire_size_1",
+    "center": [0, "hy + 1.0 mm", "z_wire"], "operation": "join", "targets": ["Part"], "name": "WireStub"}}
+ ]
+}

@@ -1,0 +1,223 @@
+{
+  "part": "P25_ear_servo_fit",
+  "doc": "Three ascending DM-S0020 press-fit pockets (-0.1, 0, +0.1 mm total around P07b nominal) with M1.4 pilot holes at 18.5 mm pitch. Notch marks the loosest pocket.",
+  "params": [
+    "print.wall",
+    "fit.increment",
+    "ears.servo[0]",
+    "ears.servo[1]",
+    "ears.servo_press_clearance",
+    "ears.servo_ear_pitch",
+    "ears.servo_screw_d",
+    "servo_dm_s0020.ear_span"
+  ],
+  "derived": [
+    [
+      "pitch",
+      "ears_servo_1 + 2*ears_servo_press_clearance + fit_increment + 2*print_wall"
+    ],
+    [
+      "strip_y",
+      "servo_dm_s0020_ear_span + 2*print_wall"
+    ],
+    [
+      "bar_t",
+      "4 mm"
+    ],
+    [
+      "ear_hp",
+      "ears_servo_ear_pitch / 2"
+    ]
+  ],
+  "steps": [
+    {
+      "command": "solid.box",
+      "params": {
+        "name": "Strip",
+        "length": "3*pitch",
+        "width": "strip_y",
+        "height": "bar_t",
+        "center": [
+          0,
+          0,
+          "bar_t/2"
+        ],
+        "body_name": "Part"
+      }
+    },
+    {
+      "command": "solid.box",
+      "params": {
+        "name": "Pocket1",
+        "length": "ears_servo_1 + 2*ears_servo_press_clearance + (-1)*fit_increment",
+        "width": "ears_servo_0 + 2*ears_servo_press_clearance + (-1)*fit_increment",
+        "height": "bar_t + 2 mm",
+        "center": [
+          "-1*pitch",
+          0,
+          "bar_t/2"
+        ],
+        "operation": "cut"
+      }
+    },
+    {
+      "command": "solid.cylinder",
+      "params": {
+        "name": "ScrewP1",
+        "diameter": "ears_servo_screw_d",
+        "base": [
+          "-1*pitch",
+          "ear_hp",
+          "-1 mm"
+        ],
+        "height": "bar_t + 2 mm",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "operation": "cut"
+      }
+    },
+    {
+      "command": "solid.cylinder",
+      "params": {
+        "name": "ScrewN1",
+        "diameter": "ears_servo_screw_d",
+        "base": [
+          "-1*pitch",
+          "-ear_hp",
+          "-1 mm"
+        ],
+        "height": "bar_t + 2 mm",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "operation": "cut"
+      }
+    },
+    {
+      "command": "solid.box",
+      "params": {
+        "name": "Pocket2",
+        "length": "ears_servo_1 + 2*ears_servo_press_clearance + (0)*fit_increment",
+        "width": "ears_servo_0 + 2*ears_servo_press_clearance + (0)*fit_increment",
+        "height": "bar_t + 2 mm",
+        "center": [
+          "0*pitch",
+          0,
+          "bar_t/2"
+        ],
+        "operation": "cut"
+      }
+    },
+    {
+      "command": "solid.cylinder",
+      "params": {
+        "name": "ScrewP2",
+        "diameter": "ears_servo_screw_d",
+        "base": [
+          "0*pitch",
+          "ear_hp",
+          "-1 mm"
+        ],
+        "height": "bar_t + 2 mm",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "operation": "cut"
+      }
+    },
+    {
+      "command": "solid.cylinder",
+      "params": {
+        "name": "ScrewN2",
+        "diameter": "ears_servo_screw_d",
+        "base": [
+          "0*pitch",
+          "-ear_hp",
+          "-1 mm"
+        ],
+        "height": "bar_t + 2 mm",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "operation": "cut"
+      }
+    },
+    {
+      "command": "solid.box",
+      "params": {
+        "name": "Pocket3",
+        "length": "ears_servo_1 + 2*ears_servo_press_clearance + (1)*fit_increment",
+        "width": "ears_servo_0 + 2*ears_servo_press_clearance + (1)*fit_increment",
+        "height": "bar_t + 2 mm",
+        "center": [
+          "1*pitch",
+          0,
+          "bar_t/2"
+        ],
+        "operation": "cut"
+      }
+    },
+    {
+      "command": "solid.cylinder",
+      "params": {
+        "name": "ScrewP3",
+        "diameter": "ears_servo_screw_d",
+        "base": [
+          "1*pitch",
+          "ear_hp",
+          "-1 mm"
+        ],
+        "height": "bar_t + 2 mm",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "operation": "cut"
+      }
+    },
+    {
+      "command": "solid.cylinder",
+      "params": {
+        "name": "ScrewN3",
+        "diameter": "ears_servo_screw_d",
+        "base": [
+          "1*pitch",
+          "-ear_hp",
+          "-1 mm"
+        ],
+        "height": "bar_t + 2 mm",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "operation": "cut"
+      }
+    },
+    {
+      "command": "solid.box",
+      "params": {
+        "name": "LargestEnd",
+        "length": "print_wall",
+        "width": "print_wall",
+        "height": "bar_t + 2 mm",
+        "center": [
+          "3*pitch/2",
+          "strip_y/2",
+          "bar_t/2"
+        ],
+        "operation": "cut"
+      }
+    }
+  ]
+}

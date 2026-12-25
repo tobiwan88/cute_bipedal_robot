@@ -448,6 +448,9 @@ class AssemblyBuilder:
             z_m = 115.0
             tilt = math.radians(ears.get("tilt_out_deg", 12.0))
             sv = ears["servo"]
+            dm = self.cfg.get("servo_dm_s0020", {})
+            shaft_off = dm.get("shaft_offset_y", 0.0)
+            ear_z = dm.get("ear_z_from_base", 10.3)
             for side, prefix in ((1, "l"), (-1, "r")):
                 # P10_ear is built flat on XY (+Y = ear length, +Z = front); stand upright (+Z up, +X front) and tilt out
                 c, s = math.cos(side * tilt), math.sin(side * tilt)
@@ -466,14 +469,32 @@ class AssemblyBuilder:
                     [0.5, side * y_off, z_m],
                     xyaxes=xyaxes,
                 )
-                self.add_box(
-                    "torso",
-                    f"{prefix}_ear_servo",
-                    [-4.0, side * y_off, 86.0],
-                    [sv[1], sv[0], sv[2]],
-                    "ear_servo",
-                    "ear_servos",
-                )
+                y_pkt = side * (y_off - shaft_off)
+                if "ear_servos" in self.active and "torso" in self.bodies:
+                    ear_mesh = self._ensure_mesh_asset("DM_S0020_servo", False)
+                    if ear_mesh is not None:
+                        attrs = {
+                            "class": "cad",
+                            "name": f"{prefix}_ear_servo",
+                            "type": "mesh",
+                            "mesh": ear_mesh,
+                            "pos": fmt_vec(
+                                mm_to_m(-4.0), mm_to_m(y_pkt), mm_to_m(82.0)
+                            ),
+                            "rgba": self.rgba.get("ear_servo", "0.22 0.22 0.28 1"),
+                        }
+                        if side < 0:
+                            attrs["xyaxes"] = fmt_vec(-1.0, 0.0, 0.0, 0.0, -1.0, 0.0)
+                        ET.SubElement(self.bodies["torso"], "geom", attrs)
+                    else:
+                        self.add_box(
+                            "torso",
+                            f"{prefix}_ear_servo",
+                            [-4.0, y_pkt, 82.0 - ear_z + sv[2] / 2],
+                            [sv[1], sv[0], sv[2]],
+                            "ear_servo",
+                            "ear_servos",
+                        )
         if arms.get("enabled"):
             z_a = arms.get("z_mount", 22.0)
             fwd = math.radians(arms.get("rest_fwd_deg", 28.0))
