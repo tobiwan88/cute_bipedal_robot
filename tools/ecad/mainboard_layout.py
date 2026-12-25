@@ -13,7 +13,11 @@ session includes manual via cleanup and is paired with the power paths below.
     The session parser reads whatever (resolution um N) the SES declares.
 
 Outline, stackup, design rules and the back artwork come from the existing board file. Coordinates are mm from the
-upper left board corner, y down. Power copper, Kelvin taps and buck loops are drawn here; the router only gets signals.
+upper left board corner, y down. Power copper, Kelvin taps and buck loops are drawn here; the router gets signals and 3V3.
+
+Both inner layers are return planes: L1 refers to In1 and L4 to In2. Keep L4 routes off the copper that splits In2 and
+run return_path_audit.py --check after a new session. freerouting treats a net called 3V3 as a plane and skips it, so
+rename that net in the DSN and back in the session.
 """
 
 import math
@@ -124,8 +128,6 @@ ZONES: list = [
     ("GND", F_Cu, rect(56.6, 79.4, 62.4, 84.6)),
     ("GND", F_Cu, rect(55.9, 54.2, 61.1, 58.9)),
     ("GND", F_Cu, rect(64.7, 56.3, 67.9, 60.4)),
-    # 3V3 pocket on the second inner plane: every logic-area pad gets a via into it
-    ("/3V3_BRD", In2_Cu, rect(2.0, 1.8, 66.8, 47.0)),
 ]  # fmt: skip
 CELL_ZONES = [
     (lambda n: LOGIC, [(-8.3, -1.4), (-1.6, -1.4), (-1.6, 0.05), (-0.45, 0.05), (-0.45, 0.45), (-8.3, 0.45)]),
@@ -150,54 +152,51 @@ TRACKS = [
     ("/V5_SYS", F_Cu, 0.5, [(22.0, 66.1), (20.11, 66.1), (19.1, 67.11), (16, 67.11), (15.3, 66.4)]),
     ("/V5_SYS", F_Cu, 0.8, [(15.3, 66.4), (5.6, 66.4), (4.8, 67.2), (4.8, 84.2), (5.5, 84.9), (14.8, 84.9), (16.1, 86.16), (17.49, 86.16)]),
     # crossings under the servo copper
-    ("/SERVO_EN", In2_Cu, 0.25, [(17.49, 17.58), (19.0, 19.1), (19.0, 65.0), (22.4, 68.4), (36.4, 68.4), (36.4, 81.45)]),
-    ("/BUS_L_TX_EN_N", In2_Cu, 0.25, [(50.51, 65.84), (49.0, 64.3), (49.0, 14.3), (48.0, 13.3), (23.6, 13.3)]),
-    ("/INA_ALERT", In2_Cu, 0.25, [(37.1, 68.4), (37.1, 85.9), (41.5, 90.3)]),
-    ("/I2C_SDA", In2_Cu, 0.25, [(38.0, 68.4), (38.0, 86.05), (41.5, 89.55)]),
-    ("/I2C_SCL", In2_Cu, 0.25, [(38.9, 68.4), (38.9, 86.2), (41.5, 88.8)]),
-    ("/3V3_BRD", In2_Cu, 0.3, [(35.75, 69.05), (35.7, 87.75), (37.2, 89.2), (37.2, 92.6)]),
+    ("/SERVO_EN", In2_Cu, 0.25, [(39.8, 68.4), (39.8, 81.6)]),
+    ("/INA_ALERT", In2_Cu, 0.25, [(37.1, 68.4), (37.1, 86.1), (41.4, 90.4)]),
+    ("/I2C_SDA", In2_Cu, 0.25, [(38.0, 68.4), (38.0, 86.0), (41.5, 89.5)]),
+    ("/I2C_SCL", In2_Cu, 0.25, [(38.9, 68.4), (38.9, 86.0), (41.6, 88.7)]),
+    ("/3V3_BRD", In2_Cu, 0.3, [(35.7, 68.8), (35.7, 87.75), (37.2, 89.2), (37.2, 92.6)]),
     ("/3V3_BRD", F_Cu, 0.3, [(35.7, 86.6), (35.7, 87.75), (35.75, 89.0)]),
     ("/3V3_BRD", F_Cu, 0.25, [(37.2, 92.6), (36.4, 93.4), (36.4, 94.0)]),
-    ("/3V3_BRD", B_Cu, 0.3, [(35.75, 69.05), (35.75, 64.8)]),
-    ("/3V3_BRD", F_Cu, 0.3, [(35.75, 64.8), (34.0, 63.05), (34.0, 46.5), (33.05, 45.55), (33.05, 45.0)]),
-    ("/INA_ALERT", B_Cu, 0.2, [(41.5, 90.3), (42.1, 90.3), (48.0, 84.4), (48.0, 81.5)]),
+    ("/INA_ALERT", B_Cu, 0.2, [(41.4, 90.4), (42.1, 90.4), (48.0, 84.5), (48.0, 81.5)]),
     ("/INA_ALERT", F_Cu, 0.2, [(48.0, 81.5), (47.6, 81.1), (47.6, 80.4)]),
-    ("/I2C_SCL", F_Cu, 0.2, [(40.2, 89.0), (41.3, 89.0), (41.5, 88.8)]),
-    ("/I2C_SDA", F_Cu, 0.2, [(40.2, 89.5), (41.5, 89.55)]),
-    ("/INA_ALERT", F_Cu, 0.2, [(40.2, 90.0), (41.2, 90.0), (41.5, 90.3)]),
+    ("/I2C_SCL", F_Cu, 0.2, [(40.2, 89.0), (41.3, 89.0), (41.6, 88.7)]),
+    ("/I2C_SDA", F_Cu, 0.2, [(40.2, 89.5), (41.5, 89.5)]),
+    ("/INA_ALERT", F_Cu, 0.2, [(40.2, 90.0), (41.0, 90.0), (41.4, 90.4)]),
     # converter outputs that leave the solid areas
     ("/V5_BUCK", F_Cu, 1.0, [(31.5, 64.3), (29.7, 66.1), (26, 66.1)]),
     ("/V5_BUCK", F_Cu, 0.5, [(32.3, 64.3), (32.3, 65.4), (33.0, 66.1), (33.18, 66.1)]),
     ("/V_EAR", F_Cu, 0.5, [(46.4, 64.3), (44.6, 66.1), (34.82, 66.1)]),
     ("/BUS_R_TX_EN_N", In2_Cu, 0.25, [(50.51, 78.54), (49.0, 77.0), (49.0, 71.8), (48.1, 70.9)]),
-    (LOGIC, In2_Cu, 1.5, [(45.9, 82.0), (45.9, 70.6), (42.2, 66.9), (35.6, 66.9), (33.6, 64.9), (33.6, 51.1), (20.8, 51.1)]),
-    (LOGIC, In2_Cu, 1.5, [(33.6, 51.1), (39.7, 51.1)]),
+    (LOGIC, In2_Cu, 1.5, [(45.9, 82.0), (45.9, 70.6), (41.7, 66.4), (36.0, 66.4), (34.5, 64.9), (34.5, 51.1), (20.8, 51.1)]),
+    (LOGIC, In2_Cu, 1.5, [(34.5, 51.1), (39.7, 51.1)]),
     (LOGIC, F_Cu, 1.5, [(45.9, 82.0), (45.9, 83.5)]),
     ("/VBAT_TAP", F_Cu, 1.5, [(47.44, 87.9), (47.44, 92.9)]),
     ("Net-(D_REV-A)", F_Cu, 1.1, [(43.16, 87.9), (42.7, 83.5)]),
     # Cross the DevKit headers between pads. Keep In1 continuous for returns.
     ("/V5_BUCK", F_Cu, 0.4, [(14,46.6),(14,48.4)]),
-    ("/V5_BUCK", B_Cu, 0.4, [(14,48.4),(14,63.9),(16.1,66)]),
-    ("/V5_BUCK", In2_Cu, 0.4, [(16.1,66),(16.1,66.7),(16.5,67.1),(20.2,67.1),(20.7,67.6)]),
+    ("/V5_BUCK", B_Cu, 0.4, [(14,48.4),(14,63.9),(16.1,66),(16.1,66.7),(16.5,67.1),(20.2,67.1),(20.7,67.6)]),
     ("/V5_BUCK", F_Cu, 0.4, [(20.7,67.6),(24.5,67.6),(26,66.1)]),
     ("/V_EAR", F_Cu, 0.4, [(34.82,66.1),(34.6,66.1),(31.3,69.4),(18.7,69.4),(18.5,69.6),(16.5,69.6),(15.7,68.8),(15.7,67.9)]),
-    ("/V_EAR", In2_Cu, 0.4, [(15.7,67.9),(12.7,64.9),(12.7,50.69),(8.5,46.49)]),
-    ("/V_EAR", In2_Cu, 0.4, [(48.2,49.25),(48.2,48.3),(47.1,47.2),(47.1,38.8),(48.4,37.5)]),
-    ("/V_EAR", B_Cu, 0.4, [(48.4,37.5),(48.7,37.5),(49.6,36.6),(59.64,36.6),(62.5,33.74)]),
+    ("/V_EAR", B_Cu, 0.4, [(15.7,67.9),(12.7,64.9),(12.7,50.69),(8.5,46.49)]),
+    ("/V_EAR", B_Cu, 0.4, [(48.0,49.2),(48.0,38.2),(49.6,36.6),(59.64,36.6),(62.5,33.74)]),
     # bottom 3V3 tail: R_SCL/R_INA_PU pull-ups onto the INA sense spine
     ("/3V3_BRD", F_Cu, 0.25, [(37.2, 92.6), (37.2, 95.2), (43.325, 95.2), (43.325, 94.0)]),
     ("/3V3_BRD", F_Cu, 0.25, [(39.825, 94.0), (39.825, 95.2)]),
 ]  # fmt: skip
 
 
-def corridor(track, gap=0.17):
-    """Outline of a track with clearance, as board coordinates."""
+def corridor(track, gap=0.17, trim=0.0):
+    """Outline of a track with clearance, as board coordinates, shortened by `trim` at both ends."""
     (ax, ay), (bx, by) = (
         [pcbnew.ToMM(v) - ORIGIN for v in p] for p in (track.GetStart(), track.GetEnd())
     )
     length = math.dist((ax, ay), (bx, by))
     w = pcbnew.ToMM(track.GetWidth()) / 2 + gap
     ux, uy = (bx - ax) / length * w, (by - ay) / length * w
+    k = trim / w
+    ax, ay, bx, by = ax + ux * k, ay + uy * k, bx - ux * k, by - uy * k
     return [
         (ax - ux - uy, ay - uy + ux),
         (bx + ux - uy, by + uy + ux),
@@ -219,15 +218,17 @@ VIAS = {
     + grid(61.7, 76.6, 61.7, 78.2) + grid(56.2, 67.0, 56.2, 70.2) + grid(56.2, 76.7, 56.2, 78.3),
     SRV: grid(20.3, 86.45, 24.3, 86.45) + grid(25.0, 86.4, 25.8, 89.6) + grid(29.5, 87.1, 31.1, 89.5) + grid(29.9, 93.0, 33.2, 94.2),
     "GND": grid(12.4, 90.8, 18.8, 93.2) + grid(25.2, 91.0, 26.0, 93.4) + grid(5.8, 74.4, 11.4, 75.2) + grid(6.6, 82.8, 15.4, 83.6)
-    + grid(57.2, 74.9, 62.0, 75.7) + grid(52.9, 83.4, 62.1, 84.2) + [(34.4, 89.2)] + grid(51.6, 90.2, 54.8, 93.4) + grid(56.4, 54.7, 56.4, 58.7)
+    + grid(57.2, 74.9, 62.0, 75.7) + grid(52.9, 83.4, 62.1, 84.2) + [(34.4, 89.2), (37.5, 67.6), (39.4, 67.6), (34.8, 68.7), (19.3, 68.3)]
+    # return vias between the DevKit pins, placed before the router fills the columns
+    + [(x, 16.31 + 5.08 * i) for x in (15.9, 52.1) for i in range(10) if (x, i) != (52.1, 4)] + grid(51.6, 90.2, 54.8, 93.4) + grid(56.4, 54.7, 56.4, 58.7)
     + grid(60.6, 54.7, 60.6, 58.7) + grid(65.1, 56.8, 67.5, 56.8),
     LOGIC: [(45.1, 82.0), (45.9, 82.0), (46.7, 82.0)],
-    "/SERVO_EN": [(36.4, 81.45)], "/BUS_L_TX_EN_N": [(23.6, 13.3)], "/INA_ALERT": [(37.1, 68.4), (41.5, 90.3), (48.0, 81.5)],
-    "/I2C_SDA": [(38.0, 68.4), (41.5, 89.55)], "/I2C_SCL": [(38.9, 68.4), (41.5, 88.8)],
-    "/3V3_BRD": [(35.75, 69.05), (35.7, 87.75), (37.2, 92.6), (35.75, 64.8), (34.0, 46.5)], "/BUS_R_TX_EN_N": [(48.1, 70.9)],
-    "/V_EAR": [(15.7,67.9),(48.4,37.5)],
+    "/SERVO_EN": [(39.8, 68.4), (39.8, 81.6)], "/INA_ALERT": [(37.1, 68.4), (41.4, 90.4), (48.0, 81.5)],
+    "/I2C_SDA": [(38.0, 68.4), (41.5, 89.5)], "/I2C_SCL": [(38.9, 68.4), (41.6, 88.7)],
+    "/3V3_BRD": [(35.7, 68.8), (35.7, 87.75), (37.2, 92.6)], "/BUS_R_TX_EN_N": [(48.1, 70.9)],
+    "/V_EAR": [(15.7,67.9)],
 }  # fmt: skip
-VIAS["/V5_BUCK"] = [(14, 48.4), (16.1, 66), (20.7, 67.6)]
+VIAS["/V5_BUCK"] = [(14, 48.4), (20.7, 67.6)]
 CELL_VIAS = [(x, 2.7) for x in (-7.2, -6.2, -5.2, -4.2, -3.2, -2.2)] + [(-5.75, 9.2), (-5.75, 6.75)]  # fmt: skip
 for n, pos in BUCKS.items():
     out = VOUT[n]
@@ -235,11 +236,11 @@ for n, pos in BUCKS.items():
     ZONES.append((LOGIC, F_Cu, shift(rect(-8.3, -2.7, -1.7, -1.0), *pos)))
     for layer, width, points in (
         (F_Cu, 1.0, [(3.5, 9.8), (3.5, 11.3), (4.3, 11.3)]),
-        (B_Cu, 0.8, [(4.3, 11.3), (5.3, 10.3), (5.3, -3.75)]),
-        (F_Cu, 0.4, [(5.3, -3.75), (4.6, -3.05), (4.3, -3.02)]),
+        (B_Cu, 0.8, [(4.3, 11.3), (5.1, 10.5), (5.1, -3.8)]),
+        (F_Cu, 0.4, [(5.1, -3.8), (4.6, -3.05), (4.3, -3.02)]),
     ):
         TRACKS.append((out, layer, width, shift(points, *pos)))
-    VIAS[out] += shift([(4.3, 11.3), (5.3, -3.75)], *pos)
+    VIAS[out] += shift([(4.3, 11.3), (5.1, -3.8)], *pos)
     VIAS["GND"] += shift(CELL_VIAS, *pos)
     VIAS[LOGIC] += shift(grid(-7.2, -1.9, -3.2, -1.9, 1.0), *pos)
 
@@ -249,7 +250,6 @@ SOLID = (
     "U_INA226.7",
 )  # fine pitch GND pins, no room for thermal spokes
 DRAWN = {SRV, LO, VS, LOGIC, *SW.values()}  # finished here, hidden from the router
-POCKET = rect(2.0, 1.8, 66.8, 47.0)  # In2 3V3 pocket, vias into it from every logic pad
 
 # silkscreen: (text, x, y, size, rotation, layer)
 F_S, B_S = pcbnew.F_SilkS, pcbnew.B_SilkS
@@ -472,43 +472,6 @@ class Layout:
             self.via("GND", *spot)
             self.track("GND", F_Cu, 0.25, [(x, y), spot])
 
-    def fanout3v3(self):
-        """Via into the In2 3V3 pocket for every top-area 3V3 SMD pad."""
-        (x0, y0), _, (x1, y1), _ = POCKET
-        pads = [
-            p
-            for p in self.board.GetPads()
-            if p.GetNetname() == "/3V3_BRD"
-            and p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD
-            and y0 + 1 < (pcbnew.ToMM(p.GetPosition()[1]) - ORIGIN) < 60
-        ]
-        for pad in sorted(pads, key=lambda p: min(p.GetSizeX(), p.GetSizeY())):
-            x, y = (pcbnew.ToMM(v) - ORIGIN for v in pad.GetPosition())
-            spots = [
-                (
-                    x + d / 20 * math.cos(a * math.pi / 8),
-                    y + d / 20 * math.sin(a * math.pi / 8),
-                )
-                for d in range(12, 60)
-                for a in range(16)
-            ]
-            spot = next(
-                (
-                    s
-                    for s in spots
-                    if x0 < s[0] < x1
-                    and y0 < s[1] < y1
-                    and self.free(*s, net="/3V3_BRD")
-                    and self.clear(pad, s, "/3V3_BRD")
-                ),
-                None,
-            )
-            assert spot, (
-                f"no room for a 3V3 via at {pad.GetParentAsString()}.{pad.GetNumber()}"
-            )
-            self.via("/3V3_BRD", *spot)
-            self.track("/3V3_BRD", F_Cu, 0.25, [(x, y), spot])
-
     def clear(self, pad, spot, net="GND"):
         way = pcbnew.SHAPE_SEGMENT(pad.GetPosition(), pt(*spot), pcbnew.FromMM(0.58))
         others = [
@@ -527,6 +490,80 @@ class Layout:
                 x, y = 2 + 2 * i, 2 + 2 * j
                 if self.free(x, y):
                     self.via("GND", x, y)
+
+    def returns(self):
+        """GND via next to every signal and 3V3 layer change, so the return current can follow it between In1 and In2."""
+        ground = [
+            tuple(pcbnew.ToMM(v) - ORIGIN for v in i.GetPosition())
+            for i in [*self.board.GetPads(), *self.board.GetTracks()]
+            if i.GetNetname() == "GND" and i.HasHole()
+        ]
+        spots = [
+            tuple(pcbnew.ToMM(v) - ORIGIN for v in t.GetPosition())
+            for t in [*self.board.GetTracks(), *self.board.GetPads()]
+            if t.HasHole()
+            and t.GetNetname() not in {"GND", "", *DRAWN}
+            and not t.GetNetname().startswith("unconnected")
+        ]
+        for x, y in spots:
+            if any(math.dist((x, y), g) < 1.0 for g in ground):
+                continue
+            ring = (
+                (
+                    x + d / 20 * math.cos(a * math.pi / 12),
+                    y + d / 20 * math.sin(a * math.pi / 12),
+                )
+                for d in range(13, 41)
+                for a in range(24)
+            )
+            spot = next((s for s in ring if self.free(*s, margin=0.42)), None)
+            if spot:
+                self.via("GND", *spot)
+                ground.append(spot)
+
+    def widen(self, net="/3V3_BRD", widths=(1.0, 0.8, 0.6, 0.5)):
+        """Grow every top and bottom track of the rail to the widest size its neighbours allow."""
+        items = [*self.board.GetPads(), *self.board.GetTracks()]
+        gap = pcbnew.FromMM(0.2)
+        antipad = pcbnew.FromMM(0.35)
+        self.__dict__.pop("_obstacles", None)
+        for layer in (F_Cu, B_Cu):
+            foreign = [
+                (i.GetEffectiveShape(layer), antipad if i.HasHole() else gap)
+                for i in items
+                if i.IsOnLayer(layer) and i.GetNetname() != net
+            ] + [
+                (z.Outline(), gap)
+                for z in self.board.Zones()
+                if z.IsOnLayer(layer) and z.GetNetname() != net
+            ]
+            if layer == B_Cu:
+                foreign += [
+                    (i.GetEffectiveShape(In2_Cu), antipad)
+                    for i in items
+                    if i.GetLayer() == In2_Cu
+                ]
+            for t in items:
+                if (
+                    t.GetClass() != "PCB_TRACK"
+                    or t.GetNetname() != net
+                    or t.GetLayer() != layer
+                ):
+                    continue
+                ends = [
+                    [pcbnew.ToMM(v) - ORIGIN for v in p]
+                    for p in (t.GetStart(), t.GetEnd())
+                ]
+                edge = min(min(x, y, WIDTH - x, HEIGHT - y) for x, y in ends)
+                for width in widths:
+                    if edge - width / 2 < 0.5:
+                        continue
+                    way = pcbnew.SHAPE_SEGMENT(
+                        t.GetStart(), t.GetEnd(), pcbnew.FromMM(width)
+                    )
+                    if not any(shape.Collide(way, g) for shape, g in foreign):
+                        t.SetWidth(pcbnew.FromMM(width))
+                        break
 
     def labels(self):
         for text, x, y, size, rot, layer in LABELS:
@@ -554,6 +591,12 @@ class Layout:
             ("", t.GetLayer(), corridor(t))
             for t in b.GetTracks()
             if t.GetNetname() in DRAWN and t.GetClass() == "PCB_TRACK"
+        ]
+        # L4 returns through In2: keep the router off the copper that splits it
+        wires += [
+            ("", B_Cu, corridor(t, 0.3, 0.0 if t.GetNetname() in DRAWN else 0.4))
+            for t in b.GetTracks()
+            if t.GetLayer() == In2_Cu and t.GetLength() > pcbnew.FromMM(1.2)
         ]
         spots = [
             ("", layer, rect(x - 0.4, y - 0.4, x + 0.4, y + 0.4))
@@ -617,7 +660,6 @@ def main():
     layout = Layout(netlist)
     layout.copper()
     layout.fanout()
-    layout.fanout3v3()
     if mode == "place":
         layout.dsn(path)
         layout.board.Save(str(Path(path).with_suffix(".kicad_pcb")))
@@ -625,12 +667,15 @@ def main():
     layout.signals(path)
     if mode != "finish":
         raise ValueError(mode)
+    layout.returns()
+    layout.widen()
     layout.stitch()
     layout.planes()
     layout.labels()
     layout.board.BuildConnectivity()
     pcbnew.ZONE_FILLER(layout.board).Fill(layout.board.Zones())
-    layout.board.Save(str(PCB))
+    # leave the project file alone: only the board is generated
+    pcbnew.SaveBoard(str(PCB), layout.board, True)
 
 
 main()

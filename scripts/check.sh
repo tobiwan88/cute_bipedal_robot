@@ -74,6 +74,9 @@ if [ $full = 1 ]; then
   else skipped "solidcraft parts, stl_check, assembly_view (no solidcraft-cli)"; fi
 fi
 
+KPY=/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3
+if [ -x "$KPY" ]; then step "mainboard return paths"; run "$KPY" -I tools/ecad/return_path_audit.py --check 2>/dev/null; fi
+
 step "ecad wrapper selftest"; run python3 -I .agents/skills/kicad-review/scripts/review.py --selftest
 
 if [ $fail = 0 ]; then [ $skip = 1 ] && echo "check OK (with SKIP)" || echo "check OK"; else echo "check FAILED"; exit 1; fi
