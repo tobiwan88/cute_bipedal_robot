@@ -252,7 +252,7 @@
       {"supplier": "DigiKey", "sku": "EEU-FM1E471", "url": "https://www.digikey.be/en/products/detail/panasonic-industry/EEU-FM1E471/613749", "pack_qty": 1, "price": "0.80", "currency": "EUR", "price_date": "2026-12-23"}
     ],
     "status": "open",
-    "note": "price from a search snippet; schematic field C970707 is an SMD part of another maker"
+    "note": "price from a search snippet"
   },
   "B18": {
     "name": "MLT-5020",
@@ -366,10 +366,10 @@
     "included_with": {"pn": "E06"}
   },
   "B28": {
-    "name": "1uF 16V X7R",
+    "name": "1uF 16V X5R",
     "kind": "generic",
     "description": "IMU VDD bulk bypass",
-    "spec": {"package": "0603", "capacitance": "1uF", "voltage_min": "16V", "dielectric": "X7R"},
+    "spec": {"package": "0603", "capacitance": "1uF", "voltage_min": "16V", "dielectric": "X5R"},
     "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL10A105KB8NNNC_C15849.pdf",
     "offers": [
       {"supplier": "JLCPCB", "manufacturer": "Samsung Electro-Mechanics", "mpn": "CL10A105KB8NNNC", "sku": "C15849", "url": "https://jlcpcb.com/partdetail/C15849", "pack_qty": 1, "price": "0.0087", "currency": "USD", "price_date": "2026-12-23"}
