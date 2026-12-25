@@ -367,13 +367,11 @@ def board():
     x, z = -2, 52 + 24
     w, h = CFG["deck"]["size"]
     bp.block(mm, (x, 0, z), (w, h, 1.6), "#1D7A4C", 3, 2)
-    for a in (-1, 1):
-        for b in (-1, 1):
-            px = x + a * CFG["deck"]["mount_grid"][0] / 2
-            py = b * CFG["deck"]["mount_grid"][1] / 2
-            ring((px, py, z + 0.85), UP, 1.7, 3, 0.1, "#E5BB63")
-            rod((px, py, z + 0.8), UP, 1.7, 0.2, "#F2EEE5")
-            arrow((px, py, z - 2), (px, py, 53), 1)
+    for dx, py in CFG["deck"]["mount_holes"]:
+        px = x + dx
+        ring((px, py, z + 0.85), UP, 1.7, 3, 0.1, "#E5BB63")
+        rod((px, py, z + 0.8), UP, 1.7, 0.2, "#F2EEE5")
+        arrow((px, py, z - 2), (px, py, 53), 1)
     shot("fit_p20_on", -30, 34)
 
 

@@ -13,7 +13,9 @@ from html import escape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools" / "cad"))
 sys.path.insert(0, str(ROOT / "tools" / "parts"))
+import board_data
 from bom import ROBOT, Bom, cost_text, first_offer, maker, spec_text
 
 sys.path.insert(0, str(ROOT / ".agents/skills/assembly-instructions/scripts"))
@@ -88,18 +90,18 @@ STYLE = (
 """
 )
 
-WIRING_SVG = """<svg viewBox="0 0 820 416" class="diagram-svg" role="img" aria-label="Bestückungsseite mit H1 oben links. Pin 1 liegt links unten und rechts oben.">
+WIRING_SVG = """<svg viewBox="0 0 820 416" class="diagram-svg" role="img" aria-label="Bestückungsseite mit H1 oben links. J_BUS_L hat drei Pins, Pin 1 unten. J_BUS_R hat zwei Pins, Pin 1 oben.">
   <rect width="820" height="416" rx="18" fill="#22182c"/>
   <g font-family="sans-serif" font-size="19" fill="white">
-    <text x="32" y="38" font-weight="bold">Bestückungsseite · H1 oben links · nur Platinenbelegung</text>
+    <text x="32" y="38" font-weight="bold">Rev 3 · Bestückungsseite · H1 oben links</text>
     <g fill="#f3f7fd"><rect x="30" y="61" width="370" height="161" rx="14"/><rect x="420" y="61" width="370" height="161" rx="14"/></g>
     <g fill="#22182c" font-weight="bold">
       <text x="52" y="99">J_BUS_L</text><text x="444" y="99">J_BUS_R</text>
       <text x="52" y="140">Pin 1 unten ↓</text><text x="444" y="140">Pin 1 oben ↑</text>
       <text x="280" y="104">3   NC</text><text x="280" y="151">2   GND</text><text x="280" y="198">1   DATA</text>
-      <text x="670" y="104">1   DATA</text><text x="670" y="151">2   GND</text><text x="670" y="198">3   NC</text>
+      <text x="670" y="104">1   GND</text><text x="670" y="151">2   DATA</text>
       <circle cx="250" cy="97" r="13" fill="#a2aab5"/><circle cx="250" cy="144" r="13"/><rect x="237" y="178" width="26" height="26" fill="#0077e6"/>
-      <rect x="627" y="84" width="26" height="26" fill="#0077e6"/><circle cx="640" cy="144" r="13"/><circle cx="640" cy="191" r="13" fill="#a2aab5"/>
+      <rect x="627" y="84" width="26" height="26"/><circle cx="640" cy="144" r="13" fill="#0077e6"/>
     </g>
     <text x="32" y="259" fill="#ffcd45" font-weight="bold">NC = unbeschaltet · keine Servospannung an den Busbuchsen</text>
     <g font-family="monospace" font-size="18">
@@ -217,15 +219,11 @@ THUMBS = {
     "A13": "thumb_P04",
     "A14": "thumb_P03",
     "A51": "thumb_P10",
-    "B17": "thumb_C_BULK",
-    "B21": "thumb_J_BUS_L",
-    "B22": "thumb_J_EAR_L",
-    "B23": "thumb_J_EXT",
-    "B24": "thumb_J_DEVKIT_A",
-    "E06": "tht_pcba",
+    "E06": "board_top",
     "W02": "thumb_W01",
     "W03": "thumb_W01",
     "W04": "thumb_W01",
+    "W16": "thumb_W01",
 }
 DRAWN = {
     *("A10", "A12", "A40", "E01", "E02", "E03", "E04", "E05", "M03", "W01", "W05"),
@@ -247,44 +245,27 @@ def svg(box: str, label: str, body: str) -> str:
     return f'<svg viewBox="{box}" role="img" aria-label="{escape(label)}">{body}</svg>'
 
 
-# Pixel boxes in the KiCad top render, 15 px per mm.
-SPOTS = {
-    "J_EAR_L": (88, 600, 42, 118),
-    "J_EAR_R": (853, 652, 42, 118),
-    "J_DBG": (853, 510, 42, 118),
-    "J_EXT": (80, 188, 80, 307),
-    "J_BUS_L": (72, 732, 90, 152),
-    "J_BUS_R": (820, 797, 92, 151),
-    "J_DEVKIT_A": (223, 121, 41, 1182),
-    "J_DEVKIT_B": (718, 121, 41, 1182),
-    "C_BULK": (775, 190, 154, 155),
-    "PAD_L_HIP": (82, 952, 69, 102),
-    "PAD_L_KNEE": (82, 1087, 69, 101),
-    "PAD_R_HIP": (832, 967, 69, 103),
-    "PAD_R_KNEE": (832, 1100, 69, 101),
-    "PAD_SRV_IN": (340, 1252, 69, 102),
-    "PAD_TAP": (277, 1292, 45, 46),
-}
-# Pad 1 x/y in mm, row count, pitch along Y, column count.
-PADS = {
-    "J_EAR_L": (104.5, 140.5, 3, 2.54, 1),
-    "J_EAR_R": (155.5, 144, 3, 2.54, 1),
-    "J_DBG": (155.5, 134.5, 3, 2.54, 1),
-    "J_EXT": (104, 113, 8, 2.54, 2),
-    "J_BUS_L": (104.5, 155.5, 3, -2.5, 1),
-    "J_BUS_R": (155.5, 154.8, 3, 2.5, 1),
-    "J_DEVKIT_A": (113.49, 108.5, 31, 2.54, 1),
-    "J_DEVKIT_B": (146.51, 108.5, 31, 2.54, 1),
-    "C_BULK": (154, 119.5, 2, -5, 1),
-}
-PIN_COUNT = sum(n * cols for _, _, n, _, cols in PADS.values())
+# Pixels in the KiCad top render, 15 px per mm.
+PX, PX_X, PX_Y = 15, 42, 13
+BOARD = board_data.parts()
+POWER = ("PAD_L_HIP", "PAD_L_KNEE", "PAD_R_HIP", "PAD_R_KNEE", "PAD_SRV_IN", "PAD_TAP")
+WIRE_PADS = sum(len(BOARD[ref].pads) for ref in POWER)
 
 
-def top(stage: str, refs: tuple[str, ...], extra: str = "", color: str = GOLD) -> str:
+def pixel(x: float, y: float) -> tuple[int, int]:
+    return round(PX_X + PX * x), round(PX_Y + PX * y)
+
+
+def spot(ref: str) -> tuple[int, int, int, int]:
+    box = BOARD[ref].courtyard
+    assert box is not None, ref
+    x, y = pixel(box.x0, box.y0)
+    return x, y, round(PX * (box.x1 - box.x0)), round(PX * (box.y1 - box.y0))
+
+
+def top(refs: tuple[str, ...], extra: str = "", color: str = GOLD) -> str:
     """Board from above, everything but `refs` dimmed."""
-    boxes = [
-        (x - 14, y - 14, w + 28, h + 28) for x, y, w, h in (SPOTS[ref] for ref in refs)
-    ]
+    boxes = [spot(ref) for ref in refs]
     holes = "".join(f"M{x} {y}v{h}h{w}v{-h}z" for x, y, w, h in boxes)
     rings = "".join(
         f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="none" stroke="{color}" stroke-width="12"/>'
@@ -298,39 +279,13 @@ def top(stage: str, refs: tuple[str, ...], extra: str = "", color: str = GOLD) -
     return svg(
         "0 0 984 1376",
         "Platine von oben, H1 oben links",
-        f'<image href="img/tht_{stage}.png" width="984" height="1376"/>{dim}{rings}{extra}',
+        f'<image href="img/board_top.png" width="984" height="1376"/>{dim}{rings}{extra}',
     )
 
 
-def bottom(refs: tuple[str, ...]) -> str:
-    """Solder side after turning the board over sideways, H1 at the upper right."""
-    marks = []
-    for ref, (x, y, count, pitch, columns) in PADS.items():
-        active = ref in refs
-        for i in range(count):
-            for j in range(columns):
-                px, py = 160 - x - j * 2.54, y - 100 + i * pitch
-                r = 1.05 if active else 0.8
-                corner = 0.2 if i == j == 0 else r
-                marks.append(
-                    f'<rect x="{px - r:.2f}" y="{py - r:.2f}" width="{2 * r}" height="{2 * r}" rx="{corner}" fill="{GOLD if active else "#54716D"}"/>'
-                )
-    return svg(
-        "-2.8 -.87 65.6 91.7",
-        "Platine von unten, H1 oben rechts, zu lötende Pins in Gold",
-        f"""<rect width="60" height="90" rx="3" fill="#183E38"/>
-        <path d="M5 5h.01M55 5h.01M5 85h.01M55 85h.01" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
-        <g fill="#fff" font-size="2.4" text-anchor="middle"><text x="9.5" y="5.9">H2</text><text x="50.5" y="5.9">H1</text></g>
-        {"".join(marks)}""",
-    )
-
-
-def both(stage: str, refs: tuple[str, ...], insert: str, solder: str) -> list[tuple]:
-    return [(top(stage, refs), insert), (bottom(refs), solder)]
-
-
+PLUS, MINUS = (pixel(x, y) for _, x, y in BOARD["PAD_SRV_IN"].pads)
 METER = f"""<g fill="none" stroke-width="13" stroke-linecap="round">
-  <path d="M660 1010C660 1130 460 1130 385 1272" stroke="{RED}"/><path d="M730 1010C730 1250 500 1250 385 1325" stroke="{INK}"/></g>
+  <path d="M660 1010C660 1130 460 1130 {PLUS[0] + 20} {PLUS[1]}" stroke="{RED}"/><path d="M730 1010C730 1250 500 1250 {MINUS[0] + 20} {MINUS[1]}" stroke="{INK}"/></g>
   <rect x="520" y="560" width="350" height="450" rx="36" fill="{GOLD}" stroke="{INK}" stroke-width="10"/>
   <rect x="560" y="604" width="270" height="120" rx="14" fill="#E4EFE6" stroke="{INK}" stroke-width="6"/>
   <text x="805" y="692" font-size="84" font-weight="700" text-anchor="end" fill="{INK}">? Ω</text>
@@ -339,29 +294,32 @@ METER = f"""<g fill="none" stroke-width="13" stroke-linecap="round">
 
 
 def solder(kind: str) -> str:
-    board = f"""<path d="M30 250H610" stroke="#31946A" stroke-width="44"/>
-      <path d="M210 230H430" stroke="{GOLD}" stroke-width="14"/>
-      <path d="M320 90V320" stroke="#9AA5B1" stroke-width="28"/>"""
-    iron = '<path d="M20 40L70 20L286 176L306 226L232 216Z" fill="#6F7E90"/>'
-    joint = '<path d="M236 226Q300 210 303 130H337Q340 210 404 226Z" fill="#C9D3DC" stroke="#8793A0" stroke-width="3"/>'
-    if kind == "heat":
-        body = board + iron
-    elif kind == "feed":
-        body = (
-            board
-            + joint
-            + iron
-            + f'<path d="M600 40Q440 70 356 196" stroke="#8793A0" stroke-width="16" fill="none"/><path d="M560 110L470 150" stroke="{BLUE}" stroke-width="12"/><path d="M448 160L484 122L496 158Z" fill="{BLUE}"/>'
-        )
+    """Stranded wire lying on a flat board pad."""
+
+    def pad(x: float, w: float) -> str:
+        return f'<path d="M{x} 230H{x + w}" stroke="{GOLD}" stroke-width="14"/>'
+
+    def wire(x: float, w: float, y: float = 200) -> str:
+        return f"""<path d="M{x} {y}H{x + 0.55 * w}" stroke="{RED}" stroke-width="46"/>
+          <path d="M{x + 0.55 * w} {y}H{x + w}" stroke="#D08B4F" stroke-width="26"/>"""
+
+    def blob(x: float, w: float, h: float) -> str:
+        return f'<path d="M{x} 226Q{x + 0.12 * w} {226 - h} {x + w / 2} {226 - h}T{x + w} 226Z" fill="#C9D3DC" stroke="#8793A0" stroke-width="3"/>'
+
+    board = '<path d="M20 260H620" stroke="#31946A" stroke-width="46"/>'
+    iron = '<path d="M590 20L625 56L470 178L410 206L438 146Z" fill="#6F7E90"/>'
+    if kind == "tin":
+        body = f"""{board}{pad(330, 200)}{blob(340, 180, 26)}{iron}{wire(20, 230, 90)}
+          <path d="M150 90H250" stroke="#C9D3DC" stroke-width="30"/>"""
+    elif kind == "join":
+        body = f"{board}{pad(300, 220)}{wire(40, 440)}{blob(310, 200, 46)}{iron}"
     else:
-        good = '<path d="M50 226Q100 212 103 130H137Q140 212 190 226Z" fill="#C9D3DC"/><circle cx="120" cy="60" r="34" fill="#00A859"/><path d="M104 60L116 73L138 46" stroke="#fff" stroke-width="9" fill="none"/>'
-        cross = '<circle cx="{0}" cy="60" r="34" fill="#D7263D"/><path d="M{1} 47L{2} 73M{2} 47L{1} 73" stroke="#fff" stroke-width="9"/>'
-        body = f"""<path d="M20 250H620" stroke="#31946A" stroke-width="44"/>
-          <path d="M50 230H190M250 230H370M430 230H600" stroke="{GOLD}" stroke-width="12"/>
-          <path d="M120 120V320M310 120V320M475 120V320M555 120V320" stroke="#9AA5B1" stroke-width="22"/>{good}
-          <circle cx="310" cy="190" r="36" fill="#C9D3DC"/>{cross.format(310, 297, 323)}
-          <path d="M435 224Q475 150 515 180Q555 150 595 224Z" fill="#C9D3DC"/>{cross.format(515, 502, 528)}"""
-    return svg("0 0 640 360", "Lötstelle im Schnitt", body)
+        good = '<circle cx="90" cy="60" r="34" fill="#00A859"/><path d="M74 60L86 73L108 46" stroke="#fff" stroke-width="9" fill="none"/>'
+        cross = f'<circle cx="{{0}}" cy="60" r="34" fill="{RED}"/><path d="M{{1}} 47L{{2}} 73M{{2}} 47L{{1}} 73" stroke="#fff" stroke-width="9"/>'
+        body = f"""{board}{pad(90, 110)}{wire(20, 170)}{blob(95, 100, 46)}{good}
+          {pad(300, 110)}{wire(230, 170, 170)}<circle cx="372" cy="170" r="24" fill="#C9D3DC"/>{cross.format(310, 297, 323)}
+          {pad(440, 70)}{pad(540, 70)}{blob(436, 178, 60)}{cross.format(525, 512, 538)}"""
+    return svg("0 0 640 360", "Draht auf der Lötfläche im Schnitt", body)
 
 
 def id_map() -> str:
@@ -399,14 +357,14 @@ ONE_SERVO = svg(
 )
 
 LABELS = "".join(
-    f'<text x="{x}" y="{y}" font-size="110" font-weight="800" text-anchor="middle" fill="{INK}" stroke="#fff" stroke-width="16" paint-order="stroke">{t}</text>'
-    for x, y, t in ((250, 850, "L"), (735, 915, "R"))
+    f'<text x="{x + w / 2 + shift}" y="{y - 40}" font-size="110" font-weight="800" text-anchor="middle" fill="{INK}" stroke="#fff" stroke-width="16" paint-order="stroke">{t}</text>'
+    for t, shift in (("L", 130), ("R", -130))
+    for x, y, w, _ in (spot(f"J_BUS_{t}"),)
 )
-POWER = ("PAD_L_HIP", "PAD_L_KNEE", "PAD_R_HIP", "PAD_R_KNEE", "PAD_SRV_IN", "PAD_TAP")
-NO_POWER = f'<circle cx="492" cy="640" r="190" fill="#fff" stroke="{RED}" stroke-width="44"/><path d="M365 510L620 770" stroke="{RED}" stroke-width="44"/><path d="M520 520L430 655H492L462 765L562 620H498Z" fill="{INK}"/>'
 
-REV2 = "Rev 2 nicht bestellen, nicht bestromen"
-TRACKS = "Servoleiterbahnen auf Rev 2 nur 0,25 mm"
+REV3 = "Rev 3 erst nach KiCad-Prüfung bestellen"
+REV2 = "Rev 2: kein Servostrom über die Platine"
+HARNESS = "Kabelbaum nicht freigegeben, nichts anlöten"
 LEG = "P03–P06 nicht freigegeben: P17-Nachtest offen"
 DEPTH = "Lochtiefe ungemessen: 2 × 6 ragt 3 mm"
 EARS = "Ohren nicht montierbar: Hornschnittstelle fehlt"
@@ -425,83 +383,41 @@ STEPS: list[dict] = [
     {
         "chapter": "board",
         "title": "Platine prüfen",
-        "stops": [REV2, TRACKS],
+        "stops": [REV3, REV2],
         "frames": [
-            (top("pcba", ()), "Nur am Rand anfassen"),
-            (top("pcba", ("PAD_SRV_IN",), METER), "Widerstand messen, Wert notieren"),
+            (top(()), "Nur am Rand anfassen"),
+            (top(("PAD_SRV_IN",), METER), "Widerstand messen, Wert notieren"),
         ],
-        "warn": [("stop", "Dauerhaft nahe null Ohm: nicht einschalten")],
+        "warn": [
+            ("info", "Alle Bauteile sind schon bestückt"),
+            ("stop", "Dauerhaft nahe null Ohm: nicht einschalten"),
+        ],
         "tools": ["Multimeter"],
     },
     {
         "chapter": "board",
-        "title": "Richtig löten",
+        "title": "Drähte anlöten",
+        "stops": [HARNESS],
         "frames": [
-            (solder("heat"), "Pin und Pad erwärmen"),
-            (solder("feed"), "Lot von gegenüber zuführen"),
+            (top(POWER), f"Nur diese {WIRE_PADS} Flächen löten"),
+            (solder("tin"), "Fläche und Litze verzinnen"),
+            (solder("join"), "Litze auflegen, beides erhitzen"),
             (solder("check"), "Nur links ist richtig"),
         ],
-        "warn": [("heat", "Heiß: Schutzbrille tragen, Dämpfe absaugen")],
+        "warn": [
+            ("heat", "Heiß: Schutzbrille tragen, Dämpfe absaugen"),
+            ("info", "Später verdeckt der DevKit BATT und TAP"),
+        ],
         "tools": ["Lötkolben", "Lot", "Seitenschneider"],
     },
     {
         "chapter": "board",
-        "title": "Drei Stiftleisten",
-        "frames": both(
-            "J_EAR_L",
-            ("J_EAR_L", "J_EAR_R", "J_DBG"),
-            "Von oben einstecken",
-            "Wenden, neun Pins löten",
-        ),
-    },
-    {
-        "chapter": "board",
-        "title": "Doppelreihe",
-        "frames": both(
-            "J_EXT", ("J_EXT",), "Gerade einstecken", "Ecken zuerst, dann alle 16"
-        ),
-    },
-    {
-        "chapter": "board",
-        "title": "Busstecker",
-        "frames": both(
-            "J_BUS_L",
-            ("J_BUS_L", "J_BUS_R"),
-            "Gehäuse wie Aufdruck drehen",
-            "Sechs Pins löten",
-        ),
-    },
-    {
-        "chapter": "board",
-        "title": "Buchsenleisten",
-        "frames": [
-            (
-                top("J_DEVKIT_A", ("J_DEVKIT_A", "J_DEVKIT_B")),
-                "Beide Leisten einstecken",
-            ),
-            ("devkit_align", "DevKit hält beide Leisten parallel"),
-            (bottom(("J_DEVKIT_A", "J_DEVKIT_B")), "62 Pins löten"),
-        ],
-        "warn": [("info", "DevKit nach dem Löten wieder abziehen")],
-    },
-    {
-        "chapter": "board",
-        "title": "Elko",
-        "frames": both(
-            "C_BULK", ("C_BULK",), "Heller Streifen nach oben", "Zwei Pins löten"
-        ),
-        "warn": [("stop", "Minusstreifen zum oberen Loch")],
-    },
-    {
-        "chapter": "board",
         "title": "Platine nachmessen",
+        "stops": [HARNESS],
         "carry": ["A40"],
         "frames": [
-            (bottom(tuple(PADS)), f"Alle {PIN_COUNT} Lötstellen ansehen"),
-            (
-                top("C_BULK", ("PAD_SRV_IN",), METER),
-                "Messen, mit Schritt 1 vergleichen",
-            ),
+            (top(POWER), f"Alle {WIRE_PADS} Lötstellen ansehen"),
+            (top(("PAD_SRV_IN",), METER), "Messen, mit Schritt 1 vergleichen"),
         ],
         "warn": [("stop", "Dauerhaft nahe null Ohm: nicht einschalten")],
         "tools": ["Multimeter", "Lupe"],
@@ -695,14 +611,17 @@ STEPS: list[dict] = [
     {
         "chapter": "torso",
         "title": "Platine",
-        "stops": [REV2],
+        "stops": [REV3, REV2],
         "carry": ["A40"],
         "frames": [
-            ("board_join", "Blauer Elko zeigt nach hinten"),
+            ("board_join", "Aufdruck REAR zeigt nach hinten"),
             ("board_screws", "Vier Schrauben", {"H14": 4}),
             ("devkit_join", "DevKit gerade eindrücken"),
         ],
-        "warn": [("stop", "3V3 auf A.1, sonst DevKit defekt")],
+        "warn": [
+            ("stop", "3V3 auf A.1, sonst DevKit defekt"),
+            ("info", "Falsch herum passt eine Schraube nicht"),
+        ],
     },
     {
         "chapter": "torso",
@@ -720,18 +639,17 @@ STEPS: list[dict] = [
         "title": "Ohrservos",
         "stops": ["Ohraufnahme erst am Originalservo prüfen"],
         "frames": [("ear_servo", "Servos von oben einsetzen")],
-        "warn": [("info", "J_DBG ist kein Servoanschluss")],
+        "warn": [("info", "Signalkabel zum Aufdruck S")],
     },
     {
         "chapter": "torso",
         "title": "Kabel",
-        "stops": ["Kabelbaum nicht freigegeben, nichts anlöten", REV2],
+        "stops": ["Kabelbaum nicht freigegeben, nicht anschließen", REV2],
         "frames": [
             (
-                top("C_BULK", ("J_BUS_L", "J_BUS_R"), LABELS),
-                "Links BUS_L, rechts BUS_R",
+                top(("J_BUS_L", "J_BUS_R"), LABELS),
+                "BUS_L drei Pins, BUS_R zwei",
             ),
-            (top("C_BULK", POWER, NO_POWER, RED), "Diese Flächen bleiben frei"),
         ],
         "warn": [("battery", "Akku getrennt lassen, nicht quetschen oder anstechen")],
     },
@@ -945,7 +863,6 @@ def build_parts() -> str:
         "Druckteile": [pn for pn in QTY if pn[0] == "P"],
         "Schrauben und Kleinteile": [pn for pn in QTY if pn[0] in "HM"],
         "Elektronik": [pn for pn in QTY if pn[0] == "E"],
-        "Platine, von Hand gelötet": [pn for pn, _ in BOARD_PARTS],
         "Kabel und Strom": [pn for pn in QTY if pn[0] == "W"],
     }
     sheets = "".join(
@@ -963,15 +880,6 @@ def build_parts() -> str:
 <section class="sheet register" id="order"><h2>Stückliste und Einkauf</h2>{structure_tree()}{material_register()}</section>
 <section class="sheet"><h2>Platinenbelegung</h2>{WIRING_SVG}</section></main>""",
     )
-
-
-BOARD_PARTS = [
-    item
-    for s in STEPS
-    if s["chapter"] == "board"
-    for item in BOM.step(s["num"])
-    if item[0][0] == "B"
-]
 
 
 def main() -> None:

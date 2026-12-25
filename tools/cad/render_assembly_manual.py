@@ -7,11 +7,10 @@ Prerequisite (rebuild the servo and mating parts before exporting the poses):
         --manual-meshes /tmp/bunny_manual_meshes
 
 Optional, real mainboard instead of the placeholder slab (KiCad 10):
-    kicad-cli pcb export glb -f -o /tmp/bunny_manual_meshes/mainboard.glb \\
-        track-c-hw-fw/mainboard/kicad/bunny_mainboard.kicad_pcb
+    python3 tools/cad/board_data.py glb /tmp/bunny_manual_meshes/mainboard.glb
 
 P11a/P11b come from the STLs in track-a-cad/out. Options go after a bare --.
-  --tht-only            board images only, needs KiCad but no STLs
+  --board-only          board image only, needs KiCad but no STLs
   --frames all|a,b      robot frames only, all or by name
   --shard i/n           every n-th frame, to render in parallel
   --meshes DIR          mesh cache, default /tmp/bunny_manual_meshes
@@ -34,6 +33,7 @@ Matrix = import_module("mathutils").Matrix
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "cad"))
 import blender_parts as bp
+import board_data
 
 OUT_IMG = ROOT / "docs" / "assembly-manual" / "img"
 OUT_IMG.mkdir(parents=True, exist_ok=True)
@@ -517,102 +517,6 @@ def _aligned_board_mesh(
     data.use_fake_user = True
     bpy.data.objects.remove(joined, do_unlink=True)
     return data
-
-
-def render_tht() -> None:
-    """Render successive top views from temporary KiCad copies and loose GLB parts."""
-    import re
-    import shutil
-    import subprocess
-    import tempfile
-
-    cli = (
-        shutil.which("kicad-cli")
-        or "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
-    )
-    board = ROOT / "track-c-hw-fw/mainboard/kicad/bunny_mainboard.kicad_pcb"
-    if not Path(cli).is_file() and "--tht-only" not in sys.argv:
-        print("WARN KiCad CLI missing, skipping Part 1 images")
-        return
-    groups = [
-        ("J_EAR_L", "J_EAR_R", "J_DBG"),
-        ("J_EXT",),
-        ("J_BUS_L", "J_BUS_R"),
-        ("J_DEVKIT_A", "J_DEVKIT_B"),
-        ("C_BULK",),
-    ]
-    pending = {ref for group in groups for ref in group}
-    blocks = board.read_text().split("\n\t(footprint ")
-    with tempfile.TemporaryDirectory() as tmp:
-        glb = Path(tmp) / "parts.glb"
-        subprocess.run(
-            [
-                cli,
-                "pcb",
-                "export",
-                "glb",
-                "--component-filter",
-                ",".join(sorted(pending)),
-                "-o",
-                str(glb),
-                str(board),
-            ],
-            check=True,
-        )
-        scene = setup_scene(720, 480)
-        scene.display.shading.color_type = "MATERIAL"
-        scene["plain"] = False
-        bpy.ops.import_scene.gltf(filepath=str(glb))
-        bpy.context.view_layer.update()
-        parts = {}
-        for group in groups:
-            ref = group[0]
-            (obj,) = [
-                o for o in bpy.data.objects[ref].children_recursive if o.type == "MESH"
-            ]
-            mesh = obj.data.copy()
-            mesh.transform(obj.matrix_world)
-            parts[ref] = mesh
-        for ref, mesh in parts.items():
-            clear_scene_objects(scene)
-            obj = bpy.data.objects.new(ref, mesh)
-            scene.collection.objects.link(obj)
-            frame_and_render(
-                scene,
-                OUT_IMG / f"thumb_{ref}.png",
-                az_deg=-78 if ref == "J_DEVKIT_A" else -42,
-                el_deg=28,
-            )
-
-        # Keep pads and silkscreen even when the corresponding body is still absent.
-        copy = Path(tmp) / board.name
-        for group in [("pcba",), *groups]:
-            pending.difference_update(group)
-            stage = blocks.copy()
-            for i, block in enumerate(blocks[1:], 1):
-                ref = block.split('(property "Reference" "')[1].split('"')[0]
-                if ref in pending:
-                    stage[i], count = re.subn(
-                        r"\n\t\t\(model .*?\n\t\t\)", "", block, flags=re.DOTALL
-                    )
-                    if count != 1:
-                        raise ValueError(f"Expected one KiCad model for {ref}")
-            copy.write_text("\n\t(footprint ".join(stage))
-            subprocess.run(
-                [
-                    cli,
-                    "pcb",
-                    "render",
-                    "--width",
-                    "1000",
-                    "--height",
-                    "1400",
-                    "-o",
-                    str(OUT_IMG / f"tht_{group[0]}.png"),
-                    str(copy),
-                ],
-                check=True,
-            )
 
 
 def trimmed(mesh: bpy.types.Mesh, keep, cuts=()) -> bpy.types.Mesh:
@@ -1344,9 +1248,11 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
     # Torso, origin on the pelvis plate
     origin = deck
     part("P07_stack_carrier")
-    for x in (-27, 23):
-        for y in (-40, 40):
-            insert((x, y, 52), (0, 0, 1))
+    board_holes = [
+        (CFG["deck"]["center_x"] + x, y) for x, y in CFG["deck"]["mount_holes"]
+    ]
+    for x, y in board_holes:
+        insert((x, y, 52), (0, 0, 1))
     shot("carrier_inserts", 145, 50)
     leg_y = ears["bridge_leg_y"]
     part("P07b_ear_bridge")
@@ -1399,9 +1305,8 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
     board_z = (_mesh_bounds(z["mainboard"])[0].z - origin.z) * 1000
     parts(core + upper[:1])
     part("mainboard")
-    for x in (-27, 23):
-        for y in (-40, 40):
-            drive((x, y, board_z + 5), (0, 0, 1), 3, 6, 16, 1.2)
+    for x, y in board_holes:
+        drive((x, y, board_z + 5), (0, 0, 1), 3, 6, 16, 1.2)
     shot("board_screws", 150, 40)
 
     def devkit(p):
@@ -1414,11 +1319,6 @@ def render_frames(scene, z, n, only: set[str], shard: tuple[int, int]) -> None:
     for y in (-52, 52):
         arrow((-2, y, board_z + 48), (-2, y, board_z + 16), 2.2)
     shot("devkit_join", 150, 30)
-    part("mainboard")
-    devkit((-2, 0, board_z + 40))
-    for y in (-50, 50):
-        arrow((-2, y, board_z + 42), (-2, y, board_z + 12), 1.8)
-    shot("devkit_align", 150, 26)
     devkit((0, 0, 0))
     shot("thumb_E02", -26, 42)
 
@@ -1750,8 +1650,11 @@ def option(name: str, default: str) -> str:
 
 def main() -> None:
     if "--frames" not in sys.argv:
-        render_tht()
-        if "--tht-only" in sys.argv:
+        if Path(board_data.CLI).is_file():
+            board_data.render_top(OUT_IMG / "board_top.png")
+        else:
+            print("WARN KiCad CLI missing, skipping the board image")
+        if "--board-only" in sys.argv:
             return
     meshes = Path(option("--meshes", "/tmp/bunny_manual_meshes"))
     scene = setup_scene()
