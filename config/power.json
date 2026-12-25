@@ -6,7 +6,7 @@
   "f1_a": 15.0,
   "f2_a": 2.0,
   "shunt": {"ohm": 0.002, "rated_w": 3.0, "ina_full_scale_v": 0.08192, "ina_lsb_v": 2.5e-6, "source": "P INA226 SBOS547C"},
-  "fet": {"rds_on_ohm": 0.013, "vgs_max_v": 20.0, "vgs_source": "S JLCPCB parts data C5370996 (IPD50P04P4L-11, B06): 13 mOhm at -10 V, 150 C; VGS limit UNVERIFIED for this maker", "gate_zener_v": 12.0, "rth_ja_k_w": 40.0, "tj_max_c": 150.0, "rth_source": "E DPAK on about 6 cm2 copper, 25 C ambient; the 13 mOhm rise with temperature is not included"},
+  "fet": {"rds_on_ohm": 0.008, "vgs_max_v": 25.0, "vgs_source": "P AOS AOD403 Rev 10.1 (C28969, B42): 8 mOhm max at -10 V, VGS +-25 V, Tj max 175 C", "gate_zener_v": 12.0, "rth_ja_k_w": 50.0, "tj_max_c": 175.0, "rth_source": "P steady-state maximum on 1 in2 of 2 oz copper, 25 C ambient; the board has more area but 1 oz; the RDSon rise with temperature is not included"},
   "tvs": {"clamp_v": 24.4, "buck_abs_max_v": 32.0, "ina226_abs_max_v": 36.0},
   "logic": {"v5_typ_a": 0.43, "v5_peak_a": 1.25, "ear_typ_a": 0.05, "ear_peak_a": 0.5, "buck_eff": 0.85, "source": "E reviewer estimate; S31 + BLE + display + HCT + 2 LEDs + buzzer"},
   "feeds": {"hip_servos": 3, "knee_servos": 2},

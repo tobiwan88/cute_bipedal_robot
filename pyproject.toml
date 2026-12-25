@@ -19,9 +19,9 @@ extra-paths = [
     "tools/parts",
 ]
 
-# Blender scripts only run inside Blender, where bpy/mathutils/bmesh exist.
+# These only run inside Blender (bpy, mathutils, bmesh) or KiCad (pcbnew).
 [[tool.ty.overrides]]
-include = ["tools/anim/**"]
+include = ["tools/anim/**", "tools/ecad/**"]
 
 [tool.ty.overrides.rules]
 import-not-found = "ignore"
