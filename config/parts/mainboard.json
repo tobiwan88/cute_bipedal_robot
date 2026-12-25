@@ -521,7 +521,7 @@
   "B41": {
     "name": "0R (DNP)",
     "kind": "generic",
-    "description": "DNP jumpers: JP_OC (wired-AND HW OC via D_OC), JP_EAR5V (5V ears)",
+    "description": "DNP jumpers: JP_OC (wired-AND HW OC via D_OC), JP_EAR5V (leave open with both converters fitted to avoid tying their outputs together)",
     "spec": {"package": "0603", "resistance": "0R"},
     "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2411221126_UNI-ROYAL-Uniroyal-Elec-0603WAF0000T5E_C21189.pdf",
     "offers": [

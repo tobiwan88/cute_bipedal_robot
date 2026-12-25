@@ -245,8 +245,8 @@ def svg(box: str, label: str, body: str) -> str:
     return f'<svg viewBox="{box}" role="img" aria-label="{escape(label)}">{body}</svg>'
 
 
-# Pixels in the KiCad top render, 15 px per mm.
-PX, PX_X, PX_Y = 15, 42, 13
+# KiCad crops the orthographic render to 984 × 1376 px. Calibrated at H1–H4.
+PX, PX_X, PX_Y = 984 / 70, 0, (1376 - 96 * (984 / 70)) / 2
 BOARD = board_data.parts()
 POWER = ("PAD_L_HIP", "PAD_L_KNEE", "PAD_R_HIP", "PAD_R_KNEE", "PAD_SRV_IN", "PAD_TAP")
 WIRE_PADS = sum(len(BOARD[ref].pads) for ref in POWER)
@@ -272,7 +272,7 @@ def top(refs: tuple[str, ...], extra: str = "", color: str = GOLD) -> str:
         for x, y, w, h in boxes
     )
     dim = (
-        f'<path fill="#fff" fill-opacity=".6" fill-rule="evenodd" d="M42 13H942V1363H42z{holes}"/>'
+        f'<path fill="#fff" fill-opacity=".6" fill-rule="evenodd" d="M0 13H984V1363H0z{holes}"/>'
         if boxes
         else ""
     )
@@ -362,7 +362,7 @@ LABELS = "".join(
     for x, y, w, _ in (spot(f"J_BUS_{t}"),)
 )
 
-REV3 = "Rev 3 erst nach KiCad-Prüfung bestellen"
+REV3 = "Rev 3 erst nach Lasttest freigeben"
 REV2 = "Rev 2: kein Servostrom über die Platine"
 HARNESS = "Kabelbaum nicht freigegeben, nichts anlöten"
 LEG = "P03–P06 nicht freigegeben: P17-Nachtest offen"
@@ -383,7 +383,11 @@ STEPS: list[dict] = [
     {
         "chapter": "board",
         "title": "Platine prüfen",
-        "stops": [REV3, REV2],
+        "stops": [
+            REV3,
+            REV2,
+            "JP_EAR5V offen lassen – Wandlerausgänge getrennt halten",
+        ],
         "frames": [
             (top(()), "Nur am Rand anfassen"),
             (top(("PAD_SRV_IN",), METER), "Widerstand messen, Wert notieren"),
@@ -611,7 +615,11 @@ STEPS: list[dict] = [
     {
         "chapter": "torso",
         "title": "Platine",
-        "stops": [REV3, REV2],
+        "stops": [
+            REV3,
+            REV2,
+            "JP_EAR5V offen lassen – Wandlerausgänge getrennt halten",
+        ],
         "carry": ["A40"],
         "frames": [
             ("board_join", "Aufdruck REAR zeigt nach hinten"),

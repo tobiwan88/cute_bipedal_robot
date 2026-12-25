@@ -1,195 +1,183 @@
-(session r19
-  (base_design r19)
+(session mainboard_route
+  (base_design mainboard_route)
   (placement
     (resolution um 10)
     (component "Package_SO:TSSOP-14_4.4x5mm_P0.65mm"
-      (place U_TX_BUF 1220000 -1180000 front 0)
-      (place U_RX_BUF 1370000 -1180000 front 0)
+      (place "U_TX_BUF" 1272000 -1200000 front 0)
+      (place "U_RX_BUF" 1406000 -1200000 front 0)
     )
     (component "Package_TO_SOT_SMD:SOT-23-5"
-      (place U_LDO3V3 1215000 -1400000 front 0)
+      (place "U_LDO3V3" 1255000 -1430000 front 0)
     )
     (component "Package_SO:MSOP-10_3x3mm_P0.5mm"
-      (place U_INA226 1330000 -1848000 front 180)
+      (place "U_INA226" 1381000 -1900000 front 180)
     )
     (component "Package_LGA:Bosch_LGA-14_3x2.5mm_P0.5mm"
-      (place U_IMU 1300000 -1305000 front 0)
+      (place "U_IMU" 1340000 -1345000 front 0)
     )
     (component "Package_TO_SOT_SMD:SOT-583-8"
-      (place U_BUCK5 1230000 -1508000 front 0)
-      (place U_BUCK4 1372000 -1508000 front 0)
+      (place "U_BUCK5" 1280000 -1530000 front 0)
+      (place "U_BUCK4" 1429000 -1530000 front 0)
     )
-    (component BUNNY:SW_SPST_TS1187A_5.1x5.1mm
-      (place SW_USR 1543000 -1146000 front 0)
+    (component "BUNNY:SW_SPST_TS1187A_5.1x5.1mm"
+      (place "SW_USR" 1661000 -1120000 front 0)
     )
-    (component Resistor_SMD:R_0603_1608Metric
-      (place R_TX_R_PU 1215000 -1235000 front 0)
-      (place R_SDA 1315000 -1884000 front 0)
-      (place R_SCL 1348000 -1884000 front 0)
-      (place R_PU_R 1285000 -1235000 front 0)
-      (place R_PU_L 1285000 -1205000 front 0)
-      (place R_LED2 1315000 -1464000 front 0)
-      (place R_LED1 1225000 -1464000 front 0)
-      (place R_LDO_PD 1260000 -1415000 front 0)
-      (place R_LDO_EN 1260000 -1385000 front 0)
-      (place R_INA_PU 1381000 -1884000 front 0)
-      (place R_G_SER 1354000 -1770500 front 0)
-      (place R_EN_SER 1387000 -1770500 front 0)
-      (place R_EN_PD 1354000 -1787500 front 0)
-      (place R_BUZ_PD 1422000 -1450000 front 0)
-      (place R_BUS_R 1285000 -1175000 front 0)
-      (place R_BUS_L 1285000 -1145000 front 0)
-      (place JP_OC 1420000 -1770500 front 0)
+    (component "Resistor_SMD:R_0603_1608Metric"
+      (place "R_TX_R_PU" 1255000 -1255000 front 0)
+      (place "R_SDA" 1355000 -1940000 front 0)
+      (place "R_SCL" 1390000 -1940000 front 0)
+      (place "R_PU_R" 1339000 -1255000 front 0)
+      (place "R_PU_L" 1339000 -1225000 front 0)
+      (place "R_LED2" 1445000 -1113000 front 0)
+      (place "R_LED1" 1400000 -1113000 front 0)
+      (place "R_LDO_PD" 1300000 -1445000 front 0)
+      (place "R_LDO_EN" 1300000 -1415000 front 0)
+      (place "R_INA_PU" 1425000 -1940000 front 0)
+      (place "R_G_SER" 1364500 -1804000 front 0)
+      (place "R_EN_SER" 1433300 -1804000 front 0)
+      (place "R_EN_PD" 1398900 -1804000 front 0)
+      (place "R_BUZ_PD" 1461000 -1470000 front 0)
+      (place "R_BUS_R" 1339000 -1195000 front 0)
+      (place "R_BUS_L" 1339000 -1165000 front 0)
+      (place "JP_OC" 1467700 -1804000 front 0)
+      (place "R_TX_L_PU" 1207000 -1250000 front 90)
+      (place "R_TXEN_R" 1207000 -1205000 front 90)
+      (place "R_TXEN_L" 1207000 -1160000 front 90)
+      (place "R_SW_PU" 1550000 -1200000 front 90)
+      (place "R_RX_R" 1466000 -1225000 front 90)
+      (place "R_RX_L" 1466000 -1175000 front 90)
+      (place "R_IMU_CS" 1390000 -1365000 front 90)
+      (place "R_G_PU" 1233000 -1820000 front 90)
+      (place "R_EAR_R" 1555000 -1370000 front 90)
+      (place "R_EAR_L" 1120000 -1496000 front 90)
+      (place "R_FB5_TOP" 1315000 -1499800 front 180)
+      (place "R_FB5_BOT" 1280500 -1499800 front 180)
+      (place "R_FB4_TOP" 1464000 -1499800 front 180)
+      (place "R_FB4_BOT" 1429500 -1499800 front 180)
+      (place "JP_EAR5V" 1340000 -1661000 front 180)
     )
-    (component Resistor_SMD:R_0603_1608Metric::1
-      (place R_TX_L_PU 1172000 -1230000 front 90)
-      (place R_TXEN_R 1172000 -1185000 front 90)
-      (place R_TXEN_L 1172000 -1140000 front 90)
-      (place R_SW_PU 1500000 -1195000 front 90)
-      (place R_RX_R 1428000 -1205000 front 90)
-      (place R_RX_L 1428000 -1155000 front 90)
-      (place R_IMU_CS 1350000 -1325000 front 90)
-      (place R_G_PU 1188000 -1780000 front 90)
-      (place R_EAR_R 1508000 -1340000 front 90)
-      (place R_EAR_L 1080000 -1452000 front 90)
+    (component "Resistor_SMD:R_2512_6332Metric"
+      (place "R_SHUNT" 1325000 -1886500 front 90)
     )
-    (component Resistor_SMD:R_2512_6332Metric
-      (place R_SHUNT 1278500 -1834500 front 90)
-    )
-    (component Resistor_SMD:R_0603_1608Metric::2
-      (place R_FB5_TOP 1263000 -1484000 front 180)
-      (place R_FB5_BOT 1230500 -1484000 front 180)
-      (place R_FB4_TOP 1405000 -1484000 front 180)
-      (place R_FB4_BOT 1372500 -1484000 front 180)
-      (place JP_EAR5V 1300000 -1623000 front 180)
-    )
-    (component Resistor_SMD:R_1206_3216Metric
-      (place R_BUZ_SER 1310000 -1420000 front 0)
+    (component "Resistor_SMD:R_1206_3216Metric"
+      (place "R_BUZ_SER" 1345000 -1450000 front 0)
     )
     (component "Package_TO_SOT_SMD:TO-252-2"
-      (place Q_LOAD 1248000 -1716000 front 90)
+      (place "Q_LOAD" 1300000 -1756000 front 90)
     )
     (component "Package_TO_SOT_SMD:SOT-23"
-      (place Q_EN 1318500 -1786000 front 0)
-      (place Q_BUZ 1422000 -1405000 front 0)
+      (place "Q_EN" 1369000 -1833500 front 0)
+      (place "Q_BUZ" 1461000 -1433000 front 0)
     )
-    (component BUNNY:SolderPad_2x2mm
-      (place PAD_TAP 1426000 -1878000 front 0)
+    (component "BUNNY:SolderPad_2x2mm"
+      (place "PAD_TAP" 1474000 -1929000 front 0)
     )
-    (component BUNNY:SolderPad_2x4mm
-      (place PAD_SRV_IN 1180000 -1860000 front 0)
-      (place PAD_R_KNEE 1550000 -1756000 front 0)
-      (place PAD_R_HIP 1550000 -1674000 front 0)
-      (place PAD_L_KNEE 1050000 -1753000 front 0)
-      (place PAD_L_HIP 1050000 -1669000 front 0)
+    (component "BUNNY:SolderPad_2x4mm"
+      (place "PAD_SRV_IN" 1224000 -1900000 front 0)
+      (place "PAD_R_KNEE" 1590000 -1796000 front 0)
+      (place "PAD_R_HIP" 1590000 -1714000 front 0)
+      (place "PAD_L_KNEE" 1090000 -1793000 front 0)
+      (place "PAD_L_HIP" 1090000 -1709000 front 0)
     )
-    (component Inductor_SMD:L_Sunlord_SWPA6045S
-      (place L_5V 1250000 -1574000 front 270)
-      (place L_4V 1392000 -1574000 front 270)
+    (component "Inductor_SMD:L_Sunlord_SWPA6045S"
+      (place "L_5V" 1300000 -1599800 front 270)
+      (place "L_4V" 1449000 -1599800 front 270)
     )
     (component "Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal"
-      (place J_QWIIC 1425000 -1032500 front 0)
+      (place "J_QWIIC" 1495000 -1036000 front 180)
     )
-    (component BUNNY:IDC_SMD_2x08
-      (place J_EXT 1059500 -1230000 front 0)
+    (component "BUNNY:IDC_SMD_2x08"
+      (place "J_EXT" 1070000 -1270000 front 0)
     )
-    (component Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical
-      (place J_EAR_R 1555000 -1314000 front 0)
-      (place J_EAR_L 1045000 -1404000 front 0)
+    (component "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical"
+      (place "J_EAR_R" 1625000 -1312000 front 0)
+      (place "J_EAR_L" 1085000 -1439500 front 0)
     )
     (component "Connector_JST:JST_PH_B8B-PH-SM4-TB_1x08-1MP_P2.00mm_Vertical"
-      (place J_DISP 1245000 -1045500 front 0)
+      (place "J_DISP" 1285000 -1049000 front 0)
     )
-    (component Connector_PinSocket_2.54mm:PinSocket_1x31_P2.54mm_Vertical
-      (place J_DEVKIT_B 1465100 -1085000 front 0)
-      (place J_DEVKIT_A 1134900 -1085000 front 0)
+    (component "Connector_PinSocket_2.54mm:PinSocket_1x31_P2.54mm_Vertical"
+      (place "J_DEVKIT_B" 1505100 -1125000 front 0)
+      (place "J_DEVKIT_A" 1174900 -1125000 front 0)
     )
     (component "Connector_JST:JST_PH_B3B-PH-SM4-TB_1x03-1MP_P2.00mm_Vertical"
-      (place J_DBG 1552000 -1239000 front 270)
+      (place "J_DBG" 1605000 -1226000 front 270)
     )
-    (component BUNNY:XH_SMD_1x02
-      (place J_BUS_R 1546000 -1437000 front 90)
+    (component "BUNNY:XH_SMD_1x02"
+      (place "J_BUS_R" 1620000 -1463000 front 90)
     )
-    (component BUNNY:XH_SMD_1x03
-      (place J_BUS_L 1056000 -1543000 front 270)
+    (component "BUNNY:XH_SMD_1x03"
+      (place "J_BUS_L" 1096000 -1584000 front 270)
     )
-    (component Fuse:Fuse_1206_3216Metric
-      (place F_EXT 1100000 -1412000 front 90)
+    (component "Fuse:Fuse_1206_3216Metric"
+      (place "F_EXT" 1140000 -1452000 front 90)
     )
-    (component Fuse:Fuse_1812_4532Metric
-      (place F2 1416000 -1839000 front 180)
+    (component "Fuse:Fuse_1812_4532Metric"
+      (place F2 1453000 -1879000 front 180)
     )
-    (component Diode_SMD:D_SMB
-      (place D_TVS 1230000 -1860000 front 270)
+    (component "Diode_SMD:D_SMB"
+      (place "D_TVS" 1278000 -1900000 front 270)
     )
-    (component Diode_SMD:D_SMA
-      (place D_REV 1410000 -1799000 front 180)
+    (component "Diode_SMD:D_SMA"
+      (place "D_REV" 1447000 -1835000 front 180)
+      (place "D_FREEWHEEL" 1663000 -1609000 front 90)
+      (place "D_5V" 1240000 -1661000 front 0)
     )
     (component "Diode_SMD:D_SOD-323"
-      (place D_OC 1356000 -1807000 front 0)
-      (place D_BUZ 1310000 -1385000 front 0)
+      (place "D_OC" 1433000 -1915000 front 0)
+      (place "D_BUZ" 1345000 -1415000 front 0)
     )
-    (component LED_SMD:LED_0603_1608Metric
-      (place D_LED2 1275000 -1464000 front 0)
-      (place D_LED1 1185000 -1464000 front 0)
+    (component "LED_SMD:LED_0603_1608Metric"
+      (place "D_LED2" 1424000 -1050000 front 0)
+      (place "D_LED1" 1424000 -1020000 front 0)
     )
     (component "Diode_SMD:D_SOD-123"
-      (place D_GZ 1166500 -1788500 front 90)
+      (place "D_GZ" 1209000 -1828500 front 90)
     )
-    (component Diode_SMD:D_SMA::1
-      (place D_FREEWHEEL 1402000 -1744000 front 0)
-      (place D_5V 1200000 -1629000 front 0)
+    (component "Capacitor_SMD:C_0603_1608Metric"
+      (place "C_TXBUF" 1272000 -1150000 front 0)
+      (place "C_SS5" 1317000 -1519400 front 0)
+      (place "C_SS4" 1466000 -1519400 front 0)
+      (place "C_RXBUF" 1406000 -1150000 front 0)
+      (place "C_INA" 1365000 -1866000 front 0)
+      (place "C_DISP" 1213000 -1113000 front 0)
+      (place "C_SS" 1253000 -1820000 front 90)
+      (place "C_LDO_OUT" 1212000 -1450000 front 90)
+      (place "C_LDO_IN" 1212000 -1410000 front 90)
+      (place "C_IMU_VDD" 1290000 -1325000 front 90)
+      (place "C_IMU_IO" 1390000 -1325000 front 90)
+      (place "C_IMU_1U" 1290000 -1365000 front 90)
+      (place "C_BST5" 1305500 -1546500 front 90)
+      (place "C_BST4" 1454500 -1546500 front 90)
+      (place "C_IN5_HF" 1254500 -1535000 front 270)
+      (place "C_IN4_HF" 1403500 -1535000 front 270)
     )
-    (component Capacitor_SMD:C_0603_1608Metric
-      (place C_TXBUF 1220000 -1130000 front 0)
-      (place C_SS5 1267000 -1501500 front 0)
-      (place C_SS4 1409000 -1501500 front 0)
-      (place C_RXBUF 1370000 -1130000 front 0)
-      (place C_INA 1314000 -1820000 front 0)
-      (place C_DISP 1170000 -1098000 front 0)
+    (component "Capacitor_SMD:C_0805_2012Metric"
+      (place "C_OUT5B" 1245500 -1597500 front 180)
+      (place "C_OUT5A" 1245500 -1622000 front 180)
+      (place "C_OUT4B" 1394500 -1597500 front 180)
+      (place "C_OUT4A" 1394500 -1622000 front 180)
+      (place "C_IN5B" 1208100 -1535000 front 270)
+      (place "C_IN5A" 1232500 -1535000 front 270)
+      (place "C_IN4B" 1357100 -1535000 front 270)
+      (place "C_IN4A" 1381500 -1535000 front 270)
     )
-    (component Capacitor_SMD:C_0603_1608Metric::1
-      (place C_SS 1204000 -1780000 front 90)
-      (place C_LDO_OUT 1172000 -1425000 front 90)
-      (place C_LDO_IN 1172000 -1380000 front 90)
-      (place C_IMU_VDD 1250000 -1285000 front 90)
-      (place C_IMU_IO 1350000 -1285000 front 90)
-      (place C_IMU_1U 1250000 -1325000 front 90)
-      (place C_BST5 1255500 -1524500 front 90)
-      (place C_BST4 1397500 -1524500 front 90)
+    (component "Capacitor_SMD:CP_Elec_10x10.5"
+      (place "C_BULK" 1585000 -1606000 front 90)
     )
-    (component Capacitor_SMD:C_0805_2012Metric
-      (place C_OUT5B 1197000 -1575000 front 180)
-      (place C_OUT5A 1197000 -1596000 front 180)
-      (place C_OUT4B 1339000 -1575000 front 180)
-      (place C_OUT4A 1339000 -1596000 front 180)
+    (component "BUNNY:Buzzer_MLT5020_5.2x5.2mm"
+      (place BZ1 1405000 -1433000 front 0)
     )
-    (component Capacitor_SMD:C_0603_1608Metric::2
-      (place C_IN5_HF 1205000 -1513000 front 270)
-      (place C_IN4_HF 1347000 -1513000 front 270)
+    (component "BUNNY:Fiducial_1mm_Mask2mm"
+      (place FID2 1660000 -1040000 front 0)
+      (place FID3 1040000 -1920000 front 0)
+      (place FID1 1040000 -1040000 front 0)
     )
-    (component Capacitor_SMD:C_0805_2012Metric::1
-      (place C_IN5B 1165500 -1513000 front 270)
-      (place C_IN5A 1186500 -1513000 front 270)
-      (place C_IN4B 1307500 -1513000 front 270)
-      (place C_IN4A 1328500 -1513000 front 270)
-    )
-    (component Capacitor_SMD:CP_Elec_10x10.5
-      (place C_BULK 1540000 -1566000 front 90)
-    )
-    (component BUNNY:Buzzer_MLT5020_5.2x5.2mm
-      (place BZ1 1370000 -1405000 front 0)
-    )
-    (component BUNNY:Fiducial_1mm_Mask2mm
-      (place FID1 1095000 -1035000 front 0)
-      (place FID3 1098000 -1843000 front 0)
-      (place FID2 1505000 -1035000 front 0)
-    )
-    (component BUNNY:MountingHole_3.2mm_M3
-      (place H1 1050000 -1050000 front 0)
-      (place H3 1050000 -1850000 front 0)
-      (place H4 1550000 -1850000 front 0)
-      (place H2 1550000 -1080000 front 0)
+    (component "BUNNY:MountingHole_3.2mm_M3"
+      (place H2 1580000 -1110000 front 0)
+      (place H4 1590000 -1890000 front 0)
+      (place H3 1090000 -1890000 front 0)
+      (place H1 1090000 -1090000 front 0)
     )
   )
   (was_is
@@ -198,39 +186,9 @@
     (resolution um 10)
     (parser
       (host_cad "KiCad's Pcbnew")
-      (host_version 10.0.7)
+      (host_version "10.0.7")
     )
     (library_out 
-      (padstack "Via[0-3]_500:300_um"
-        (shape
-          (circle F.Cu 5000 0 0)
-        )
-        (shape
-          (circle In1.Cu 5000 0 0)
-        )
-        (shape
-          (circle In2.Cu 5000 0 0)
-        )
-        (shape
-          (circle B.Cu 5000 0 0)
-        )
-        (attach off)
-      )
-      (padstack "Via[0-3]_500:300_um"
-        (shape
-          (circle F.Cu 5000 0 0)
-        )
-        (shape
-          (circle In1.Cu 5000 0 0)
-        )
-        (shape
-          (circle In2.Cu 5000 0 0)
-        )
-        (shape
-          (circle B.Cu 5000 0 0)
-        )
-        (attach off)
-      )
       (padstack "Via[0-3]_500:300_um"
         (shape
           (circle F.Cu 5000 0 0)
@@ -251,2365 +209,2594 @@
       (net GND
         (wire
           (path F.Cu 2000
-            1191380 -1202750
-            1191375 -1202745
-            1191375 -1199500
+            1416120 -1020000
+            1416125 -1020000
           )
         )
         (wire
           (path F.Cu 2000
-            1341370 -1157250
-            1341375 -1157255
-            1341375 -1160500
+            1416120 -1050000
+            1416125 -1050000
           )
         )
         (wire
           (path F.Cu 2000
-            1341370 -1202750
-            1341375 -1202745
-            1341375 -1199500
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1291305 -1305875
-            1289000 -1305875
-            1287375 -1307500
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1306750 -1316870
-            1306745 -1316870
-            1305000 -1315125
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1309120 -1791750
-            1309125 -1791755
-            1309125 -1795500
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1412620 -1418250
-            1412625 -1418245
-            1412625 -1414500
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1267120 -1464000
-            1267125 -1464000
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1177120 -1464000
-            1177125 -1464000
-          )
-        )
-      )
-      (net /V5_BUCK
-        (wire
-          (path B.Cu 5000
-            1283000 -1485032
-            1207618 -1485032
-            1201469 -1478883
-            1111876 -1478883
-            1107360 -1474367
-          )
-        )
-        (wire
-          (path F.Cu 5000
-            1107360 -1474367
-            1107360 -1433360
-            1100000 -1426000
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1107360 -1474367
-        )
-      )
-      (net /V_EAR
-        (wire
-          (path F.Cu 5000
-            1425000 -1476000
-            1439079 -1461921
-            1439079 -1433282
-          )
-        )
-        (wire
-          (path B.Cu 5000
-            1555000 -1339400
-            1555000 -1343183
-            1470283 -1427900
-            1444461 -1427900
-            1439079 -1433282
-          )
-        )
-        (wire
-          (path B.Cu 5000
-            1219607 -1442005
-            1205502 -1427900
-            1077424 -1427900
-            1076579 -1427055
-            1047345 -1427055
-            1045000 -1429400
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1439079 -1433282
-        )
-        (wire
-          (path F.Cu 5000
-            1315001 -1469444
-            1315001 -1442909
-          )
-        )
-        (wire
-          (path B.Cu 5000
-            1224263 -1437349
-            1229823 -1442909
-            1315001 -1442909
-          )
-        )
-        (wire
-          (path F.Cu 5000
-            1224263 -1437349
-            1219607 -1442005
-          )
-        )
-        (wire
-          (path B.Cu 5000
-            1425000 -1476000
-            1321557 -1476000
-            1315001 -1469444
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1219607 -1442005
-        )
-        (via "Via[0-3]_500:300_um" 1224263 -1437349
-        )
-        (via "Via[0-3]_500:300_um" 1315001 -1442909
-        )
-        (via "Via[0-3]_500:300_um" 1315001 -1469444
-        )
-      )
-      (net /V5_SYS
-        (wire
-          (path F.Cu 5000
-            1203625 -1390500
-            1236897 -1357228
-            1236897 -1247877
-            1238309 -1246465
-            1238309 -1207214
-            1236897 -1205802
-            1236897 -1186006
-          )
-        )
-        (wire
-          (path F.Cu 5000
-            1153000 -1629000
-            1151885 -1627885
-            1151885 -1477089
-            1154864 -1474110
-            1154864 -1404886
-            1172000 -1387750
-          )
-        )
-        (wire
-          (path F.Cu 5000
-            1258419 -1186006
-            1263291 -1186006
-            1276735 -1199450
-            1276735 -1204985
-            1276750 -1205000
-          )
-        )
-        (wire
-          (path F.Cu 5000
-            1172000 -1387750
-            1174750 -1390500
-            1203625 -1390500
-          )
-        )
-        (wire
-          (path F.Cu 5000
-            1236897 -1160500
-            1236897 -1186006
-          )
-        )
-        (wire
-          (path F.Cu 5000
-            1236897 -1186006
-            1237801 -1186006
-          )
-        )
-        (wire
-          (path F.Cu 5000
-            1236897 -1160500
-            1248625 -1160500
-          )
-        )
-        (wire
-          (path F.Cu 5000
-            1212250 -1130000
-            1236897 -1154647
-            1236897 -1160500
-          )
-        )
-        (wire
-          (path F.Cu 4006
-            1237801 -1186006
-            1248131 -1186006
-            1248625 -1186500
-          )
-        )
-        (wire
-          (path F.Cu 5000
-            1248625 -1160500
-            1248625 -1167000
-          )
-        )
-        (wire
-          (path F.Cu 4006
-            1258419 -1186006
-            1249119 -1186006
-            1248625 -1186500
-          )
-        )
-        (wire
-          (path F.Cu 5000
-            1276750 -1235000
-            1276750 -1205000
-          )
-        )
-      )
-      (net /BUS_L_DATA
-        (wire
-          (path F.Cu 2000
-            1068500 -1568000
-            1081192 -1568000
-            1123772 -1525420
-            1123772 -1511997
-            1131669 -1504100
-            1138132 -1504100
-            1146345 -1495887
-            1146345 -1475534
-            1149847 -1472032
-            1149847 -1384799
-            1161132 -1373514
-            1161132 -1311574
-            1229775 -1242931
-            1229775 -1212500
-            1214933 -1197658
-            1214933 -1145203
-            1205166 -1135436
-            1205166 -1125310
-            1207862 -1122614
-            1236871 -1122614
-            1266532 -1152275
-            1286547 -1152275
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1286547 -1152275
-            1286547 -1151703
-            1293250 -1145000
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1293250 -1205000
-            1286547 -1198297
-            1286547 -1152275
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1293250 -1145000
-            1315250 -1167000
-            1341375 -1167000
-          )
-        )
-      )
-      (net "Net-(U_BUCK5-FB)"
-        (wire
-          (path F.Cu 2000
-            1254750 -1484000
-            1238750 -1484000
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1238750 -1484000
-            1238750 -1499150
-            1237400 -1500500
-          )
-        )
-      )
-      (net /EXT_IO3
-        (wire
-          (path B.Cu 2000
-            1093500 -1328245
-            1094088 -1327657
-            1176152 -1327657
-            1188320 -1315489
-            1383318 -1315489
-            1457629 -1389800
-            1465100 -1389800
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1093500 -1318900
-            1093500 -1328245
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1093500 -1328245
-        )
-      )
-      (net /EXT_IO2
-        (wire
-          (path F.Cu 2000
-            1082134 -1229020
-            1074825 -1229020
-            1071977 -1231868
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1465100 -1415200
-            1527562 -1352738
-            1527562 -1309251
-            1468411 -1250100
-            1454098 -1250100
-            1439572 -1235574
-            1361726 -1235574
-            1352689 -1226537
-            1259137 -1226537
-            1258643 -1227031
-            1256144 -1227031
-            1255650 -1226537
-            1188648 -1226537
-            1184462 -1222351
-            1175360 -1222351
-            1173011 -1224700
-            1086454 -1224700
-            1082134 -1229020
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1025500 -1318900
-            1025500 -1327172
-            1026636 -1328308
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1071977 -1231868
-            1043496 -1231868
-            1021537 -1253827
-            1021537 -1258451
-            1026636 -1263550
-            1026636 -1328308
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1026636 -1328308
-        )
-        (via "Via[0-3]_500:300_um" 1071977 -1231868
-        )
-        (via "Via[0-3]_500:300_um" 1082134 -1229020
-        )
-      )
-      (net /EXT_IO1
-        (wire
-          (path F.Cu 2000
-            1093500 -1293500
-            1093500 -1305173
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1465100 -1440600
-            1424125 -1440600
-            1360830 -1377305
-            1213709 -1377305
-            1211699 -1375295
-            1175903 -1375295
-            1175125 -1376073
-            1129340 -1376073
-            1088291 -1335024
-            1088291 -1310382
-            1093500 -1305173
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1093500 -1305173
-        )
-      )
-      (net /EXT_IO0
-        (wire
-          (path B.Cu 2000
-            1056910 -1332640
-            1128453 -1404183
-            1152881 -1404183
-            1168813 -1420115
-            1398667 -1420115
-            1422669 -1444117
-            1443217 -1444117
-            1465100 -1466000
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1025500 -1293500
-            1034549 -1293500
-            1056910 -1315861
-            1056910 -1332640
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1056910 -1332640
-        )
-      )
-      (net /EXT_CS
-        (wire
-          (path B.Cu 2000
-            1104802 -1254741
-            1108189 -1251354
-            1190554 -1251354
-            1216335 -1277135
-            1349937 -1277135
-            1448919 -1376117
-            1476117 -1376117
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1465100 -1491400
-            1476117 -1480383
-            1476117 -1376117
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1104802 -1254741
-            1093500 -1266043
-            1093500 -1268100
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1104802 -1254741
-        )
-        (via "Via[0-3]_500:300_um" 1476117 -1376117
-        )
-      )
-      (net /EAR_R_PWM
-        (wire
-          (path F.Cu 2000
-            1508000 -1348250
-            1505106 -1348250
-            1488895 -1364461
-            1488895 -1493005
-            1465100 -1516800
-          )
-        )
-      )
-      (net /EAR_L_PWM
-        (wire
-          (path F.Cu 2000
-            1080050 -1460300
-            1080000 -1460250
-          )
-        )
-      )
-      (net /BUS_R_RX
-        (wire
-          (path F.Cu 2000
-            1465100 -1567600
-            1454054 -1556554
-            1454054 -1222804
-            1428000 -1196750
-          )
-        )
-      )
-      (net /BUS_R_TX
-        (wire
-          (path F.Cu 2000
-            1223250 -1235000
-            1223250 -1212500
-            1197250 -1186500
-            1191375 -1186500
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1494416 -1366077
-            1494416 -1557019
-            1493352 -1558083
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1465100 -1593000
-            1493352 -1564748
-            1493352 -1558083
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1219282 -1246329
-            1316247 -1246329
-            1343536 -1273618
-            1351393 -1273618
-            1429181 -1351406
-            1479745 -1351406
-            1494416 -1366077
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1219282 -1246329
-            1219282 -1238968
-            1223250 -1235000
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1219282 -1246329
-        )
-        (via "Via[0-3]_500:300_um" 1494416 -1366077
-        )
-        (via "Via[0-3]_500:300_um" 1493352 -1558083
-        )
-      )
-      (net /BUS_L_TX_EN_N
-        (wire
-          (path F.Cu 2000
-            1172000 -1131750
-            1191375 -1151125
-            1191375 -1160500
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1196000 -1113000
-            1196000 -1155875
-            1191375 -1160500
-          )
-        )
-      )
-      (net /BUS_L_RX
-        (wire
-          (path F.Cu 2000
-            1465100 -1643800
-            1450537 -1629237
-            1450537 -1224637
-            1432139 -1206239
-            1425656 -1206239
-            1420514 -1201097
-            1420514 -1154236
-            1428000 -1146750
-          )
-        )
-      )
-      (net /BUS_L_TX
-        (wire
-          (path B.Cu 2000
-            1179711 -1227579
-            1182186 -1230054
-            1254193 -1230054
-            1254699 -1230560
-            1260087 -1230560
-            1260593 -1230054
-            1351233 -1230054
-            1361506 -1240327
-            1364419 -1240327
-            1365449 -1239297
-            1401652 -1275500
-            1470900 -1275500
-            1491090 -1295690
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1172000 -1221750
-            1164648 -1214398
-            1164648 -1172267
-            1169915 -1167000
-            1191375 -1167000
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1172000 -1221750
-            1173882 -1221750
-            1179711 -1227579
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1479000 -1579625
-            1498370 -1560255
-            1498370 -1369898
-            1515508 -1352760
-            1515508 -1344204
-            1511304 -1340000
-            1505091 -1340000
-            1491090 -1325999
-            1491090 -1295690
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1179711 -1227579
-        )
-        (via "Via[0-3]_500:300_um" 1491090 -1295690
-        )
-      )
-      (net /BUS_R_TX_EN_N
-        (wire
-          (path B.Cu 2000
-            1420400 -1221520
-            1415124 -1216244
-            1254875 -1216244
-            1254875 -1215924
-            1251936 -1212985
-            1247781 -1212985
-            1244841 -1215925
-            1244841 -1215986
-            1234500 -1215986
-            1208517 -1190003
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1191375 -1180000
-            1198514 -1180000
-            1208517 -1190003
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1191375 -1180000
-            1175250 -1180000
-            1172000 -1176750
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1441000 -1669000
-            1444951 -1665049
-            1444951 -1246071
-            1420400 -1221520
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1208517 -1190003
-        )
-        (via "Via[0-3]_500:300_um" 1420400 -1221520
-        )
-      )
-      (net /3V3_BRD
-        (wire
-          (path F.Cu 2000
-            1172000 -1238250
-            1161131 -1227381
-            1161131 -1159912
-            1172000 -1149043
-            1172000 -1148250
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1362250 -1099807
-            1355407 -1092964
-            1184434 -1092964
-            1164626 -1112772
-            1164626 -1113583
-            1164625 -1113583
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1256508 -1339258
-            1256508 -1357260
-            1226375 -1387393
-            1226375 -1390500
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1156455 -1106176
-            1163862 -1113583
-            1164625 -1113583
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1164625 -1113583
-            1164625 -1122773
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1162250 -1098000
-            1175000 -1085250
-            1175000 -1050500
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1184769 -1238250
-            1203500 -1238250
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1172000 -1238250
-            1184769 -1238250
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1184769 -1238250
-            1184769 -1206019
-            1172000 -1193250
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1172000 -1148250
-            1164625 -1140875
-            1164625 -1122773
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1162250 -1098000
-            1162250 -1100381
-            1156455 -1106176
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1156455 -1106176
-        )
-        (wire
-          (path F.Cu 2000
-            1428208 -1129823
-            1420000 -1121615
-            1420000 -1012500
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1500000 -1203250
-            1470650 -1173900
-            1462047 -1173900
-            1444588 -1156441
-            1444588 -1146203
-            1428208 -1129823
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1428208 -1129823
-            1398625 -1159406
-            1398625 -1160500
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1093500 -1156155
-            1126882 -1122773
-            1164625 -1122773
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1362250 -1130000
-            1362250 -1099807
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1362250 -1099807
-        )
-        (wire
-          (path F.Cu 2000
-            1093500 -1166500
-            1093500 -1156155
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1025500 -1166500
-            1093500 -1166500
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1164625 -1122773
-        )
-        (via "Via[0-3]_500:300_um" 1093500 -1156155
-        )
-        (wire
-          (path F.Cu 2000
-            1290250 -1339258
-            1256508 -1339258
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1294126 -1328771
-            1290250 -1332647
-            1290250 -1339258
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1290250 -1339258
-            1290250 -1414875
-            1295375 -1420000
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1292000 -1441502
-            1281562 -1431064
-            1173686 -1431064
-            1172000 -1432750
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1362250 -1130000
-            1388347 -1156097
-            1388347 -1160500
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1250000 -1292750
-            1242494 -1285244
-            1242494 -1263603
-            1243662 -1262435
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1203500 -1254043
-            1211892 -1262435
-            1243662 -1262435
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1203500 -1254043
-            1203500 -1238250
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1203500 -1238250
-            1206750 -1235000
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1203500 -1254043
-        )
-        (via "Via[0-3]_500:300_um" 1243662 -1262435
-        )
-        (wire
-          (path F.Cu 2000
-            1250000 -1292750
-            1242434 -1300316
-            1242434 -1325184
-            1250000 -1332750
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1256508 -1339258
-            1250000 -1332750
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1388347 -1160500
-            1388347 -1182646
-            1392201 -1186500
-            1398625 -1186500
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1388347 -1160500
-            1398625 -1160500
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1327175 -1884000
-            1334450 -1891275
-            1348975 -1891275
-            1356250 -1884000
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1294126 -1328771
-            1294126 -1321891
-            1295000 -1321017
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1316214 -1312500
-            1316214 -1323010
-            1310453 -1328771
-            1294126 -1328771
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1316214 -1312500
-            1318517 -1310197
-            1318517 -1302500
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1312625 -1312500
-            1316214 -1312500
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1342507 -1302500
-            1318517 -1302500
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1316018 -1302500
-            1312625 -1302500
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1318517 -1297500
-            1318517 -1300001
-            1316018 -1302500
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1316018 -1302500
-            1318517 -1302500
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1312625 -1297500
-            1318517 -1297500
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1295000 -1315125
-            1295000 -1321017
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1295000 -1420757
-            1295375 -1420382
-            1295375 -1420000
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1389250 -1884000
-            1381270 -1891980
-            1364230 -1891980
-            1356250 -1884000
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1547000 -1259000
-            1531845 -1259000
-            1500000 -1227155
-            1500000 -1203250
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1342507 -1302500
-            1342507 -1325757
-            1350000 -1333250
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1350000 -1292750
-            1342507 -1300243
-            1342507 -1302500
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1398625 -1160500
-            1398625 -1167000
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1306000 -1824500
-            1306250 -1824250
-            1306250 -1820000
-          )
-        )
-      )
-      (net "Net-(U_BUCK4-BST)"
-        (wire
-          (path F.Cu 2000
-            1379400 -1510500
-            1391250 -1510500
-            1397500 -1516750
-          )
-        )
-      )
-      (net "Net-(U_BUCK5-SS)"
-        (wire
-          (path F.Cu 2000
-            1259250 -1501500
-            1255250 -1505500
-            1237400 -1505500
-          )
-        )
-      )
-      (net /V5_EXT
-        (wire
-          (path F.Cu 5000
-            1093500 -1141100
-            1100093 -1141100
-            1119849 -1160856
-            1119849 -1171617
-            1112266 -1179200
-            1074329 -1179200
-            1065460 -1188069
-            1065460 -1234567
-            1067056 -1236163
-            1067056 -1365056
-            1100000 -1398000
-          )
-        )
-        (wire
-          (path F.Cu 5000
-            1025500 -1141100
-            1093500 -1141100
-          )
-        )
-      )
-      (net /I2C_SDA
-        (wire
-          (path B.Cu 2000
-            1074055 -1226851
-            1029593 -1226851
-            1029168 -1227276
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1134900 -1288200
-            1131167 -1288200
-            1076994 -1234027
-            1076994 -1229790
-            1074055 -1226851
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1074055 -1226851
-            1074055 -1213597
-            1113550 -1174102
-            1211692 -1174102
-            1267346 -1118448
-            1430000 -1118448
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1430000 -1118448
-            1434652 -1123100
-            1473243 -1123100
-            1566018 -1215875
-            1566018 -1369363
-            1491393 -1443988
-            1491393 -1532061
-            1468554 -1554900
-            1461782 -1554900
-            1436249 -1580433
-            1436249 -1605115
-            1410255 -1631109
-            1352891 -1631109
-            1340000 -1644000
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1025500 -1217300
-            1025500 -1223608
-            1029168 -1227276
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1430000 -1012500
-            1430000 -1118448
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1430000 -1118448
-        )
-        (via "Via[0-3]_500:300_um" 1029168 -1227276
-        )
-        (wire
-          (path F.Cu 2000
-            1313538 -1877212
-            1306750 -1884000
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1364000 -1843500
-            1343192 -1864308
-            1326442 -1864308
-            1313538 -1877212
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1313538 -1877212
-        )
-      )
-      (net /I2C_SCL
-        (wire
-          (path F.Cu 2000
-            1134900 -1313600
-            1123547 -1324953
-            1123547 -1405620
-            1120045 -1409122
-            1120045 -1492309
-            1121584 -1493848
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1198140 -1549855
-            1195500 -1547215
-            1195500 -1533197
-            1168086 -1505783
-            1133519 -1505783
-            1121584 -1493848
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1349000 -1644000
-            1343983 -1649017
-            1327519 -1649017
-            1323014 -1644512
-            1211905 -1644512
-            1198140 -1630747
-            1198140 -1549855
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1106794 -1217300
-            1123482 -1233988
-            1123482 -1302182
-            1134900 -1313600
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1121584 -1493848
-        )
-        (via "Via[0-3]_500:300_um" 1198140 -1549855
-        )
-        (wire
-          (path B.Cu 2000
-            1144729 -1153258
-            1193163 -1104824
-            1436157 -1104824
-            1436509 -1104472
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1106794 -1217300
-            1123099 -1200995
-            1123099 -1182014
-            1129593 -1175520
-            1136736 -1175520
-            1145917 -1166339
-            1145917 -1154446
-            1144729 -1153258
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1440000 -1012500
-            1436509 -1015991
-            1436509 -1104472
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1093500 -1217300
-            1106794 -1217300
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1436509 -1104472
-        )
-        (via "Via[0-3]_500:300_um" 1144729 -1153258
-        )
-        (wire
-          (path F.Cu 2000
-            1339750 -1884000
-            1339750 -1861469
-            1333880 -1855599
-            1333880 -1847705
-            1343585 -1838000
-            1351000 -1838000
-          )
-        )
-      )
-      (net /IMU_SCK
-        (wire
-          (path F.Cu 2000
-            1025500 -1242700
-            1025500 -1255021
-            1026555 -1256076
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1053236 -1299959
-            1053236 -1282757
-            1026555 -1256076
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1053236 -1299959
-            1033463 -1319732
-            1033463 -1433492
-            1042071 -1442100
-            1048315 -1442100
-            1094998 -1488783
-            1094998 -1502298
-            1134900 -1542200
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1053236 -1299959
-            1274756 -1299959
-            1281970 -1292745
-            1293832 -1292745
-            1300000 -1286577
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1300000 -1286577
-            1300000 -1294875
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1300000 -1286577
-        )
-        (via "Via[0-3]_500:300_um" 1026555 -1256076
-        )
-      )
-      (net /IMU_MOSI
-        (wire
-          (path F.Cu 2000
-            1114861 -1258803
-            1118041 -1261983
-            1118041 -1406153
-            1116528 -1407666
-            1116528 -1525433
-            1104448 -1537513
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1291396 -1287728
-            1212207 -1287728
-            1201603 -1277124
-            1133182 -1277124
-            1114861 -1258803
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1114861 -1258803
-            1114861 -1257705
-            1099856 -1242700
-            1093500 -1242700
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1134900 -1567600
-            1134535 -1567600
-            1104448 -1537513
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1295000 -1288983
-            1292651 -1288983
-            1291396 -1287728
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1295000 -1294875
-            1295000 -1288983
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1114861 -1258803
-        )
-        (via "Via[0-3]_500:300_um" 1291396 -1287728
-        )
-        (via "Via[0-3]_500:300_um" 1104448 -1537513
-        )
-      )
-      (net /IMU_MISO
-        (wire
-          (path F.Cu 2000
-            1112472 -1406880
-            1091313 -1406880
-            1061937 -1377504
-            1061937 -1295250
-            1034787 -1268100
-            1025500 -1268100
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1112472 -1406880
-            1112472 -1351485
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1099567 -1532897
-            1112472 -1519992
-            1112472 -1406880
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1270147 -1320607
-            1282694 -1320607
-            1286485 -1324398
-            1286485 -1329009
-            1264009 -1351485
-            1112472 -1351485
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1281483 -1297500
-            1280887 -1296904
-            1277691 -1296904
-            1270147 -1304448
-            1270147 -1320607
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1287375 -1297500
-            1281483 -1297500
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1270147 -1320607
-        )
-        (via "Via[0-3]_500:300_um" 1112472 -1351485
-        )
-        (wire
-          (path B.Cu 2000
-            1134900 -1593000
-            1098962 -1557062
-            1098962 -1533502
-            1099567 -1532897
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1099567 -1532897
-        )
-      )
-      (net /BUZ_PWM
-        (wire
-          (path B.Cu 2000
-            1134900 -1237400
-            1296761 -1237400
-            1299450 -1240089
-            1303605 -1240089
-            1306294 -1237400
-            1327307 -1237400
-            1412625 -1322718
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1412625 -1395500
-            1412625 -1322718
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1412625 -1395500
-            1435620 -1395500
-            1441402 -1401282
-            1441402 -1422348
-            1413750 -1450000
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1412625 -1322718
-        )
-      )
-      (net "Net-(BZ1--)"
-        (wire
-          (path F.Cu 2000
-            1320500 -1385000
-            1371000 -1385000
-            1391000 -1405000
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1391000 -1405000
-            1431375 -1405000
-          )
-        )
-      )
-      (net /USR_BTN
-        (wire
-          (path B.Cu 2000
-            1491495 -1181819
-            1484566 -1174890
-            1437964 -1174890
-            1427061 -1185793
-            1211434 -1185793
-            1210627 -1184986
-            1136514 -1184986
-            1134900 -1186600
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1569500 -1127500
-            1516500 -1127500
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1495069 -1181819
-            1495069 -1148931
-            1516500 -1127500
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1500000 -1186750
-            1495069 -1181819
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1491495 -1181819
-            1495069 -1181819
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1491495 -1181819
-        )
-      )
-      (net "Net-(U_RX_BUF-1Y)"
-        (wire
-          (path F.Cu 2000
-            1428000 -1163250
-            1435811 -1155439
-            1435811 -1142915
-            1432924 -1140028
-            1423454 -1140028
-            1416318 -1147164
-            1416318 -1194620
-            1406695 -1204243
-            1387527 -1204243
-            1356784 -1173500
-            1341375 -1173500
-          )
-        )
-      )
-      (net /BUS_R_DATA
-        (wire
-          (path F.Cu 2000
-            1298436 -1231981
-            1301527 -1235072
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1293250 -1235000
-            1296269 -1231981
-            1298436 -1231981
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1300283 -1186500
-            1300283 -1230134
-            1298436 -1231981
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1301527 -1235072
-            1301527 -1233571
-            1342244 -1233571
-            1409573 -1300900
-            1493566 -1300900
-            1522322 -1329656
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1301527 -1235072
-        )
-        (via "Via[0-3]_500:300_um" 1522322 -1329656
-        )
-        (wire
-          (path F.Cu 2000
-            1533500 -1449500
-            1544695 -1449500
-            1563799 -1430396
-            1563799 -1418784
-            1522322 -1377307
-            1522322 -1329656
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1300283 -1186500
-            1341375 -1186500
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1293250 -1175000
-            1300283 -1182033
-            1300283 -1186500
-          )
-        )
-      )
-      (net "Net-(U_RX_BUF-2Y)"
-        (wire
-          (path F.Cu 2000
-            1341375 -1193000
-            1369145 -1193000
-            1389395 -1213250
-            1428000 -1213250
-          )
-        )
-      )
-      (net "Net-(U_TX_BUF-1Y)"
-        (wire
-          (path F.Cu 2000
-            1191375 -1173500
-            1197541 -1173500
-            1201591 -1169450
-            1201591 -1123912
-            1206406 -1119097
-            1247442 -1119097
-            1273345 -1145000
-            1276750 -1145000
-          )
-        )
-      )
-      (net /IMU_CS
-        (wire
-          (path F.Cu 2000
-            1357432 -1316750
-            1357432 -1337872
-            1354619 -1340685
-            1335437 -1340685
-            1293928 -1382194
-            1293928 -1398174
-            1304068 -1408314
-            1304068 -1437351
-            1298153 -1443266
-            1298153 -1475524
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1134900 -1618400
-            1140074 -1623574
-            1275727 -1623574
-            1298153 -1601148
-            1298153 -1475524
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1357432 -1316750
-            1357432 -1287955
-            1354950 -1285473
-            1308510 -1285473
-            1305000 -1288983
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1350000 -1316750
-            1357432 -1316750
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1298153 -1475524
-        )
-        (wire
-          (path F.Cu 2000
-            1305000 -1294875
-            1305000 -1288983
-          )
-        )
-      )
-      (net "Net-(D_REV-A)"
-        (wire
-          (path F.Cu 2000
-            1394625 -1839000
-            1394600 -1839000
-          )
-        )
-      )
-      (net /INA_ALERT
-        (wire
-          (path B.Cu 2000
-            1134900 -1161200
-            1088023 -1161200
-            1018020 -1231203
-            1018020 -1260784
-            1021537 -1264301
-            1021537 -1447472
-            1128965 -1554900
-            1254299 -1554900
-            1274941 -1575542
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1331000 -1644000
-            1327483 -1640483
-            1314530 -1640483
-            1301725 -1627678
-            1301725 -1602326
-            1274941 -1575542
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1274941 -1575542
-        )
-        (wire
-          (path F.Cu 2000
-            1364000 -1851000
-            1372750 -1859750
-            1372750 -1884000
-          )
-        )
-      )
-      (net "Net-(D_OC-K)"
-        (wire
-          (path F.Cu 2000
-            1345500 -1807000
-            1350483 -1811983
-            1369989 -1811983
-            1372063 -1809909
-            1372063 -1793305
-            1381505 -1783863
-            1398387 -1783863
-            1411750 -1770500
-          )
-        )
-      )
-      (net "Net-(BZ1-+)"
-        (wire
-          (path F.Cu 2000
-            1324625 -1410125
-            1324625 -1420000
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1299500 -1385000
-            1324625 -1410125
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1349000 -1405000
-            1343875 -1410125
-            1324625 -1410125
-          )
-        )
-      )
-      (net "Net-(U_TX_BUF-2Y)"
-        (wire
-          (path F.Cu 2000
-            1191375 -1193000
-            1197230 -1193000
-            1211203 -1206973
-            1211203 -1216615
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1249858 -1218002
-            1248357 -1219503
-            1214091 -1219503
-            1211203 -1216615
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1276750 -1175000
-            1281752 -1180002
-            1281752 -1198663
-            1283376 -1200287
-            1283376 -1239533
-            1280630 -1242279
-            1272218 -1242279
-            1249858 -1219919
-            1249858 -1218002
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1211203 -1216615
-        )
-        (via "Via[0-3]_500:300_um" 1249858 -1218002
-        )
-      )
-      (net "Net-(U_BUCK5-BST)"
-        (wire
-          (path F.Cu 2000
-            1237400 -1510500
-            1249250 -1510500
-            1255500 -1516750
-          )
-        )
-      )
-      (net /VBAT_TAP
-        (wire
-          (path F.Cu 5000
-            1437400 -1859250
-            1426000 -1870650
-            1426000 -1878000
-          )
-        )
-        (wire
-          (path F.Cu 5000
-            1437400 -1852500
-            1437375 -1852475
-            1437375 -1839000
-          )
-        )
-      )
-      (net "Net-(U_BUCK4-SS)"
-        (wire
-          (path F.Cu 2000
-            1401250 -1501500
-            1397250 -1505500
-            1379400 -1505500
-          )
-        )
-      )
-      (net "Net-(U_BUCK4-FB)"
-        (wire
-          (path F.Cu 2000
-            1396750 -1484000
-            1380750 -1484000
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1380750 -1484000
-            1380750 -1499150
-            1379400 -1500500
-          )
-        )
-      )
-      (net /LED1_DRV
-        (wire
-          (path F.Cu 2000
-            1203680 -1380555
-            1203680 -1281095
-            1208202 -1276573
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1134900 -1262800
-            1194429 -1262800
-            1208202 -1276573
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1164329 -1404974
-            1188748 -1380555
-            1203680 -1380555
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1216750 -1464000
-            1209178 -1471572
-            1188556 -1471572
-            1185000 -1468016
-            1185000 -1457254
-            1164329 -1436583
-            1164329 -1404974
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1208202 -1276573
-        )
-        (via "Via[0-3]_500:300_um" 1203680 -1380555
-        )
-        (via "Via[0-3]_500:300_um" 1164329 -1404974
-        )
-      )
-      (net "Net-(D_LED1-A)"
-        (wire
-          (path F.Cu 2000
-            1192875 -1464000
-            1200330 -1456545
-            1225795 -1456545
-            1233250 -1464000
-          )
-        )
-      )
-      (net /DISP_MOSI
-        (wire
-          (path B.Cu 2000
-            1185000 -1059924
-            1134259 -1059924
-            1007469 -1186714
-            1007469 -1275364
-            1009417 -1277312
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1134900 -1415200
-            1132284 -1415200
-            1051568 -1334484
-            1051568 -1309506
-            1054609 -1306465
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1009417 -1277312
-            1039026 -1277312
-            1054609 -1292895
-            1054609 -1306465
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1054609 -1306465
-        )
-        (via "Via[0-3]_500:300_um" 1009417 -1277312
-        )
-        (via "Via[0-3]_500:300_um" 1185000 -1059924
-        )
-        (wire
-          (path F.Cu 2000
-            1215000 -1050500
-            1215000 -1065395
-            1199568 -1080827
-            1190332 -1080827
-            1185000 -1075495
-            1185000 -1059924
-          )
-        )
-      )
-      (net /DISP_SCK
-        (wire
-          (path B.Cu 2000
-            1225938 -1075531
-            1224162 -1073755
-            1125401 -1073755
-            1010986 -1188170
-            1010986 -1263696
-            1014503 -1267213
-            1014503 -1283128
-            1009443 -1288188
-            1009443 -1328283
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1009443 -1328283
-            1009443 -1434823
-            1042292 -1467672
-            1089431 -1467672
-            1091359 -1465744
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1134900 -1440600
-            1105548 -1440600
-            1091359 -1454789
-            1091359 -1465744
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1225938 -1075531
-            1235000 -1066469
-            1235000 -1050500
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1225938 -1075531
-        )
-        (via "Via[0-3]_500:300_um" 1009443 -1328283
-        )
-        (via "Via[0-3]_500:300_um" 1091359 -1465744
-        )
-      )
-      (net /DISP_CS
-        (wire
-          (path F.Cu 2000
-            1134900 -1389800
-            1134900 -1380332
-            1153585 -1361647
-            1153585 -1126144
-            1173955 -1105774
-            1214586 -1105774
-            1255000 -1065360
-            1255000 -1050500
-          )
-        )
-      )
-      (net /DISP_DC
-        (wire
-          (path F.Cu 2000
-            1166149 -1358172
-            1166149 -1311530
-            1233292 -1244387
-            1233292 -1209292
-            1229775 -1205775
-            1229775 -1171848
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1275000 -1126623
-            1229775 -1171848
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1275000 -1050500
-            1275000 -1126623
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1134900 -1364400
-            1159921 -1364400
-            1166149 -1358172
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1275000 -1126623
-        )
-        (via "Via[0-3]_500:300_um" 1229775 -1171848
-        )
-        (via "Via[0-3]_500:300_um" 1166149 -1358172
-        )
-      )
-      (net /DISP_RST
-        (wire
-          (path F.Cu 2000
-            1134900 -1491400
-            1123562 -1480062
-            1123562 -1410578
-            1131640 -1402500
-            1138299 -1402500
-            1146330 -1394469
-            1146330 -1377879
-            1157102 -1367107
-            1157102 -1156846
-            1158720 -1155228
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1257069 -1121630
-            1192318 -1121630
-            1158720 -1155228
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1257069 -1121630
-            1267657 -1132218
-            1277418 -1132218
-            1295000 -1114636
-            1295000 -1050500
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1257069 -1121630
-        )
-        (via "Via[0-3]_500:300_um" 1158720 -1155228
-        )
-      )
-      (net /DISP_BL
-        (wire
-          (path B.Cu 2000
-            1315000 -1082191
-            1158318 -1082191
-            1144361 -1096148
-            1123655 -1096148
-            1014503 -1205300
-            1014503 -1262240
-            1018020 -1265757
-            1018020 -1301030
-            1016262 -1302788
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1016262 -1302788
-            1038864 -1302788
-            1051893 -1315817
-            1051893 -1352685
-            1057037 -1357829
-            1057037 -1416730
-            1073879 -1433572
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1073879 -1433572
-            1073879 -1455779
-            1134900 -1516800
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1315000 -1050500
-            1315000 -1082191
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1315000 -1082191
-        )
-        (via "Via[0-3]_500:300_um" 1016262 -1302788
-        )
-        (via "Via[0-3]_500:300_um" 1073879 -1433572
-        )
-      )
-      (net /FET_GATE
-        (wire
-          (path F.Cu 2000
-            1225200 -1767000
-            1229953 -1767000
-            1235505 -1772552
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1224000 -1771800
-            1224000 -1768200
-            1225200 -1767000
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1225200 -1766400
-            1225200 -1767000
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1325680 -1770000
-            1345250 -1770000
-            1345750 -1770500
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1235505 -1772552
-            1323128 -1772552
-            1325680 -1770000
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1325680 -1770000
-        )
-        (via "Via[0-3]_500:300_um" 1235505 -1772552
-        )
-        (wire
-          (path F.Cu 2000
-            1166500 -1772000
-            1166500 -1771800
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1204000 -1772250
-            1204000 -1771800
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1188050 -1771800
-            1188000 -1771750
-          )
-        )
-      )
-      (net /IMU_INT1
-        (wire
-          (path F.Cu 2000
-            1281483 -1312500
-            1281483 -1326635
-            1281467 -1326651
-          )
-        )
-        (wire
-          (path B.Cu 2000
-            1134900 -1339000
-            1269118 -1339000
-            1281467 -1326651
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1287375 -1312500
-            1281483 -1312500
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1281467 -1326651
-        )
-      )
-      (net "Net-(U_LDO3V3-EN)"
-        (wire
-          (path F.Cu 2000
-            1251750 -1403966
-            1268250 -1387466
-            1268250 -1385000
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1251750 -1403966
-            1251750 -1415000
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1251750 -1403966
-            1218923 -1403966
-            1213389 -1409500
-            1203625 -1409500
-          )
-        )
-      )
-      (net "Net-(J_EAR_L-P1)"
-        (wire
-          (path F.Cu 2000
-            1045000 -1415017
-            1048230 -1415017
-            1076963 -1443750
-            1080000 -1443750
-          )
-        )
-        (wire
-          (path F.Cu 2000
-            1045000 -1404000
-            1045000 -1415017
+            1377380 -1200000
+            1377375 -1200000
           )
         )
       )
       (net "Net-(D_OC-A)"
         (wire
           (path F.Cu 2000
-            1348650 -1789150
-            1358234 -1779566
-            1386184 -1779566
-            1395250 -1770500
+            1441550 -1819119
+            1442416 -1819985
+            1442416 -1826829
           )
         )
         (wire
           (path F.Cu 2000
-            1348650 -1789150
-            1347000 -1787500
-            1345750 -1787500
+            1426688 -1822356
+            1429925 -1819119
+            1441550 -1819119
           )
         )
         (wire
           (path F.Cu 2000
-            1366500 -1807000
-            1348650 -1789150
+            1441550 -1819119
+            1441550 -1804000
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1424936 -1822762
+            1426282 -1822762
+            1426688 -1822356
           )
         )
         (wire
           (path F.Cu 2000
-            1309125 -1776500
-            1309125 -1780343
-            1320735 -1791953
-            1341297 -1791953
-            1345750 -1787500
+            1390650 -1804000
+            1409412 -1822762
+            1424936 -1822762
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1443500 -1915000
+            1443500 -1836535
+            1446572 -1833463
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1446572 -1833463
+            1446572 -1830985
+            1442416 -1826829
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1361523 -1809880
+            1358726 -1812677
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1358726 -1812677
+            1358726 -1823101
+            1359625 -1824000
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1362760 -1808643
+            1361523 -1809880
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1366240 -1796428
+            1366240 -1805163
+            1362760 -1808643
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1369193 -1796428
+            1366240 -1796428
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1372871 -1795228
+            1370393 -1795228
+            1369193 -1796428
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1390650 -1804000
+            1381878 -1795228
+            1372871 -1795228
           )
         )
       )
       (net "Net-(Q_EN-D)"
         (wire
           (path F.Cu 2000
-            1362250 -1770500
-            1353750 -1779000
-            1334875 -1779000
-            1327875 -1786000
+            1372750 -1804000
+            1372750 -1827875
+            1378375 -1833500
           )
         )
       )
-      (net /LED2_DRV
+      (net "Net-(BZ1-+)"
+        (wire
+          (path F.Cu 2000
+            1359625 -1450000
+            1359625 -1440125
+            1334500 -1415000
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1384000 -1433000
+            1376625 -1433000
+            1359625 -1450000
+          )
+        )
+      )
+      (net "/INA_ALERT"
         (wire
           (path B.Cu 2000
-            1306750 -1472779
-            1303219 -1469248
-            1138148 -1469248
-            1134900 -1466000
+            1179114 -1669746
+            1179129 -1669761
+            1326427 -1669761
+            1346074 -1689408
           )
         )
         (wire
           (path F.Cu 2000
-            1306750 -1464000
-            1306750 -1472779
-          )
-        )
-        (via "Via[0-3]_500:300_um" 1306750 -1472779
-        )
-      )
-      (net "Net-(D_LED2-A)"
-        (wire
-          (path F.Cu 2000
-            1323250 -1436898
-            1323250 -1464000
+            1079446 -1247454
+            1079446 -1363719
+            1118635 -1402908
+            1118635 -1458185
           )
         )
         (wire
           (path B.Cu 2000
-            1279484 -1436081
-            1322433 -1436081
-            1323250 -1436898
+            1174900 -1201200
+            1128646 -1247454
+            1079446 -1247454
           )
         )
-        (via "Via[0-3]_500:300_um" 1323250 -1436898
-        )
-        (via "Via[0-3]_500:300_um" 1279484 -1436081
-        )
-        (wire
-          (path F.Cu 2000
-            1282875 -1464000
-            1279484 -1460609
-            1279484 -1436081
-          )
-        )
-      )
-      (net /DBG_IO
         (wire
           (path B.Cu 2000
-            1547000 -1228153
-            1544500 -1225653
-            1423362 -1225653
-            1422478 -1226537
-            1359411 -1226537
-            1355894 -1223020
-            1257680 -1223020
-            1257680 -1223021
-            1257394 -1223307
-            1256363 -1222277
-            1253451 -1222277
-            1252708 -1223020
-            1210512 -1223020
-            1203014 -1215522
-            1198041 -1215522
-            1194519 -1212000
-            1134900 -1212000
+            1154498 -1669402
+            1114980 -1629884
+            1114980 -1461840
+            1118635 -1458185
           )
         )
         (wire
           (path F.Cu 2000
-            1547000 -1219000
-            1547000 -1228153
+            1346074 -1689408
+            1351482 -1684000
+            1371000 -1684000
           )
         )
-        (via "Via[0-3]_500:300_um" 1547000 -1228153
+        (via "Via[0-3]_500:300_um" 1346074 -1689408
+        )
+        (wire
+          (path B.Cu 1500
+            1154498 -1669402
+            1178770 -1669402
+            1179114 -1669746
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1118635 -1458185
+        )
+        (via "Via[0-3]_500:300_um" 1079446 -1247454
+        )
+        (wire
+          (path F.Cu 2000
+            1416750 -1940000
+            1416750 -1904750
+            1415000 -1903000
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1475950 -1804000
+            1476000 -1804000
+          )
         )
       )
-      (net /SERVO_EN
+      (net "Net-(U_BUCK4-BST)"
+        (wire
+          (path F.Cu 1500
+            1454500 -1533496
+            1437396 -1533496
+            1436400 -1532500
+          )
+        )
         (wire
           (path F.Cu 2000
-            1324000 -1759500
-            1367750 -1759500
-            1378750 -1770500
+            1454500 -1538750
+            1454500 -1533496
+          )
+        )
+      )
+      (net "/USR_BTN"
+        (wire
+          (path B.Cu 2000
+            1174900 -1226600
+            1179500 -1231200
+            1459592 -1231200
+            1476892 -1213900
+            1536007 -1213900
+            1550000 -1199907
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1550000 -1191750
+            1566714 -1191750
+            1634500 -1123964
+            1634500 -1101500
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1550000 -1191750
+            1550000 -1199907
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1550000 -1199907
+        )
+        (wire
+          (path F.Cu 2000
+            1687500 -1101500
+            1634500 -1101500
           )
         )
       )
       (net "Net-(J_EAR_R-P1)"
         (wire
+          (path B.Cu 2000
+            1625000 -1312000
+            1604750 -1312000
+            1561742 -1355008
+          )
+        )
+        (wire
           (path F.Cu 2000
-            1555000 -1314000
-            1525750 -1314000
-            1508000 -1331750
+            1561742 -1355008
+            1555000 -1361750
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1561742 -1355008
+        )
+      )
+      (net "Net-(U_LDO3V3-EN)"
+        (wire
+          (path F.Cu 2000
+            1291750 -1445000
+            1291635 -1445115
+            1249240 -1445115
+            1243625 -1439500
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1308250 -1415000
+            1308250 -1428500
+            1291750 -1445000
           )
         )
       )
-      (net /ESP_3V3
+      (net "/BUS_R_TX"
         (wire
-          (path F.Cu 2000
-            1134900 -1096017
-            1136278 -1096017
-            1150068 -1109807
-            1150068 -1316465
-            1144488 -1322045
+          (path B.Cu 2000
+            1505100 -1633000
+            1516528 -1621572
+            1516528 -1566350
+            1523562 -1559316
+            1523562 -1458005
+            1508042 -1442485
+            1463309 -1442485
+            1421987 -1401163
+            1339844 -1401163
+            1297804 -1359123
+            1263250 -1359123
           )
         )
         (wire
           (path F.Cu 2000
-            1251750 -1385000
-            1251750 -1372076
+            1263250 -1208494
+            1263250 -1255000
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1263250 -1255000
+            1263250 -1359123
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1263250 -1359123
+        )
+        (wire
+          (path F.Cu 1500
+            1263250 -1208494
+            1245369 -1208494
+            1243375 -1206500
+          )
+        )
+      )
+      (net "/BUZ_PWM"
+        (wire
+          (path B.Cu 2000
+            1480409 -1413367
+            1401089 -1334047
+            1399158 -1334047
+            1342511 -1277400
+            1174900 -1277400
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1452750 -1470000
+            1480409 -1442341
+            1480409 -1413367
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1480409 -1413367
+        )
+        (wire
+          (path F.Cu 2000
+            1452750 -1470000
+            1441601 -1458851
+            1441601 -1433524
+            1451625 -1423500
+          )
+        )
+      )
+      (net "Net-(BZ1--)"
+        (wire
+          (path F.Cu 2000
+            1470375 -1433000
+            1470375 -1429133
+            1458577 -1417335
+            1441665 -1417335
+            1426000 -1433000
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1426000 -1433000
+            1408000 -1415000
+            1355500 -1415000
+          )
+        )
+      )
+      (net "Net-(D_OC-K)"
+        (wire
+          (path F.Cu 2000
+            1479507 -1796428
+            1480881 -1796428
+            1485268 -1800815
+            1485268 -1840339
+            1449375 -1876232
+            1449375 -1917336
+            1446602 -1920109
+            1427609 -1920109
+            1422500 -1915000
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1475829 -1795228
+            1478307 -1795228
+            1479507 -1796428
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1459450 -1804000
+            1468222 -1795228
+            1475829 -1795228
+          )
+        )
+      )
+      (net "/FET_GATE"
+        (wire
+          (path F.Cu 2000
+            1277200 -1822343
+            1277200 -1806400
           )
         )
         (wire
           (path B.Cu 2000
-            1176600 -1357281
-            1236955 -1357281
-            1251750 -1372076
+            1347122 -1833832
+            1288689 -1833832
+            1277200 -1822343
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1277200 -1822343
+        )
+        (via "Via[0-3]_500:300_um" 1347122 -1833832
+        )
+        (wire
+          (path F.Cu 2000
+            1356250 -1804000
+            1347122 -1813128
+            1347122 -1833832
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1277200 -1806400
+            1273000 -1810600
+            1273000 -1811800
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1209000 -1812000
+            1232750 -1812000
+            1233000 -1811750
+          )
+        )
+      )
+      (net "Net-(U_TX_BUF-2Y)"
+        (wire
+          (path F.Cu 2000
+            1330750 -1195000
+            1331495 -1195745
+            1331495 -1207163
           )
         )
         (wire
           (path B.Cu 2000
-            1176600 -1319028
-            1147505 -1319028
-            1144488 -1322045
+            1254800 -1214994
+            1262631 -1207163
+            1331495 -1207163
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1254800 -1214994
+            1245369 -1214994
+            1243375 -1213000
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1254800 -1214994
+        )
+        (via "Via[0-3]_500:300_um" 1331495 -1207163
+        )
+      )
+      (net "/BUS_R_DATA"
+        (wire
+          (path F.Cu 2000
+            1347250 -1255000
+            1400246 -1307996
+            1400246 -1321838
           )
         )
         (wire
           (path F.Cu 2000
-            1134900 -1085000
-            1134900 -1096017
+            1347250 -1255000
+            1359086 -1243164
+            1359086 -1208494
           )
         )
         (wire
           (path F.Cu 2000
-            1176600 -1357281
-            1176600 -1319028
+            1594925 -1465311
+            1605114 -1475500
+            1607500 -1475500
           )
         )
-        (via "Via[0-3]_500:300_um" 1251750 -1372076
+        (wire
+          (path B.Cu 2000
+            1400246 -1321838
+            1422421 -1321838
+            1492283 -1391700
+            1521314 -1391700
+            1594925 -1465311
+          )
         )
-        (via "Via[0-3]_500:300_um" 1176600 -1357281
+        (via "Via[0-3]_500:300_um" 1594925 -1465311
         )
-        (via "Via[0-3]_500:300_um" 1176600 -1319028
+        (via "Via[0-3]_500:300_um" 1400246 -1321838
         )
-        (via "Via[0-3]_500:300_um" 1144488 -1322045
+        (wire
+          (path F.Cu 1500
+            1359086 -1208494
+            1375381 -1208494
+            1377375 -1206500
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1347250 -1195000
+            1340547 -1201703
+            1340547 -1248297
+            1347250 -1255000
+          )
+        )
+      )
+      (net "/EXT_IO3"
+        (wire
+          (path B.Cu 2000
+            1496116 -1464012
+            1456739 -1464012
+            1407633 -1414906
+            1309533 -1414906
+            1308951 -1415488
+            1151183 -1415488
+            1104000 -1368305
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1494098 -1461740
+            1496116 -1463758
+            1496116 -1464012
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1495844 -1445950
+            1495844 -1439056
+            1505100 -1429800
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1494098 -1461740
+            1494098 -1447696
+            1495844 -1445950
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1496116 -1464012
+        )
+        (wire
+          (path F.Cu 2000
+            1104000 -1368305
+            1104000 -1358900
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1104000 -1368305
+        )
+      )
+      (net "/EXT_IO2"
+        (wire
+          (path F.Cu 2000
+            1036000 -1368109
+            1056706 -1368109
+            1066286 -1358529
+            1066286 -1357038
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1505100 -1455200
+            1470025 -1455200
+            1419631 -1404806
+            1206981 -1404806
+            1195019 -1392844
+            1171833 -1392844
+            1136027 -1357038
+            1066286 -1357038
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1066286 -1357038
+        )
+        (wire
+          (path F.Cu 2000
+            1036000 -1368109
+            1036000 -1358900
+          )
+        )
+      )
+      (net "/EXT_IO1"
+        (wire
+          (path B.Cu 2000
+            1165187 -1469704
+            1165364 -1469527
+            1190860 -1469527
+            1199048 -1461339
+            1284741 -1461339
+            1317106 -1428974
+            1327302 -1428974
+            1457713 -1559385
+            1457713 -1637976
+            1469289 -1649552
+            1475001 -1649552
+            1493706 -1630847
+            1493706 -1552178
+            1501784 -1544100
+            1508204 -1544100
+            1516528 -1535776
+            1516528 -1492028
+            1505100 -1480600
+          )
+        )
+        (wire
+          (path B.Cu 1500
+            1153721 -1469704
+            1165187 -1469704
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1104000 -1343121
+            1062195 -1343121
+            1055357 -1349959
+            1055357 -1376055
+            1149006 -1469704
+            1153721 -1469704
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1104000 -1333500
+            1104000 -1343121
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1104000 -1343121
+        )
+      )
+      (net "/EXT_IO0"
+        (wire
+          (path B.Cu 2000
+            1505100 -1506000
+            1505100 -1501027
+            1485605 -1481532
+            1417085 -1481532
+            1357493 -1421940
+            1312445 -1421940
+            1293200 -1441185
+            1139105 -1441185
+            1060472 -1362552
+            1060472 -1351941
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1036000 -1342692
+            1051223 -1342692
+            1060472 -1351941
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1060472 -1351941
+        )
+        (wire
+          (path F.Cu 2000
+            1036000 -1333500
+            1036000 -1342692
+          )
+        )
+      )
+      (net "/EXT_CS"
+        (wire
+          (path B.Cu 2000
+            1489228 -1492603
+            1489228 -1490128
+            1484149 -1485049
+            1390896 -1485049
+            1331304 -1425457
+            1315357 -1425457
+            1283387 -1457427
+            1190222 -1457427
+            1190222 -1457428
+            1185902 -1461748
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1163571 -1466202
+            1145759 -1448390
+            1135062 -1448390
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1127862 -1446762
+            1127862 -1423671
+            1129743 -1421790
+            1129743 -1329840
+            1117141 -1317238
+            1113138 -1317238
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1127862 -1446762
+            1133434 -1446762
+            1135062 -1448390
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1490254 -1506713
+            1490254 -1516554
+            1505100 -1531400
+          )
+        )
+        (wire
+          (path B.Cu 1500
+            1489228 -1503209
+            1489228 -1505687
+            1490254 -1506713
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1489228 -1495081
+            1489228 -1503209
+          )
+        )
+        (wire
+          (path B.Cu 1500
+            1489228 -1492603
+            1489228 -1495081
+          )
+        )
+        (wire
+          (path B.Cu 1500
+            1163571 -1466202
+            1181448 -1466202
+            1185902 -1461748
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1135062 -1448390
+        )
+        (wire
+          (path F.Cu 2000
+            1104000 -1308100
+            1113138 -1317238
+          )
+        )
+      )
+      (net "/EAR_R_PWM"
+        (wire
+          (path F.Cu 2000
+            1555000 -1378250
+            1529061 -1404189
+            1529061 -1532839
+            1505100 -1556800
+          )
+        )
+      )
+      (net "/EAR_L_PWM"
+        (wire
+          (path F.Cu 2000
+            1124726 -1419712
+            1124165 -1420273
+            1124165 -1469689
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1120000 -1512368
+            1124165 -1508203
+            1124165 -1469689
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1505100 -1582200
+            1505100 -1572805
+            1520045 -1557860
+            1520045 -1479963
+            1509538 -1469456
+            1500270 -1469456
+            1494301 -1475425
+            1461427 -1475425
+            1404425 -1418423
+            1310989 -1418423
+            1305811 -1423601
+            1269630 -1423601
+          )
+        )
+        (wire
+          (path B.Cu 1500
+            1267757 -1422302
+            1269056 -1423601
+            1269630 -1423601
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1243759 -1419712
+            1246349 -1422302
+            1267757 -1422302
+          )
+        )
+        (wire
+          (path B.Cu 1500
+            1170115 -1419005
+            1173032 -1419033
+            1179360 -1419033
+            1179421 -1419094
+            1243759 -1419712
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1124726 -1419712
+            1169408 -1419712
+            1170115 -1419005
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1124726 -1419712
+        )
+        (via "Via[0-3]_500:300_um" 1124165 -1469689
+        )
+        (wire
+          (path F.Cu 2000
+            1120000 -1512368
+            1120000 -1504250
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1120000 -1512368
+        )
+      )
+      (net "/BUS_R_RX"
+        (wire
+          (path F.Cu 2000
+            1498196 -1522150
+            1501646 -1518700
+            1507998 -1518700
+            1516145 -1510553
+            1516145 -1374084
+            1508361 -1366300
+            1501960 -1366300
+            1476637 -1340977
+            1476637 -1227387
+            1466000 -1216750
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1505100 -1607600
+            1493372 -1595872
+            1493372 -1526973
+            1495122 -1525223
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1495122 -1525223
+            1495123 -1525223
+            1498196 -1522150
+          )
+        )
+      )
+      (net "/BUS_L_TX_EN_N"
+        (wire
+          (path F.Cu 2000
+            1236000 -1151750
+            1236000 -1173125
+            1243375 -1180500
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1236000 -1133000
+            1236000 -1151750
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1236000 -1151750
+            1207000 -1151750
+          )
+        )
+      )
+      (net "/BUS_L_RX"
+        (wire
+          (path F.Cu 2000
+            1493736 -1634717
+            1493736 -1672436
+            1505100 -1683800
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1494098 -1622052
+            1494098 -1634355
+            1493736 -1634717
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1556750 -1466299
+            1555511 -1467538
+            1555511 -1572779
+            1507990 -1620300
+            1495850 -1620300
+            1494098 -1622052
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1577491 -1384760
+            1577491 -1445558
+            1556750 -1466299
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1564992 -1325102
+            1577491 -1337601
+            1577491 -1384760
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1516102 -1241052
+            1516102 -1276212
+            1564992 -1325102
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1498143 -1237095
+            1500348 -1239300
+            1514350 -1239300
+            1516102 -1241052
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1488618 -1225676
+            1498143 -1235201
+            1498143 -1237095
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1466000 -1166750
+            1488618 -1189368
+            1488618 -1225676
+          )
+        )
+      )
+      (net "/BUS_L_TX"
+        (wire
+          (path B.Cu 1500
+            1525136 -1612964
+            1526829 -1611271
+            1526829 -1449762
+            1525136 -1448069
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1525136 -1448069
+            1525136 -1433650
+            1508541 -1417055
+            1492044 -1417055
+            1401844 -1326855
+            1397161 -1326855
+            1318807 -1248501
+            1213751 -1248501
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1207000 -1241750
+            1199244 -1233994
+            1199244 -1189617
+            1199867 -1188994
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1519746 -1684714
+            1519746 -1694554
+            1505100 -1709200
+          )
+        )
+        (wire
+          (path B.Cu 1500
+            1520772 -1681210
+            1520772 -1683688
+            1519746 -1684714
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1519746 -1659314
+            1519746 -1680184
+            1520772 -1681210
+          )
+        )
+        (wire
+          (path B.Cu 1500
+            1520772 -1655810
+            1520772 -1658288
+            1519746 -1659314
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1525136 -1612964
+            1520772 -1617328
+            1520772 -1655810
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1243375 -1187000
+            1201861 -1187000
+            1199867 -1188994
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1207000 -1241750
+            1213751 -1248501
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1213751 -1248501
+        )
+      )
+      (net "/BUS_R_TX_EN_N"
+        (wire
+          (path F.Cu 2000
+            1243375 -1200000
+            1254843 -1200000
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1457112 -1225186
+            1389566 -1225186
+            1364380 -1200000
+            1254843 -1200000
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1481000 -1709000
+            1487598 -1702402
+            1487598 -1523034
+            1490581 -1520051
+            1490581 -1362353
+            1462285 -1334057
+            1462285 -1249610
+            1457112 -1244437
+            1457112 -1225186
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1457112 -1225186
+        )
+        (via "Via[0-3]_500:300_um" 1254843 -1200000
+        )
+        (wire
+          (path F.Cu 1500
+            1207000 -1198006
+            1208994 -1200000
+            1243375 -1200000
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1207000 -1198006
+            1207000 -1196750
+          )
+        )
+      )
+      (net "/V5_EXT"
+        (wire
+          (path F.Cu 5000
+            1104000 -1181100
+            1036000 -1181100
+          )
+        )
+        (wire
+          (path F.Cu 5000
+            1140000 -1438000
+            1140000 -1201448
+            1135940 -1197388
+          )
+        )
+        (wire
+          (path F.Cu 3750
+            1135940 -1197388
+            1120288 -1197388
+            1104000 -1181100
+          )
+        )
+      )
+      (net "Net-(U_BUCK4-FB)"
+        (wire
+          (path F.Cu 2000
+            1437750 -1499800
+            1455750 -1499800
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1437750 -1499800
+            1436400 -1501150
+            1436400 -1522500
+          )
+        )
+      )
+      (net "Net-(J_EAR_L-P1)"
+        (wire
+          (path F.Cu 2000
+            1120000 -1487750
+            1120000 -1482224
+            1088293 -1450517
+            1085000 -1450517
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1085000 -1439500
+            1085000 -1450517
+          )
+        )
+      )
+      (net "Net-(U_BUCK5-FB)"
+        (wire
+          (path F.Cu 2000
+            1288750 -1499800
+            1306750 -1499800
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1288750 -1499800
+            1287400 -1501150
+            1287400 -1522500
+          )
+        )
+      )
+      (net "/IMU_CS"
+        (wire
+          (path F.Cu 2000
+            1309201 -1432920
+            1315290 -1439009
+            1321672 -1439009
+            1324611 -1436070
+            1324611 -1397876
+            1373443 -1349044
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1180079 -1643761
+            1278832 -1643761
+            1324200 -1597711
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1313986 -1499187
+            1313986 -1479691
+            1301542 -1467247
+            1301542 -1440370
+            1303492 -1438420
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1345000 -1328983
+            1347600 -1326383
+            1355207 -1326383
+            1373443 -1344619
+            1373443 -1349044
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1373443 -1349044
+            1382294 -1349044
+            1390000 -1356750
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1315507 -1533642
+            1320146 -1533642
+            1333254 -1546750
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1315507 -1525803
+            1315507 -1533642
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1334246 -1584293
+            1334246 -1588347
+            1324200 -1597711
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1178062 -1645386
+            1174900 -1648548
+            1174900 -1658400
+          )
+        )
+        (wire
+          (path B.Cu 1500
+            1180079 -1643761
+            1179687 -1643761
+            1178062 -1645386
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1324200 -1597711
+        )
+        (wire
+          (path F.Cu 1500
+            1335272 -1580789
+            1335272 -1583267
+            1334246 -1584293
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1333254 -1546750
+            1333254 -1578771
+            1335272 -1580789
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1317168 -1522965
+            1315507 -1524626
+            1315507 -1525803
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1316715 -1518430
+            1317168 -1518883
+            1317168 -1522965
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1313986 -1499187
+            1316715 -1501916
+            1316715 -1518430
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1309201 -1432920
+            1303701 -1438420
+            1303492 -1438420
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1345000 -1334875
+            1345000 -1328983
+          )
+        )
+      )
+      (net "Net-(U_BUCK5-SS)"
+        (wire
+          (path F.Cu 1500
+            1304538 -1526504
+            1288396 -1526504
+            1287400 -1527500
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1309250 -1519400
+            1304538 -1524112
+            1304538 -1526504
+          )
+        )
+      )
+      (net "/I2C_SDA"
+        (wire
+          (path B.Cu 2000
+            1062149 -1257990
+            1101603 -1257990
+            1171813 -1328200
+            1174900 -1328200
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1174900 -1328200
+            1181363 -1321737
+            1344976 -1321737
+            1349737 -1326498
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1391995 -1895780
+            1389952 -1895780
+            1346750 -1938982
+            1346750 -1940000
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1398093 -1339064
+            1398093 -1359816
+            1392909 -1365000
+            1375846 -1365000
+            1328587 -1412259
+            1328587 -1421389
+            1348754 -1441556
+            1348754 -1498638
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1477128 -1044465
+            1460104 -1061489
+            1460104 -1119740
+            1429618 -1150226
+            1429618 -1151220
+            1405508 -1175330
+            1405508 -1331649
+            1398093 -1339064
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1380000 -1684000
+            1374972 -1689028
+            1368183 -1689028
+            1362517 -1683362
+            1362517 -1569784
+            1348754 -1556021
+            1348754 -1498638
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1348754 -1498638
+        )
+        (wire
+          (path B.Cu 1500
+            1351489 -1325772
+            1350763 -1326498
+            1349737 -1326498
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1387117 -1336748
+            1376141 -1325772
+            1351489 -1325772
+          )
+        )
+        (wire
+          (path B.Cu 1500
+            1388869 -1336022
+            1388143 -1336748
+            1387117 -1336748
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1398093 -1339064
+            1395051 -1336022
+            1388869 -1336022
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1398093 -1339064
+        )
+        (wire
+          (path F.Cu 1500
+            1490000 -1045742
+            1478405 -1045742
+            1477128 -1044465
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1490000 -1056000
+            1490000 -1045742
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1394719 -1895000
+            1393939 -1895780
+            1391995 -1895780
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1402000 -1895000
+            1394719 -1895000
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1062149 -1257990
+            1036690 -1257990
+            1036000 -1257300
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1062149 -1257990
+        )
+      )
+      (net "/I2C_SCL"
+        (wire
+          (path F.Cu 2000
+            1452634 -1216432
+            1452634 -1132183
+            1480000 -1104817
+            1480000 -1056000
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1452623 -1252197
+            1452095 -1251669
+            1452095 -1216971
+            1452634 -1216432
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1452623 -1252197
+            1452623 -1357742
+            1487064 -1392183
+            1487064 -1518595
+            1481819 -1523840
+            1481819 -1650502
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1381750 -1940000
+            1381750 -1911076
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1415000 -1888000
+            1391924 -1911076
+            1381750 -1911076
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1381750 -1911076
+        )
+        (wire
+          (path B.Cu 2000
+            1184647 -1263430
+            1205024 -1243053
+            1371809 -1243053
+            1380953 -1252197
+            1452623 -1252197
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1458837 -1666002
+            1406998 -1666002
+            1389000 -1684000
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1458837 -1664250
+            1458837 -1666002
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1481819 -1650502
+            1472585 -1650502
+            1458837 -1664250
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1184647 -1263430
+            1185932 -1264715
+            1185932 -1332728
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1184180 -1337450
+            1184180 -1344320
+            1174900 -1353600
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1185932 -1332728
+            1184180 -1334480
+            1184180 -1337450
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1184647 -1263430
+        )
+        (via "Via[0-3]_500:300_um" 1452623 -1252197
+        )
+        (wire
+          (path B.Cu 2000
+            1133246 -1311946
+            1174900 -1353600
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1133246 -1275088
+            1133246 -1311946
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1133246 -1275088
+            1121788 -1275088
+            1104000 -1257300
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1133246 -1311946
+        )
+      )
+      (net "/VBAT_TAP"
+        (wire
+          (path F.Cu 5000
+            1474000 -1929000
+            1474400 -1929000
+          )
+        )
+        (wire
+          (path F.Cu 5000
+            1474375 -1879000
+            1474400 -1879000
+          )
+        )
+      )
+      (net "Net-(D_REV-A)"
+        (wire
+          (path F.Cu 2000
+            1431625 -1879000
+            1431600 -1879000
+          )
+        )
+      )
+      (net "Net-(D_LED1-A)"
+        (wire
+          (path F.Cu 2000
+            1431875 -1020000
+            1424000 -1027875
+            1424000 -1097250
+            1408250 -1113000
+          )
+        )
+      )
+      (net "Net-(D_LED2-A)"
+        (wire
+          (path F.Cu 2000
+            1431875 -1050000
+            1431875 -1091625
+            1453250 -1113000
+          )
+        )
+      )
+      (net "/V5_SYS"
+        (wire
+          (path F.Cu 5000
+            1201100 -1661000
+            1192788 -1652688
+            1192788 -1470211
+            1198085 -1464914
+            1198085 -1431665
+            1212000 -1417750
+          )
+        )
+        (wire
+          (path F.Cu 5000
+            1281239 -1311217
+            1281239 -1304511
+            1330750 -1255000
+          )
+        )
+        (wire
+          (path F.Cu 4006
+            1264250 -1158761
+            1285989 -1180500
+            1300625 -1180500
+          )
+        )
+        (wire
+          (path F.Cu 5000
+            1277987 -1316374
+            1277987 -1386138
+            1243625 -1420500
+          )
+        )
+        (wire
+          (path F.Cu 3750
+            1281239 -1311217
+            1281239 -1313122
+            1277987 -1316374
+          )
+        )
+        (wire
+          (path F.Cu 5000
+            1317689 -1206498
+            1319218 -1204969
+            1319218 -1190457
+            1310518 -1181757
+            1305868 -1181757
+            1300625 -1187000
+          )
+        )
+        (wire
+          (path F.Cu 4006
+            1316780 -1206498
+            1314131 -1206498
+            1312568 -1204935
+          )
+        )
+        (wire
+          (path F.Cu 5000
+            1316780 -1206498
+            1317689 -1206498
+          )
+        )
+        (wire
+          (path F.Cu 5000
+            1330750 -1225000
+            1330750 -1219559
+            1317689 -1206498
+          )
+        )
+        (wire
+          (path F.Cu 5000
+            1330750 -1225000
+            1330750 -1255000
+          )
+        )
+        (wire
+          (path F.Cu 5000
+            1212000 -1417750
+            1240875 -1417750
+            1243625 -1420500
+          )
+        )
+        (wire
+          (path F.Cu 4006
+            1310419 -1206006
+            1301119 -1206006
+            1300625 -1206500
+          )
+        )
+        (wire
+          (path F.Cu 5000
+            1312568 -1204935
+            1311497 -1206006
+            1310419 -1206006
+          )
+        )
+        (wire
+          (path F.Cu 5000
+            1264250 -1150000
+            1264250 -1158761
+          )
+        )
+        (wire
+          (path F.Cu 5000
+            1300625 -1187000
+            1300625 -1180500
+          )
+        )
+      )
+      (net "Net-(U_RX_BUF-2Y)"
+        (wire
+          (path F.Cu 2000
+            1466000 -1233250
+            1466000 -1243773
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1398405 -1243773
+            1466000 -1243773
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1398405 -1214994
+            1398405 -1243773
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1398405 -1214994
+            1379369 -1214994
+            1377375 -1213000
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1398405 -1243773
+        )
+        (via "Via[0-3]_500:300_um" 1466000 -1243773
+        )
+      )
+      (net "/BUS_L_DATA"
+        (wire
+          (path B.Cu 2000
+            1312695 -1114322
+            1241433 -1114322
+            1241433 -1114323
+            1192599 -1163157
+            1144605 -1163157
+            1044806 -1262956
+            1044806 -1539342
+            1100539 -1595075
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1312695 -1114322
+        )
+        (wire
+          (path F.Cu 2000
+            1347250 -1165000
+            1312695 -1130445
+            1312695 -1114322
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1108500 -1609000
+            1100539 -1601039
+            1100539 -1595075
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1100539 -1595075
+        )
+        (wire
+          (path F.Cu 2000
+            1353832 -1187000
+            1353832 -1218418
+            1347250 -1225000
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1353832 -1185006
+            1353832 -1187000
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1353832 -1187000
+            1377375 -1187000
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1348385 -1185006
+            1353832 -1185006
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1347250 -1165000
+            1348385 -1166135
+            1348385 -1185006
+          )
+        )
+      )
+      (net "Net-(U_TX_BUF-1Y)"
+        (wire
+          (path B.Cu 2000
+            1231913 -1193146
+            1254562 -1170497
+            1322626 -1170497
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1243375 -1193500
+            1243022 -1193147
+            1231913 -1193147
+            1231913 -1193146
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1330750 -1165000
+            1328123 -1165000
+            1322626 -1170497
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1231913 -1193146
+        )
+        (via "Via[0-3]_500:300_um" 1322626 -1170497
+        )
+      )
+      (net "Net-(U_RX_BUF-1Y)"
+        (wire
+          (path F.Cu 1500
+            1389014 -1191506
+            1379369 -1191506
+            1377375 -1193500
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1415866 -1196750
+            1410622 -1191506
+            1389014 -1191506
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1389014 -1191506
+        )
+        (wire
+          (path B.Cu 1500
+            1464994 -1201498
+            1420614 -1201498
+            1415866 -1196750
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1468204 -1204157
+            1467653 -1204157
+            1464994 -1201498
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1468204 -1204157
+        )
+        (wire
+          (path F.Cu 2000
+            1466000 -1183250
+            1468204 -1185454
+            1468204 -1204157
+          )
+        )
+      )
+      (net "/IMU_SCK"
+        (wire
+          (path B.Cu 2000
+            1062044 -1304009
+            1090092 -1304009
+            1150704 -1364621
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1338322 -1327305
+            1338322 -1330071
+            1331071 -1337322
+            1314545 -1337322
+            1308634 -1343233
+            1202810 -1343233
+            1181422 -1364621
+            1150704 -1364621
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1151988 -1437241
+            1156575 -1441828
+            1156575 -1563875
+            1174900 -1582200
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1150704 -1364621
+            1152205 -1366122
+            1152205 -1434980
+            1152410 -1435185
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1340000 -1328983
+            1338322 -1327305
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1036000 -1282700
+            1040735 -1282700
+            1062044 -1304009
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1152410 -1435185
+            1151988 -1435607
+            1151988 -1437241
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1150704 -1364621
+        )
+        (via "Via[0-3]_500:300_um" 1062044 -1304009
+        )
+        (wire
+          (path F.Cu 2000
+            1340000 -1334875
+            1340000 -1328983
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1338322 -1327305
+        )
+      )
+      (net "/IMU_MOSI"
+        (wire
+          (path B.Cu 2000
+            1104000 -1292178
+            1066547 -1292178
+            1051840 -1306885
+            1051840 -1377637
+            1166531 -1492328
+            1174310 -1492328
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1177814 -1493354
+            1178543 -1493354
+            1185937 -1500748
+            1185937 -1596563
+            1174900 -1607600
+          )
+        )
+        (wire
+          (path B.Cu 1500
+            1174310 -1492328
+            1176788 -1492328
+            1177814 -1493354
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1300721 -1338566
+            1299571 -1339716
+            1166995 -1339716
+            1164729 -1337450
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1155448 -1324307
+            1123319 -1292178
+            1104000 -1292178
+          )
+        )
+        (wire
+          (path B.Cu 1500
+            1164729 -1337450
+            1164729 -1333588
+            1155448 -1324307
+          )
+        )
+        (wire
+          (path B.Cu 1500
+            1304190 -1337752
+            1301535 -1337752
+            1300721 -1338566
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1329455 -1331725
+            1310217 -1331725
+            1304190 -1337752
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1104000 -1282700
+            1104000 -1292178
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1335000 -1334875
+            1331850 -1331725
+            1329455 -1331725
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1104000 -1292178
+        )
+        (via "Via[0-3]_500:300_um" 1329455 -1331725
+        )
+      )
+      (net "/IMU_MISO"
+        (wire
+          (path F.Cu 2000
+            1174900 -1633000
+            1151240 -1609340
+            1151240 -1503742
+            1128738 -1481240
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1174900 -1633000
+            1174922 -1633000
+            1243484 -1564438
+            1257755 -1564438
+            1304297 -1517896
+            1304297 -1449289
+            1319594 -1433992
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1070001 -1325888
+            1071318 -1327205
+            1071318 -1365023
+            1112390 -1406095
+            1112390 -1451001
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1321483 -1337500
+            1320741 -1336758
+            1317885 -1336758
+            1314047 -1340596
+            1314047 -1393989
+            1319594 -1399536
+            1319594 -1433992
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1112390 -1451001
+            1112390 -1464892
+            1128738 -1481240
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1327375 -1337500
+            1321483 -1337500
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1319594 -1433992
+        )
+        (wire
+          (path F.Cu 1500
+            1070001 -1325888
+            1053788 -1325888
+            1036000 -1308100
+          )
+        )
+      )
+      (net "Net-(U_BUCK5-BST)"
+        (wire
+          (path F.Cu 1500
+            1305500 -1533496
+            1288396 -1533496
+            1287400 -1532500
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1305500 -1538750
+            1305500 -1533496
+          )
+        )
+      )
+      (net "/ESP_3V3"
+        (wire
+          (path F.Cu 2000
+            1150704 -1122196
+            1150704 -1299997
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1163883 -1125000
+            1161079 -1122196
+            1150704 -1122196
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1162822 -1310298
+            1152521 -1299997
+            1150704 -1299997
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1174900 -1125000
+            1163883 -1125000
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1150704 -1122196
+        )
+        (via "Via[0-3]_500:300_um" 1150704 -1299997
+        )
+        (wire
+          (path B.Cu 1500
+            1167565 -1312050
+            1165813 -1310298
+            1162822 -1310298
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1304600 -1316706
+            1172221 -1316706
+            1167565 -1312050
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1304600 -1316706
+        )
+        (wire
+          (path F.Cu 2000
+            1291750 -1415000
+            1304600 -1402150
+            1304600 -1316706
+          )
+        )
+      )
+      (net "/SERVO_EN"
+        (wire
+          (path B.Cu 2000
+            1364000 -1814500
+            1383245 -1814500
+            1401642 -1796103
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1401642 -1796103
+            1410600 -1796103
+            1411475 -1795228
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1414979 -1796254
+            1417304 -1796254
+            1425050 -1804000
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1411475 -1795228
+            1413953 -1795228
+            1414979 -1796254
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1401642 -1796103
+        )
+      )
+      (net "Net-(U_BUCK4-SS)"
+        (wire
+          (path F.Cu 1500
+            1453538 -1526504
+            1437396 -1526504
+            1436400 -1527500
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1458250 -1519400
+            1453538 -1524112
+            1453538 -1526504
+          )
+        )
+      )
+      (net "/DISP_MOSI"
+        (wire
+          (path F.Cu 2000
+            1163898 -1135648
+            1155722 -1143824
+            1155722 -1432180
+            1161212 -1437670
+            1161212 -1441512
+            1174900 -1455200
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1163689 -1117917
+            1163898 -1118126
+            1163898 -1135648
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1255000 -1054000
+            1255000 -1069421
+            1221833 -1102588
+            1176543 -1102588
+            1163689 -1115442
+            1163689 -1117917
+          )
+        )
+      )
+      (net "/DISP_SCK"
+        (wire
+          (path F.Cu 2000
+            1174900 -1480600
+            1174900 -1476031
+            1189551 -1461380
+            1189551 -1388745
+            1194768 -1383528
+            1194768 -1170459
+            1197494 -1167733
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1275000 -1054000
+            1275000 -1038980
+            1290439 -1023541
+            1319624 -1023541
+            1322618 -1026535
+            1322618 -1081119
+            1276464 -1127273
+            1232752 -1127273
+            1223897 -1136128
+            1210854 -1136128
+            1199493 -1147489
+            1199493 -1149964
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1199493 -1149964
+            1199493 -1165734
+            1197494 -1167733
+          )
+        )
+      )
+      (net "/DISP_CS"
+        (wire
+          (path F.Cu 2000
+            1299845 -1085781
+            1264296 -1085781
+            1221600 -1128477
+            1208559 -1128477
+            1192459 -1144577
+            1192459 -1148421
+            1179463 -1161417
+            1173252 -1161417
+            1163284 -1171385
+            1163284 -1418184
+            1174900 -1429800
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1295000 -1054000
+            1299845 -1058845
+            1299845 -1085781
+          )
+        )
+      )
+      (net "/DISP_DC"
+        (wire
+          (path F.Cu 2000
+            1307643 -1083467
+            1307643 -1085181
+            1269068 -1123756
+            1231296 -1123756
+            1222956 -1132096
+            1209913 -1132096
+            1195976 -1146033
+            1195976 -1151006
+            1190298 -1156684
+            1190298 -1379863
+            1185091 -1385070
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1181912 -1388250
+            1181912 -1397388
+            1174900 -1404400
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1185091 -1385070
+            1181912 -1388249
+            1181912 -1388250
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1307643 -1083467
+            1307643 -1061357
+            1315000 -1054000
+          )
+        )
+      )
+      (net "/DISP_RST"
+        (wire
+          (path F.Cu 2000
+            1335000 -1054000
+            1335000 -1079932
+            1329506 -1085426
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1232781 -1118002
+            1232781 -1117523
+            1250998 -1099306
+            1315626 -1099306
+            1329506 -1085426
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1186844 -1555662
+            1186844 -1543344
+            1174900 -1531400
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1185902 -1567748
+            1185902 -1556604
+            1186844 -1555662
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1163746 -1476195
+            1160092 -1479849
+            1160092 -1557583
+            1171133 -1568624
+            1185026 -1568624
+            1185902 -1567748
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1167565 -1471350
+            1167565 -1472376
+            1163746 -1476195
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1186034 -1449164
+            1186034 -1459924
+            1179079 -1466879
+            1172036 -1466879
+            1167565 -1471350
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1184150 -1446058
+            1184150 -1447280
+            1186034 -1449164
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1164729 -1439050
+            1168179 -1442500
+            1180592 -1442500
+            1184150 -1446058
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1162741 -1433200
+            1164729 -1435188
+            1164729 -1439050
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1164369 -1158140
+            1159239 -1163270
+            1159239 -1429698
+            1162741 -1433200
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1164369 -1158140
+        )
+        (wire
+          (path B.Cu 2000
+            1171987 -1137754
+            1170976 -1137754
+            1163883 -1144847
+            1163883 -1157654
+            1164369 -1158140
+          )
+        )
+        (wire
+          (path B.Cu 1500
+            1175491 -1136728
+            1173013 -1136728
+            1171987 -1137754
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1230556 -1118401
+            1212229 -1136728
+            1175491 -1136728
+          )
+        )
+        (wire
+          (path B.Cu 1500
+            1232781 -1118002
+            1230955 -1118002
+            1230556 -1118401
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1329506 -1085426
+        )
+      )
+      (net "/DISP_BL"
+        (wire
+          (path F.Cu 2000
+            1185771 -1486330
+            1187521 -1484580
+            1187521 -1468383
+            1193068 -1462836
+            1193068 -1424424
+            1207492 -1410000
+            1220070 -1410000
+            1270333 -1359737
+            1270333 -1202596
+            1256758 -1189021
+            1256758 -1145671
+            1261784 -1140645
+            1279278 -1140645
+            1310618 -1109305
+            1314572 -1109305
+            1355000 -1068877
+            1355000 -1054000
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1182252 -1489850
+            1178802 -1493300
+            1171943 -1493300
+            1163609 -1501634
+            1163609 -1545509
+            1174900 -1556800
+          )
+        )
+        (wire
+          (path F.Cu 1500
+            1185771 -1486330
+            1182252 -1489849
+            1182252 -1489850
+          )
+        )
+      )
+      (net "/IMU_INT1"
+        (wire
+          (path B.Cu 2000
+            1319889 -1354094
+            1199806 -1354094
+            1174900 -1379000
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1321483 -1352500
+            1319889 -1354094
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1327375 -1352500
+            1321483 -1352500
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1319889 -1354094
+        )
+      )
+      (net "/DBG_IO"
+        (wire
+          (path B.Cu 2000
+            1174900 -1252000
+            1188144 -1238756
+            1537856 -1238756
+            1568331 -1208281
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1568331 -1208281
+            1597719 -1208281
+            1600000 -1206000
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1568331 -1208281
+        )
+      )
+      (net "/LED1_DRV"
+        (wire
+          (path B.Cu 2000
+            1181441 -1212202
+            1202092 -1212202
+            1291438 -1122856
+            1390998 -1122856
+            1391750 -1122104
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1172804 -1213900
+            1171262 -1213900
+            1163758 -1221404
+            1163758 -1291658
+            1174900 -1302800
+          )
+        )
+        (wire
+          (path B.Cu 1500
+            1181441 -1212202
+            1174502 -1212202
+            1172804 -1213900
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1391750 -1113000
+            1391750 -1122104
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1391750 -1122104
+        )
+      )
+      (net "/LED2_DRV"
+        (wire
+          (path B.Cu 2000
+            1202614 -1185050
+            1197710 -1189954
+            1197710 -1189955
+            1122817 -1189955
+            1048323 -1264449
+            1048323 -1379423
+            1174900 -1506000
+          )
+        )
+        (wire
+          (path B.Cu 2000
+            1208643 -1182525
+            1271829 -1119339
+            1314773 -1119339
+            1317044 -1117068
+            1432004 -1117068
+            1436750 -1121814
+          )
+        )
+        (wire
+          (path F.Cu 2000
+            1436750 -1113000
+            1436750 -1121814
+          )
+        )
+        (wire
+          (path B.Cu 1500
+            1208643 -1182525
+            1205139 -1182525
+            1202614 -1185050
+          )
+        )
+        (via "Via[0-3]_500:300_um" 1436750 -1121814
         )
       )
     )

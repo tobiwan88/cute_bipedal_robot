@@ -147,7 +147,7 @@ def with_models(folder: Path) -> Path:
         head, tail = block.split("\n\t)", 1)
         blocks[i] = f"{head}{body}\n\t){tail}"
     copy = folder / PCB.name
-    copy.write_text(SPLIT.join(blocks))
+    copy.write_text(SPLIT.join(blocks).replace("${KIPRJMOD}", str(PCB.parent)))
     return copy
 
 

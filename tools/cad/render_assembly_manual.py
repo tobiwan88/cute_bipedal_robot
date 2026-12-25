@@ -450,7 +450,7 @@ def _aligned_board_mesh(
     board: Path, placeholder: bpy.types.Mesh
 ) -> bpy.types.Mesh | None:
     """Import the KiCad GLB board, bbox-align it onto the placeholder slab
-    (60x90 mm footprint, per-pose centre) and return one joined mesh."""
+    (70x96 mm footprint, per-pose centre) and return one joined mesh."""
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=str(board))
     bpy.context.view_layer.update()
@@ -466,7 +466,7 @@ def _aligned_board_mesh(
             k_max = Vector(map(max, k_max, w))
     p_min, p_max = _mesh_bounds(placeholder)
     k_ext, p_ext = k_max - k_min, p_max - p_min
-    # match axes by extent rank (thickness < 60 mm < 90 mm are well separated)
+    # match axes by extent rank (thickness < 70 mm < 96 mm are well separated)
     k_ord = sorted(range(3), key=lambda i: k_ext[i])
     p_ord = sorted(range(3), key=lambda i: p_ext[i])
     rot = Matrix.Identity(3)

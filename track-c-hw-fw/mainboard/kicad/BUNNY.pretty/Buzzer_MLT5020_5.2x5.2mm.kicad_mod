@@ -13,4 +13,15 @@
   (fp_circle (center 0 0) (end 1.0 0) (stroke (width 0.12) (type solid)) (fill none) (layer "F.SilkS"))
   (pad "1" smd roundrect (at -2.1 0) (size 1.6 2.2) (layers "F.Cu" "F.Paste" "F.Mask") (roundrect_rratio 0.1))
   (pad "2" smd roundrect (at 2.1 0) (size 1.6 2.2) (layers "F.Cu" "F.Paste" "F.Mask") (roundrect_rratio 0.1))
+	(model "${KIPRJMOD}/BUNNY.3dshapes/Buzzer_MLT5020_5.2x5.2mm.step"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
 )
