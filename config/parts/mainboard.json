@@ -202,7 +202,6 @@
     "manufacturer": "RUILON(Shenzhen Ruilongyuan Elec)",
     "mpn": "SMD1812P200TF16",
     "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_RUILON-Shenzhen-Ruilongyuan-Elec-SMD1812P200TF16_C20812.pdf",
-    "model": null,
     "offers": [
       {"supplier": "JLCPCB", "sku": "C20812", "url": "https://jlcpcb.com/partdetail/C20812", "pack_qty": 1, "price": "0.1143", "currency": "USD", "price_date": "2026-12-23"}
     ],
@@ -278,7 +277,6 @@
     "manufacturer": "JST",
     "mpn": "B8B-PH-SM4-TB(LF)(SN)",
     "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2004071010_JST-B8B-PH-SM4-TB-LF-SN_C495548.pdf",
-    "model": null,
     "offers": [
       {"supplier": "JLCPCB", "sku": "C495548", "url": "https://jlcpcb.com/partdetail/C495548", "pack_qty": 1, "price": "0.586", "currency": "USD", "price_date": "2026-12-23"}
     ],
@@ -537,6 +535,7 @@
     "description": "-30V P-FET load switch, 8 mOhm max at -10V, Vgs +-25V (SERVO_EN)",
     "manufacturer": "Alpha & Omega Semiconductor",
     "mpn": "AOD403",
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_1811071514_Alpha---Omega-Semicon-AOD403_C28969.pdf",
     "offers": [
       {"supplier": "JLCPCB", "sku": "C28969", "url": "https://jlcpcb.com/partdetail/C28969", "pack_qty": 1, "price": "0.4528", "currency": "USD", "price_date": "2026-12-25"}
     ],
@@ -548,6 +547,7 @@
     "description": "6.8uH shielded power inductor for TPS62933 bucks",
     "manufacturer": "Sunlord",
     "mpn": "SWPA6045S6R8MT",
+    "datasheet": "https://www.lcsc.com/datasheet/lcsc_datasheet_2310251551_Sunlord-SWPA6045S6R8MT_C57254.pdf",
     "offers": [
       {"supplier": "JLCPCB", "sku": "C57254", "url": "https://jlcpcb.com/partdetail/C57254", "pack_qty": 1, "price": "0.086", "currency": "USD", "price_date": "2026-12-25"}
     ],
@@ -632,6 +632,7 @@
     "description": "Green status LED D_LED2",
     "manufacturer": "Everlight",
     "mpn": "19-217/GHC-YR1S2/6T",
+    "datasheet": "https://www.everlighteurope.com/custom/files/datasheets/DSE-0025583.pdf",
     "offers": [
       {"supplier": "JLCPCB", "sku": "C2986059", "url": "https://jlcpcb.com/partdetail/C2986059", "pack_qty": 1, "price": "0.0169", "currency": "USD", "price_date": "2026-12-25"}
     ],
