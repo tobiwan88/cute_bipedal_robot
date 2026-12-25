@@ -1,11 +1,15 @@
 """Rebuild the Rev 3 mainboard layout from the schematic netlist (run with the Python inside KiCad 10).
 
     kicad-cli sch export netlist --format kicadxml -o net.xml bunny_mainboard.kicad_sch
-    python3 mainboard_layout.py place net.xml route.dsn    # writes the DSN for the signal router
-    java -jar freerouting-2.5.0.jar -de route.dsn -do mainboard_route.ses -mp 60 -mt 1
     python3 mainboard_layout.py finish net.xml mainboard_route.ses  # writes bunny_mainboard.kicad_pcb
 
-    freerouting 2.5.0 needs Java 25+ (class file 69); the flags match the 1.9.0 flow.
+To try a new signal route, use a separate candidate session. The checked-in
+session includes manual via cleanup and is paired with the power paths below.
+
+    python3 mainboard_layout.py place net.xml route.dsn
+    java -jar freerouting-2.5.0.jar -de route.dsn -do candidate.ses -mp 10 -mt 4
+
+    freerouting 2.5.0 needs Java 25+ (class file 69).
     The session parser reads whatever (resolution um N) the SES declares.
 
 Outline, stackup, design rules and the back artwork come from the existing board file. Coordinates are mm from the
@@ -120,7 +124,7 @@ ZONES: list = [
     ("GND", F_Cu, rect(56.6, 79.4, 62.4, 84.6)),
     ("GND", F_Cu, rect(55.9, 54.2, 61.1, 58.9)),
     ("GND", F_Cu, rect(64.7, 56.3, 67.9, 60.4)),
-    # 3V3 pocket on the first inner plane: every logic-area pad gets a via into it
+    # 3V3 pocket on the second inner plane: every logic-area pad gets a via into it
     ("/3V3_BRD", In2_Cu, rect(2.0, 1.8, 66.8, 47.0)),
 ]  # fmt: skip
 CELL_ZONES = [
