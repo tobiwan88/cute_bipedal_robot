@@ -43,7 +43,6 @@
       {"pn": "W01", "qty": 1, "step": "13"},
       {"pn": "H15", "qty": 4, "step": "13"},
       {"pn": "H10", "qty": 1, "step": "9"},
-      {"pn": "H14", "qty": 1, "step": "9"},
       {"pn": "P15", "qty": 1, "step": "15"}
     ]
   },
@@ -57,7 +56,6 @@
       {"pn": "W01", "qty": 1, "step": "13"},
       {"pn": "H15", "qty": 4, "step": "13"},
       {"pn": "H10", "qty": 1, "step": "9"},
-      {"pn": "H14", "qty": 1, "step": "9"},
       {"pn": "P15", "qty": 1, "step": "15"}
     ]
   },
@@ -70,7 +68,6 @@
       {"pn": "E01", "qty": 1, "step": "17"},
       {"pn": "H01", "qty": 1, "step": "23"},
       {"pn": "H10", "qty": 1, "step": "9"},
-      {"pn": "H14", "qty": 1, "step": "9"},
       {"pn": "W02", "qty": 1, "step": "18"}
     ]
   },
@@ -81,11 +78,9 @@
       {"pn": "P01", "qty": 1, "step": "10"},
       {"pn": "H13", "qty": 8, "step": "10"},
       {"pn": "H10", "qty": 2, "step": "9", "note": "roll"},
-      {"pn": "H14", "qty": 2, "step": "9", "note": "horn centre, roll"},
       {"pn": "E01", "qty": 2, "step": "19", "note": "yaw"},
       {"pn": "H15", "qty": 4, "step": "19"},
       {"pn": "H10", "qty": 2, "step": "9", "note": "yaw"},
-      {"pn": "H14", "qty": 2, "step": "9", "note": "horn centre, yaw"},
       {"pn": "P01c", "qty": 2, "step": "20"},
       {"pn": "H14", "qty": 4, "step": "20"},
       {"pn": "P02", "qty": 2, "step": "21"},
@@ -127,7 +122,7 @@
       {"pn": "P08b", "qty": 1, "step": "11"},
       {"pn": "H13", "qty": 2, "step": "11", "note": "P08b"},
       {"pn": "H14", "qty": 4, "step": "33"},
-      {"pn": "A51", "qty": 2, "step": "33"},
+      {"pn": "A51", "qty": 2},
       {"pn": "A52", "qty": 1, "step": "34"}
     ]
   },
@@ -160,7 +155,7 @@
       {"pn": "W14", "qty": 1, "step": "29"},
       {"pn": "W15", "qty": 1},
       {"pn": "E05", "qty": 1, "step": "34"},
-      {"pn": "M04", "qty": 1, "step": "34"}
+      {"pn": "M04", "qty": 1, "step": "25"}
     ]
   },
   "A90": {

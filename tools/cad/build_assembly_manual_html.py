@@ -8,7 +8,6 @@ quantities come from the BOM, frame images from render_assembly_manual.py.
 from __future__ import annotations
 
 import argparse
-import re
 import sys
 from html import escape
 from pathlib import Path
@@ -16,6 +15,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "parts"))
 from bom import ROBOT, Bom, cost_text, first_offer, maker, spec_text
+
+sys.path.insert(0, str(ROOT / ".agents/skills/assembly-instructions/scripts"))
+import manual_kit as mk
 
 BOM = Bom.load()
 QTY = BOM.totals(ROBOT)
@@ -68,6 +70,23 @@ TRMK_CHIP_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"
   <path d="M 56 100 H 68 L 76 74 L 88 128 L 100 58 L 112 134 L 124 78 L 132 100 H 144"
         fill="none" stroke="url(#chipWaveFooter)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>"""
+
+THEME = mk.Theme(
+    lang="de",
+    storage_key="bunny_manual_done",
+    labels={"per_side": "je Bein"},
+)
+STYLE = (
+    mk.base_style(THEME)
+    + """
+.halts li{display:flex;align-items:center;gap:8px;padding:2px 0;font-size:13px;font-weight:600}
+.halts a{display:inline-block;margin:0 0 0 7px;font-weight:800}
+.halts .icon{width:22px;height:22px}
+.stop+.stop{margin-top:-8px}
+@media print{.cover .kit svg{width:52px;height:52px}.parts{margin-bottom:8px;padding:6px 12px}.parts img,.parts i{width:78px;height:56px}
+ .stop{font-size:15px;padding:5px 12px;margin-bottom:6px}.stop+.stop{margin-top:0}.stop .icon{width:24px;height:24px}}
+"""
+)
 
 WIRING_SVG = """<svg viewBox="0 0 820 416" class="diagram-svg" role="img" aria-label="Bestückungsseite mit H1 oben links. Pin 1 liegt links unten und rechts oben.">
   <rect width="820" height="416" rx="18" fill="#22182c"/>
@@ -386,6 +405,12 @@ LABELS = "".join(
 POWER = ("PAD_L_HIP", "PAD_L_KNEE", "PAD_R_HIP", "PAD_R_KNEE", "PAD_SRV_IN", "PAD_TAP")
 NO_POWER = f'<circle cx="492" cy="640" r="190" fill="#fff" stroke="{RED}" stroke-width="44"/><path d="M365 510L620 770" stroke="{RED}" stroke-width="44"/><path d="M520 520L430 655H492L462 765L562 620H498Z" fill="{INK}"/>'
 
+REV2 = "Rev 2 nicht bestellen, nicht bestromen"
+TRACKS = "Servoleiterbahnen auf Rev 2 nur 0,25 mm"
+LEG = "P03–P06 nicht freigegeben: P17-Nachtest offen"
+DEPTH = "Lochtiefe ungemessen: 2 × 6 ragt 3 mm"
+EARS = "Ohren nicht montierbar: Hornschnittstelle fehlt"
+
 CHAPTERS = {
     "board": "Platine",
     "prep": "Vorbereiten",
@@ -400,6 +425,7 @@ STEPS: list[dict] = [
     {
         "chapter": "board",
         "title": "Platine prüfen",
+        "stops": [REV2, TRACKS],
         "frames": [
             (top("pcba", ()), "Nur am Rand anfassen"),
             (top("pcba", ("PAD_SRV_IN",), METER), "Widerstand messen, Wert notieren"),
@@ -483,18 +509,16 @@ STEPS: list[dict] = [
     {
         "chapter": "prep",
         "title": "Servos nummerieren",
+        "stops": ["Port, EEPROM, Bewegung: erst freigeben lassen"],
         "extra": [("E01", 10)],
         "frames": [
             (ONE_SERVO, "Immer nur ein Servo anschließen"),
             (id_map(), "ID vergeben, Etikett aufkleben"),
             (
                 "servo_horn",
-                "Mitte 2048 anfahren, Horn aufschrauben",
-                {"H10": 10, "H14": 10},
+                "Mitte 2048 anfahren, Horn aufstecken",
+                {"H10": 10},
             ),
-        ],
-        "warn": [
-            ("stop", "Port, EEPROM, Bewegung: jeweils erst freigeben lassen"),
         ],
         "tools": ["USB-TTL-Adapter", "12-V-Netzteil", "Etiketten"],
     },
@@ -521,6 +545,7 @@ STEPS: list[dict] = [
     {
         "chapter": "legs",
         "title": "Sohle",
+        "stops": [LEG],
         "frames": [("sole", "Sohle in die Tasche kleben")],
         "warn": [("info", "Rechtes Bein: gespiegelte Druckteile nehmen")],
         "tools": ["Sekundenkleber"],
@@ -528,6 +553,7 @@ STEPS: list[dict] = [
     {
         "chapter": "legs",
         "title": "Servo in Unter- und Oberschenkel",
+        "stops": [LEG, DEPTH],
         "times": 2,
         "notes": {"E01": "ID 4, 5 · rechts 9, 10"},
         "frames": [
@@ -541,6 +567,7 @@ STEPS: list[dict] = [
     {
         "chapter": "legs",
         "title": "Fuß",
+        "stops": [LEG],
         "carry": ["A12"],
         "frames": [
             ("ankle_join", "Fuß von unten ansetzen"),
@@ -551,6 +578,7 @@ STEPS: list[dict] = [
     {
         "chapter": "legs",
         "title": "Hülsen",
+        "stops": [LEG],
         "frames": [
             ("cover_shin", "Kabel durchfädeln, Hülse einrasten"),
             ("cover_thigh", "Oberschenkel genauso"),
@@ -560,6 +588,7 @@ STEPS: list[dict] = [
     {
         "chapter": "legs",
         "title": "Knie",
+        "stops": [LEG],
         "frames": [
             ("knee_plug", "Unteres Kabel zuerst einstecken"),
             ("knee_join", "Oberschenkel in die Gabel setzen"),
@@ -570,6 +599,7 @@ STEPS: list[dict] = [
     {
         "chapter": "legs",
         "title": "Hüftservo",
+        "stops": [LEG, DEPTH],
         "notes": {"E01": "ID 3 · rechts 8"},
         "frames": [
             ("hip_servo", "Servo unter den Sattel"),
@@ -580,6 +610,7 @@ STEPS: list[dict] = [
     {
         "chapter": "legs",
         "title": "Hüfte ans Bein",
+        "stops": [LEG],
         "carry": ["A14"],
         "frames": [
             ("hip_plug", "Beide Kabel einstecken"),
@@ -591,6 +622,7 @@ STEPS: list[dict] = [
     {
         "chapter": "pelvis",
         "title": "Drehservos",
+        "stops": [DEPTH],
         "carry": ["P01"],
         "notes": {"E01": "ID 1 links · 6 rechts"},
         "frames": [
@@ -610,6 +642,8 @@ STEPS: list[dict] = [
         "chapter": "pelvis",
         "title": "Hüftkäfige",
         "frames": [
+            ("cage_arrow", "Pfeil innen zeigt nach vorn"),
+            ("cage_open", "Servoöffnungen zeigen nach außen"),
             ("cage_join", "Leere Käfige von unten ansetzen"),
             ("cage_screws", "Vier Schrauben je Seite", {"H14": 8}),
         ],
@@ -617,6 +651,7 @@ STEPS: list[dict] = [
     {
         "chapter": "pelvis",
         "title": "Rollservos",
+        "stops": [DEPTH],
         "notes": {"E01": "ID 2 links · 7 rechts"},
         "frames": [
             ("roll_servo", "Kabel einstecken, Servo einschieben"),
@@ -628,6 +663,7 @@ STEPS: list[dict] = [
     {
         "chapter": "pelvis",
         "title": "Beine ans Becken",
+        "stops": [LEG],
         "carry": ["A10"],
         "frames": [
             ("legs_join", "Beine ansetzen, Zehen vorn"),
@@ -646,15 +682,20 @@ STEPS: list[dict] = [
         "chapter": "torso",
         "title": "Träger",
         "frames": [
+            ("strap", "Akkugurt zuerst einfädeln"),
             ("carrier_join", "Träger aufsetzen, Rahmen vorn"),
             ("carrier_screws", "Schrauben durch die Öffnungen", {"H14": 4}),
         ],
         "tools": ["Langer Kreuz PH1"],
-        "warn": [("info", "Passt nur in einer Richtung")],
+        "warn": [
+            ("info", "Passt nur in einer Richtung"),
+            ("info", "Platine verdeckt diese Schrauben später"),
+        ],
     },
     {
         "chapter": "torso",
         "title": "Platine",
+        "stops": [REV2],
         "carry": ["A40"],
         "frames": [
             ("board_join", "Blauer Elko zeigt nach hinten"),
@@ -677,14 +718,14 @@ STEPS: list[dict] = [
     {
         "chapter": "torso",
         "title": "Ohrservos",
-        "stop": "Ohraufnahme erst am Originalservo prüfen",
+        "stops": ["Ohraufnahme erst am Originalservo prüfen"],
         "frames": [("ear_servo", "Servos von oben einsetzen")],
         "warn": [("info", "J_DBG ist kein Servoanschluss")],
     },
     {
         "chapter": "torso",
         "title": "Kabel",
-        "stop": "Kabelbaum nicht freigegeben, nichts anlöten",
+        "stops": ["Kabelbaum nicht freigegeben, nichts anlöten", REV2],
         "frames": [
             (
                 top("C_BULK", ("J_BUS_L", "J_BUS_R"), LABELS),
@@ -697,13 +738,14 @@ STEPS: list[dict] = [
     {
         "chapter": "torso",
         "title": "Rohbau",
-        "stop": "Ständer fehlt, Roboter stromlos lassen",
+        "stops": ["Ständer fehlt, Roboter stromlos lassen", REV2],
         "frames": [("robot_open", "Hier endet der Aufbau")],
         "warn": [("info", "P11 trägt nur ein einzelnes Bein")],
     },
     {
         "chapter": "shell",
         "title": "Ohren",
+        "stops": [EARS],
         "frames": [("ear_inlay", "Rosa Inlay eindrücken, zweimal")],
         "tools": ["Sekundenkleber"],
     },
@@ -717,43 +759,37 @@ STEPS: list[dict] = [
     {
         "chapter": "shell",
         "title": "Schale",
-        "stop": "Erst nach bestandenem Test schließen",
-        "carry": ["P08b", "A51"],
+        "warn": [("info", "Stifte: 1,75-mm-Filament, je 9 mm")],
+        "stops": ["Erst nach bestandenem Test schließen"],
+        "carry": ["P08b"],
         "frames": [
+            ("dowels", "Fünf 9-mm-Stifte in Frontschale stecken"),
             ("shell_front", "Frontschale aufsetzen"),
             ("shell_rear", "Heckschale aufsetzen"),
             ("shell_screws", "Vier Schrauben von unten", {"H14": 4}),
-            ("ears_join", "Ohren aufstecken"),
         ],
     },
     {
         "chapter": "shell",
         "title": "Schwanz und Klappe",
-        "stop": "Akku und Loop-Key bleiben draußen",
+        "stops": ["Akku noch nicht einsetzen, Loop-Key draußen"],
         "carry": ["P14"],
         "frames": [
+            ("battery_in", "Später: Akku mit Nase nach unten"),
             ("tail_join", "Schwanz von innen anschrauben", {"H14": 1}),
-            ("hatch_join", "Klappe hinten aufsetzen"),
+            ("hatch_hook", "Untere Zunge einhaken"),
+            ("hatch_click", "Oben drücken bis Klick"),
         ],
-        "warn": [("battery", "Akku nicht kurzschließen, quetschen oder anstechen")],
+        "warn": [
+            ("battery", "Akku nicht kurzschließen, quetschen oder anstechen"),
+            ("info", "Öffnen: am Schwanz ziehen"),
+        ],
     },
 ]
 for index, item in enumerate(STEPS, 1):
     item["num"] = str(index)
 
 DRIVERS = {"H02": "Inbus 1,5", "H14": "Kreuz PH1", "H15": "Kreuz PH0"}
-ICONS = {
-    "stop": f'<path d="M15 3H33L45 15V33L33 45H15L3 33V15Z" fill="{RED}"/><path d="M24 12V27M24 34V36" stroke="#fff" stroke-width="5" stroke-linecap="round"/>',
-    "heat": f'<path d="M24 3L46 43H2Z" fill="{GOLD}" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/><path d="M17 36C13 31 21 28 17 22M25 36C21 31 29 28 25 20M33 36C29 31 35 29 32 25" stroke="{INK}" stroke-width="3" fill="none"/>',
-    "battery": f'<rect x="4" y="13" width="36" height="24" rx="4" fill="#fff" stroke="{RED}" stroke-width="4"/><path d="M43 20V30" stroke="{RED}" stroke-width="5"/><path d="M12 25H20M16 21V29M26 25H34" stroke="{INK}" stroke-width="3"/><path d="M5 45L43 5" stroke="{RED}" stroke-width="5"/>',
-    "info": f'<circle cx="24" cy="24" r="21" fill="{BLUE}"/><path d="M24 22V35M24 13V14" stroke="#fff" stroke-width="5" stroke-linecap="round"/>',
-}
-
-
-def icon(kind: str) -> str:
-    return (
-        f'<svg class="icon" viewBox="0 0 48 48" aria-hidden="true">{ICONS[kind]}</svg>'
-    )
 
 
 def step_parts(s: dict) -> list[tuple[str, int]]:
@@ -773,132 +809,49 @@ def step_parts(s: dict) -> list[tuple[str, int]]:
     return carried + items
 
 
-def shown(frame: tuple) -> dict[str, int]:
-    return frame[2] if len(frame) > 2 else {}
+def icon(kind: str) -> str:
+    return mk.icon(kind, THEME)
 
 
 def lint() -> list[str]:
     """Text stays short, BOM and frames agree on every fastener and step."""
-    issues = []
-    known = {s["num"] for s in STEPS}
-    for line, _ in [*BOM.usage(ROBOT), *BOM.usage("A90")]:
-        if line.get("step", "1") not in known:
-            issues.append(f"{line['pn']}: unknown step {line['step']}")
-    for s in STEPS:
-        where = f"step {s['num']}"
-        texts = [(f[1], 6) for f in s["frames"]]
-        texts += [(text, 8) for _, text in s.get("warn", [])]
-        texts += [(s["stop"], 8)] if "stop" in s else []
-        issues += [
-            f"{where}: more than {limit} words in {text!r}"
-            for text, limit in texts
-            if len(text.split()) > limit
-        ]
-        need = {pn: qty for pn, qty in step_parts(s) if pn[0] == "H"}
-        drawn: dict[str, int] = {}
-        for frame in s["frames"]:
-            for pn, qty in shown(frame).items():
-                drawn[pn] = drawn.get(pn, 0) + qty * s.get("times", 1)
-        if need != drawn:
-            issues.append(f"{where}: BOM has {need}, frames show {drawn}")
-    return issues
-
-
-def picture(source: str, label: str) -> str:
-    if source.startswith("<svg"):
-        return source
-    return f'<img src="img/{source}.png" alt="{escape(label)}" loading="lazy">'
+    refs = [
+        (line["pn"], line["step"])
+        for root in (ROBOT, "A90")
+        for line, _ in BOM.usage(root)
+        if "step" in line
+    ]
+    banners_as_notes = [
+        s | {"warn": s.get("warn", []) + [("stop", x) for x in s.get("stops", [])]}
+        for s in STEPS
+    ]
+    return mk.lint_steps(banners_as_notes, step_parts, bom_step_refs=refs)
 
 
 def render_step(s: dict) -> str:
-    num = s["num"]
-    parts = "".join(
-        f"""<li><a href="parts.html#{pn}">{f'<img src="{src}" alt="">' if (src := image(pn)) else f"<i>{escape(BOM.parts[pn]['name'])}</i>"}</a>
-        <b>{qty}×</b><span>{pn}{f"<br>{escape(size)}" if (size := BOM.parts[pn]["name"]) and size.startswith("M") and pn[0] == "H" else ""}{f"<br>{escape(s['notes'][pn])}" if pn in s.get("notes", {}) else ""}</span></li>"""
-        for pn, qty in step_parts(s)
+    sizes = {
+        pn: BOM.parts[pn]["name"]
+        for pn, _ in step_parts(s)
+        if pn in ("H13", "H14", "H15", "H02")
+    }
+    card = mk.render_step_card(
+        {k: v for k, v in s.items() if k != "notes"}
+        | {"notes": sizes | s.get("notes", {})},
+        parts=step_parts(s),
+        part_name_fn=lambda pn: BOM.parts[pn]["name"],
+        part_image_fn=image,
+        drivers=DRIVERS,
+        mirrored=s["chapter"] == "legs",
+        theme=THEME,
     )
-    tools = dict.fromkeys(
-        [DRIVERS[pn] for f in s["frames"] for pn in shown(f) if pn in DRIVERS]
-        + s.get("tools", [])
+    if "stops" not in s:
+        return card
+    banners = "".join(
+        f'<p class="stop">{icon("stop")}{escape(x)}</p>' for x in s["stops"]
     )
-    tool_row = (
-        f'<p class="tools">{"".join(f"<span>{t}</span>" for t in tools)}</p>'
-        if tools
-        else ""
-    )
-    frames = "".join(
-        f"""<figure><span class="n">{i}</span>{picture(f[0], f[1])}
-        {"".join(f'<span class="use"><img src="{image(pn)}" alt="{pn}">{qty}×</span>' for pn, qty in shown(f).items())}
-        <figcaption>{escape(f[1])}</figcaption></figure>"""
-        for i, f in enumerate(s["frames"], 1)
-    )
-    stop = (
-        f'<p class="stop">{icon("stop")}{escape(s["stop"])}</p>' if "stop" in s else ""
-    )
-    warn = "".join(f"<li>{icon(k)}{escape(t)}</li>" for k, t in s.get("warn", []))
-    legs = s["chapter"] == "legs"
-    repeat = '<b class="twice">2×<small>links + rechts</small></b>' if legs else ""
-    if s.get("times"):
-        repeat += f'<b class="twice blue">{s["times"]}×<small>je Bein</small></b>'
-    checks = "".join(
-        f'<label><input type="checkbox" data-key="{num}{side[:1]}">{side or "Fertig"}</label>'
-        for side in (("links", "rechts") if legs else ("",))
-    )
-    count = len(s["frames"])
-    return f"""<article class="step{" halt" if stop else ""}" id="step-{num}">
-      <header><strong>{num}</strong><h3>{escape(s["title"])}</h3>{repeat}</header>
-      {stop}{f'<ul class="parts">{parts}</ul>' if parts else ""}
-      <div class="frames c{count}{" tall" if s["frames"][0][0].startswith("<svg") else ""}">{frames}</div>
-      <footer>{f'<ul class="warn">{warn}</ul>' if warn else ""}{tool_row}<div class="done">{checks}</div></footer>
-    </article>"""
+    card = card.replace('<article class="step"', '<article class="step halt"', 1)
+    return card.replace("</header>", f"</header>{banners}", 1)
 
-
-STYLE = """
-:root{--ink:#22182C;--gold:#FFB703;--blue:#0077E6;--red:#D7263D;--line:#DDD8D0;--bg:#F1EEE8}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.35 Sora,system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-a{color:inherit} img,svg{display:block;max-width:100%} ul{list-style:none;margin:0;padding:0} p{margin:0}
-.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:20px;padding:10px 20px;background:#fff;border-bottom:3px solid var(--ink)}
-.bar svg{height:26px;width:auto} .bar nav{display:flex;gap:6px;flex:1;overflow-x:auto} .bar a{white-space:nowrap;text-decoration:none;font-weight:700;font-size:15px;padding:6px 10px}
-.bar output{font-weight:800;white-space:nowrap}
-main{max-width:1180px;margin:0 auto;padding:20px}
-.cover,.step,.sheet{background:#fff;border-radius:20px;padding:28px;margin:0 0 24px;scroll-margin-top:70px}
-.cover{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center}
-.cover h1{font-size:clamp(38px,6vw,68px);line-height:1;margin:0 0 6px;letter-spacing:-.03em}
-.cover>img{width:100%;max-height:800px;object-fit:contain}
-.cover h2{font-size:18px;margin:22px 0 8px}
-.kit{display:flex;flex-wrap:wrap;gap:10px} .kit li{width:104px;text-align:center;font-size:13px;font-weight:700} .kit svg{width:72px;height:72px;margin:0 auto 4px}
-.go{display:inline-block;margin-top:24px;background:var(--gold);padding:14px 26px;border-radius:40px;font-weight:800;text-decoration:none}
-.halts a{display:flex;align-items:center;gap:10px;padding:5px 0;text-decoration:none;font-size:16px;font-weight:600}
-.icon{width:38px;height:38px;flex:none}
-.chapter{font-size:40px;margin:44px 0 16px;letter-spacing:-.02em}
-.step{position:relative} .step.halt{box-shadow:inset 0 0 0 5px var(--red)}
-.step header{display:flex;align-items:center;gap:20px;margin-bottom:14px}
-.step header strong{font-size:76px;line-height:1;font-weight:800;letter-spacing:-.04em} .step h3{font-size:24px;margin:0;flex:1}
-.twice{background:var(--gold);border-radius:14px;padding:6px 14px;font-size:32px;line-height:1;text-align:center} .twice small{display:block;font-size:12px;margin-top:3px} .twice.blue{background:var(--blue);color:#fff}
-.stop{display:flex;align-items:center;gap:12px;background:var(--red);color:#fff;font-weight:800;font-size:21px;padding:10px 16px;border-radius:12px;margin-bottom:14px} .stop .icon path:first-child{stroke:#fff;stroke-width:3}
-.parts{display:inline-flex;flex-wrap:wrap;gap:6px 18px;border:3px solid var(--ink);border-radius:14px;padding:12px 16px;margin-bottom:18px;background:#EAF3FC}
-.parts li{display:grid;grid-template-columns:auto auto;column-gap:6px;align-items:end;justify-content:start} .parts a{grid-column:1/3} .parts img{width:104px;height:84px;object-fit:contain;mix-blend-mode:multiply}
-.parts i{display:flex;align-items:center;justify-content:center;width:104px;height:84px;font:700 13px/1.2 Sora,sans-serif;text-align:center;overflow-wrap:anywhere}
-.parts b{font-size:24px;line-height:1;align-self:start} .parts span{font-size:12px;line-height:1.25;font-weight:600;color:#5A4F64}
-.frames{display:grid;grid-template-columns:1fr 1fr;gap:18px} .frames.c1{grid-template-columns:1fr} .frames.c1 :is(figure>img,figure>svg){height:min(620px,72vw)}
-.frames.c3 figure:first-child,.frames.c5 figure:first-child{grid-column:1/3}
-figure{position:relative;margin:0;border:2px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
-figure>img,figure>svg{width:100%;height:min(410px,60vw);object-fit:contain;cursor:zoom-in;padding:6px}
-figcaption{padding:10px 16px 14px;font-weight:700;font-size:19px;text-align:center}
-.n{position:absolute;left:10px;top:10px;z-index:1;width:42px;height:42px;border-radius:50%;background:var(--ink);color:#fff;font-weight:800;font-size:22px;display:grid;place-items:center}
-.use{position:absolute;right:10px;top:10px;z-index:1;display:flex;align-items:center;background:#EAF3FC;border:2px solid var(--ink);border-radius:10px;padding:2px 10px 2px 2px;font-weight:800;font-size:22px} .use~.use{top:72px} .use~.use~.use{top:134px} .use img{width:64px;height:50px;object-fit:contain;mix-blend-mode:multiply}
-.step footer{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin-top:18px}
-.warn{display:flex;flex-wrap:wrap;gap:8px 22px} .warn li{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
-.tools{display:flex;gap:6px;flex-wrap:wrap} .tools span{border:2px solid var(--ink);border-radius:8px;padding:3px 10px;font-size:14px;font-weight:700}
-.done{margin-left:auto;display:flex;gap:18px} .done label{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px;cursor:pointer} .done input{width:30px;height:30px;accent-color:#00A859}
-dialog{border:0;border-radius:16px;padding:12px;max-width:96vw;max-height:96vh;background:#fff} dialog::backdrop{background:#22182Ccc} dialog :is(img,svg){width:min(92vw,1200px);height:88vh;object-fit:contain}
-@media(max-width:700px){main{padding:10px}.cover,.step,.sheet{padding:16px;border-radius:14px}.cover,.frames{grid-template-columns:1fr}.frames figure:first-child{grid-column:auto!important}.cover>img{order:-1;max-height:60vh}
- .step header strong{font-size:58px}.step h3{font-size:19px}.step header{gap:12px}.frames :is(figure>img,figure>svg){height:74vw!important}.bar nav{display:none}.bar{justify-content:space-between}}
-@media print{@page{size:A4;margin:9mm}body{background:#fff;font-size:12pt}.bar,.done,.go,.chapter{display:none}main{max-width:none;padding:0}
- .cover,.step{height:277mm;margin:0;padding:0;border-radius:0;break-after:page;break-inside:avoid;overflow:hidden}.step{display:flex;flex-direction:column}.step.halt{box-shadow:none}.parts{align-self:flex-start}
- .step:last-of-type{break-after:auto}.frames{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr)}.frames.c2:not(.tall){grid-template-columns:1fr}figure{display:flex;flex-direction:column;min-height:0}figure>img,figure>svg,.frames.c1 :is(figure>img,figure>svg){flex:1;min-height:0;height:0}}
-"""
 
 PARTS_STYLE = """
 .sheet h2{font-size:28px;margin:0 0 14px} .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -908,20 +861,6 @@ PARTS_STYLE = """
 .kind{font-size:11px;padding:1px 7px;border-radius:9px;background:#E6E6EA} .kind-generic{background:#D5F2E2} .kind-exact{background:#FFE7AD}
 @media(max-width:760px){.tree-row{grid-template-columns:32px 40px minmax(0,1fr)} :is(.tree-cost,.tree-links){grid-column:3} .tree-body{margin-left:6px}}
 @media print{.sheet{break-inside:auto}.card{break-inside:avoid}}
-"""
-
-SCRIPT = """
-const KEY='bunny_manual_done',boxes=[...document.querySelectorAll('.done input')],steps=[...document.querySelectorAll('.step')];
-let done;try{done=new Set(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch{done=new Set()}
-function sync(){boxes.forEach(b=>b.checked=done.has(b.dataset.key));
- const open=steps.filter(s=>[...s.querySelectorAll('.done input')].some(b=>!b.checked));
- document.querySelector('output').textContent=(steps.length-open.length)+' / '+steps.length;
- if(open.length)document.querySelector('.go').href='#'+open[0].id}
-boxes.forEach(b=>b.onchange=()=>{b.checked?done.add(b.dataset.key):done.delete(b.dataset.key);try{localStorage.setItem(KEY,JSON.stringify([...done]))}catch{}sync()});sync();
-const zoom=document.querySelector('dialog');
-document.querySelectorAll('figure>img,figure>svg').forEach(e=>{e.tabIndex=0;e.onclick=()=>{const c=e.cloneNode(true);c.removeAttribute('tabindex');zoom.replaceChildren(c);zoom.showModal()};e.onkeydown=k=>{if(k.key==='Enter')e.onclick()}});
-zoom.onclick=()=>zoom.close();
-addEventListener('beforeprint',()=>document.querySelectorAll('img').forEach(i=>i.loading='eager'));
 """
 
 KIT = [
@@ -953,11 +892,7 @@ KIT = [
 
 
 def page(title: str, style: str, body: str) -> str:
-    return f"""<!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
-<style>{style}</style></head><body>{body}</body></html>
-"""
+    return mk.wrap_page(title, style, body, THEME)
 
 
 def build_manual() -> str:
@@ -969,10 +904,15 @@ def build_manual() -> str:
         f'<li><svg viewBox="0 0 72 72" stroke="{INK}" stroke-linecap="round" stroke-linejoin="round">{shape}</svg>{name}</li>'
         for name, shape in KIT
     )
+    blocked: dict[str, list[str]] = {}
+    for s in STEPS:
+        for text in s.get("stops", []):
+            blocked.setdefault(text, []).append(s["num"])
     halts = "".join(
-        f'<li><a href="#step-{s["num"]}">{icon("stop")}<b>{s["num"]}</b>{escape(s["stop"])}</a></li>'
-        for s in STEPS
-        if "stop" in s
+        f"<li>{icon('stop')}<span>{escape(text)}"
+        + "".join(f'<a href="#step-{n}">{n}</a>' for n in nums)
+        + "</span></li>"
+        for text, nums in blocked.items()
     )
     nav = "".join(f'<a href="#{k}">{t}</a>' for k, t in CHAPTERS.items())
     return page(
@@ -982,7 +922,7 @@ def build_manual() -> str:
 <main id="top"><section class="cover"><div><h1>B.U.N.N.Y.</h1><p>{len(STEPS)} Schritte</p>
 <h2>Werkzeug</h2><ul class="kit">{kit}</ul><h2>Hier noch anhalten</h2><ul class="halts">{halts}</ul>
 <a class="go" href="#step-1">Los geht’s</a></div><img src="img/robot.png" alt="Fertiger Roboter"></section>
-{"".join(sections)}</main><dialog></dialog><script>{SCRIPT}</script>""",
+{"".join(sections)}</main><dialog></dialog><script>{mk.manual_script(THEME)}</script>""",
     )
 
 
@@ -1043,22 +983,8 @@ def main() -> None:
     if issues := lint():
         parser.error("\n".join(issues))
     pages = {"index.html": build_manual(), "parts.html": build_parts()}
-    ids = {name: re.findall(r' id="([^"]+)"', html) for name, html in pages.items()}
-    for name, html in pages.items():
-        if len(set(ids[name])) != len(ids[name]):
-            parser.error(f"{name}: duplicate HTML ids")
-        for src in set(re.findall(r'(?:src|href)="(img/[^"]+)"', html)):
-            if not (OUT_DIR / src).is_file():
-                parser.error(f"{name}: missing {src}")
-        for target, key in re.findall(r'href="([a-z.]*)#([^"]+)"', html):
-            if key not in ids[target or name] and key != "top":
-                parser.error(f"{name}: dead link {target}#{key}")
-        path = OUT_DIR / name
-        if not args.check:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(html, encoding="utf-8")
-        elif not path.is_file() or path.read_text(encoding="utf-8") != html:
-            parser.error(f"outdated {path}")
+    if issues := mk.check_or_write(pages, OUT_DIR, check_only=args.check):
+        parser.error("\n".join(issues))
     print(f"{'checked' if args.check else 'wrote'} {len(STEPS)} steps in {OUT_DIR}")
 
 

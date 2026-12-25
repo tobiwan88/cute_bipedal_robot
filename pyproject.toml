@@ -14,6 +14,7 @@ python-version = "3.12"
 extra-paths = [
     "stubs",
     ".agents/skills/solidcraft-cad/scripts",
+    ".agents/skills/assembly-instructions/scripts",
     "track-b-sim",
     "tools/parts",
 ]
