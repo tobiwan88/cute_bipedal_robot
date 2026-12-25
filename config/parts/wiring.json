@@ -27,14 +27,14 @@
     "note": "see W01"
   },
   "W04": {
-    "name": "Buskabel XH auf 5264",
+    "name": "Buskabel links, XH auf 5264",
     "kind": "assembly",
     "description": "Self-made from W06 and W07 plus one end of a servo cable",
     "status": "open",
-    "note": "pin order and supply feed not released",
+    "note": "J_BUS_L: 1 DATA, 2 GND, 3 open; supply feed not released",
     "bom": [
       {"pn": "W06", "qty": 1},
-      {"pn": "W07", "qty": 3}
+      {"pn": "W07", "qty": 2}
     ]
   },
   "W05": {
@@ -47,7 +47,7 @@
   "W06": {
     "name": "XH-Gehäuse 3-polig",
     "kind": "exact",
-    "description": "Mates with J_BUS_L and J_BUS_R",
+    "description": "Mates with J_BUS_L",
     "manufacturer": "JST",
     "mpn": "XHP-3",
     "datasheet": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2304140030_JST-XHP-3_C144402.pdf",
@@ -140,5 +140,28 @@
     ],
     "status": "unused",
     "note": "display and DevKit plug into the mainboard; sold out"
+  },
+  "W16": {
+    "name": "Buskabel rechts, XH auf 5264",
+    "kind": "assembly",
+    "description": "Self-made from W17 and W07 plus one end of a servo cable",
+    "status": "open",
+    "note": "J_BUS_R: 1 GND, 2 DATA; supply feed not released",
+    "bom": [
+      {"pn": "W17", "qty": 1},
+      {"pn": "W07", "qty": 2}
+    ]
+  },
+  "W17": {
+    "name": "XH-Gehäuse 2-polig",
+    "kind": "exact",
+    "description": "Mates with J_BUS_R",
+    "manufacturer": "JST",
+    "mpn": "XHP-2",
+    "offers": [
+      {"supplier": "JLCPCB", "sku": "C144401", "url": "https://jlcpcb.com/partdetail/C144401", "pack_qty": 1, "price": "0.0223", "currency": "USD", "price_date": "2026-12-25"}
+    ],
+    "status": "open",
+    "note": "cable plan not released"
   }
 }

@@ -62,9 +62,9 @@
   "E06": {
     "name": "Mainboard-Platine mit SMD-Bestückung",
     "kind": "exact",
-    "description": "60 x 90 mm, 2 assembled boards, including the SMD parts of A40",
+    "description": "60 x 90 mm, 2 assembled boards, including all parts of A40",
     "manufacturer": "JLCPCB",
-    "mpn": "bunny_mainboard Rev 2",
+    "mpn": "bunny_mainboard Rev 3",
     "offers": [
       {"supplier": "JLCPCB", "url": "https://jlcpcb.com/", "pack_qty": 2, "price": "96.04", "currency": "EUR", "price_date": "2026-12-04"}
     ],
