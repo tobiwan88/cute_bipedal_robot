@@ -1,5 +1,6 @@
 #include "control_task.hpp"
 
+#include "bny_timing.hpp"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -7,58 +8,79 @@
 #include "pins.hpp"
 #include "task_util.hpp"
 #include "weights.hpp"
+#include <algorithm>
 #include <cstdint>
-
-static const char* TAG = "ctrl";
 
 namespace bnyfw {
 namespace {
 
-constexpr uint32_t kControlPeriodMs = 1000u / (uint32_t)bny::cfg::kPolicyHz;
+constexpr const char* kTag = "ctrl";
+
+constexpr std::uint32_t kControlPeriodMs = 1000u / static_cast<std::uint32_t>(bny::cfg::kPolicyHz);
+constexpr std::uint32_t kTelemetryHz = 10;
+static_assert(bny::cfg::kPolicyHz >= kTelemetryHz && bny::cfg::kPolicyHz % kTelemetryHz == 0);
+constexpr std::uint32_t kTicksPerTelemetry = bny::cfg::kPolicyHz / kTelemetryHz;
 
 bny::JointAngles initial_pose() {
-    const float* trained = bny_weights_q0();
+    const auto trained = neutral_pose_radians();
     if (!trained) return bny::cfg::kNeutralPose;
     bny::JointAngles pose;
-    for (std::size_t i = 0; i < pose.size(); ++i)
-        pose[i] = bny::Radians{trained[i]};
+    std::ranges::transform(*trained, pose.begin(), [](float radians) { return bny::Radians{radians}; });
     return pose;
 }
 
 } // namespace
 
-CtrlTask::CtrlTask(bny::CmdState& cmd, SharedState& shared, TelemetrySink& telem)
-    : cmd_(cmd), shared_(shared), telem_(telem), controller_(bny_weights_i8(), initial_pose()) {}
+ControlTask::ControlTask(bny::CommandState& cmd,
+                         SharedState& shared,
+                         TelemetrySink& telemetry,
+                         DiagnosticsTask& diagnostics)
+    : command_(cmd), shared_(shared), telemetry_(telemetry), diagnostics_(diagnostics),
+      controller_(policy_network(), initial_pose()) {}
 
-void CtrlTask::start() {
-    if (!detail::start_pinned_task("ctrl", &detail::task_trampoline<CtrlTask>, this, 8192, 5, bny_pins::kCoreControl))
-        ESP_LOGE(TAG, "task create failed");
+void ControlTask::start() {
+    if (!detail::start_task(tasks::kControl, *this)) ESP_LOGE(kTag, "task create failed");
 }
 
-void CtrlTask::run() {
-    if (!bny_weights_i8()) ESP_LOGW(TAG, "no generated weights, holding the neutral pose");
+void ControlTask::run() {
+    if (!controller_.policy_available())
+        ESP_LOGW(
+            kTag,
+            "policy unavailable (no valid weights or neutral pose outside the joint limits), holding the neutral pose");
 
-    uint32_t tick = 0;
-    float tick_avg_us = 0.0f;
-    int64_t prev_us = esp_timer_get_time();
+    std::uint32_t tick = 0;
+    bny::LoopTiming timing(bny::Microseconds{kControlPeriodMs * 1000});
+    unsigned overruns = 0;
+    auto previous = now_microseconds();
     TickType_t last_wake = xTaskGetTickCount();
     for (;;) {
-        const int64_t start_us = esp_timer_get_time();
-        const bny::Seconds dt{static_cast<float>(start_us - prev_us) / 1.0e6f};
-        prev_us = start_us;
+        const auto start = now_microseconds();
+        const bny::Seconds dt{static_cast<float>((start - previous).value) / 1.0e6f};
+        previous = start;
 
-        const bny::ControlResult result =
-            controller_.tick(shared_.estimate(), cmd_.effective(now_milliseconds()), dt); // q_target is never sent
-        shared_.publish_control_telemetry(result.telemetry);
-
-        const float tick_us = static_cast<float>(esp_timer_get_time() - start_us);
-        tick_avg_us = tick == 0 ? tick_us : tick_avg_us + 0.1f * (tick_us - tick_avg_us);
-        ++tick;
-        if (tick % (uint32_t)bny::cfg::kPolicyHz == 0) {
-            ESP_LOGI(TAG, "tick avg %u us, policy %s", (unsigned)tick_avg_us, result.policy_ran ? "ran" : "idle");
+        const auto report = timing.begin(start);
+        const bool publish = ++tick == kTicksPerTelemetry;
+        // q_target is never sent.
+        const auto estimate = shared_.estimate();
+        const auto result = controller_.tick(estimate,
+                                             command_.snapshot_with_clock(now_milliseconds),
+                                             dt,
+                                             std::nullopt,
+                                             publish ? bny::TelemetryUse::Publish : bny::TelemetryUse::Skip);
+        if (report) {
+            diagnostics_.post(ControlReport{*report, overruns, result.policy_ran, result.blocked_by});
+            overruns = 0;
         }
-        if (tick % (uint32_t)(bny::cfg::kPolicyHz / 10) == 0) telem_.notify_telem(); // 10 Hz
-        if (xTaskDelayUntil(&last_wake, pdMS_TO_TICKS(kControlPeriodMs)) == pdFALSE) shared_.inc_loop_overrun();
+        if (publish) {
+            tick = 0;
+            shared_.publish_control_telemetry(result.telemetry);
+            telemetry_.request_telemetry();
+        }
+        timing.finish(now_microseconds());
+        if (xTaskDelayUntil(&last_wake, pdMS_TO_TICKS(kControlPeriodMs)) == pdFALSE) {
+            ++overruns;
+            shared_.increment_loop_overrun();
+        }
     }
 }
 

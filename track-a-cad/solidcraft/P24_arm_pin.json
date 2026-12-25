@@ -1,0 +1,22 @@
+{
+ "part": "P24_arm_pin",
+ "doc": "Snap pin that carries P12_arm. Frame: head seat at y = 0, prongs along -Y, prints flat. Push through arm and shell until the barbs click; squeeze them from inside to remove.",
+ "params": ["arms.pin.width", "arms.pin.thickness", "arms.pin.grip_width", "arms.pin.barb", "arms.pin.tip", "arms.pin.slit", "arms.pin.head[0]", "arms.pin.head[1]", "arms.pin.seat", "arms.pin.gap", "arms.pin.play", "shell.wall"],
+ "derived": [
+  ["wall_out", "arms_pin_seat + arms_pin_gap", "shell outer face"],
+  ["lock", "wall_out + shell_wall + arms_pin_play", "barb face behind the shell"],
+  ["end", "lock + (arms_pin_barb - arms_pin_tip)/2 + 2 mm", "prong end"]
+ ],
+ "steps": [
+  {"command": "sketch.create", "params": {"plane": "XY", "offset": "0 mm", "name": "PinSk"}},
+  {"command": "sketch.line", "params": {"closed": true, "points": [
+    ["-arms_pin_head_0/2", "arms_pin_head_1"], ["-arms_pin_head_0/2", "0 mm"], ["-arms_pin_width/2", "0 mm"], ["-arms_pin_width/2", "-wall_out + 0.4 mm"], ["-arms_pin_grip_width/2", "-wall_out"],
+    ["-arms_pin_grip_width/2", "-lock"], ["-arms_pin_barb/2", "-lock"], ["-arms_pin_barb/2", "-lock - 0.6 mm"], ["-arms_pin_tip/2", "-end"],
+    ["-arms_pin_slit/2", "-end"], ["-arms_pin_slit/2", "-1.5 mm"], ["arms_pin_slit/2", "-1.5 mm"], ["arms_pin_slit/2", "-end"],
+    ["arms_pin_tip/2", "-end"], ["arms_pin_barb/2", "-lock - 0.6 mm"], ["arms_pin_barb/2", "-lock"], ["arms_pin_grip_width/2", "-lock"],
+    ["arms_pin_grip_width/2", "-wall_out"], ["arms_pin_width/2", "-wall_out + 0.4 mm"], ["arms_pin_width/2", "0 mm"], ["arms_pin_head_0/2", "0 mm"], ["arms_pin_head_0/2", "arms_pin_head_1"]
+  ]}},
+  {"command": "sketch.finish", "params": {}},
+  {"command": "solid.extrude", "params": {"sketch": "PinSk", "distance": "arms_pin_thickness", "operation": "new", "body_name": "Part", "name": "Pin"}}
+ ]
+}

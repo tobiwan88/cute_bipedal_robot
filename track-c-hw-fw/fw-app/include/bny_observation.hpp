@@ -9,27 +9,26 @@
 
 namespace bny {
 
-inline constexpr int kObservationGravityDirectionIndex = 0;
-inline constexpr int kObservationAngularVelocityIndex = 3;
-inline constexpr int kObservationGaitPhaseSineIndex = 39;
-inline constexpr int kObservationGaitPhaseCosineIndex = 40;
-inline constexpr int kObservationCommandBounceIndex = 42;
+struct VelocityCommand {
+    MetresPerSecond forward{};
+    MetresPerSecond lateral{};
+    RadiansPerSecond yaw_rate{};
+};
 
-struct ObsInputs {
+struct ObservationInputs {
     GravityDirection gravity_direction{};
     AngularVelocity angular_velocity{};
-    // Mixed units (m/s, m/s, rad/s), erased by the caller.
-    std::array<float, 3> velocity_command{};
+    VelocityCommand velocity_command{};
     JointAngles joint_position{};
     JointAngles neutral_joint_position{};
     std::array<RadiansPerSecond, cfg::kActionCount> joint_velocity{};
     std::array<float, cfg::kActionCount> last_action{}; // dimensionless policy output
     Radians gait_phase{};
     Metres command_height_offset{};
-    float command_bounce = 0.0f; // dimensionless
+    Metres command_bounce{};
 };
 
 // Writes every entry; joint_position - neutral_joint_position is computed here.
-void assemble_obs(const ObsInputs& inputs, std::span<float, cfg::kBaseObservationCount> observation);
+void assemble_observation(const ObservationInputs& inputs, std::span<float, cfg::kBaseObservationCount> observation);
 
 } // namespace bny

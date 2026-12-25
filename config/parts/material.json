@@ -1,0 +1,85 @@
+{
+  "M01": {
+    "name": "Filament PETG Matte Gray",
+    "kind": "exact",
+    "description": "1 kg refill, structural parts",
+    "manufacturer": "Bambu Lab",
+    "mpn": "BL-G03-D00-1.75-1000-SPLFREE",
+    "offers": [
+      {"supplier": "3DJake", "sku": "BL-G03-D00-1.75-1000-SPLFREE", "url": "https://www.3djake.de/bambu-lab/petg-matte-gray-1", "pack_qty": 1, "price": "15.99", "currency": "EUR", "price_date": "2026-12-23"}
+    ],
+    "note": "material from config print.parts; refill needs an empty spool"
+  },
+  "M02": {
+    "name": "Filament PLA Matte",
+    "kind": "exact",
+    "description": "1 kg refill, shell, ears, arms, covers",
+    "manufacturer": "Bambu Lab",
+    "mpn": "BL-A01-K1-1.75-1000-SPLFREE",
+    "offers": [
+      {"supplier": "3DJake", "sku": "BL-A01-K1-1.75-1000-SPLFREE", "url": "https://www.3djake.de/bambu-lab/pla-matte-charcoal", "pack_qty": 1, "price": "16.99", "currency": "EUR", "price_date": "2026-12-23"}
+    ],
+    "status": "open",
+    "note": "listing is charcoal, config cmf wants cream plus a little pink: pick colours"
+  },
+  "M03": {
+    "name": "EPDM-Sohle 3 mm",
+    "kind": "generic",
+    "description": "Cut from a self-adhesive 200 x 300 mm sheet",
+    "spec": {"material": "EPDM foam, self-adhesive", "thickness_mm": 3},
+    "offers": [
+      {"supplier": "Amazon.de", "manufacturer": "sarian", "mpn": "MP300x200", "sku": "B0CD49195X", "url": "https://www.amazon.de/dp/B0CD49195X", "pack_qty": 2, "price": "8.99", "currency": "EUR", "price_date": "2026-12-23"}
+    ],
+    "note": "price of the default variant: select 3 mm"
+  },
+  "M04": {
+    "name": "Klettband 300 × 20 mm",
+    "kind": "generic",
+    "description": "Battery strap, 5 pcs",
+    "spec": {"length_mm": 300, "width_mm": 20},
+    "offers": [
+      {"supplier": "BerryBase", "manufacturer": "BerryBase", "mpn": "D18704", "sku": "D18704", "url": "https://www.berrybase.de/kabelbinder-klettverschluss-l-300-mm-x-b-20-mm-5-stueck-mit-schlaufe-schwarz", "pack_qty": 5, "price": "3.90", "currency": "EUR", "price_date": "2026-12-23"}
+    ],
+    "note": "sold out at BerryBase on 2026-12-23"
+  },
+  "M05": {
+    "name": "Schraubensicherung Loctite 243",
+    "kind": "exact",
+    "description": "10 ml",
+    "manufacturer": "Henkel",
+    "mpn": "243",
+    "offers": [
+      {"supplier": "Amazon.de", "sku": "B00Y8DOMCC", "url": "https://www.amazon.de/dp/B00Y8DOMCC", "pack_qty": 1, "price": "13.00", "currency": "EUR", "price_date": "2026-12-23"}
+    ]
+  },
+  "M06": {
+    "name": "Schrumpfschlauch-Set",
+    "kind": "generic",
+    "description": "100 pcs, black",
+    "spec": {"type": "heat-shrink assortment"},
+    "offers": [
+      {"supplier": "BerryBase", "manufacturer": "BerryBase", "mpn": "T1535561", "sku": "T1535561", "url": "https://www.berrybase.de/schrumpfschlauch-set-100-teilig-schwarz", "pack_qty": 1, "price": "2.20", "currency": "EUR", "price_date": "2026-12-23"}
+    ]
+  },
+  "M07": {
+    "name": "Kabelbinder 100 mm",
+    "kind": "generic",
+    "description": "14 pcs",
+    "spec": {"length_mm": 100},
+    "offers": [
+      {"supplier": "BerryBase", "manufacturer": "BerryBase", "mpn": "E-E510", "sku": "E-E510", "url": "https://www.berrybase.de/search?sSearch=E-E510", "pack_qty": 1, "price": "0.90", "currency": "EUR", "price_date": "2026-12-04"}
+    ],
+    "note": "search link"
+  },
+  "M90": {
+    "name": "Filament ASA Gray",
+    "kind": "exact",
+    "description": "1 kg spool",
+    "manufacturer": "Bambu Lab",
+    "offers": [
+      {"supplier": "3DJake", "url": "https://www.3djake.de/bambu-lab/bambu-lab-asa-filamente", "pack_qty": 1, "price": "24.99", "currency": "EUR", "price_date": "2026-12-23"}
+    ],
+    "status": "unused",
+    "note": "config prints PETG, see M01"
+  }
+}

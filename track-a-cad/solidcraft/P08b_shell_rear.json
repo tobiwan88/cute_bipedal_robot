@@ -1,7 +1,7 @@
 {
  "part": "P08b_shell_rear",
- "doc": "Rear half of the 2-piece smooth bunny egg shell (Matte PLA, 2.0 mm uniform solid.shell wall). Frame: torso frame (z = -6..114). Includes rear battery/USB hatch opening (54 x 40 mm). Split on x = 0.",
- "params": ["shell.depth_x", "shell.width_y", "shell.height", "shell.wall", "print.m3_clear"],
+ "doc": "Rear half of the 2-piece smooth bunny egg shell (Matte PLA, 1.6 mm uniform solid.shell wall). Frame: torso frame (z = -6..114). Includes rear battery/USB hatch opening (54 x 40 mm). Split on x = 0.",
+ "params": ["shell.depth_x", "shell.width_y", "shell.height", "shell.wall", "print.insert_hole_m3", "pelvis.insert_boss[0]"],
  "steps": [
   {"command": "solid.box", "params": {"length": "shell_depth_x", "width": "shell_width_y", "height": "shell_height", "center": [0, 0, "54 mm"], "operation": "new", "body_name": "Part", "name": "BaseBlock"}},
   {"command": "solid.fillet", "params": {"body": "Part", "edges": [[69, 88, 54], [69, -88, 54], [-69, 88, 54], [-69, -88, 54]], "radius": "44 mm", "name": "SideCorners"}},
@@ -15,11 +15,13 @@
   {"command": "sketch.finish", "params": {}},
   {"command": "solid.extrude", "params": {"sketch": "HatchSk", "distance": "25 mm", "operation": "cut", "targets": ["Part"], "name": "RearHatchCut"}},
   {"command": "solid.box", "params": {"length": "100 mm", "width": "200 mm", "height": "180 mm", "center": ["50 mm", 0, "54 mm"], "operation": "cut", "targets": ["Part"], "name": "SplitKeepRear"}},
-  {"command": "solid.box", "params": {"length": "14 mm", "width": "14 mm", "height": "3.5 mm", "center": ["-48 mm", "70 mm", "10 mm"], "operation": "join", "targets": ["Part"], "name": "MountTabBL"}},
-  {"command": "solid.box", "params": {"length": "14 mm", "width": "14 mm", "height": "3.5 mm", "center": ["-48 mm", "-70 mm", "10 mm"], "operation": "join", "targets": ["Part"], "name": "MountTabBR"}},
-  {"command": "solid.box", "params": {"length": "6 mm", "width": "9 mm", "height": "3.5 mm", "center": ["-42 mm", "77.5 mm", "10 mm"], "operation": "join", "targets": ["Part"], "name": "BridgeRibBL"}},
-  {"command": "solid.box", "params": {"length": "6 mm", "width": "9 mm", "height": "3.5 mm", "center": ["-42 mm", "-77.5 mm", "10 mm"], "operation": "join", "targets": ["Part"], "name": "BridgeRibBR"}},
-  {"command": "solid.cylinder", "params": {"diameter": "print_m3_clear", "height": "8 mm", "base": ["-48 mm", "66 mm", "6 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "MountHoleBL"}},
-  {"command": "solid.cylinder", "params": {"diameter": "print_m3_clear", "height": "8 mm", "base": ["-48 mm", "-66 mm", "6 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "MountHoleBR"}}
+  {"command": "solid.box", "params": {"length": "14 mm", "width": "14 mm", "height": "3.5 mm", "center": ["-48 mm", "69 mm", "10 mm"], "operation": "join", "targets": ["Part"], "name": "MountTabBL"}},
+  {"command": "solid.box", "params": {"length": "14 mm", "width": "14 mm", "height": "3.5 mm", "center": ["-48 mm", "-69 mm", "10 mm"], "operation": "join", "targets": ["Part"], "name": "MountTabBR"}},
+  {"command": "solid.box", "params": {"length": "6 mm", "width": "9 mm", "height": "3.5 mm", "center": ["-43.5 mm", "77.5 mm", "10 mm"], "operation": "join", "targets": ["Part"], "name": "BridgeRibBL"}},
+  {"command": "solid.box", "params": {"length": "6 mm", "width": "9 mm", "height": "3.5 mm", "center": ["-43.5 mm", "-77.5 mm", "10 mm"], "operation": "join", "targets": ["Part"], "name": "BridgeRibBR"}},
+  {"command": "solid.cylinder", "params": {"diameter": "pelvis_insert_boss_0", "height": "7 mm", "base": ["-48 mm", "66 mm", "8.25 mm"], "axis": [0, 0, 1], "operation": "join", "targets": ["Part"], "name": "MountBossBL"}},
+  {"command": "solid.cylinder", "params": {"diameter": "print_insert_hole_m3", "height": "7 mm", "base": ["-48 mm", "66 mm", "7.25 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "MountInsertBL"}},
+  {"command": "solid.cylinder", "params": {"diameter": "pelvis_insert_boss_0", "height": "7 mm", "base": ["-48 mm", "-66 mm", "8.25 mm"], "axis": [0, 0, 1], "operation": "join", "targets": ["Part"], "name": "MountBossBR"}},
+  {"command": "solid.cylinder", "params": {"diameter": "print_insert_hole_m3", "height": "7 mm", "base": ["-48 mm", "-66 mm", "7.25 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "MountInsertBR"}}
  ]
 }

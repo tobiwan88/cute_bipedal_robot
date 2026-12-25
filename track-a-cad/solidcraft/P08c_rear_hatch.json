@@ -1,7 +1,7 @@
 {
  "part": "P08c_rear_hatch",
  "doc": "Rear battery/USB hatch door (Matte PLA). Frame: torso frame (fits into P08b_shell_rear 54 x 40 mm cutout at x = -69..-67.4, z = 4..44). Inner locating lip seats inside the shell opening; central M3 hole mounts P14_tail as the pull-knob. Prints flat on outer face with zero supports.",
- "params": ["print.m3_clear"],
+ "params": ["print.m3_clear", "fasteners.m3_grip", "fasteners.m3_head_d"],
  "steps": [
   {"command": "sketch.create", "params": {"plane": "YZ", "offset": "-69.0 mm", "name": "HatchOuterSk"}},
   {"command": "sketch.rectangle.rounded", "params": {"p0": ["-26.7 mm", "4.3 mm"], "p1": ["26.7 mm", "43.7 mm"], "radius": "9.7 mm"}},
@@ -12,6 +12,7 @@
   {"command": "sketch.finish", "params": {}},
   {"command": "solid.extrude", "params": {"sketch": "HatchLipSk", "distance": "3.0 mm", "operation": "join", "targets": ["Part"], "name": "HatchLip"}},
   {"command": "solid.cylinder", "params": {"diameter": "print_m3_clear", "height": "10 mm",
-    "base": ["-71 mm", 0, "24 mm"], "axis": [1, 0, 0], "operation": "cut", "targets": ["Part"], "name": "TailScrewHole"}}
+    "base": ["-71 mm", 0, "24 mm"], "axis": [1, 0, 0], "operation": "cut", "targets": ["Part"], "name": "TailScrewHole"}},
+  {"command": "solid.cylinder", "params": {"diameter": "fasteners_m3_head_d", "height": "5 mm", "base": ["-69 mm + fasteners_m3_grip", 0, "24 mm"], "axis": [1, 0, 0], "operation": "cut", "targets": ["Part"], "name": "TailScrewHead"}}
  ]
 }

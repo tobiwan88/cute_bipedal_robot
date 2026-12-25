@@ -7,7 +7,13 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 R = os.path.join(HERE, "..") + "/"
 sys.path.insert(0, HERE)
-from gen_pelvis import pocket_derived, pocket_params
+from gen_pelvis import (
+    PAD_PARAMS,
+    pad_relief,
+    pocket_derived,
+    pocket_params,
+    servo_seat_check,
+)
 
 
 def box(name, L, W, H, c, op="join", **kw):
@@ -199,6 +205,8 @@ pb = [
     "print.m5_clear",
     "print.clearance",
     "print.m2_clear",
+    "fasteners.m2_grip",
+    "fasteners.m2_head_d",
     "servo_sts3215.body[0]",
     "servo_sts3215.body[1]",
     "servo_sts3215.axis_from_shaft_end",
@@ -210,7 +218,7 @@ pb = [
     "pelvis.yaw_wall",
     "pelvis.yaw_wall_height",
 ]
-pb += [k for k in pocket_params(cap_boss=False) if k not in pb]
+pb += [k for k in pocket_params(cap_boss=False) + PAD_PARAMS if k not in pb]
 db = [
     ["T", "bench_mount_plate_2", "plate thickness"],
     ["py", "bench_mount_plate_1/2", "plate half width"],
@@ -253,23 +261,39 @@ sb = [
     ),
     cyl("HornHole", "pelvis_horn_hole_d", "T + 2 mm", [0, 0, "-1 mm"], "cut"),
 ]
-for gx, xexp in (
-    ("A", "-servo_mount_grid_axis_offset"),
-    ("B", "-servo_mount_grid_axis_offset - servo_mount_grid_top_0"),
+sb.append(pad_relief("HornPadRelief", 0))
+for gy, yexp in (
+    ("p", "servo_mount_grid_top_1/2"),
+    ("m", "-servo_mount_grid_top_1/2"),
 ):
-    for gy, yexp in (
-        ("p", "servo_mount_grid_top_1/2"),
-        ("m", "-servo_mount_grid_top_1/2"),
-    ):
-        sb.append(
-            cyl(
-                f"YawM2{gx}{gy}",
-                "print_m2_clear",
-                "T + 2 mm",
-                [xexp, yexp, "-1 mm"],
-                "cut",
-            )
+    xexp = "-servo_mount_grid_axis_offset - servo_mount_grid_top_0"
+    sb.append(
+        cyl(f"YawM2{gy}", "print_m2_clear", "T + 2 mm", [xexp, yexp, "-1 mm"], "cut")
+    )
+    sb.append(
+        cyl(
+            f"YawM2Head{gy}",
+            "fasteners_m2_head_d",
+            "T - fasteners_m2_grip + 1 mm",
+            [xexp, yexp, "-1 mm"],
+            "cut",
         )
+    )
+# The plate is as thin as P01 so that P02 turns below it; two ribs carry the leg moment into the post block.
+for k, sx in (("Rear", "-"), ("Front", "+")):
+    sb.append(
+        box(
+            f"Rib{k}",
+            "pelvis_yaw_wall",
+            "py - hw",
+            "pelvis_yaw_wall_height",
+            [
+                f"bxc {sx} (bench_mount_block_0 - pelvis_yaw_wall)/2",
+                "(py + hw + pelvis_yaw_wall)/2",
+                "T + pelvis_yaw_wall_height/2",
+            ],
+        )
+    )
 sb += [
     box(
         "Socket",
@@ -290,19 +314,9 @@ sb += [
 ]
 cb = [
     {
-        "name": "yaw servo body fits the pocket",
+        "name": "yaw servo with horn drops into the pocket onto its lands",
         "kind": "clear",
-        "steps": [
-            box(
-                "ko",
-                "servo_body_0",
-                "servo_body_1",
-                "20 mm",
-                ["(xa + xb)/2", 0, "T + 10 mm"],
-                op="cut",
-                targets=["Part"],
-            )
-        ],
+        "steps": servo_seat_check(0),
     },
     {
         "name": "2020 post enters from below",

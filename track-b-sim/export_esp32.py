@@ -42,13 +42,22 @@ def _extract_layers(onnx_path):
     return layers
 
 
-def _quantize_factored(layers):
-    """Factor the L0 input column scale out before per-row INT8 quantization so fused obs_rms keeps full 8-bit range."""
+def _quantize_factored(layers, input_offset):
+    """Factor the L0 input column scale out before per-row INT8 quantization so fused obs_rms keeps full 8-bit range.
+
+    input_offset is subtracted from the observation on the target; W0 @ input_offset moves into the L0 bias, so the
+    float network is unchanged while the INT8 activation range of L0 no longer covers the constant gravity z column.
+    """
     first_weights, first_bias = layers[0]
     input_scale = np.maximum(np.max(np.abs(first_weights), axis=0), 1e-6).astype(
         np.float32
     )
-    factored = [(first_weights / input_scale[None, :], first_bias)] + layers[1:]
+    folded_bias = first_bias.astype(np.float64) + first_weights.astype(
+        np.float64
+    ) @ input_offset.astype(np.float64)
+    factored = [
+        (first_weights / input_scale[None, :], folded_bias.astype(np.float32))
+    ] + layers[1:]
     quantized_layers = []
     for weights, bias in factored:
         output_dim, input_dim = weights.shape
@@ -65,10 +74,28 @@ def _quantize_factored(layers):
     return input_scale, quantized_layers
 
 
-def eval_i8_py(input_scale, quantized_layers, observation):
-    activations = np.asarray(observation, dtype=np.float32) * input_scale
+def _quantize_activations(activations):
+    """Per-tensor symmetric INT8 like bny_policy_pie.cpp: (q, dequant scale), round half to even."""
+    amax = np.float32(np.max(np.abs(activations)))
+    if not amax > 0.0:
+        return np.zeros(activations.shape, dtype=np.int32), np.float32(0.0)
+    inverse = np.float32(127.0) / amax
+    return np.rint(activations * inverse).astype(np.int32), amax / np.float32(127.0)
+
+
+def eval_i8_py(input_scale, input_offset, quantized_layers, observation, pie=True):
+    """INT8 policy as the firmware runs it: pie=True quantizes every layer input (PieEvaluator, ELU exact instead of
+    the 1.2e-4 LUT); pie=False keeps float activations (evaluate_reference)."""
+    activations = (
+        np.asarray(observation, dtype=np.float32) - input_offset
+    ) * input_scale
     for index, (weights, scales, bias) in enumerate(quantized_layers):
-        accumulated = (weights.astype(np.float32) @ activations) * scales + bias
+        if pie:
+            quantized, dequant = _quantize_activations(activations)
+            dot = (weights.astype(np.int32) @ quantized).astype(np.float32)
+            accumulated = dot * (dequant * scales) + bias
+        else:
+            accumulated = (weights.astype(np.float32) @ activations) * scales + bias
         if index + 1 == len(quantized_layers):
             activations = np.tanh(accumulated)
         else:
@@ -78,8 +105,34 @@ def eval_i8_py(input_scale, quantized_layers, observation):
     return activations
 
 
+def _calibration_offset(onnx_path, dr_scale=0.0):
+    """Mean FP32-rollout observation (one episode per skill, seeds apart from the parity run)."""
+    session = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
+    history = max(1, int(session.get_inputs()[0].shape[1]) // OBS_DIM)
+    observations = []
+    for skill_index, skill in enumerate(SKILLS):
+        env = BunnyEnv(
+            xml=HERE / "bunny.xml",
+            seed=700 + skill_index * 17,
+            max_s=10.0,
+            randomize=dr_scale > 0,
+            task=skill,
+            dr_scale=dr_scale,
+        )
+        stack = ObsStack(history, OBS_DIM)
+        observation = stack.reset(env.reset())
+        done = False
+        while not done:
+            observations.append(observation.copy())
+            raw_observation, _reward, done, _info = env.step(
+                _run_action(session, observation)
+            )
+            observation = stack.push(raw_observation)
+    return np.mean(np.stack(observations), axis=0).astype(np.float32)
+
+
 def _eval_mujoco_parity(
-    onnx_path, input_scale, quantized_layers, episodes=5, dr_scale=0.0
+    onnx_path, input_scale, input_offset, quantized_layers, episodes=5, dr_scale=0.0
 ):
     session = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
     history = max(1, int(session.get_inputs()[0].shape[1]) // OBS_DIM)
@@ -107,7 +160,9 @@ def _eval_mujoco_parity(
                     action = (
                         _run_action(session, observation)
                         if mode == "f32"
-                        else eval_i8_py(input_scale, quantized_layers, observation)
+                        else eval_i8_py(
+                            input_scale, input_offset, quantized_layers, observation
+                        )
                     )
                     raw_observation, reward, done, info = env.step(action)
                     observation = stack.push(raw_observation)
@@ -126,14 +181,16 @@ def _eval_mujoco_parity(
     return results, np.stack(sample_observations)
 
 
-def _output_differences(session, input_scale, quantized_layers, observation_samples):
+def _output_differences(
+    session, input_scale, input_offset, quantized_layers, observation_samples, pie=True
+):
     """(max, mean) absolute difference between FP32 ONNX and INT8 python outputs."""
     fp32_outputs = np.vstack(
         [_run_action(session, sample) for sample in observation_samples]
     )
     int8_outputs = np.vstack(
         [
-            eval_i8_py(input_scale, quantized_layers, sample)
+            eval_i8_py(input_scale, input_offset, quantized_layers, sample, pie=pie)
             for sample in observation_samples
         ]
     )
@@ -146,7 +203,7 @@ def _budget_estimate(layers, input_scale, quantized_layers):
     parameters = sum(weights.size + bias.size for weights, bias in layers)
     multiply_accumulates = sum(weights.size for weights, _bias in layers)
     fp32_bytes = parameters * 4
-    int8_bytes = input_scale.size * 4 + sum(
+    int8_bytes = input_scale.size * 8 + sum(
         ((weights.shape[1] + 15) // 16 * 16) * weights.shape[0]
         + scales.size * 4
         + bias.size * 4
@@ -158,7 +215,7 @@ def _budget_estimate(layers, input_scale, quantized_layers):
 
 def _fmt_array(name, dtype, arr, align=0):
     flat = arr.reshape(-1)
-    if dtype == "int8_t":
+    if dtype == "std::int8_t":
         vals = [f"{int(v)}" for v in flat]
         per_line = 24
     else:
@@ -169,24 +226,28 @@ def _fmt_array(name, dtype, arr, align=0):
                 s += ".0"  # bare "0f"/"1f" is not a valid float literal
             vals.append(f"{s}f")
         per_line = 10
-    attr = f" __attribute__((aligned({align})))" if align else ""
-    lines = [f"static const {dtype} {name}[{len(vals)}]{attr} = {{"]
+    prefix = f"alignas({align}) " if align else ""
+    lines = [f"{prefix}inline constexpr {dtype} {name}[{len(vals)}] = {{"]
     for i in range(0, len(vals), per_line):
         lines.append("    " + ", ".join(vals[i : i + per_line]) + ",")
     lines.append("};")
     return "\n".join(lines)
 
 
-def write_header(out_path, in_scale, q_layers, obs_dim, act_dim, q0):
+def write_header(out_path, in_scale, in_offset, q_layers, obs_dim, act_dim, q0):
     lines = [
-        "/* Auto-generated by track-b-sim/export_esp32.py — do not hand-edit. */",
-        "#ifndef BNY_POLICY_WEIGHTS_H",
-        "#define BNY_POLICY_WEIGHTS_H",
-        '#include "bny_policy.h"',
+        "// Auto-generated by track-b-sim/export_esp32.py; do not hand-edit.",
+        "#pragma once",
+        '#include "bny_policy.hpp"',
+        "#include <cstdint>",
         "",
-        _fmt_array("BNY_Q0_RAD", "float", q0.astype(np.float32)),
+        "namespace bny::weights {",
         "",
-        _fmt_array("BNY_IN_SCALE_F32", "float", in_scale),
+        _fmt_array("kQ0Rad", "float", q0.astype(np.float32)),
+        "",
+        _fmt_array("kInScale", "float", in_scale),
+        "",
+        _fmt_array("kInOffset", "float", in_offset),
         "",
     ]
     layer_structs = []
@@ -197,25 +258,27 @@ def write_header(out_path, in_scale, q_layers, obs_dim, act_dim, q0):
         stride = (in_d + 15) // 16 * 16
         W_pad = np.zeros((out_d, stride), dtype=np.int8)
         W_pad[:, :in_d] = W_q
-        lines.append(_fmt_array(f"BNY_W{idx}_I8", "int8_t", W_pad, align=16))
-        lines.append(_fmt_array(f"BNY_S{idx}_F32", "float", scales))
-        lines.append(_fmt_array(f"BNY_B{idx}_F32", "float", b))
+        lines.append(_fmt_array(f"kW{idx}", "std::int8_t", W_pad, align=16))
+        lines.append(_fmt_array(f"kScale{idx}", "float", scales))
+        lines.append(_fmt_array(f"kBias{idx}", "float", b))
         lines.append("")
         layer_structs.append(
-            f"        {{{in_d}u, {out_d}u, BNY_W{idx}_I8, BNY_S{idx}_F32, BNY_B{idx}_F32, {stride}u}}"
+            f"        {{{in_d}u, {out_d}u, kW{idx}, kScale{idx}, kBias{idx}, {stride}u}}"
         )
 
     lines += [
-        "static const bny_policy_i8_t BNY_POLICY_I8 = {",
+        "inline constexpr PolicyNetwork kNetwork = {",
         f"    .num_layers = {len(q_layers)}u,",
         f"    .obs_dim = {obs_dim}u,",
         f"    .act_dim = {act_dim}u,",
-        "    .in_scale = BNY_IN_SCALE_F32,",
-        "    .layers = {",
+        "    .in_scale = kInScale,",
+        "    .in_offset = kInOffset,",
+        "    .layers = {{",
         ",\n".join(layer_structs),
-        "    },",
+        "    }},",
         "};",
-        "#endif",
+        "",
+        "} // namespace bny::weights",
         "",
     ]
     out = Path(out_path)
@@ -224,7 +287,7 @@ def write_header(out_path, in_scale, q_layers, obs_dim, act_dim, q0):
 
 
 def _log_export_summary(
-    onnx_path, layers, budget, max_diff, mean_diff, parity, sample_count, out_header
+    onnx_path, layers, budget, diffs, parity, sample_count, out_header
 ):
     parameters, multiply_accumulates, fp32_bytes, int8_bytes, estimated_scalar_ms = (
         budget
@@ -248,12 +311,14 @@ def _log_export_summary(
         "320MHz Budget : ~%.2f ms scalar worst-case (estimate) vs 20.0 ms (50 Hz) period",
         estimated_scalar_ms,
     )
-    log.info(
-        "Rollout Parity: max_abs_diff=%.5f, mean_abs_diff=%.5f (%s real obs)",
-        max_diff,
-        mean_diff,
-        sample_count,
-    )
+    for name, (max_diff, mean_diff) in diffs.items():
+        log.info(
+            "Rollout Parity: %s max_abs_diff=%.5f, mean_abs_diff=%.5f (%s real obs)",
+            name,
+            max_diff,
+            mean_diff,
+            sample_count,
+        )
     log.info(
         "MuJoCo Parity : %s",
         ", ".join(
@@ -270,17 +335,32 @@ def _log_export_summary(
 
 def export_esp32(onnx_path, out_header, episodes=5, dr_scale=0.0):
     layers = _extract_layers(onnx_path)
-    input_scale, quantized_layers = _quantize_factored(layers)
+    input_offset = _calibration_offset(onnx_path, dr_scale=dr_scale)
+    input_scale, quantized_layers = _quantize_factored(layers, input_offset)
     observation_dim = layers[0][0].shape[1]
     action_dim = layers[-1][0].shape[0]
 
     mujoco_parity, observation_samples = _eval_mujoco_parity(
-        onnx_path, input_scale, quantized_layers, episodes=episodes, dr_scale=dr_scale
+        onnx_path,
+        input_scale,
+        input_offset,
+        quantized_layers,
+        episodes=episodes,
+        dr_scale=dr_scale,
     )
     session = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
-    max_diff, mean_diff = _output_differences(
-        session, input_scale, quantized_layers, observation_samples
-    )
+    diffs = {
+        name: _output_differences(
+            session,
+            input_scale,
+            input_offset,
+            quantized_layers,
+            observation_samples,
+            pie=pie,
+        )
+        for name, pie in (("pie", True), ("weights-only", False))
+    }
+    max_diff, mean_diff = diffs["pie"]
     budget = _budget_estimate(layers, input_scale, quantized_layers)
     parameters, multiply_accumulates, fp32_bytes, int8_bytes, estimated_scalar_ms = (
         budget
@@ -288,14 +368,19 @@ def export_esp32(onnx_path, out_header, episodes=5, dr_scale=0.0):
 
     env = BunnyEnv(xml=HERE / "bunny.xml", seed=0, randomize=False, task="stand")
     write_header(
-        out_header, input_scale, quantized_layers, observation_dim, action_dim, env.q0
+        out_header,
+        input_scale,
+        input_offset,
+        quantized_layers,
+        observation_dim,
+        action_dim,
+        env.q0,
     )
     _log_export_summary(
         onnx_path,
         layers,
         budget,
-        max_diff,
-        mean_diff,
+        diffs,
         mujoco_parity,
         len(observation_samples),
         out_header,
@@ -323,7 +408,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("onnx", type=str)
     parser.add_argument(
-        "--out", type=str, default=str(HERE / "runs" / "bunny" / "bny_policy_weights.h")
+        "--out",
+        type=str,
+        default=str(HERE / "runs" / "bunny" / "bny_policy_weights.hpp"),
     )
     parser.add_argument("--episodes", type=int, default=5)
     parser.add_argument("--dr-scale", type=float, default=0.0)

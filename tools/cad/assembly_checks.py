@@ -28,7 +28,11 @@ sys.path.insert(0, str(ROOT / ".agents/skills/solidcraft-cad/scripts"))
 import verdict as V
 
 OVERLAP_MAX_MM3 = 1.0
-WARN_OVERLAPS: dict[tuple[str, str], str] = {}
+WARN_OVERLAPS: dict[tuple[str, str], str] = {
+    (f"{s}_{link}", f"{s}_P15_{cover}_cover"): "snap fit, leg_cover.grip"
+    for s in "lr"
+    for link, cover in (("P04_thigh", "thigh"), ("P05_shin", "shin"))
+}
 
 
 def cfg_get(cfg: dict, key: str):
@@ -353,6 +357,23 @@ def run_all_checks(
                 gate.append(verdict)
                 status = "OK" if verdict["status"] == V.PASS else verdict["status"]
                 note = f"  {verdict['detail']}" if verdict["detail"] else ""
+            elif vol > OVERLAP_MAX_MM3 and any(
+                n.endswith("_servo") for n in (name_a, name_b)
+            ):
+                # Without the local reference mesh the servo is a rough box: flag only.
+                boxed = min(len(mesh_a.faces), len(mesh_b.faces)) <= 12
+                status = V.WARN if boxed else V.FAIL
+                note = f"  ({odd} odd columns skipped)"
+                gate.append(
+                    V.verdict(
+                        f"overlap {name_a} x {name_b}",
+                        status,
+                        round(vol, 1),
+                        f"<= {OVERLAP_MAX_MM3} mm3",
+                        "assembly_checks column ray parity",
+                        note.strip(),
+                    )
+                )
             else:
                 status = "info" if vol > 1.0 else "clear"
                 note = f"  ({odd} odd columns skipped)" if odd else ""

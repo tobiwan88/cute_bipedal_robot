@@ -1,12 +1,25 @@
 {
  "part": "P07b_ear_bridge",
- "doc": "Flat-printed PETG ear-servo bridge (torso frame). Bolts from below through P07_stack_carrier outer deck holes at (-4, +-48.5, z = 48) into 2 x M3 heat-set inserts in LegL/LegR, rising over the ESP32-S31 to hold both DM-S0020 ear servos at y = +-28, z = 82.",
- "params": ["print.insert_hole_m3"],
+ "doc": "Flat-printed PETG ear-servo bridge (torso frame). Bolts from below through P07_stack_carrier outer deck holes at (-4, +-ears.bridge_leg_y, z = 48) into 2 x M3 heat-set inserts in LegL/LegR (clearing mainboard J_DISP overhang + cable by 10.5 mm per side), rising over the ESP32-S31 to hold both DM-S0020 ear servos in dedicated pockets with mounting-ear screw holes at y = +-ears.y_offset, z = 82.",
+ "params": ["print.insert_hole_m3", "print.clearance", "ears.bridge_leg_y", "ears.y_offset",
+            "ears.servo[0]", "ears.servo[1]", "ears.servo_ear_pitch", "ears.servo_screw_d"],
+ "derived": [
+  ["bar_w", "2 * (ears_bridge_leg_y + 4.0 mm)", "top bar span (y)"],
+  ["pkt_x", "ears_servo_1 + 2 * print_clearance", "DM-S0020 pocket depth (x)"],
+  ["pkt_y", "ears_servo_0 + 2 * print_clearance", "DM-S0020 pocket length (y)"],
+  ["ear_hp", "ears_servo_ear_pitch / 2", "DM-S0020 mounting-ear screw half-pitch (y)"]
+ ],
  "steps": [
-  {"command": "solid.box", "params": {"length": "18 mm", "width": "103 mm", "height": "4 mm", "center": ["-4 mm", 0, "80 mm"], "operation": "new", "body_name": "Part", "name": "TopBar"}},
-  {"command": "solid.box", "params": {"length": "18 mm", "width": "6 mm", "height": "34 mm", "center": ["-4 mm", "48.5 mm", "65 mm"], "operation": "join", "targets": ["Part"], "name": "LegL"}},
-  {"command": "solid.box", "params": {"length": "18 mm", "width": "6 mm", "height": "34 mm", "center": ["-4 mm", "-48.5 mm", "65 mm"], "operation": "join", "targets": ["Part"], "name": "LegR"}},
-  {"command": "solid.cylinder", "params": {"diameter": "print_insert_hole_m3", "height": "9 mm", "base": ["-4 mm", "48.5 mm", "47 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "MountInsertL"}},
-  {"command": "solid.cylinder", "params": {"diameter": "print_insert_hole_m3", "height": "9 mm", "base": ["-4 mm", "-48.5 mm", "47 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "MountInsertR"}}
+  {"command": "solid.box", "params": {"length": "18 mm", "width": "bar_w", "height": "4 mm", "center": ["-4 mm", 0, "80 mm"], "operation": "new", "body_name": "Part", "name": "TopBar"}},
+  {"command": "solid.box", "params": {"length": "18 mm", "width": "8 mm", "height": "34 mm", "center": ["-4 mm", "ears_bridge_leg_y", "65 mm"], "operation": "join", "targets": ["Part"], "name": "LegL"}},
+  {"command": "solid.box", "params": {"length": "18 mm", "width": "8 mm", "height": "34 mm", "center": ["-4 mm", "-ears_bridge_leg_y", "65 mm"], "operation": "join", "targets": ["Part"], "name": "LegR"}},
+  {"command": "solid.cylinder", "params": {"diameter": "print_insert_hole_m3", "height": "9 mm", "base": ["-4 mm", "ears_bridge_leg_y", "47 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "MountInsertL"}},
+  {"command": "solid.cylinder", "params": {"diameter": "print_insert_hole_m3", "height": "9 mm", "base": ["-4 mm", "-ears_bridge_leg_y", "47 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "MountInsertR"}},
+  {"command": "solid.box", "params": {"length": "pkt_x", "width": "pkt_y", "height": "8 mm", "center": ["-4 mm", "ears_y_offset", "80 mm"], "operation": "cut", "targets": ["Part"], "name": "EarServoPocketL"}},
+  {"command": "solid.box", "params": {"length": "pkt_x", "width": "pkt_y", "height": "8 mm", "center": ["-4 mm", "-ears_y_offset", "80 mm"], "operation": "cut", "targets": ["Part"], "name": "EarServoPocketR"}},
+  {"command": "solid.cylinder", "params": {"diameter": "ears_servo_screw_d", "height": "8 mm", "base": ["-4 mm", "ears_y_offset + ear_hp", "76 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "EarScrewLO"}},
+  {"command": "solid.cylinder", "params": {"diameter": "ears_servo_screw_d", "height": "8 mm", "base": ["-4 mm", "ears_y_offset - ear_hp", "76 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "EarScrewLI"}},
+  {"command": "solid.cylinder", "params": {"diameter": "ears_servo_screw_d", "height": "8 mm", "base": ["-4 mm", "-ears_y_offset - ear_hp", "76 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "EarScrewRO"}},
+  {"command": "solid.cylinder", "params": {"diameter": "ears_servo_screw_d", "height": "8 mm", "base": ["-4 mm", "-ears_y_offset + ear_hp", "76 mm"], "axis": [0, 0, 1], "operation": "cut", "targets": ["Part"], "name": "EarScrewRI"}}
  ]
 }

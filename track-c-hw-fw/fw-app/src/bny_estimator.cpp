@@ -1,6 +1,7 @@
 #include "bny_estimator.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 
 namespace bny {
 namespace {
@@ -15,26 +16,26 @@ float norm(const Vec3& v) {
 
 } // namespace
 
-void est_init(Estimator& est, const Acceleration& acc_m_s2) {
+void GravityEstimator::init(const Acceleration& acc_m_s2) {
     const float n = norm(acc_m_s2.value);
     if (!(n > kEps)) { // zero, tiny, or NaN accel: keep placeholder, stay uninitialized
-        est.gravity_direction = GravityDirection{Vec3{0.0f, 0.0f, -1.0f}};
-        est.initialized = false;
+        gravity_ = GravityDirection{Vec3{0.0f, 0.0f, -1.0f}};
+        initialized_ = false;
         return;
     }
     const float inv = -1.0f / n; // sim convention: negated specific force
-    est.gravity_direction = GravityDirection{Vec3{acc_m_s2[0] * inv, acc_m_s2[1] * inv, acc_m_s2[2] * inv}};
-    est.initialized = true;
+    gravity_ = GravityDirection{Vec3{acc_m_s2[0] * inv, acc_m_s2[1] * inv, acc_m_s2[2] * inv}};
+    initialized_ = true;
 }
 
-void est_update(Estimator& est, const Acceleration& acc_m_s2, const AngularVelocity& gyro_rad_s, Seconds dt_s) {
+void GravityEstimator::update(const Acceleration& acc_m_s2, const AngularVelocity& gyro_rad_s, Seconds dt_s) {
     if (!(dt_s.value > 0.0f)) return; // dt <= 0 (or NaN): no-op
-    if (!est.initialized) {
-        est_init(est, acc_m_s2);
+    if (!initialized_) {
+        init(acc_m_s2);
         return;
     }
 
-    Vec3 g = est.gravity_direction.value;
+    Vec3 g = gravity_.value;
 
     // Predict: rotate g by the rotation vector v = -gyro*dt (Rodrigues). Body-frame gyro omega gives
     // dg/dt = -omega x g, i.e. g_new = Exp(-omega*dt) @ g_old.
@@ -45,21 +46,21 @@ void est_update(Estimator& est, const Acceleration& acc_m_s2, const AngularVeloc
         const float c = std::cos(angle), s = std::sin(angle);
         const Vec3 cross{k[1] * g[2] - k[2] * g[1], k[2] * g[0] - k[0] * g[2], k[0] * g[1] - k[1] * g[0]};
         const float dot = k[0] * g[0] + k[1] * g[1] + k[2] * g[2];
-        for (size_t i = 0; i < 3; ++i)
+        for (std::size_t i = 0; i < 3; ++i)
             g[i] = g[i] * c + cross[i] * s + k[i] * dot * (1.0f - c);
     }
 
-    // Correct toward the accelerometer direction (negated, as in est_init).
+    // Correct toward the accelerometer direction (negated, as in init).
     const float an = norm(acc_m_s2.value);
     if (an > kEps) {
-        const float gain = std::clamp(1.0f - std::exp(-dt_s.value / kEstTau.value), 0.0f, 1.0f);
-        for (size_t i = 0; i < 3; ++i)
+        const float gain = std::clamp(1.0f - std::exp(-dt_s.value / kEstimatorTau.value), 0.0f, 1.0f);
+        for (std::size_t i = 0; i < 3; ++i)
             g[i] += gain * (-acc_m_s2[i] / an - g[i]);
     }
 
     const float n = norm(g);
     if (n > kEps) { // degenerate norm: keep the previous estimate
-        est.gravity_direction = GravityDirection{Vec3{g[0] / n, g[1] / n, g[2] / n}};
+        gravity_ = GravityDirection{Vec3{g[0] / n, g[1] / n, g[2] / n}};
     }
 }
 

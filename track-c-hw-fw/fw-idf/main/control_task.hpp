@@ -1,28 +1,27 @@
 #pragma once
 // 50 Hz loop around bny::Controller: estimate + command in, telemetry out. Compute only: no servo writes
 // (hardware gate, SERVO_EN stays low).
-#include "bny_cmd.hpp"
+#include "bny_command.hpp"
 #include "bny_controller.hpp"
+#include "diagnostics_task.hpp"
+#include "immovable.hpp"
 #include "shared_state.hpp"
 #include "telemetry_sink.hpp"
 
 namespace bnyfw {
 
-class CtrlTask {
+class ControlTask : private Immovable {
    public:
-    CtrlTask(bny::CmdState& cmd, SharedState& shared, TelemetrySink& telem);
-    CtrlTask(const CtrlTask&) = delete;
-    CtrlTask(CtrlTask&&) = delete;
-    CtrlTask& operator=(const CtrlTask&) = delete;
-    CtrlTask& operator=(CtrlTask&&) = delete;
+    ControlTask(bny::CommandState& cmd, SharedState& shared, TelemetrySink& telemetry, DiagnosticsTask& diagnostics);
 
     void start(); // core 1, priority 5
     void run();
 
    private:
-    bny::CmdState& cmd_;
+    bny::CommandState& command_;
     SharedState& shared_;
-    TelemetrySink& telem_;
+    TelemetrySink& telemetry_;
+    DiagnosticsTask& diagnostics_;
     bny::Controller controller_;
 };
 

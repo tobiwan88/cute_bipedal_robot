@@ -1,24 +1,24 @@
 #include "weights.hpp"
 
 #ifdef BNY_HAS_WEIGHTS
-#include "bny_policy_weights.h"
+#include "bny_policy_weights.hpp"
 #endif
 
 namespace bnyfw {
 
-const bny_policy_i8_t* bny_weights_i8() {
+std::optional<bny::PolicyNetwork> policy_network() {
 #ifdef BNY_HAS_WEIGHTS
-    return &BNY_POLICY_I8;
+    return bny::weights::kNetwork;
 #else
-    return nullptr;
+    return std::nullopt;
 #endif
 }
 
-const float* bny_weights_q0() {
+std::optional<bny::PolicyJointRadians> neutral_pose_radians() {
 #ifdef BNY_HAS_WEIGHTS
-    return BNY_Q0_RAD;
+    return std::to_array(bny::weights::kQ0Rad);
 #else
-    return nullptr;
+    return std::nullopt;
 #endif
 }
 

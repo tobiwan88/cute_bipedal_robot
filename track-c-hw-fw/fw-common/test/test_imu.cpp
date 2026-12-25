@@ -31,6 +31,10 @@ struct FakeSpiBus {
                 regs[addr] = std::to_integer<std::uint8_t>(tx[i]);
             }
         }
+        if (is_read && reg == 0x1e) {
+            assert(tx.size() == 17);
+            regs[0x1e] &= ~0x03u;
+        }
         return {};
     }
 };
@@ -62,8 +66,8 @@ int main() {
     assert(id && *id == 0x70);
 
     assert(lsm.init());
-    assert(bus.regs[static_cast<std::size_t>(LsmReg::Ctrl1)] == kLsmCtrl1AccelCfg);
-    assert(bus.regs[static_cast<std::size_t>(LsmReg::Ctrl2)] == kLsmCtrl2GyroCfg);
+    assert(bus.regs[static_cast<std::size_t>(LsmReg::Ctrl1)] == 0x09);
+    assert(bus.regs[static_cast<std::size_t>(LsmReg::Ctrl2)] == 0x09);
 
     bus.regs[static_cast<std::size_t>(LsmReg::WhoAmI)] = 0x00; // wrong part / dead board
     auto bad_init = lsm.init();
@@ -71,6 +75,17 @@ int main() {
     bus.regs[static_cast<std::size_t>(LsmReg::WhoAmI)] = kLsmWhoAmIId;
     assert(lsm.init());
 
+    assert(bus.regs[0x12] == 0x44 && bus.regs[0x0D] == 0x03 && bus.regs[0x15] == 0x01 && bus.regs[0x17] == 0);
+    for (const int flag_bits : {0, 1, 2, 4}) {
+        const auto flags = static_cast<std::uint8_t>(flag_bits);
+        bus.regs[0x1e] = flags;
+        const auto pending = lsm.read();
+        assert(!pending && pending.error().kind == BusError::NotReady);
+    }
+    bus.regs[0x1e] = 0xff;
+    const auto invalid = lsm.read();
+    assert(!invalid && invalid.error().kind == BusError::BadHeader);
+    bus.regs[0x1e] = 0x07;
     auto sample = lsm.read();
     assert(sample);
     /* expected by hand: accel raw * 61 ug/LSB * 9.80665 m/s^2 per g */
@@ -82,6 +97,9 @@ int main() {
     assert(feq(sample->angular_velocity[1], -2000.0f * 8.75e-3f * 0.01745329252f));
     assert(feq(sample->angular_velocity[2], 250.0f * 8.75e-3f * 0.01745329252f));
 
+    const auto stale = lsm.read();
+    assert(!stale && stale.error().kind == BusError::NotReady);
+    bus.regs[0x1e] = 3;
     bus.short_transfer = true;
     auto bad = lsm.read();
     assert(!bad && bad.error().kind == BusError::ShortTransfer);

@@ -232,6 +232,11 @@ class AssemblyBuilder:
         assert worldbody is not None
         floor = worldbody.find("geom")
         assert floor is not None
+        # Parked simulation obstacles coincide below the floor. They are not
+        # components of the robot and would produce spurious overlap reports.
+        for geom in worldbody.findall("geom"):
+            if geom.get("name", "").startswith("obs_"):
+                geom.set("group", "3")
         floor.set("material", "grid")
         floor.attrib.pop("rgba", None)
 
@@ -280,6 +285,36 @@ class AssemblyBuilder:
             attrs["xyaxes"] = xyaxes
         ET.SubElement(self.bodies[body], "geom", attrs)
         self.placements[geom_name] = (body, np.array(pos_mm, float), mirror)
+
+    def add_servo(
+        self,
+        body: str,
+        geom_name: str,
+        pos_mm: list[float],
+        fallback_centre_mm: list[float],
+        fallback_size_mm: list[float],
+        mirror: bool = False,
+        xyaxes: str | None = None,
+    ) -> None:
+        if "servos" not in self.active or body not in self.bodies:
+            return
+        mesh_name = self._ensure_mesh_asset("ST3215_servo", mirror)
+        if mesh_name is None:
+            self.add_box(
+                body, geom_name, fallback_centre_mm, fallback_size_mm, "servo", "servos"
+            )
+            return
+        attrs = {
+            "class": "cad",
+            "name": geom_name,
+            "type": "mesh",
+            "mesh": mesh_name,
+            "pos": fmt_vec(*[mm_to_m(v) for v in pos_mm]),
+            "rgba": self.rgba.get("servo", "0.14 0.14 0.16 1"),
+        }
+        if xyaxes:
+            attrs["xyaxes"] = xyaxes
+        ET.SubElement(self.bodies[body], "geom", attrs)
 
     def add_box(
         self,
@@ -342,7 +377,8 @@ class AssemblyBuilder:
         plate_t = pelvis["thickness"]
         half_hip = legs["hip_spacing"] / 2.0
         body_len, body_wid, _ = servo["body"]
-        main_h, axis_off = servo["main_body_height"], servo["axis_from_shaft_end"]
+        main_h = servo["main_body_height"]
+        axis_off = servo["axis_from_shaft_end"]
         cap_z = main_h + prt["clearance"]
         servo_xc, servo_xl = span(-(body_len - axis_off), axis_off)
 
@@ -361,13 +397,13 @@ class AssemblyBuilder:
                 [0, side * half_hip, cap_z],
                 mirror=side < 0,
             )
-            self.add_box(
+            self.add_servo(
                 "torso",
                 f"{prefix}_yaw_servo",
+                [0, side * half_hip, servo["measured"]["mount_land_span"] / 2.0],
                 [servo_xc, side * half_hip, main_h / 2.0],
                 [servo_xl, body_wid, main_h],
-                "servo",
-                "servos",
+                xyaxes="0 1 0 0 0 -1",
             )
 
         bat_l, bat_w, bat_h = ph["battery"]
@@ -375,7 +411,7 @@ class AssemblyBuilder:
         self.add_box(
             "torso",
             "battery",
-            [-5.0, 0, bat_h / 2.0 + 2.0],
+            [0, 0, bat_h / 2.0],
             [min(bat_l, bay[0]), min(bat_w, bay[1]), bat_h],
             "battery",
             "battery",
@@ -391,12 +427,13 @@ class AssemblyBuilder:
             "mainboard",
         )
 
-        face_t = ph.get("face_board_thickness", 6.0)
+        shell, lcd = self.cfg["shell"], self.cfg["display"]
+        glass = shell["depth_x"] / 2 - shell["visor_lip"] - lcd["gap"]
         self.add_box(
             "torso",
             "face_board",
-            [55.0 + face_t / 2.0, 0, 62.0],
-            [face_t, 60.0, 38.0],
+            [glass - lcd["depth"] / 2, lcd["mount_offset_y"], shell["visor_z"]],
+            [lcd["depth"], *lcd["size"]],
             "face",
             "face_board",
         )
@@ -413,7 +450,7 @@ class AssemblyBuilder:
             for side, prefix in ((1, "l"), (-1, "r")):
                 # P10_ear is built flat on XY (+Y = ear length, +Z = front); stand upright (+Z up, +X front) and tilt out
                 c, s = math.cos(side * tilt), math.sin(side * tilt)
-                xyaxes = fmt_vec(0.0, -c, s, 0.0, s, c)
+                xyaxes = fmt_vec(0.0, c, -s, 0.0, s, c)
                 self.add_mesh(
                     "torso",
                     f"{prefix}_P10_ear",
@@ -431,8 +468,8 @@ class AssemblyBuilder:
                 self.add_box(
                     "torso",
                     f"{prefix}_ear_servo",
-                    [-4.0, side * y_off, 92.0],
-                    sv,
+                    [-4.0, side * y_off, 86.0],
+                    [sv[1], sv[0], sv[2]],
                     "ear_servo",
                     "ear_servos",
                 )
@@ -440,19 +477,29 @@ class AssemblyBuilder:
             z_a = arms.get("z_mount", 22.0)
             fwd = math.radians(arms.get("rest_fwd_deg", 28.0))
             cf, sf = math.cos(fwd), math.sin(fwd)
+            half = arms["pin"]["thickness"] / 2
             for side, prefix in ((1, "l"), (-1, "r")):
                 # P12_arm is built flat on XY (-Y = paw down, +Z = outer dome); z_local must point outward (+Y left, -Y right)
-                xyaxes = (
-                    fmt_vec(-cf, 0.0, sf, sf, 0.0, cf)
-                    if side > 0
-                    else fmt_vec(cf, 0.0, -sf, sf, 0.0, cf)
-                )
+                along = fmt_vec(-side * cf, 0.0, side * sf)
+                xyaxes = f"{along} {fmt_vec(sf, 0.0, cf)}"
                 self.add_mesh(
                     "torso",
                     f"{prefix}_P12_arm",
                     "P12_arm",
                     [6.0, side * 89.0, z_a],
                     xyaxes=xyaxes,
+                )
+                # The pin's +Y is the head, pointing outward; its prongs spread along the arm's x.
+                self.add_mesh(
+                    "torso",
+                    f"{prefix}_P24_arm_pin",
+                    "P24_arm_pin",
+                    [
+                        6.0 + half * sf,
+                        side * (89.0 + arms["pin"]["seat"]),
+                        z_a + half * cf,
+                    ],
+                    xyaxes=f"{along} 0 {side} 0",
                 )
         if tail.get("enabled"):
             z_t = tail.get("z_mount", 24.0)
@@ -486,13 +533,13 @@ class AssemblyBuilder:
                 [0, 0, 0],
                 mirror=side < 0,
             )
-            self.add_box(
+            self.add_servo(
                 f"{prefix}_hip_yaw",
                 f"{prefix}_roll_servo",
+                [0, 0, -yaw_to_roll],
                 [0, roll_yc, -yaw_to_roll],
                 [main_h, roll_yl, body_wid],
-                "servo",
-                "servos",
+                xyaxes="0 0 -1 1 0 0" if side > 0 else "0 0 1 1 0 0",
             )
 
             self.add_mesh(
@@ -502,13 +549,14 @@ class AssemblyBuilder:
                 [0, 0, 0],
                 mirror=side < 0,
             )
-            self.add_box(
+            self.add_servo(
                 f"{prefix}_hip_roll",
                 f"{prefix}_pitch_servo",
+                [0, 0, -roll_to_pitch],
                 [servo_xc, 0, -roll_to_pitch],
                 [servo_xl, main_h, body_wid],
-                "servo",
-                "servos",
+                mirror=side < 0,
+                xyaxes="0 0 1 0 1 0",
             )
 
             self.add_mesh(
@@ -525,13 +573,13 @@ class AssemblyBuilder:
                 [0, 0, -legs["thigh"]],
                 mirror=mir,
             )
-            self.add_box(
+            self.add_servo(
                 f"{prefix}_thigh",
                 f"{prefix}_knee_servo",
+                [0, 0, -legs["thigh"]],
                 [0, 0, -legs["thigh"] + link_zc],
                 [body_wid, main_h, link_zl],
-                "servo",
-                "servos",
+                mirror=mir,
             )
             self.add_mesh(
                 f"{prefix}_shin",
@@ -547,13 +595,13 @@ class AssemblyBuilder:
                 [0, 0, -legs["shin"]],
                 mirror=mir,
             )
-            self.add_box(
+            self.add_servo(
                 f"{prefix}_shin",
                 f"{prefix}_ankle_servo",
+                [0, 0, -legs["shin"]],
                 [0, 0, -legs["shin"] + link_zc],
                 [body_wid, main_h, link_zl],
-                "servo",
-                "servos",
+                mirror=mir,
             )
             self.add_mesh(
                 f"{prefix}_foot",
@@ -586,12 +634,22 @@ def set_pose(model, data, cfg: dict, pose: str) -> None:
         ][2]
         for s in "lr"
     )
+    limits = cfg["joint_limits_deg"]
     neutral = cfg["legs"]["neutral_pose_deg"]
     scale = 0.0 if pose == "zero" else 2.0
-    for side in "lr":
-        for joint in ("hip_pitch", "knee", "ankle"):
+    for side, roll in (("l", limits["hip_roll"][0]), ("r", -limits["hip_roll"][1])):
+        angles = {j: scale * neutral[j] for j in ("hip_pitch", "knee", "ankle")}
+        if pose == "hip_limits":
+            # left leg fully in, right leg fully out: the parts are mirrored, one pose covers both ends
+            angles = {
+                "hip_roll": roll,
+                "hip_pitch": limits["hip_pitch"][1],
+                "knee": 0,
+                "ankle": 0,
+            }
+        for joint, deg in angles.items():
             jid = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, f"{side}_{joint}")
-            data.qpos[model.jnt_qposadr[jid]] = math.radians(scale * neutral[joint])
+            data.qpos[model.jnt_qposadr[jid]] = math.radians(deg)
     mujoco.mj_forward(model, data)
     low_z = min(
         data.site_xpos[
@@ -693,6 +751,23 @@ def export_glb(world_meshes: dict, out_path: Path) -> None:
     print(f"wrote {out_path.relative_to(ROOT)} ({mb:.1f} MB{note})")
 
 
+def export_manual_meshes(model, data, cfg: dict, out_dir: Path) -> None:
+    """Dump per-geom world STLs in zero + neutral pose for render_assembly_manual.py.
+
+    File stems are the MJCF geom names (e.g. l_P05_shin, mainboard); the Blender
+    manual renderer loads them as its mesh caches. Re-pose afterwards is the
+    caller's problem (main re-applies args.pose via set_pose before checks).
+    """
+    for pose in ("zero", "neutral"):
+        set_pose(model, data, cfg, pose)
+        meshes = extract_world_meshes(model, data)
+        pose_dir = out_dir / pose
+        pose_dir.mkdir(parents=True, exist_ok=True)
+        for name, (tm, _rgba) in meshes.items():
+            tm.export(pose_dir / f"{name}.stl")
+        print(f"wrote {len(meshes)} manual meshes ({pose}) to {pose_dir}")
+
+
 def parse_args() -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument(
@@ -716,7 +791,11 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="interactive viewer (macOS: run with mjpython)",
     )
-    ap.add_argument("--pose", choices=("neutral", "zero", "crouch"), default="neutral")
+    ap.add_argument(
+        "--pose",
+        choices=("neutral", "zero", "crouch", "hip_limits"),
+        default="neutral",
+    )
     ap.add_argument(
         "--mirror-right-leg",
         action="store_true",
@@ -737,6 +816,13 @@ def parse_args() -> argparse.Namespace:
         help="PNG output dir (default track-a-cad/out/renders)",
     )
     ap.add_argument("--png-prefix", default="assembly", help="PNG filename prefix")
+    ap.add_argument(
+        "--manual-meshes",
+        type=Path,
+        default=None,
+        help="also dump per-geom world STLs for the assembly manual renders "
+        "(<DIR>/zero/*.stl and <DIR>/neutral/*.stl, consumed by render_assembly_manual.py)",
+    )
     ap.add_argument(
         "--pitch", type=float, default=0.5, help="grid pitch (mm) for overlap checks"
     )
@@ -777,6 +863,10 @@ def main() -> int:
     model = mujoco.MjModel.from_xml_path(str(XML_OUT))
     data = mujoco.MjData(model)
     set_pose(model, data, cfg, args.pose)
+
+    if args.manual_meshes:
+        export_manual_meshes(model, data, cfg, args.manual_meshes)
+        set_pose(model, data, cfg, args.pose)
 
     if args.view:
         import mujoco.viewer

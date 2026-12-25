@@ -1,13 +1,15 @@
 // Composition root. Service objects are namespace-scope statics: created once, never moved.
 // Motion stays disabled until the engineer gives the go (AGENTS.md): SERVO_EN is driven low first and no task writes a servo.
-#include "ble_service.hpp"
-#include "bny_cmd.hpp"
+#include "ble_task.hpp"
+#include "bny_command.hpp"
 #include "board.hpp"
-#include "bus_service.hpp"
+#include "bus_task.hpp"
 #include "control_task.hpp"
+#include "diagnostics_task.hpp"
+#include "esp_check.h"
 #include "esp_err.h"
 #include "esp_log.h"
-#include "face_service.hpp"
+#include "face_task.hpp"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "imu_task.hpp"
@@ -23,42 +25,56 @@
 #include "boot_bench.hpp"
 #endif
 
-static const char* TAG = "main";
+namespace {
 
-static bny::CmdState g_cmd;
-static bnyfw::SharedState g_shared;
-static bnyfw::Board g_board;
-static bnyfw::BleService g_ble(g_cmd, g_shared);
-static bnyfw::FaceDisplay g_face(g_cmd);
-static bnyfw::ImuTask g_imu(g_shared, g_board);
-static bnyfw::InaTask g_ina(g_shared, g_board);
-static bnyfw::BusService g_bus(g_shared, g_board);
-static bnyfw::CtrlTask g_ctrl(g_cmd, g_shared, g_ble);
+constexpr const char* kTag = "main";
+
+bny::CommandState g_command;
+bnyfw::SharedState g_shared;
+bnyfw::Board g_board;
+bnyfw::BleTask g_ble(g_command, g_shared);
+bnyfw::FaceTask g_face(g_command);
+bnyfw::DiagnosticsTask g_diagnostics;
+bnyfw::ImuTask g_imu(g_shared, g_board, g_diagnostics);
+bnyfw::InaTask g_ina(g_shared, g_board);
+bnyfw::BusTask g_bus(g_shared, g_board);
+bnyfw::ControlTask g_control(g_command, g_shared, g_ble, g_diagnostics);
+
+esp_err_t start_ble() {
+    esp_err_t nvs = nvs_flash_init();
+    if (nvs == ESP_ERR_NVS_NO_FREE_PAGES || nvs == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        ESP_RETURN_ON_ERROR(nvs_flash_erase(), kTag, "nvs erase");
+        nvs = nvs_flash_init();
+    }
+    ESP_RETURN_ON_ERROR(nvs, kTag, "nvs init");
+    ESP_RETURN_ON_ERROR(nimble_port_init(), kTag, "nimble init");
+    ble_svc_gap_init();
+    ble_svc_gatt_init();
+    ESP_RETURN_ON_FALSE(g_ble.register_gatt(), ESP_FAIL, kTag, "GATT registration"); // before nimble_port_freertos_init
+    nimble_port_freertos_init(&bnyfw::BleTask::host_task);
+    return ESP_OK;
+}
+
+} // namespace
 
 extern "C" void app_main(void) {
-    g_board.init_servo_en(); // rail stays off through boot
-    g_face.init_display();
-    g_board.init_ears();
-    // Core 1: imu (prio 6), ctrl (5). Core 0: face (4), ina and bus (3), plus this task and the NimBLE host.
+    // The rail stays off through boot (external pull-down) even when its pin fails to configure.
+    if (const esp_err_t rc = g_board.init_servo_en(); rc != ESP_OK) ESP_LOGE(kTag, "SERVO_EN: %s", esp_err_to_name(rc));
+    (void)g_face.init_display(); // logs its own failure
+    if (const esp_err_t rc = g_board.init_gpio_isr_service(); rc != ESP_OK)
+        ESP_LOGE(kTag, "GPIO ISR service: %s", esp_err_to_name(rc));
+    if (const esp_err_t rc = g_board.init_ears(); rc != ESP_OK) ESP_LOGE(kTag, "ears: %s", esp_err_to_name(rc));
 #ifdef CONFIG_BNY_BOOT_BENCH
     bnyfw::boot_bench_start();
 #endif
+    g_diagnostics.start();
     g_face.start();
+    g_ble.start();
     g_imu.start();
     g_ina.start();
     g_bus.start();
-    g_ctrl.start();
+    g_control.start();
 
-    esp_err_t nv = nvs_flash_init();
-    if (nv == ESP_ERR_NVS_NO_FREE_PAGES || nv == ESP_ERR_NVS_NEW_VERSION_FOUND) {
-        ESP_ERROR_CHECK(nvs_flash_erase());
-        nv = nvs_flash_init();
-    }
-    ESP_ERROR_CHECK(nv);
-    ESP_ERROR_CHECK(nimble_port_init());
-    ble_svc_gap_init();
-    ble_svc_gatt_init();
-    g_ble.register_gatt(); // must precede nimble_port_freertos_init
-    nimble_port_freertos_init(&bnyfw::BleService::host_task);
-    ESP_LOGI(TAG, "boot done (motion disabled, hardware gate)");
+    if (const esp_err_t rc = start_ble(); rc != ESP_OK) ESP_LOGE(kTag, "BLE unavailable: %s", esp_err_to_name(rc));
+    ESP_LOGI(kTag, "boot done (motion disabled, hardware gate)");
 }

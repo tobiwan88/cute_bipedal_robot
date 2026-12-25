@@ -29,6 +29,8 @@ limits = ", ".join(
 )
 neutral_leg = [0.0, 0.0, neutral["hip_pitch"], neutral["knee"], neutral["ankle"]]
 neutral_pose = ", ".join(f"{v:g} * deg" for v in neutral_leg * 2)
+shell_r, shell_g, shell_b = (round(c * 255) for c in b["cmf"]["head"])
+shell_565 = (shell_r >> 3) << 11 | (shell_g >> 2) << 5 | shell_b >> 3
 action_scale = ", ".join(f"{v:g}f" for v in policy["action_scale_rad"] * 2)
 
 
@@ -48,6 +50,7 @@ lines = [
     "namespace bny::cfg {",
     "inline constexpr float deg = 3.141592653589793f / 180.0f;",
     f"inline constexpr int kImuHz = {b['rates_hz']['imu']};",
+    f"inline constexpr int kDefaultHistoryLength = {policy['history']};",
     f"inline constexpr int kPolicyHz = {b['rates_hz']['policy']};",
     f"inline constexpr uint32_t kCommandWatchdogTimeoutMilliseconds = {r['timing_ms']['cmd_watchdog']}u;",
     "// Policy action order: left leg then right leg, each hip_yaw, hip_roll, hip_pitch, knee, ankle.",
@@ -67,6 +70,7 @@ lines = [
     f"inline constexpr float kGaitBounceFrequencyHz = {gait['bounce_freq_hz']:g}f;",
     f"inline constexpr float kSquatHeightMetres = {policy['squat_height_m']:g}f; // cmd_dh obs, sim range -0.052..-0.015",
     f"inline constexpr float kBounceAmplitudeMetres = {policy['bounce_amplitude_m']:g}f; // cmd_bounce obs, sim range 0.025..0.032",
+    f"inline constexpr uint16_t kShellRgb565 = 0x{shell_565:04X}; // cmf.head, the cream of the shell",
     "}  // namespace bny::cfg",
 ]
 OUT.write_text("\n".join(lines) + "\n")

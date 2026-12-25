@@ -1,0 +1,93 @@
+{
+  "E01": {
+    "name": "ST3215 Servo 12 V",
+    "kind": "exact",
+    "description": "Serial bus servo, 30 kg cm, magnetic encoder",
+    "manufacturer": "Waveshare",
+    "mpn": "WS-22414",
+    "datasheet": "https://files.waveshare.com/upload/f/f4/ST3215_Servo_User_Manual.pdf",
+    "model": "https://files.waveshare.com/upload/5/59/ST3215-3D.zip",
+    "offers": [
+      {"supplier": "BerryBase", "sku": "WS-22414", "url": "https://www.berrybase.de/waveshare-serieller-bus-servo-st3215-30kg-cm-360-grad-magnetischer-encoder-12v", "pack_qty": 1, "price": "26.90", "currency": "EUR", "price_date": "2026-12-23"}
+    ],
+    "spare": 1,
+    "status": "open",
+    "note": "sold out at BerryBase on 2026-12-23"
+  },
+  "E02": {
+    "name": "ESP32-S31-DevKitC-3 N16R16",
+    "kind": "exact",
+    "description": "Controller and face MCU, welded headers",
+    "manufacturer": "Espressif",
+    "mpn": "ESP32-S31-DevKitC-3",
+    "offers": [
+      {"supplier": "AliExpress", "sku": "1005013391631527", "url": "https://de.aliexpress.com/item/1005013391631527.html", "pack_qty": 1, "price": "33.39", "currency": "EUR", "price_date": "2026-12-04"}
+    ]
+  },
+  "E03": {
+    "name": "IPS-Display 2,0″ ST7789V",
+    "kind": "exact",
+    "description": "240 x 320, SPI, 58 x 35 mm board",
+    "manufacturer": "Waveshare",
+    "mpn": "17344",
+    "datasheet": "https://files.waveshare.com/upload/b/b1/2inch_LCD_Module.pdf",
+    "model": "https://files.waveshare.com/wiki/2inch_LCD_Module/2inch_LCD_Module_3D_Drawing.zip",
+    "offers": [
+      {"supplier": "Waveshare", "sku": "17344", "url": "https://www.waveshare.com/2inch-lcd-module.htm", "pack_qty": 1, "price": "10.99", "currency": "USD", "price_date": "2026-12-23"}
+    ],
+    "note": "matches config display and J_DISP; replaces the SWIFT-LCD-20 listing with GH1.25"
+  },
+  "E04": {
+    "name": "DM-S0020 Ohrservo",
+    "kind": "exact",
+    "description": "Micro servo 2.1 g, PWM, 4-pack",
+    "mpn": "DM-S0020",
+    "offers": [
+      {"supplier": "AliExpress", "url": "https://de.aliexpress.com/w/wholesale-DM-S0020-micro-servo-2.1g.html", "pack_qty": 4, "price": "13.19", "currency": "EUR", "price_date": "2026-12-04"}
+    ],
+    "status": "open",
+    "note": "search link only; 5 V rating unverified"
+  },
+  "E05": {
+    "name": "LiPo 3S 2200 mAh 35C",
+    "kind": "exact",
+    "description": "Short pack, XT60",
+    "manufacturer": "OVONIC",
+    "offers": [
+      {"supplier": "Amazon.de", "sku": "B0C3B24HCZ", "url": "https://www.amazon.de/dp/B0C3B24HCZ", "pack_qty": 1, "price": "22.99", "currency": "EUR", "price_date": "2026-12-23"}
+    ],
+    "status": "open",
+    "note": "dimensions not on the page: check against the battery bay"
+  },
+  "E06": {
+    "name": "Mainboard-Platine mit SMD-Bestückung",
+    "kind": "exact",
+    "description": "60 x 90 mm, 2 assembled boards, including the SMD parts of A40",
+    "manufacturer": "JLCPCB",
+    "mpn": "bunny_mainboard Rev 2",
+    "offers": [
+      {"supplier": "JLCPCB", "url": "https://jlcpcb.com/", "pack_qty": 2, "price": "96.04", "currency": "EUR", "price_date": "2026-12-04"}
+    ],
+    "status": "open",
+    "note": "price estimated for the old 2-layer board: request a live 4-layer quote"
+  },
+  "E90": {
+    "name": "SWIFT-LCD-20 display",
+    "kind": "exact",
+    "description": "GH1.25 cable",
+    "manufacturer": "SWIFT",
+    "mpn": "SWIFT-LCD-20",
+    "offers": [
+      {"supplier": "AliExpress", "sku": "1005013435257624", "url": "https://de.aliexpress.com/item/1005013435257624.html", "pack_qty": 1, "price": "5.19", "currency": "EUR", "price_date": "2026-12-04"}
+    ],
+    "status": "unused",
+    "note": "connector does not match J_DISP, see E03"
+  },
+  "E91": {
+    "name": "FSR402 foot sensor set",
+    "kind": "exact",
+    "description": "4 sensors and ADS1115",
+    "status": "unused",
+    "note": "phase 2, issue #19"
+  }
+}

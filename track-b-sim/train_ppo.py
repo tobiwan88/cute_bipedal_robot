@@ -30,6 +30,7 @@ from export_onnx import export_mlp
 from terrain import TERRAIN_MODES
 from torch import nn
 from torch.distributions import Normal
+from walk_gen import POLICY
 
 HERE = Path(__file__).resolve().parent
 
@@ -118,7 +119,7 @@ class VecBunnyEnv:
         task,
         dr_scale,
         dr_mask=None,
-        history=3,
+        history=POLICY["history"],
         max_s=20.0,
         reward_config=None,
         terrain="flat",
@@ -739,7 +740,17 @@ def train(args):
 
 
 def main():
-    p = argparse.ArgumentParser()
+    p = argparse.ArgumentParser(
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""Suggested training stages (use --out runs/bunny throughout).
+Start with --task walk --dr-scale 0 --total-steps 1500000.
+For each remaining stage use --task all --resume runs/bunny/checkpoint.pt with
+  --dr-scale 0 --total-steps 1500000
+  --dr-scale 0.5 --total-steps 1000000
+  --dr-scale 1 --total-steps 1500000
+  --dr-mask latency,imu_mount,actuator_pd --lr 2e-4 --total-steps 800000
+  --lr 1.5e-4 --total-steps 1200000""",
+    )
     p.add_argument("--task", choices=TASKS, default="all")
     p.add_argument("--total-steps", type=int, default=400_000)
     p.add_argument("--num-envs", type=int, default=8)
@@ -756,7 +767,10 @@ def main():
         help="comma-separated DR axes (default: all)",
     )
     p.add_argument(
-        "--history", type=int, default=3, help="observation history stack length"
+        "--history",
+        type=int,
+        default=POLICY["history"],
+        help="observation history stack length",
     )
     p.add_argument(
         "--actor-hidden",

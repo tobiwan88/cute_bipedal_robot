@@ -1,10 +1,47 @@
 {
  "part": "P15_leg_cover",
- "doc": "Matte PLA snap-on rounded cream leg cover (44 x 60 x 52 mm, 1.2 mm wall solid.shell) for P04 thigh and P05 shin. Clears link corners and clevises; prints upright with zero supports.",
- "params": [],
+ "doc": "Matte PLA leg cover for P04 thigh and P05 shin, link frame. Slides over the clevis end; four ribs grip the clevis skirt and snap over its 45 deg detent ridge. Rear top edge beveled for hip pitch and knee range. Prints upright without support.",
+ "params": ["legs.thigh", "servo_sts3215.axis_from_shaft_end", "servo_sts3215.body[1]", "print.wall", "print.clearance",
+            "link.clevis_inner", "link.clevis_bridge_gap", "link.clevis_skirt",
+            "leg_cover.size[0]", "leg_cover.size[1]", "leg_cover.z[0]", "leg_cover.z[1]", "leg_cover.corner_r", "leg_cover.wall", "leg_cover.bevel_deg", "leg_cover.bevel_x",
+            "leg_cover.rib[0]", "leg_cover.rib[1]", "leg_cover.grip", "leg_cover.detent"],
+ "derived": [
+  ["hx", "leg_cover_size_0/2", "outer half depth (x)"],
+  ["hy", "leg_cover_size_1/2", "outer half width (y)"],
+  ["zm", "(leg_cover_z_0 + leg_cover_z_1)/2", "mid height"],
+  ["py1", "link_clevis_inner/2 + print_wall", "clevis plate outer face |y|"],
+  ["zdet", "legs_thigh - hypot(servo_axis_from_shaft_end, servo_body_1/2) - link_clevis_bridge_gap - print_wall - link_clevis_skirt/2", "detent ridge z, as in _link"],
+  ["yrib", "py1 - leg_cover_grip", "rib inner face |y|"],
+  ["gd", "leg_cover_detent + leg_cover_grip", "groove depth in the rib"]
+ ],
  "steps": [
-  {"command": "solid.box", "params": {"length": "44 mm", "width": "60 mm", "height": "52 mm", "center": [0, 0, "47 mm"], "operation": "new", "body_name": "Part", "name": "CoverOuter"}},
-  {"command": "solid.fillet", "params": {"body": "Part", "edges": [[22, 30, 47], [22, -30, 47], [-22, 30, 47], [-22, -30, 47]], "radius": "14 mm", "name": "CoverRound"}},
-  {"command": "solid.shell", "params": {"body": "Part", "faces": [[0, 0, 73], [0, 0, 21]], "thickness": "1.2 mm", "name": "CoverShell"}}
+  {"command": "solid.box", "params": {"length": "leg_cover_size_0", "width": "leg_cover_size_1", "height": "leg_cover_z_1 - leg_cover_z_0", "center": [0, 0, "zm"], "operation": "new", "body_name": "Part", "name": "CoverOuter"}},
+  {"command": "solid.fillet", "params": {"body": "Part", "edges": [["hx", "hy", "zm"], ["hx", "-hy", "zm"], ["-hx", "hy", "zm"], ["-hx", "-hy", "zm"]], "radius": "leg_cover_corner_r", "name": "CoverRound"}},
+  {"command": "solid.shell", "params": {"body": "Part", "faces": [[0, 0, "leg_cover_z_1"], [0, 0, "leg_cover_z_0"]], "thickness": "leg_cover_wall", "name": "CoverShell"}},
+  {"command": "sketch.create", "params": {"plane": {"origin": ["leg_cover_rib_1 - leg_cover_rib_0/2", 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, "name": "RibHornFSk"}},
+  {"command": "sketch.line", "params": {"closed": true, "points": [["(hy - leg_cover_wall/2)", "leg_cover_z_0"], ["yrib", "leg_cover_z_0"], ["yrib", "zdet - gd"], ["(yrib + gd)", "zdet"], ["yrib", "zdet + gd"], ["yrib", "leg_cover_z_1"], ["(hy - leg_cover_wall/2)", "leg_cover_z_1"]]}},
+  {"command": "sketch.finish", "params": {}},
+  {"command": "solid.extrude", "params": {"sketch": "RibHornFSk", "distance": "leg_cover_rib_0", "operation": "join", "targets": ["Part"], "name": "RibHornF"}},
+  {"command": "sketch.create", "params": {"plane": {"origin": ["-leg_cover_rib_1 - leg_cover_rib_0/2", 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, "name": "RibHornBSk"}},
+  {"command": "sketch.line", "params": {"closed": true, "points": [["(hy - leg_cover_wall/2)", "leg_cover_z_0"], ["yrib", "leg_cover_z_0"], ["yrib", "zdet - gd"], ["(yrib + gd)", "zdet"], ["yrib", "zdet + gd"], ["yrib", "leg_cover_z_1"], ["(hy - leg_cover_wall/2)", "leg_cover_z_1"]]}},
+  {"command": "sketch.finish", "params": {}},
+  {"command": "solid.extrude", "params": {"sketch": "RibHornBSk", "distance": "leg_cover_rib_0", "operation": "join", "targets": ["Part"], "name": "RibHornB"}},
+  {"command": "sketch.create", "params": {"plane": {"origin": ["leg_cover_rib_1 - leg_cover_rib_0/2", 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, "name": "RibIdlerFSk"}},
+  {"command": "sketch.line", "params": {"closed": true, "points": [["-(hy - leg_cover_wall/2)", "leg_cover_z_0"], ["-yrib", "leg_cover_z_0"], ["-yrib", "zdet - gd"], ["-(yrib + gd)", "zdet"], ["-yrib", "zdet + gd"], ["-yrib", "leg_cover_z_1"], ["-(hy - leg_cover_wall/2)", "leg_cover_z_1"]]}},
+  {"command": "sketch.finish", "params": {}},
+  {"command": "solid.extrude", "params": {"sketch": "RibIdlerFSk", "distance": "leg_cover_rib_0", "operation": "join", "targets": ["Part"], "name": "RibIdlerF"}},
+  {"command": "sketch.create", "params": {"plane": {"origin": ["-leg_cover_rib_1 - leg_cover_rib_0/2", 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, "name": "RibIdlerBSk"}},
+  {"command": "sketch.line", "params": {"closed": true, "points": [["-(hy - leg_cover_wall/2)", "leg_cover_z_0"], ["-yrib", "leg_cover_z_0"], ["-yrib", "zdet - gd"], ["-(yrib + gd)", "zdet"], ["-yrib", "zdet + gd"], ["-yrib", "leg_cover_z_1"], ["-(hy - leg_cover_wall/2)", "leg_cover_z_1"]]}},
+  {"command": "sketch.finish", "params": {}},
+  {"command": "solid.extrude", "params": {"sketch": "RibIdlerBSk", "distance": "leg_cover_rib_0", "operation": "join", "targets": ["Part"], "name": "RibIdlerB"}},
+  {"command": "sketch.create", "params": {"plane": {"origin": [0, 0, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, "name": "BevelSk"}},
+  {"command": "sketch.line", "params": {"closed": true, "points": [
+    ["leg_cover_bevel_x", "leg_cover_z_1"], ["-hx - 1 mm", "leg_cover_z_1 - (hx + 1 mm + leg_cover_bevel_x)*tan(leg_cover_bevel_deg)"], ["-hx - 1 mm", "leg_cover_z_1 + 1 mm"], ["leg_cover_bevel_x", "leg_cover_z_1 + 1 mm"]]}},
+  {"command": "sketch.finish", "params": {}},
+  {"command": "solid.extrude", "params": {"sketch": "BevelSk", "distance": "leg_cover_size_1 + 2 mm", "direction": "symmetric", "operation": "cut", "name": "RearBevel"}}
+ ],
+ "checks": [
+  {"name": "slides over the clevis (0.1 mm rib grip only)", "kind": "clear", "max_mm3": 60, "steps": [
+    {"command": "solid.box", "params": {"length": "32 mm", "width": "2*py1", "height": "120 mm", "center": [0, 0, "60 mm"], "operation": "cut", "targets": ["Part"]}}]}
  ]
 }

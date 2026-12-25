@@ -22,14 +22,23 @@ RUN_ABOVE_M_S = float(GAIT["run_above_m_s"])
 FOOT_LEN = CFG["foot"]["length"] / 1000.0  # m
 THIGH = 0.095  # m
 SHIN = 0.095  # m
-Z_WALK = 0.242  # m (bent-knee stance avoids knee=0 singularity & caps swing speed)
-DZ_WALK = 0.166  # m (exact Z_WALK - 0.076 m torso-to-sole stack, zero stance floor penetration)
+# m, torso origin to hip pitch axis plus ankle axis to sole
+FIXED_STACK = (
+    sum(
+        CFG["legs"][k]
+        for k in ("yaw_horn_above_roll", "roll_above_pitch", "ankle_height")
+    )
+    / 1000.0
+)
+NOMINAL_Z = FIXED_STACK + 0.179  # m
+DZ_WALK = 0.166  # m (bent-knee stance avoids knee=0 singularity & caps swing speed)
+Z_WALK = FIXED_STACK + DZ_WALK
 DS_RATIO = 0.06  # double-support fraction per cycle
 Z_CLEAR = 0.032  # m swing peak clearance (physical 4.9 rad/s speed envelope)
-Z_TURN = 0.244  # m nominal pelvis height during in-place pivot turn
 DZ_TURN = 0.168  # m
-Z_RUN = 0.244  # m nominal pelvis height during run
+Z_TURN = FIXED_STACK + DZ_TURN  # nominal pelvis height during in-place pivot turn
 DZ_RUN = 0.168  # m
+Z_RUN = FIXED_STACK + DZ_RUN  # nominal pelvis height during run
 
 
 def _schedule(gait, vx, vy):
@@ -123,7 +132,7 @@ def walk_reference(phase, vx, vy=0.0, wz=0.0, z_clear=Z_CLEAR):
 
 def squat_reference(cmd_dh, lean_scale=0.14):
     """Generate symmetric flat-sole 2-link IK target for squatting at height offset cmd_dh."""
-    dz = float(np.clip((0.255 + float(cmd_dh)) - 0.076, 0.112, 0.184))
+    dz = float(np.clip(NOMINAL_Z + float(cmd_dh) - FIXED_STACK, 0.112, 0.184))
     r = min(dz, THIGH + SHIN - 0.004)
     knee = 2.0 * math.acos(min(1.0, max(-1.0, r / (2.0 * THIGH))))
     lean = float(lean_scale) * float(np.clip(abs(cmd_dh) / 0.064, 0.0, 1.0))

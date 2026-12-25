@@ -1,20 +1,18 @@
 #!/usr/bin/env python3
 """Generate bny_face_assets_gen.hpp (RGB565 face parts) for the display renderer.
 
-Assets are composed from parts, not whole faces: one blank head plus eyes
-(open/half/closed/happy), nose, mouths (w / open) and blush. Parts come from
-assets/face/sheet_parts.png (dark background, keyed to alpha); happy eyes and
-the open mouth come from sheet_happy.png cell 1 (cream head background, keyed
-by a feature mask). Placements and sizes are measured from assembled reference
-cells (sheet_wink_1, sheet_sleep_3/4, sheet_happy_1) as fractions of the head
-box, then scaled to the canonical head sprite. Also writes review PNGs
-(split crops, parts, composed 320x240 frames) to assets/face/out/ (gitignored). Source sheets (`sheet_parts.png`,
-`sheet_wink/happy/sleep.png`, 4x2 grids on `#101014`) are the only hand-owned inputs;
-re-pick a reference cell in `ref_parts()` if a placement reads wrong on the panel.
+The panel shows eyes and a mouth on the shell cream, so the lit screen reads as part of the
+shell. Parts come from assets/face/sheet_parts.png (dark background, keyed to alpha); happy
+eyes and the open mouth come from sheet_happy.png cell 1 (cream background, keyed by a
+feature mask). Placements are measured from assembled reference cells (sheet_wink_1,
+sheet_sleep_3/4, sheet_happy_1) as fractions of the head box, then enlarged about the
+screen centre. Also writes review PNGs (split crops, parts, composed 320x240 frames) to
+assets/face/out/ (gitignored). The source sheets are the only hand-owned inputs.
 Pillow only; connected components are a small two-pass union-find below.
 """
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -30,9 +28,14 @@ RESAMPLE = Image.Resampling.LANCZOS
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE / "assets" / "face"
 OUT_H = HERE / "include" / "bny_face_assets_gen.hpp"
-BOX = (296, 216)  # head fit box inside the 320x240 frame
-BG = (16, 16, 20)  # sheet background; quantizes to the renderer's bg 0x1082
 FRAME = (320, 240)
+CMF = json.loads((HERE.parents[1] / "config/bunny.json").read_text())["cmf"]
+BG = tuple(round(c * 255) for c in CMF["head"])
+HEAD = (240, 216)  # reference head size the placements are measured in
+CENTRE = (120, 122)  # point of the reference head that sits at the screen centre
+ZOOM = 1.35
+MARGIN = 12  # px the shell opening may cover, plus the largest look shift
+NOSE_SHARE = 0.34  # top part of the open-mouth crop that shows the nose
 THRESH = 40  # max-channel above this counts as head (bg max is 20)
 
 
@@ -225,13 +228,17 @@ def prep_part(rgba, tw, th):
     return vals, pixels(alpha), rgba.resize((tw, th), RESAMPLE)
 
 
-def placement(box, ref_w, ref_h, head_w, head_h):
-    """Reference bbox -> (x, y, w, h) relative to the canonical head sprite."""
-    tw = max(2, round((box[2] - box[0]) / ref_w * head_w))
-    th = max(2, round((box[3] - box[1]) / ref_h * head_h))
-    cx = (box[0] + box[2]) / 2 / ref_w * head_w
-    cy = (box[1] + box[3]) / 2 / ref_h * head_h
-    return (round(cx - tw / 2), round(cy - th / 2), tw, th)
+def placement(name, box, ref_w, ref_h):
+    """Reference bbox -> (x, y, w, h) in the frame."""
+    sx, sy = HEAD[0] / ref_w * ZOOM, HEAD[1] / ref_h * ZOOM
+    tw = max(2, round((box[2] - box[0]) * sx))
+    th = max(2, round((box[3] - box[1]) * sy))
+    cx = FRAME[0] / 2 + (box[0] + box[2]) / 2 * sx - CENTRE[0] * ZOOM
+    cy = FRAME[1] / 2 + (box[1] + box[3]) / 2 * sy - CENTRE[1] * ZOOM
+    x, y = round(cx - tw / 2), round(cy - th / 2)
+    if min(x, y) < MARGIN or x + tw > FRAME[0] - MARGIN or y + th > FRAME[1] - MARGIN:
+        raise SystemExit(f"{name}: {(x, y, tw, th)} leaves the visible screen")
+    return (x, y, tw, th)
 
 
 def pick(cs, n, what):
@@ -270,21 +277,6 @@ def ref_parts(sheets):
             "area": 10**9,
         }
     ]
-    pink = [c for c in comps(mask_pink(wink), wink) if c["area"] > 30]
-    refs["nose"] = pick(
-        [c for c in pink if W * 0.4 < c["cx"] < W * 0.6 and c["cy"] < H * 0.68],
-        1,
-        "nose",
-    )
-    refs["blush"] = pick(
-        [
-            c
-            for c in pink
-            if c["cy"] > H * 0.6 and (c["cx"] < W * 0.35 or c["cx"] > W * 0.65)
-        ],
-        2,
-        "blush",
-    )
     for name, cell, want in [("eye_half", 3, 2), ("eye_closed", 4, 2)]:
         crop = sheets["sheet_sleep.png"][cell]
         _cw, ch = crop.size
@@ -308,6 +300,8 @@ def ref_parts(sheets):
         1,
         "open mouth",
     )
+    x0, y0, x1, y1 = refs["mouth_open"][0]["box"]
+    refs["mouth_open"][0]["box"] = (x0, y0 + round((y1 - y0) * NOSE_SHARE), x1, y1)
     return refs
 
 
@@ -315,18 +309,12 @@ def sheet_parts(im):
     """Named part crops (RGBA, dark-keyed) from sheet_parts.png."""
     W, _H = im.size
     cs = [c for c in comps(mask_dark(im), im) if c["area"] >= 60]
-    head_c = cs[0]
-    rest = cs[1:]
+    rest = cs[1:]  # the largest one is the blank head
 
     def is_pink(c):
         r, g, _ = c["mean"]
         return r > 150 and r - g > 40
 
-    pink = [c for c in rest if is_pink(c)]
-    if len(pink) != 3:
-        raise SystemExit(f"parts sheet: expected 3 pink parts, got {len(pink)}")
-    nose_c = min(pink, key=lambda c: c["cy"])
-    blush_cs = sorted((c for c in pink if c is not nose_c), key=lambda c: c["cx"])
     mouth_cs = [
         c
         for c in rest
@@ -355,7 +343,7 @@ def sheet_parts(im):
         crop = im.crop((x0, y0, x1, y1))
         return keyed(crop, alpha_dark(crop))
 
-    parts = {"head": im.crop(head_c["box"]), "nose": None, "mouth_w": None}
+    parts = {}
     for name, pair in [
         ("eye_open", eye_cs[0:2]),
         ("eye_half", eye_cs[2:4]),
@@ -364,14 +352,8 @@ def sheet_parts(im):
         pair = sorted(pair, key=lambda c: c["cx"])
         parts[name + "_l"] = eye_crop(pair[0])
         parts[name + "_r"] = eye_crop(pair[1])
-    for name, c in [
-        ("nose", nose_c),
-        ("mouth_w", mouth_cs[0]),
-        ("blush_l", blush_cs[0]),
-        ("blush_r", blush_cs[1]),
-    ]:
-        crop = im.crop(c["box"])
-        parts[name] = keyed(crop, alpha_dark(crop))
+    crop = im.crop(mouth_cs[0]["box"])
+    parts["mouth_w"] = keyed(crop, alpha_dark(crop))
     return parts
 
 
@@ -400,14 +382,6 @@ def main():
     mcrop = happy.crop(mref["box"])
     parts["mouth_open"] = keyed(mcrop, alpha_feature(mcrop))
 
-    head_src = parts.pop("head")
-    s = min(BOX[0] / head_src.width, BOX[1] / head_src.height)
-    head = head_src.resize(
-        (round(head_src.width * s), round(head_src.height * s)), RESAMPLE
-    )
-    HW, HH = head.size
-    head.save(out_dir / "parts" / "head.png")
-
     # part name -> (reference box list index or single, ref crop size)
     ref_for = {
         "eye_open_l": (refs["eye_open"][0], sheets["sheet_wink.png"][1].size),
@@ -418,28 +392,21 @@ def main():
         "eye_closed_r": (refs["eye_closed"][1], sheets["sheet_sleep.png"][4].size),
         "eye_happy_l": (refs["eye_happy"][0], happy.size),
         "eye_happy_r": (refs["eye_happy"][1], happy.size),
-        "nose": (refs["nose"][0], sheets["sheet_wink.png"][1].size),
         "mouth_w": (refs["mouth_w"][0], sheets["sheet_wink.png"][1].size),
         "mouth_open": (mref, happy.size),
-        "blush_l": (refs["blush"][0], sheets["sheet_wink.png"][1].size),
-        "blush_r": (refs["blush"][1], sheets["sheet_wink.png"][1].size),
     }
     placed = {}
     for name, (ref, (rw, rh)) in ref_for.items():
-        x, y, tw, th = placement(ref["box"], rw, rh, HW, HH)
+        x, y, tw, th = placement(name, ref["box"], rw, rh)
         vals, alphas, preview = prep_part(parts[name], tw, th)
         placed[name] = (x, y, tw, th, vals, alphas)
         preview.save(out_dir / "parts" / f"{name}.png")
 
     def compose(eye_l, eye_r, mouth):
         frame = Image.new("RGBA", FRAME, BG + (255,))
-        ox, oy = (FRAME[0] - HW) // 2, (FRAME[1] - HH) // 2
-        frame.paste(head, (ox, oy))
-        for name in ("blush_l", "blush_r", "nose", mouth, eye_l, eye_r):
+        for name in (mouth, eye_l, eye_r):
             x, y, _tw, _th, _, _ = placed[name]
-            frame.alpha_composite(
-                Image.open(out_dir / "parts" / f"{name}.png"), (ox + x, oy + y)
-            )
+            frame.alpha_composite(Image.open(out_dir / "parts" / f"{name}.png"), (x, y))
         return frame.convert("RGB")
 
     compose("eye_open_l", "eye_open_r", "mouth_w").save(out_dir / "frame_idle.png")
@@ -456,14 +423,7 @@ def main():
         "#include <array>",
         "#include <cstdint>",
         "namespace bny {",
-        f"inline constexpr int kHeadW = {HW};",
-        f"inline constexpr int kHeadH = {HH};",
     ]
-    hvals = [rgb565(px) for px in pixels(head)]
-    lines.append(f"inline constexpr std::array<uint16_t, {len(hvals)}> kHead = {{")
-    for i in range(0, len(hvals), 16):
-        lines.append("    " + ", ".join(f"0x{v:04X}" for v in hvals[i : i + 16]) + ",")
-    lines.append("};")
     for name, (x, y, tw, th, vals, alphas) in placed.items():
         cap = "".join(w.title() for w in name.split("_"))
         lines.append(f"inline constexpr int kPart{cap}X = {x};")
@@ -486,8 +446,8 @@ def main():
         lines.append("};")
     lines.append("}  // namespace bny")
     OUT_H.write_text("\n".join(lines) + "\n")
-    total = len(hvals) * 2 + sum(len(p[4]) * 3 for p in placed.values())
-    print(f"wrote {OUT_H} (head {HW}x{HH}, {len(placed)} parts, {total} B) + {out_dir}")
+    total = sum(len(p[4]) * 3 for p in placed.values())
+    print(f"wrote {OUT_H} ({len(placed)} parts, {total} B) + {out_dir}")
 
 
 if __name__ == "__main__":

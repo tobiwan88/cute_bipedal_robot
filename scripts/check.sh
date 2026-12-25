@@ -61,14 +61,14 @@ if $PY -c "import mujoco" 2>/dev/null; then
   (cd track-b-sim && $PY stand_test.py | tail -1 | grep -q "RESULT: PASS") && echo "stand_test: PASS" || { echo "FAIL: stand_test"; fail=1; }
   run $PY track-b-sim/walk_gen.py >/dev/null
   run $PY track-b-sim/bunny_env.py
-else skipped "sim (no MuJoCo; create .venv, see AGENTS.md)"; fi
+else skipped "sim (no MuJoCo; install requirements.txt in .venv)"; fi
 
 if [ $full = 1 ]; then
   if command -v solidcraft-cli >/dev/null 2>&1 || [ -x /Applications/SolidCraft.app/Contents/MacOS/solidcraft-cli ]; then
     step "solidcraft parts"; run python3 -I $SK/sc_build.py
     step "stl_check"; run $PY $SK/stl_check.py
     if $PY -c "import mujoco, trimesh" 2>/dev/null; then
-      step "assembly_view"; run $PY tools/cad/assembly_view.py --selftest; run $PY tools/cad/assembly_view.py --no-glb
+      step "assembly_view"; run $PY tools/cad/assembly_view.py --selftest; run $PY tools/cad/assembly_view.py --no-glb --no-png --strict --mirror-right-leg --pose hip_limits; run $PY tools/cad/assembly_view.py --no-glb --strict --mirror-right-leg
     else skipped "assembly_view (no MuJoCo/trimesh)"; fi
   else skipped "solidcraft parts, stl_check, assembly_view (no solidcraft-cli)"; fi
 fi

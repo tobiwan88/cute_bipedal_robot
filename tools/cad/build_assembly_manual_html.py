@@ -1,12 +1,25 @@
 #!/usr/bin/env python3
-"""Generate the 26-step HTML assembly manual (docs/assembly-manual/index.html) for B.U.N.N.Y."""
+"""Build the picture manual (index.html) and the parts list (parts.html).
+
+Every step is a row of numbered frames with a caption of at most six words. Parts and
+quantities come from the BOM, frame images from render_assembly_manual.py.
+"""
 
 from __future__ import annotations
 
+import argparse
+import re
+import sys
+from html import escape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT_HTML = ROOT / "docs" / "assembly-manual" / "index.html"
+sys.path.insert(0, str(ROOT / "tools" / "parts"))
+from bom import ROBOT, Bom, cost_text, first_offer, maker, spec_text
+
+BOM = Bom.load()
+QTY = BOM.totals(ROBOT)
+OUT_DIR = ROOT / "docs" / "assembly-manual"
 
 TRMK_WORDMARK_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160" role="img" aria-label="TRMK Wordmark">
   <defs>
@@ -56,1695 +69,997 @@ TRMK_CHIP_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"
         fill="none" stroke="url(#chipWaveFooter)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>"""
 
-SERVO_ID_MAP_SVG = """<svg viewBox="0 0 920 500" class="diagram-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="B.U.N.N.Y. Servo ID Map 1-10">
-  <rect width="920" height="500" rx="16" fill="#F7F6F2"/>
-  <line x1="460" y1="24" x2="460" y2="466" stroke-dasharray="6 6" stroke="rgba(34,24,44,0.22)" stroke-width="1.5"/>
-  <text x="230" y="40" text-anchor="middle" font-family="Sora,sans-serif" font-weight="800" font-size="16" fill="#0077E6">LINKES BEIN (+Y) · BUS_L · ID 1–5</text>
-  <text x="690" y="40" text-anchor="middle" font-family="Sora,sans-serif" font-weight="800" font-size="16" fill="#007A40">RECHTES BEIN (-Y) · BUS_R · ID 6–10</text>
-  <text x="460" y="484" text-anchor="middle" font-family="Fira Code,monospace" font-size="12" fill="#554A61">Blick von vorn (+X zu dir) · Alle 10 Servos vor Einbau einzeln konfigurieren &amp; auf 2048 zentrieren</text>
-
-  <rect x="190" y="70" width="540" height="44" rx="14" fill="#FFFFFF" stroke="#22182C" stroke-width="2.5"/>
-  <text x="460" y="97" text-anchor="middle" font-family="Fira Code,monospace" font-weight="600" font-size="13" fill="#22182C">P01 PELVIS BASE · 120 mm Hüftabstand · Dual 1 Mbps Bus</text>
-
-  <line x1="265" y1="114" x2="265" y2="424" stroke="#0077E6" stroke-width="4" stroke-dasharray="8 4"/>
-  <line x1="655" y1="114" x2="655" y2="424" stroke="#00A859" stroke-width="4" stroke-dasharray="8 4"/>
-
-  <g font-family="Fira Code,monospace">
-    <!-- Left leg (high contrast white on #0077E6) -->
-    <rect x="115" y="128" width="295" height="48" rx="12" fill="#FFFFFF" stroke="#22182C" stroke-width="2"/>
-    <circle cx="143" cy="152" r="16" fill="#0077E6"/><text x="143" y="157" text-anchor="middle" font-weight="700" font-size="14" fill="#FFFFFF">1</text>
-    <text x="171" y="148" font-family="Sora,sans-serif" font-weight="700" font-size="13" fill="#22182C">Hip Yaw (Z-Achse)</text>
-    <text x="171" y="166" font-size="11" fill="#554A61">in P01 · -20° / +35° · Horn erst Schritt 13</text>
-
-    <rect x="115" y="190" width="295" height="48" rx="12" fill="#FFFFFF" stroke="#22182C" stroke-width="2"/>
-    <circle cx="143" cy="214" r="16" fill="#0077E6"/><text x="143" y="219" text-anchor="middle" font-weight="700" font-size="14" fill="#FFFFFF">2</text>
-    <text x="171" y="210" font-family="Sora,sans-serif" font-weight="700" font-size="13" fill="#22182C">Hip Roll (X-Achse)</text>
-    <text x="171" y="228" font-size="11" fill="#554A61">in P02 · -25° / +35° · Pos 2048</text>
-
-    <rect x="115" y="252" width="295" height="48" rx="12" fill="#FFFFFF" stroke="#22182C" stroke-width="2"/>
-    <circle cx="143" cy="276" r="16" fill="#0077E6"/><text x="143" y="281" text-anchor="middle" font-weight="700" font-size="14" fill="#FFFFFF">3</text>
-    <text x="171" y="272" font-family="Sora,sans-serif" font-weight="700" font-size="13" fill="#22182C">Hip Pitch (Y-Achse)</text>
-    <text x="171" y="290" font-size="11" fill="#554A61">in P03 · -60° / +60° · Pos 2048</text>
-
-    <rect x="115" y="314" width="295" height="48" rx="12" fill="#FFFFFF" stroke="#22182C" stroke-width="2"/>
-    <circle cx="143" cy="338" r="16" fill="#0077E6"/><text x="143" y="343" text-anchor="middle" font-weight="700" font-size="14" fill="#FFFFFF">4</text>
-    <text x="171" y="334" font-family="Sora,sans-serif" font-weight="700" font-size="13" fill="#22182C">Knee Pitch (Y-Achse)</text>
-    <text x="171" y="352" font-size="11" fill="#554A61">in P04 · 0° / +110° · Pos 2048</text>
-
-    <rect x="115" y="376" width="295" height="48" rx="12" fill="#FFFFFF" stroke="#22182C" stroke-width="2"/>
-    <circle cx="143" cy="400" r="16" fill="#0077E6"/><text x="143" y="405" text-anchor="middle" font-weight="700" font-size="14" fill="#FFFFFF">5</text>
-    <text x="171" y="396" font-family="Sora,sans-serif" font-weight="700" font-size="13" fill="#22182C">Ankle Pitch (Y-Achse)</text>
-    <text x="171" y="414" font-size="11" fill="#554A61">in P05 · -45° / +45° · Pos 2048</text>
-
-    <!-- Right leg (high contrast #22182C ink on #00A859 emerald!) -->
-    <rect x="510" y="128" width="295" height="48" rx="12" fill="#FFFFFF" stroke="#22182C" stroke-width="2"/>
-    <circle cx="538" cy="152" r="16" fill="#00A859"/><text x="538" y="157" text-anchor="middle" font-weight="700" font-size="14" fill="#22182C">6</text>
-    <text x="566" y="148" font-family="Sora,sans-serif" font-weight="700" font-size="13" fill="#22182C">Hip Yaw (Z-Achse)</text>
-    <text x="566" y="166" font-size="11" fill="#554A61">in P01 · -20° / +35° · Horn erst Schritt 13</text>
-
-    <rect x="510" y="190" width="295" height="48" rx="12" fill="#FFFFFF" stroke="#22182C" stroke-width="2"/>
-    <circle cx="538" cy="214" r="16" fill="#00A859"/><text x="538" y="219" text-anchor="middle" font-weight="700" font-size="14" fill="#22182C">7</text>
-    <text x="566" y="210" font-family="Sora,sans-serif" font-weight="700" font-size="13" fill="#22182C">Hip Roll (X-Achse)</text>
-    <text x="566" y="228" font-size="11" fill="#554A61">in P02 · -25° / +35° · Pos 2048</text>
-
-    <rect x="510" y="252" width="295" height="48" rx="12" fill="#FFFFFF" stroke="#22182C" stroke-width="2"/>
-    <circle cx="538" cy="276" r="16" fill="#00A859"/><text x="538" y="281" text-anchor="middle" font-weight="700" font-size="14" fill="#22182C">8</text>
-    <text x="566" y="272" font-family="Sora,sans-serif" font-weight="700" font-size="13" fill="#22182C">Hip Pitch (Y-Achse)</text>
-    <text x="566" y="290" font-size="11" fill="#554A61">in P03 · -60° / +60° · Pos 2048</text>
-
-    <rect x="510" y="314" width="295" height="48" rx="12" fill="#FFFFFF" stroke="#22182C" stroke-width="2"/>
-    <circle cx="538" cy="338" r="16" fill="#00A859"/><text x="538" y="343" text-anchor="middle" font-weight="700" font-size="14" fill="#22182C">9</text>
-    <text x="566" y="334" font-family="Sora,sans-serif" font-weight="700" font-size="13" fill="#22182C">Knee Pitch (Y-Achse)</text>
-    <text x="566" y="352" font-size="11" fill="#554A61">in P04 · 0° / +110° · Pos 2048</text>
-
-    <rect x="510" y="376" width="295" height="48" rx="12" fill="#FFFFFF" stroke="#22182C" stroke-width="2"/>
-    <circle cx="538" cy="400" r="16" fill="#00A859"/><text x="538" y="405" text-anchor="middle" font-weight="700" font-size="14" fill="#22182C">10</text>
-    <text x="566" y="396" font-family="Sora,sans-serif" font-weight="700" font-size="13" fill="#22182C">Ankle Pitch (Y-Achse)</text>
-    <text x="566" y="414" font-size="11" fill="#554A61">in P05 · -45° / +45° · Pos 2048</text>
-  </g>
-
-  <rect x="421" y="220" width="78" height="60" rx="14" fill="#FFB703" stroke="#22182C" stroke-width="2.5"/>
-  <text x="460" y="247" text-anchor="middle" font-family="Fira Code,monospace" font-weight="700" font-size="16" fill="#22182C">2048</text>
-  <text x="460" y="266" text-anchor="middle" font-family="Inter,sans-serif" font-weight="600" font-size="10" fill="#22182C">MITTE 0°</text>
-</svg>"""
-
-WIRING_SVG = """<svg viewBox="0 0 920 390" class="diagram-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="B.U.N.N.Y. Power and Bus Wiring Schematic">
-  <rect width="920" height="390" rx="16" fill="#F7F6F2"/>
-  <rect x="28" y="42" width="176" height="82" rx="14" fill="#FFB703" stroke="#22182C" stroke-width="2.5"/>
-  <text x="116" y="70" text-anchor="middle" font-family="Sora,sans-serif" font-weight="800" font-size="13.5" fill="#22182C">3S LiPo 2200 mAh</text>
-  <text x="116" y="90" text-anchor="middle" font-family="Fira Code,monospace" font-size="10.5" fill="#22182C">11.1–12.6 V · 35C</text>
-  <text x="116" y="109" text-anchor="middle" font-family="Fira Code,monospace" font-size="9.5" fill="#22182C">Deans → XT60 (D16)</text>
-
-  <line x1="204" y1="83" x2="244" y2="83" stroke="#FF5D8F" stroke-width="4.5"/>
-  <rect x="244" y="54" width="136" height="58" rx="12" fill="#FF5D8F" stroke="#22182C" stroke-width="2.5"/>
-  <text x="312" y="79" text-anchor="middle" font-family="Sora,sans-serif" font-weight="800" font-size="13" fill="#22182C">XT60 Loop-Key</text>
-  <text x="312" y="98" text-anchor="middle" font-family="Fira Code,monospace" font-size="10.5" fill="#22182C">Hard E-Stop (-X)</text>
-
-  <line x1="380" y1="83" x2="432" y2="83" stroke="#FF5D8F" stroke-width="4.5"/>
-  <text x="406" y="72" text-anchor="middle" font-family="Fira Code,monospace" font-size="9.5" fill="#22182C">18 AWG</text>
-
-  <rect x="432" y="28" width="236" height="334" rx="18" fill="#22182C"/>
-  <rect x="444" y="40" width="212" height="310" rx="12" fill="#2E223B" stroke="rgba(247,246,242,0.18)" stroke-width="1.5"/>
-  <text x="550" y="68" text-anchor="middle" font-family="Sora,sans-serif" font-weight="800" font-size="14" fill="#F7F6F2">60×90 mm Mainboard</text>
-  <text x="550" y="88" text-anchor="middle" font-family="Fira Code,monospace" font-size="10.5" fill="#FFB703">ESP32-S31-DevKitC-3</text>
-
-  <rect x="462" y="106" width="176" height="34" rx="8" fill="#00A859"/>
-  <text x="550" y="128" text-anchor="middle" font-family="Fira Code,monospace" font-weight="600" font-size="11" fill="#22182C">IPD50P04 + INA226 (2 mΩ)</text>
-
-  <rect x="462" y="152" width="176" height="34" rx="8" fill="#0077E6"/>
-  <text x="550" y="174" text-anchor="middle" font-family="Fira Code,monospace" font-weight="600" font-size="11" fill="#FFFFFF">2× SN74LV4T125 · 1 Mbps</text>
-
-  <rect x="462" y="198" width="176" height="34" rx="8" fill="#3C2F4D" stroke="#FFB703" stroke-width="1.5"/>
-  <text x="550" y="220" text-anchor="middle" font-family="Fira Code,monospace" font-size="11" fill="#F7F6F2">LSM6DSV16X IMU (1 kHz)</text>
-
-  <rect x="462" y="244" width="176" height="34" rx="8" fill="#3C2F4D" stroke="#00A859" stroke-width="1.5"/>
-  <text x="550" y="266" text-anchor="middle" font-family="Fira Code,monospace" font-size="11" fill="#F7F6F2">TPS62933 (5V + 4.0V Ears)</text>
-
-  <rect x="462" y="290" width="176" height="34" rx="8" fill="#3C2F4D" stroke="#FF5D8F" stroke-width="1.5"/>
-  <text x="550" y="312" text-anchor="middle" font-family="Fira Code,monospace" font-size="11" fill="#F7F6F2">USB-C → -X Heckklappe</text>
-
-  <line x1="668" y1="78" x2="720" y2="78" stroke="#0077E6" stroke-width="4"/>
-  <rect x="720" y="48" width="172" height="58" rx="12" fill="#FFFFFF" stroke="#0077E6" stroke-width="2.5"/>
-  <text x="806" y="72" text-anchor="middle" font-family="Sora,sans-serif" font-weight="700" font-size="13" fill="#22182C">BUS_L · Linkes Bein</text>
-  <text x="806" y="92" text-anchor="middle" font-family="Fira Code,monospace" font-size="11" fill="#0077E6">IDs 1 → 2 → 3 → 4 → 5</text>
-
-  <line x1="668" y1="154" x2="720" y2="154" stroke="#00A859" stroke-width="4"/>
-  <rect x="720" y="124" width="172" height="58" rx="12" fill="#FFFFFF" stroke="#00A859" stroke-width="2.5"/>
-  <text x="806" y="148" text-anchor="middle" font-family="Sora,sans-serif" font-weight="700" font-size="13" fill="#22182C">BUS_R · Rechtes Bein</text>
-  <text x="806" y="168" text-anchor="middle" font-family="Fira Code,monospace" font-size="11" fill="#007A40">IDs 6 → 7 → 8 → 9 → 10</text>
-
-  <line x1="668" y1="230" x2="720" y2="230" stroke="#FFB703" stroke-width="4"/>
-  <rect x="720" y="200" width="172" height="58" rx="12" fill="#FFFFFF" stroke="#FFB703" stroke-width="2.5"/>
-  <text x="806" y="224" text-anchor="middle" font-family="Sora,sans-serif" font-weight="700" font-size="13" fill="#22182C">2.0" ST7789V LCD</text>
-  <text x="806" y="244" text-anchor="middle" font-family="Fira Code,monospace" font-size="10.5" fill="#554A61">8-Pin PH2.0 · SPI2</text>
-
-  <line x1="668" y1="306" x2="720" y2="306" stroke="#FF5D8F" stroke-width="4"/>
-  <rect x="720" y="276" width="172" height="58" rx="12" fill="#FFFFFF" stroke="#FF5D8F" stroke-width="2.5"/>
-  <text x="806" y="300" text-anchor="middle" font-family="Sora,sans-serif" font-weight="700" font-size="13" fill="#22182C">2× DM-S0020 Ohren</text>
-  <text x="806" y="320" text-anchor="middle" font-family="Fira Code,monospace" font-size="10.5" fill="#22182C">J_EAR_L / J_EAR_R · 4.0V</text>
-
-  <rect x="28" y="156" width="352" height="206" rx="14" fill="#FFFFFF" stroke="#22182C" stroke-width="2"/>
-  <text x="48" y="186" font-family="Sora,sans-serif" font-weight="800" font-size="13" fill="#0077E6">KABEL-ZUGENTLASTUNG &amp; ROUTING</text>
-  <text x="48" y="214" font-family="Inter,sans-serif" font-size="12.5" fill="#22182C">• BUS_L / BUS_R durch P01 cable_pass (y = ±60)</text>
-  <text x="48" y="240" font-family="Inter,sans-serif" font-size="12.5" fill="#22182C">• 18 AWG Akku-Kabel unter P07 nach -X führen</text>
-  <text x="48" y="266" font-family="Inter,sans-serif" font-size="12.5" fill="#22182C">• PH2.0 Display-Kabel über P07-Oberkante</text>
-  <text x="48" y="292" font-family="Inter,sans-serif" font-size="12.5" fill="#22182C">• Ohren-Kabel an P07b-Außenstegen entlang</text>
-  <text x="48" y="322" font-family="Fira Code,monospace" font-size="11" fill="#007A40">Kabelbinder bündig abschneiden (Schale P08)</text>
-</svg>"""
-
-SCREW_GAUGE_SVG = """<svg viewBox="0 0 920 130" class="gauge-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hardware & Screw Gauge">
-  <rect width="920" height="130" rx="14" fill="#FFFFFF" stroke="rgba(34,24,44,0.14)" stroke-width="1.5"/>
-  <text x="20" y="26" font-family="Sora,sans-serif" font-weight="700" font-size="12" fill="#554A61">SCHRAUBEN-, INSERT- &amp; LAGER-ÜBERSICHT (SCHAFTLÄNGE OHNE KOPF)</text>
-  <g transform="translate(24, 48)">
-    <rect x="0" y="10" width="12" height="16" rx="2" fill="#22182C"/>
-    <rect x="12" y="14" width="30" height="8" rx="1" fill="#554A61"/>
-    <text x="0" y="54" font-family="Fira Code,monospace" font-weight="600" font-size="11.5" fill="#22182C">M2 × 8</text>
-    <text x="0" y="70" font-family="Inter,sans-serif" font-size="10.5" fill="#554A61">40× Servo-Gehäuse</text>
-  </g>
-  <g transform="translate(150, 48)">
-    <rect x="0" y="7" width="15" height="22" rx="2.5" fill="#22182C"/>
-    <rect x="15" y="12" width="30" height="12" rx="1.5" fill="#0077E6"/>
-    <text x="0" y="54" font-family="Fira Code,monospace" font-weight="600" font-size="11.5" fill="#22182C">M3 × 8</text>
-    <text x="0" y="70" font-family="Inter,sans-serif" font-size="10.5" fill="#554A61">44× Hörner &amp; PCB</text>
-  </g>
-  <g transform="translate(278, 48)">
-    <rect x="0" y="7" width="15" height="22" rx="2.5" fill="#22182C"/>
-    <rect x="15" y="12" width="38" height="12" rx="1.5" fill="#00A859"/>
-    <text x="0" y="54" font-family="Fira Code,monospace" font-weight="600" font-size="11.5" fill="#22182C">M3 × 10</text>
-    <text x="0" y="70" font-family="Inter,sans-serif" font-size="10.5" fill="#554A61">3× P07b &amp; P14</text>
-  </g>
-  <g transform="translate(406, 48)">
-    <rect x="0" y="7" width="15" height="22" rx="2.5" fill="#22182C"/>
-    <rect x="15" y="12" width="46" height="12" rx="1.5" fill="#FFB703"/>
-    <text x="0" y="54" font-family="Fira Code,monospace" font-weight="600" font-size="11.5" fill="#22182C">M3 × 12</text>
-    <text x="0" y="70" font-family="Inter,sans-serif" font-size="10.5" fill="#554A61">8× P01c &amp; P07</text>
-  </g>
-  <g transform="translate(534, 48)">
-    <rect x="0" y="7" width="15" height="22" rx="2.5" fill="#22182C"/>
-    <rect x="15" y="12" width="60" height="12" rx="1.5" fill="#FF5D8F"/>
-    <text x="0" y="54" font-family="Fira Code,monospace" font-weight="600" font-size="11.5" fill="#22182C">M3 × 16</text>
-    <text x="0" y="70" font-family="Inter,sans-serif" font-size="10.5" fill="#554A61">2× P12 Arme + Nyloc</text>
-  </g>
-  <g transform="translate(674, 48)">
-    <rect x="0" y="8" width="22" height="20" rx="3" fill="#FFB703" stroke="#22182C" stroke-width="1.5"/>
-    <line x1="6" y1="8" x2="6" y2="28" stroke="#22182C" stroke-width="1.2"/>
-    <line x1="16" y1="8" x2="16" y2="28" stroke="#22182C" stroke-width="1.2"/>
-    <text x="0" y="54" font-family="Fira Code,monospace" font-weight="600" font-size="11.5" fill="#22182C">M3 Insert</text>
-    <text x="0" y="70" font-family="Inter,sans-serif" font-size="10.5" fill="#554A61">19× Messing Ø4.2</text>
-  </g>
-  <g transform="translate(796, 48)">
-    <circle cx="18" cy="18" r="15" fill="#00A859" stroke="#22182C" stroke-width="2"/>
-    <circle cx="18" cy="18" r="7" fill="#F7F6F2" stroke="#22182C" stroke-width="1.5"/>
-    <text x="0" y="54" font-family="Fira Code,monospace" font-weight="600" font-size="11.5" fill="#22182C">MF105ZZ</text>
-    <text x="0" y="70" font-family="Inter,sans-serif" font-size="10.5" fill="#554A61">8× Lager 5×10×4</text>
+WIRING_SVG = """<svg viewBox="0 0 820 416" class="diagram-svg" role="img" aria-label="Bestückungsseite mit H1 oben links. Pin 1 liegt links unten und rechts oben.">
+  <rect width="820" height="416" rx="18" fill="#22182c"/>
+  <g font-family="sans-serif" font-size="19" fill="white">
+    <text x="32" y="38" font-weight="bold">Bestückungsseite · H1 oben links · nur Platinenbelegung</text>
+    <g fill="#f3f7fd"><rect x="30" y="61" width="370" height="161" rx="14"/><rect x="420" y="61" width="370" height="161" rx="14"/></g>
+    <g fill="#22182c" font-weight="bold">
+      <text x="52" y="99">J_BUS_L</text><text x="444" y="99">J_BUS_R</text>
+      <text x="52" y="140">Pin 1 unten ↓</text><text x="444" y="140">Pin 1 oben ↑</text>
+      <text x="280" y="104">3   NC</text><text x="280" y="151">2   GND</text><text x="280" y="198">1   DATA</text>
+      <text x="670" y="104">1   DATA</text><text x="670" y="151">2   GND</text><text x="670" y="198">3   NC</text>
+      <circle cx="250" cy="97" r="13" fill="#a2aab5"/><circle cx="250" cy="144" r="13"/><rect x="237" y="178" width="26" height="26" fill="#0077e6"/>
+      <rect x="627" y="84" width="26" height="26" fill="#0077e6"/><circle cx="640" cy="144" r="13"/><circle cx="640" cy="191" r="13" fill="#a2aab5"/>
+    </g>
+    <text x="32" y="259" fill="#ffcd45" font-weight="bold">NC = unbeschaltet · keine Servospannung an den Busbuchsen</text>
+    <g font-family="monospace" font-size="18">
+      <text x="32" y="300">PAD_L_HIP / PAD_R_HIP</text><text x="435" y="300">1 VSERVO       2 GND</text>
+      <text x="32" y="330">PAD_L_KNEE / PAD_R_KNEE</text><text x="435" y="330">1 VSERVO       2 GND</text>
+      <text x="32" y="360">PAD_SRV_IN</text><text x="435" y="360">1 VBAT_SRV_IN  2 GND</text>
+      <text x="32" y="390">PAD_TAP</text><text x="435" y="390">1 VBAT_TAP</text>
+    </g>
   </g>
 </svg>"""
 
-BOM_PARTS = [
-    ("P01", "Pelvis Base", "1×", "PETG 4w/35%", "88.2 g", "petg_35_pelvis"),
-    ("P01c", "Yaw Servo Cap (L+R)", "2×", "PETG 4w/15%", "7.1 g", "petg_15_small"),
-    (
-        "P02",
-        "Hip-Yaw-zu-Roll-Käfig (L+R)",
-        "2×",
-        "PETG 4w/25%",
-        "13.8 g",
-        "petg_25_hip",
-    ),
-    (
-        "P03",
-        "Hip-Roll-zu-Pitch-Sattel (L+R)",
-        "2×",
-        "PETG 4w/25%",
-        "14.6 g",
-        "petg_25_hip_roll",
-    ),
-    ("P04", "Thigh Link (L+R)", "2×", "PETG 4w/15%", "37.4 g", "petg_15_support"),
-    ("P05", "Shin Link (L+R)", "2×", "PETG 4w/15%", "37.4 g", "petg_15_support"),
-    ("P06", "Foot Plate (L+R)", "2×", "PETG 4w/15%", "35.3 g", "petg_15_feet"),
-    ("P07", "Stack Carrier", "1×", "PETG 4w/15%", "45.4 g", "petg_15_carrier"),
-    ("P07b", "Ear Servo Bridge", "1×", "PETG 4w/15%", "10.7 g", "petg_15_small"),
-    ("P08a", "Shell Front", "1×", "Matte PLA 4w/15%", "69.7 g", "pla_4w15_shell_front"),
-    ("P08b", "Shell Rear", "1×", "Matte PLA 4w/15%", "71.8 g", "pla_4w15_shell_rear"),
-    ("P08c", "Rear Hatch", "1×", "Matte PLA 3w/15%", "6.7 g", "pla_3w15_small"),
-    ("P10", "Outer Ear (L+R)", "2×", "Matte PLA 2w/5%", "9.0 g", "pla_2w5_ears"),
-    ("P10i", "Inner Ear Pink (L+R)", "2×", "Matte PLA 2w/5%", "2.3 g", "pla_2w5_ears"),
-    ("P12", "Passive Paw Arm", "2×", "Matte PLA 3w/15%", "5.3 g", "pla_3w15_small"),
-    ("P14", "Cotton-Tail Pull", "1×", "Matte PLA 2w/5%", "5.5 g", "pla_2w5_ears"),
-    ("P15", "Leg Cover Sleeve", "4×", "Matte PLA 3w/15%", "13.7 g", "pla_3w15_small"),
-]
 
-STEPS = [
-    # ================= CHAPTER 0: BENCH PREP & HEAT-SET INSERTS =================
+def price_label(price: str | None, currency: str) -> str:
+    return f"{price.replace('.', ',')} {currency}" if price else "offen"
+
+
+def table(title: str, header: list[str], rows: list[list[str]]) -> str:
+    head = "".join(f"<th>{h}</th>" for h in header)
+    body = "".join(
+        "<tr>" + "".join(f"<td>{cell}</td>" for cell in row) + "</tr>" for row in rows
+    )
+    return f"""<details><summary>{title} · {len(rows)} Positionen</summary>
+          <div class="fit-scroll"><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div></details>"""
+
+
+def anchor(url: str, label: str) -> str:
+    return f'<a href="{escape(url)}">{escape(label)}</a>' if url else ""
+
+
+KIND_LABELS = {
+    "assembly": "Baugruppe",
+    "printed": "Druckteil",
+    "exact": "exakt",
+    "generic": "generisch",
+}
+
+
+def part_links(pn: str) -> str:
+    part = BOM.parts[pn]
+    offer = first_offer(part)
+    model = BOM.models.get(pn, "")
+    if model and not model.startswith("http"):
+        model = f"../../{model}"
+    links = (
+        anchor(offer.get("url", ""), offer.get("supplier", "")),
+        anchor(part.get("datasheet", ""), "Datenblatt"),
+        anchor(model, "3D-Modell"),
+    )
+    return " · ".join(link for link in links if link)
+
+
+def tree_row(line: dict) -> str:
+    pn = line["pn"]
+    part = BOM.parts[pn]
+    facts = [maker(part), spec_text(part), " ".join(line.get("refdes", []))]
+    if source := part.get("included_with"):
+        facts.append(f"liegt {source['pn']} bei")
+    cost = cost_text(BOM.piece_cost(pn)).replace(".", ",")
+    row = f"""<span class="tree-qty">{line["qty"]}×</span><span class="mono bom-id">{pn}</span>
+      <span><b>{escape(part["name"])}</b> <span class="kind kind-{part["kind"]}">{KIND_LABELS[part["kind"]]}</span>
+      <small>{escape(" · ".join(f for f in facts if f))}</small></span>
+      <span class="tree-cost">{cost}</span><span class="tree-links">{part_links(pn)}</span>"""
+    if "bom" not in part:
+        return f'<div class="tree-row">{row}</div>'
+    return f"""<details class="tree"><summary class="tree-row">{row}</summary>
+      <div class="tree-body">{"".join(tree_row(child) for child in part["bom"])}</div></details>"""
+
+
+def structure_tree() -> str:
+    top = tree_row({"pn": ROBOT, "qty": 1}).replace("<details", "<details open", 1)
+    return f"""<h3>Aufbau · Baugruppen zum Aufklappen</h3>
+      <p>Kosten je Stück oder Baugruppe, ohne Filament und Packungsreste. Generisch heißt, jedes Teil mit diesen Daten passt. Exakt heißt, genau dieser Typ.</p>
+      {top}"""
+
+
+def material_register() -> str:
+    order = [
+        [
+            row["pn"],
+            escape(row["name"]),
+            KIND_LABELS[row["kind"]],
+            escape(row["spec"] or row["maker"] or row["sku"]),
+            f"{row['need']} + {row['spare']}" if row["spare"] else str(row["need"]),
+            f"{row['packs']} × {row['pack_qty']}",
+            price_label(row["price"], row["currency"]),
+            price_label(row["total"], row["currency"]),
+            anchor(row["url"], row["supplier"]) or "offen",
+            escape(row["note"]),
+        ]
+        for row in BOM.order()
+    ]
+    header = [
+        "Nr.",
+        "Artikel",
+        "Art",
+        "Anforderung oder MPN",
+        "Bedarf",
+        "Packungen",
+        "Preis",
+        "Summe",
+        "Bestellen",
+        "Hinweis",
+    ]
+    total = cost_text(BOM.cost()).replace(".", ",")
+    return (
+        table("Einkauf", header, order)
+        + f"<p>Summe der Positionen mit Preis · {total} · ohne Versand.</p>"
+    )
+
+
+INK, GOLD, BLUE, RED = "#22182C", "#FFB703", "#0077E6", "#D7263D"
+
+THUMBS = {
+    "A11": "thumb_P06",
+    "A13": "thumb_P04",
+    "A14": "thumb_P03",
+    "A51": "thumb_P10",
+    "B17": "thumb_C_BULK",
+    "B21": "thumb_J_BUS_L",
+    "B22": "thumb_J_EAR_L",
+    "B23": "thumb_J_EXT",
+    "B24": "thumb_J_DEVKIT_A",
+    "E06": "tht_pcba",
+    "W02": "thumb_W01",
+    "W03": "thumb_W01",
+    "W04": "thumb_W01",
+}
+DRAWN = {
+    *("A10", "A12", "A40", "E01", "E02", "E03", "E04", "E05", "M03", "W01", "W05"),
+    *("H01", "H02", "H10", "H14", "H15"),
+    *("H13", "P11a", "P11b"),
+}
+GAUGES = {line["pn"] for line, _ in BOM.usage("A91")}
+
+
+def image(pn: str) -> str | None:
+    if pn in THUMBS:
+        return f"img/{THUMBS[pn]}.png"
+    if pn in DRAWN or pn[0] == "P" and pn not in GAUGES:
+        return f"img/thumb_{pn}.png"
+    return None
+
+
+def svg(box: str, label: str, body: str) -> str:
+    return f'<svg viewBox="{box}" role="img" aria-label="{escape(label)}">{body}</svg>'
+
+
+# Pixel boxes in the KiCad top render, 15 px per mm.
+SPOTS = {
+    "J_EAR_L": (88, 600, 42, 118),
+    "J_EAR_R": (853, 652, 42, 118),
+    "J_DBG": (853, 510, 42, 118),
+    "J_EXT": (80, 188, 80, 307),
+    "J_BUS_L": (72, 732, 90, 152),
+    "J_BUS_R": (820, 797, 92, 151),
+    "J_DEVKIT_A": (223, 121, 41, 1182),
+    "J_DEVKIT_B": (718, 121, 41, 1182),
+    "C_BULK": (775, 190, 154, 155),
+    "PAD_L_HIP": (82, 952, 69, 102),
+    "PAD_L_KNEE": (82, 1087, 69, 101),
+    "PAD_R_HIP": (832, 967, 69, 103),
+    "PAD_R_KNEE": (832, 1100, 69, 101),
+    "PAD_SRV_IN": (340, 1252, 69, 102),
+    "PAD_TAP": (277, 1292, 45, 46),
+}
+# Pad 1 x/y in mm, row count, pitch along Y, column count.
+PADS = {
+    "J_EAR_L": (104.5, 140.5, 3, 2.54, 1),
+    "J_EAR_R": (155.5, 144, 3, 2.54, 1),
+    "J_DBG": (155.5, 134.5, 3, 2.54, 1),
+    "J_EXT": (104, 113, 8, 2.54, 2),
+    "J_BUS_L": (104.5, 155.5, 3, -2.5, 1),
+    "J_BUS_R": (155.5, 154.8, 3, 2.5, 1),
+    "J_DEVKIT_A": (113.49, 108.5, 31, 2.54, 1),
+    "J_DEVKIT_B": (146.51, 108.5, 31, 2.54, 1),
+    "C_BULK": (154, 119.5, 2, -5, 1),
+}
+PIN_COUNT = sum(n * cols for _, _, n, _, cols in PADS.values())
+
+
+def top(stage: str, refs: tuple[str, ...], extra: str = "", color: str = GOLD) -> str:
+    """Board from above, everything but `refs` dimmed."""
+    boxes = [
+        (x - 14, y - 14, w + 28, h + 28) for x, y, w, h in (SPOTS[ref] for ref in refs)
+    ]
+    holes = "".join(f"M{x} {y}v{h}h{w}v{-h}z" for x, y, w, h in boxes)
+    rings = "".join(
+        f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="none" stroke="{color}" stroke-width="12"/>'
+        for x, y, w, h in boxes
+    )
+    dim = (
+        f'<path fill="#fff" fill-opacity=".6" fill-rule="evenodd" d="M42 13H942V1363H42z{holes}"/>'
+        if boxes
+        else ""
+    )
+    return svg(
+        "0 0 984 1376",
+        "Platine von oben, H1 oben links",
+        f'<image href="img/tht_{stage}.png" width="984" height="1376"/>{dim}{rings}{extra}',
+    )
+
+
+def bottom(refs: tuple[str, ...]) -> str:
+    """Solder side after turning the board over sideways, H1 at the upper right."""
+    marks = []
+    for ref, (x, y, count, pitch, columns) in PADS.items():
+        active = ref in refs
+        for i in range(count):
+            for j in range(columns):
+                px, py = 160 - x - j * 2.54, y - 100 + i * pitch
+                r = 1.05 if active else 0.8
+                corner = 0.2 if i == j == 0 else r
+                marks.append(
+                    f'<rect x="{px - r:.2f}" y="{py - r:.2f}" width="{2 * r}" height="{2 * r}" rx="{corner}" fill="{GOLD if active else "#54716D"}"/>'
+                )
+    return svg(
+        "-2.8 -.87 65.6 91.7",
+        "Platine von unten, H1 oben rechts, zu lötende Pins in Gold",
+        f"""<rect width="60" height="90" rx="3" fill="#183E38"/>
+        <path d="M5 5h.01M55 5h.01M5 85h.01M55 85h.01" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
+        <g fill="#fff" font-size="2.4" text-anchor="middle"><text x="9.5" y="5.9">H2</text><text x="50.5" y="5.9">H1</text></g>
+        {"".join(marks)}""",
+    )
+
+
+def both(stage: str, refs: tuple[str, ...], insert: str, solder: str) -> list[tuple]:
+    return [(top(stage, refs), insert), (bottom(refs), solder)]
+
+
+METER = f"""<g fill="none" stroke-width="13" stroke-linecap="round">
+  <path d="M660 1010C660 1130 460 1130 385 1272" stroke="{RED}"/><path d="M730 1010C730 1250 500 1250 385 1325" stroke="{INK}"/></g>
+  <rect x="520" y="560" width="350" height="450" rx="36" fill="{GOLD}" stroke="{INK}" stroke-width="10"/>
+  <rect x="560" y="604" width="270" height="120" rx="14" fill="#E4EFE6" stroke="{INK}" stroke-width="6"/>
+  <text x="805" y="692" font-size="84" font-weight="700" text-anchor="end" fill="{INK}">? Ω</text>
+  <circle cx="695" cy="850" r="84" fill="#fff" stroke="{INK}" stroke-width="10"/>
+  <path d="M695 850L738 792" stroke="{INK}" stroke-width="16" stroke-linecap="round"/>"""
+
+
+def solder(kind: str) -> str:
+    board = f"""<path d="M30 250H610" stroke="#31946A" stroke-width="44"/>
+      <path d="M210 230H430" stroke="{GOLD}" stroke-width="14"/>
+      <path d="M320 90V320" stroke="#9AA5B1" stroke-width="28"/>"""
+    iron = '<path d="M20 40L70 20L286 176L306 226L232 216Z" fill="#6F7E90"/>'
+    joint = '<path d="M236 226Q300 210 303 130H337Q340 210 404 226Z" fill="#C9D3DC" stroke="#8793A0" stroke-width="3"/>'
+    if kind == "heat":
+        body = board + iron
+    elif kind == "feed":
+        body = (
+            board
+            + joint
+            + iron
+            + f'<path d="M600 40Q440 70 356 196" stroke="#8793A0" stroke-width="16" fill="none"/><path d="M560 110L470 150" stroke="{BLUE}" stroke-width="12"/><path d="M448 160L484 122L496 158Z" fill="{BLUE}"/>'
+        )
+    else:
+        good = '<path d="M50 226Q100 212 103 130H137Q140 212 190 226Z" fill="#C9D3DC"/><circle cx="120" cy="60" r="34" fill="#00A859"/><path d="M104 60L116 73L138 46" stroke="#fff" stroke-width="9" fill="none"/>'
+        cross = '<circle cx="{0}" cy="60" r="34" fill="#D7263D"/><path d="M{1} 47L{2} 73M{2} 47L{1} 73" stroke="#fff" stroke-width="9"/>'
+        body = f"""<path d="M20 250H620" stroke="#31946A" stroke-width="44"/>
+          <path d="M50 230H190M250 230H370M430 230H600" stroke="{GOLD}" stroke-width="12"/>
+          <path d="M120 120V320M310 120V320M475 120V320M555 120V320" stroke="#9AA5B1" stroke-width="22"/>{good}
+          <circle cx="310" cy="190" r="36" fill="#C9D3DC"/>{cross.format(310, 297, 323)}
+          <path d="M435 224Q475 150 515 180Q555 150 595 224Z" fill="#C9D3DC"/>{cross.format(515, 502, 528)}"""
+    return svg("0 0 640 360", "Lötstelle im Schnitt", body)
+
+
+def id_map() -> str:
+    rows = []
+    for x, first, color, side in ((190, 6, "#007A40", "R"), (450, 1, BLUE, "L")):
+        rows.append(
+            f'<path d="M{x} 96V452" stroke="#C9C4BD" stroke-width="54" stroke-linecap="round"/><rect x="{x - 62}" y="466" width="124" height="30" rx="14" fill="#C9C4BD"/>'
+        )
+        for i in range(5):
+            y = 112 + i * 82
+            rows.append(
+                f'<circle cx="{x}" cy="{y}" r="33" fill="{color}"/><text x="{x}" y="{y + 12}" fill="#fff">{first + i}</text>'
+            )
+        rows.append(f'<text x="{x}" y="50" fill="{color}">{side}</text>')
+    return svg(
+        "0 0 640 510",
+        "Roboter von vorn, links im Bild ist rechts am Roboter. Rechts ID 6 bis 10, links ID 1 bis 5, jeweils von der Hüfte zum Fuß",
+        f'<g font-size="34" font-weight="800" text-anchor="middle"><rect x="110" y="62" width="420" height="26" rx="13" fill="{INK}"/>{"".join(rows)}</g>',
+    )
+
+
+ONE_SERVO = svg(
+    "0 0 640 480",
+    "Ein Servo am USB-Adapter, zwei Servos gleichzeitig sind verboten",
+    f"""<g stroke="{INK}" stroke-width="6"><rect x="30" y="80" width="130" height="90" rx="10" fill="#fff"/>
+    <rect x="240" y="92" width="110" height="66" rx="10" fill="{GOLD}"/><rect x="450" y="60" width="90" height="130" rx="10" fill="#3B4051"/></g>
+    <path d="M160 125H240M350 125H450" stroke="{BLUE}" stroke-width="10"/>
+    <g font-size="24" font-weight="700" text-anchor="middle" fill="{INK}"><text x="95" y="133">USB</text><text x="295" y="133">TTL</text></g>
+    <text x="495" y="136" font-size="36" font-weight="800" fill="#fff" text-anchor="middle">1×</text>
+    <circle cx="595" cy="125" r="30" fill="#00A859"/><path d="M581 125L591 137L611 113" stroke="#fff" stroke-width="8" fill="none"/>
+    <path d="M20 240H620" stroke="#D9D4CC" stroke-width="4"/>
+    <g stroke="{INK}" stroke-width="6"><rect x="240" y="322" width="110" height="66" rx="10" fill="{GOLD}"/><rect x="430" y="262" width="70" height="94" rx="10" fill="#3B4051"/><rect x="430" y="370" width="70" height="94" rx="10" fill="#3B4051"/></g>
+    <path d="M350 345L430 310M350 365L430 416" stroke="{BLUE}" stroke-width="10"/>
+    <circle cx="595" cy="360" r="30" fill="{RED}"/><path d="M583 348L607 372M607 348L583 372" stroke="#fff" stroke-width="8"/>""",
+)
+
+LABELS = "".join(
+    f'<text x="{x}" y="{y}" font-size="110" font-weight="800" text-anchor="middle" fill="{INK}" stroke="#fff" stroke-width="16" paint-order="stroke">{t}</text>'
+    for x, y, t in ((250, 850, "L"), (735, 915, "R"))
+)
+POWER = ("PAD_L_HIP", "PAD_L_KNEE", "PAD_R_HIP", "PAD_R_KNEE", "PAD_SRV_IN", "PAD_TAP")
+NO_POWER = f'<circle cx="492" cy="640" r="190" fill="#fff" stroke="{RED}" stroke-width="44"/><path d="M365 510L620 770" stroke="{RED}" stroke-width="44"/><path d="M520 520L430 655H492L462 765L562 620H498Z" fill="{INK}"/>'
+
+CHAPTERS = {
+    "board": "Platine",
+    "prep": "Vorbereiten",
+    "legs": "Beine",
+    "pelvis": "Hüfte",
+    "torso": "Rumpf",
+    "shell": "Hülle",
+}
+
+# Frames are (image name or inline SVG, caption, {part: count shown in the frame}).
+STEPS: list[dict] = [
     {
-        "num": "01",
+        "chapter": "board",
+        "title": "Platine prüfen",
+        "frames": [
+            (top("pcba", ()), "Nur am Rand anfassen"),
+            (top("pcba", ("PAD_SRV_IN",), METER), "Widerstand messen, Wert notieren"),
+        ],
+        "warn": [("stop", "Dauerhaft nahe null Ohm: nicht einschalten")],
+        "tools": ["Multimeter"],
+    },
+    {
+        "chapter": "board",
+        "title": "Richtig löten",
+        "frames": [
+            (solder("heat"), "Pin und Pad erwärmen"),
+            (solder("feed"), "Lot von gegenüber zuführen"),
+            (solder("check"), "Nur links ist richtig"),
+        ],
+        "warn": [("heat", "Heiß: Schutzbrille tragen, Dämpfe absaugen")],
+        "tools": ["Lötkolben", "Lot", "Seitenschneider"],
+    },
+    {
+        "chapter": "board",
+        "title": "Drei Stiftleisten",
+        "frames": both(
+            "J_EAR_L",
+            ("J_EAR_L", "J_EAR_R", "J_DBG"),
+            "Von oben einstecken",
+            "Wenden, neun Pins löten",
+        ),
+    },
+    {
+        "chapter": "board",
+        "title": "Doppelreihe",
+        "frames": both(
+            "J_EXT", ("J_EXT",), "Gerade einstecken", "Ecken zuerst, dann alle 16"
+        ),
+    },
+    {
+        "chapter": "board",
+        "title": "Busstecker",
+        "frames": both(
+            "J_BUS_L",
+            ("J_BUS_L", "J_BUS_R"),
+            "Gehäuse wie Aufdruck drehen",
+            "Sechs Pins löten",
+        ),
+    },
+    {
+        "chapter": "board",
+        "title": "Buchsenleisten",
+        "frames": [
+            (
+                top("J_DEVKIT_A", ("J_DEVKIT_A", "J_DEVKIT_B")),
+                "Beide Leisten einstecken",
+            ),
+            ("devkit_align", "DevKit hält beide Leisten parallel"),
+            (bottom(("J_DEVKIT_A", "J_DEVKIT_B")), "62 Pins löten"),
+        ],
+        "warn": [("info", "DevKit nach dem Löten wieder abziehen")],
+    },
+    {
+        "chapter": "board",
+        "title": "Elko",
+        "frames": both(
+            "C_BULK", ("C_BULK",), "Heller Streifen nach oben", "Zwei Pins löten"
+        ),
+        "warn": [("stop", "Minusstreifen zum oberen Loch")],
+    },
+    {
+        "chapter": "board",
+        "title": "Platine nachmessen",
+        "carry": ["A40"],
+        "frames": [
+            (bottom(tuple(PADS)), f"Alle {PIN_COUNT} Lötstellen ansehen"),
+            (
+                top("C_BULK", ("PAD_SRV_IN",), METER),
+                "Messen, mit Schritt 1 vergleichen",
+            ),
+        ],
+        "warn": [("stop", "Dauerhaft nahe null Ohm: nicht einschalten")],
+        "tools": ["Multimeter", "Lupe"],
+    },
+    {
         "chapter": "prep",
-        "chapter_label": "0 · Werkbank-Vorbereitung",
-        "title": "Servos IDs 1–10 vergeben & auf 2048 zentrieren",
-        "subtitle": "Alle 10 STS3215-Servos erhalten vor dem Einbau ihre feste Bus-ID, Return Delay = 0 und die mechanische Mittelstellung 2048.",
-        "svg": SERVO_ID_MAP_SVG,
-        "parts": [("servo", "10×", "STS3215 12 V")],
-        "hardware": [
-            "USB-TTL Bus-Adapter",
-            "12 V Netzteil",
-            "sts_bench.py + FD-Tool",
-            "Etiketten 1–10",
+        "title": "Servos nummerieren",
+        "extra": [("E01", 10)],
+        "frames": [
+            (ONE_SERVO, "Immer nur ein Servo anschließen"),
+            (id_map(), "ID vergeben, Etikett aufkleben"),
+            (
+                "servo_horn",
+                "Mitte 2048 anfahren, Horn aufschrauben",
+                {"H10": 10, "H14": 10},
+            ),
         ],
-        "actions": [
-            "Immer nur <strong>ein einzelnes STS3215-Servo</strong> gleichzeitig an den Bus-Adapter stecken.",
-            "Mit <code>sts_bench.py --port ... setid 1 &lt;NEU&gt;</code> die IDs <strong>1–5</strong> (Linkes Bein) und <strong>6–10</strong> (Rechtes Bein) vergeben, danach <code>sts_bench.py --port ... delay0 &lt;ID&gt;</code> ausführen.",
-            "Jedes Servo direkt beschriften (<strong>1–10</strong>) und über das Feetech FD-Debug-Tool (oder ein kurzes Bench-Skript) exakt auf Position <strong>2048 (0°)</strong> fahren.",
-            "Die 25T-Metallhörner (Ø19.2 mm) für Knie (4/9), Sprunggelenk (5/10), Hip-Pitch (3/8) und Hip-Roll (2/7) gerade (0°) aufstecken. <strong>Die Hip-Yaw-Hörner (ID 1 &amp; 6) noch NICHT montieren</strong> — sie werden erst in Schritt 13 von unten auf den Zapfen unterhalb von P01 gesetzt.",
+        "warn": [
+            ("stop", "Port, EEPROM, Bewegung: jeweils erst freigeben lassen"),
         ],
-        "warn": "Niemals zwei unkonfigurierte Servos (Werks-ID 1) gleichzeitig am Bus konfigurieren! Auch den Bench-Testständer P11a/P11b (Platte petg_25_bench) bereits für Schritt 22 bereitlegen.",
-        "tip": "Jedes Servo auf der Werkbank kurz um ±100 Ticks testen, bevor es im Bein verschraubt wird.",
+        "tools": ["USB-TTL-Adapter", "12-V-Netzteil", "Etiketten"],
     },
     {
-        "num": "02",
         "chapter": "prep",
-        "chapter_label": "0 · Werkbank & Gewindeeinsätze",
-        "title": "12× M3 Heat-Set Inserts in Becken P01 einpressen",
-        "subtitle": "Alle 12 Ø4.2 mm Gewindebohrungen im PETG-Becken werden im offenen Zustand senkrecht und bündig mit Messing-Inserts bestückt.",
-        "img": "img/step_02.png",
-        "parts": [("P01", "1×", "Pelvis Base (PETG)")],
-        "hardware": ["12× M3 Insert (Ø4.2 mm)", "Lötkolben ~220 °C (PETG)"],
-        "actions": [
-            "<strong>4× Zentrale Carrier-Bosse (gold):</strong> Bei <code>(±28, ±30)</code> — tragen den Elektronik-Träger <code>P07</code>.",
-            "<strong>4× Hohe Yaw-Cap-Säulen (blau):</strong> Oben auf den 4 hohen Säulen neben den Servo-Taschen — tragen die Druckkappen <code>P01c</code>.",
-            "<strong>4× Äußere Schalen-Bosse (korall):</strong> Bei <code>(±48, ±66)</code> — tragen die 4 Montage-Laschen von <code>P08a</code> und <code>P08b</code>.",
-            "Jedes Insert langsam, gerade und bündig mit der Stirnfläche einschmelzen.",
-        ],
-        "warn": "Überschüssiges PETG am Rand sofort mit einer flachen Metallklinge plan andrücken, damit P07, P01c und P08a/b spannungsfrei aufliegen!",
-        "tip": "Nach dem Abkühlen eine M3-Schraube kurz von Hand durch jedes Insert drehen, um saubere Gewindegänge zu prüfen.",
+        "title": "Einsätze im Becken",
+        "frames": [("pelvis_inserts", "Acht Einsätze bündig einschmelzen", {"H13": 8})],
+        "warn": [("heat", "Heiß: Schutzbrille tragen, Dämpfe absaugen")],
+        "tools": ["Lötkolben mit M3-Spitze"],
     },
     {
-        "num": "03",
         "chapter": "prep",
-        "chapter_label": "0 · Werkbank & Gewindeeinsätze",
-        "title": "7× M3 Heat-Set Inserts in P07 (4×), P07b (2×) & P14 (1×) einpressen",
-        "subtitle": "Elektronik-Träger, Ohren-Brücke und Watte-Schwanz erhalten ihre Gewindeeinsätze bei materialgerechter Temperatur.",
-        "img": "img/step_03.png",
-        "parts": [
-            ("P07", "1×", "Stack Carrier (PETG)"),
-            ("P07b", "1×", "Ear Servo Bridge (PETG)"),
-            ("P14", "1×", "Cotton-Tail (Matte PLA)"),
+        "title": "Einsätze in Träger und Schale",
+        "frames": [
+            ("carrier_inserts", "Vier Einsätze von oben", {"H13": 4}),
+            ("bridge_inserts", "Zwei Einsätze von unten", {"H13": 2}),
+            ("tail_insert", "Ein Einsatz, flache Seite", {"H13": 1}),
+            ("inserts_P08a", "Frontschale: zwei Einsätze von unten", {"H13": 2}),
+            ("inserts_P08b", "Heckschale: zwei Einsätze von unten", {"H13": 2}),
         ],
-        "hardware": ["7× M3 Insert (Ø4.2 mm)", "PETG ~220 °C", "Matte PLA ~195 °C"],
-        "actions": [
-            "<strong>P07 Stack Carrier (4× grün, PETG ~220 °C):</strong> 4× M3 Inserts von oben in die 4 erhöhten Mainboard-Bosse (<code>50 × 80 mm</code> Raster) einschmelzen.",
-            "<strong>P07b Ear Servo Bridge (2× PETG ~220 °C):</strong> 2× M3 Inserts von unten in die beiden Standfüße (<code>y = ±48.5 mm</code>) einschmelzen — hier greifen später die <code>M3 × 10</code> Schrauben von unterhalb des P07-Decks.",
-            "<strong>Lötkolben auf ~195 °C abkühlen lassen</strong> (für Matte PLA).",
-            "<strong>P14 Cotton-Tail (1× korall, Matte PLA ~195 °C):</strong> 1× M3 Insert senkrecht in die flache Rückseite des Watte-Schwanzes pressen.",
-        ],
-        "warn": "Bei Matte PLA (P14) unbedingt auf ~195 °C reduzieren! Zu hohe Temperatur verformt die dünne Kugeloberfläche.",
-        "tip": "Damit sind alle 19 M3 Heat-Set Inserts im gesamten Roboter fertig eingesetzt — der Lötkolben kann ausgeschaltet werden.",
+        "warn": [("heat", "Heiß: Schutzbrille tragen, Dämpfe absaugen")],
+        "tools": ["Lötkolben mit M3-Spitze"],
     },
-    # ================= CHAPTER 1: LEGS (2x L + R MIRRORED, UP TO P03) =================
     {
-        "num": "04",
         "chapter": "legs",
-        "chapter_label": "1 · Beine",
-        "repeat": "2× BAUEN · LINKS + RECHTS GESPIEGELT",
-        "title": "Fuß P06 vorbereiten: Flanschlager & 3 mm EPDM-Sohle",
-        "subtitle": "Jeder Fuß erhält das Gegenlager für die Doppelscherung und das EPDM-Schaumstoffpad für Teppich und Hartboden.",
-        "img": "img/step_04.png",
-        "parts": [("P06", "1×", "Foot Plate (L/R)")],
-        "hardware": ["1× MF105ZZ (5×10×4 mm)", "1× EPDM-Pad 3 mm"],
-        "actions": [
-            "Stützstruktur aus der <code>2 mm</code> Sohlentasche von <strong>P06_foot</strong> vollständig entfernen.",
-            "<code>1× MF105ZZ</code> Flanschlager (grün) von außen bündig in die <code>-Y</code> Idler-Lasche (<code>Ø10.1 mm</code> Sitz) drücken (Flansch außen).",
-            "Schutzfolie vom rechteckigen <code>3 mm</code> EPDM-Pad (korall) abziehen und sauber in die <code>2 mm</code> Sohlentasche kleben (steht <code>1 mm</code> über).",
-        ],
-        "tip": "Die 15°-Zehenfase zeigt nach vorn (+X) und verhindert das Hängenbleiben an Teppichkanten.",
+        "title": "Sohle",
+        "frames": [("sole", "Sohle in die Tasche kleben")],
+        "warn": [("info", "Rechtes Bein: gespiegelte Druckteile nehmen")],
+        "tools": ["Sekundenkleber"],
     },
     {
-        "num": "05",
         "chapter": "legs",
-        "chapter_label": "1 · Beine · inkl. Kabelführung",
-        "repeat": "2× BAUEN · LINKS + RECHTS GESPIEGELT",
-        "title": "Unterschenkel P05: Kabel stecken, Servo & Lager montieren",
-        "subtitle": "Das 5264-Buskabel wird zuerst am Servo angesteckt und beim Einschieben durch das -Y-Seitenfenster geführt.",
-        "img": "img/step_05.png",
-        "parts": [
-            ("P05", "1×", "Shin Link (L/R)"),
-            ("servo", "1×", "ID 5 (L) / ID 10 (R)"),
+        "title": "Servo in Unter- und Oberschenkel",
+        "times": 2,
+        "notes": {"E01": "ID 4, 5 · rechts 9, 10"},
+        "frames": [
+            ("servo_plug", "Kabel einstecken"),
+            ("servo_slide", "Kabel durchs Fenster, Servo hochschieben"),
+            ("servo_m2_window", "Zwei Schrauben, Fensterseite", {"H15": 2}),
+            ("servo_m2_horn", "Zwei Schrauben, Hornseite", {"H15": 2}),
+            ("servo_cable", "Kabel seitlich hochlegen"),
         ],
-        "hardware": ["1× 5264 Buskabel (~120 mm)", "4× M2 × 8", "1× MF105ZZ Lager"],
-        "actions": [
-            "<code>1× MF105ZZ</code> Lager (grün) in die obere Clevis-Idler-Lasche von <strong>P05_shin</strong> pressen.",
-            "<strong>Kabel zuerst:</strong> Ein 3-poliges <code>5264</code>-Buskabel (hellblau) am Sprunggelenk-Servo (ID 5 links / ID 10 rechts) anstecken.",
-            "Servo <strong>von unten</strong> in <strong>P05</strong> einschieben (blauer Pfeil) und das Kabel durch das quadratische <code>-Y</code> Seitenfenster nach außen und entlang der hinteren <code>-Y</code>-Wange nach oben führen.",
-            "Servo mit <code>4× M2 × 8</code> festschrauben.",
-        ],
-        "warn": "Kabel unbedingt VOR dem Einschieben anstecken und beim Anziehen der M2-Schrauben nicht einklemmen!",
     },
     {
-        "num": "06",
         "chapter": "legs",
-        "chapter_label": "1 · Beine",
-        "repeat": "2× BAUEN · LINKS + RECHTS GESPIEGELT",
-        "title": "Fuß P06 an Unterschenkel P05 koppeln (Sprunggelenk)",
-        "subtitle": "Doppelscherung: Das 25T-Horn überträgt das Drehmoment, das MF105ZZ-Lager stützt die Gegenseite spielfrei ab.",
-        "img": "img/step_06.png",
-        "parts": [("P06", "1×", "Vorbereiteter Fuß")],
-        "hardware": ["4× M3 × 8 SHCS"],
-        "actions": [
-            "Vorbereiteten Fuß <strong>P06</strong> (gold) von unten über das Sprunggelenk-Servo in <strong>P05</strong> führen (blauer Pfeil).",
-            "<strong>Ausrichtung prüfen:</strong> 15°-Zehenfase zeigt nach vorn (<code>+X</code>). 4-Loch-Lasche liegt am 25T-Horn an, Lager-Lasche auf dem hinteren Idler-Zapfen.",
-            "Mit <code>4× M3 × 8</code> (14 mm Lochkreis) über Kreuz festschrauben (grüner Pfeil).",
+        "title": "Fuß",
+        "carry": ["A12"],
+        "frames": [
+            ("ankle_join", "Fuß von unten ansetzen"),
+            ("ankle_screws", "Vier Schrauben über Kreuz", {"H14": 4}),
+            ("ankle_bearing", "Lager von außen, Flansch außen", {"H01": 1}),
         ],
-        "tip": "Bei Servoposition 2048 steht der Unterschenkel im 90°-Winkel senkrecht auf der Fußsohle.",
     },
     {
-        "num": "07",
         "chapter": "legs",
-        "chapter_label": "1 · Beine · inkl. Kabelführung",
-        "repeat": "2× BAUEN · LINKS + RECHTS GESPIEGELT",
-        "title": "Oberschenkel P04: Kabel stecken, Knie-Servo & Lager montieren",
-        "subtitle": "Identischer Ablauf wie beim Unterschenkel: 5264-Kabel zuerst an Port 1 stecken, dann Servo von unten einschieben.",
-        "img": "img/step_07.png",
-        "parts": [
-            ("P04", "1×", "Thigh Link (L/R)"),
-            ("servo", "1×", "ID 4 (L) / ID 9 (R)"),
+        "title": "Hülsen",
+        "frames": [
+            ("cover_shin", "Kabel durchfädeln, Hülse einrasten"),
+            ("cover_thigh", "Oberschenkel genauso"),
         ],
-        "hardware": ["1× 5264 Buskabel (~120 mm)", "4× M2 × 8", "1× MF105ZZ Lager"],
-        "actions": [
-            "<code>1× MF105ZZ</code> Lager (grün) in die obere Clevis-Idler-Lasche von <strong>P04_thigh</strong> einpressen.",
-            "<strong>Kabel zuerst:</strong> Ein <code>5264</code>-Buskabel (hellblau) an Port 1 des Knie-Servos (ID 4 links / ID 9 rechts) anstecken. Port 2 bleibt frei für das Kabel vom Unterschenkel.",
-            "Servo <strong>von unten</strong> in <strong>P04_thigh</strong> schieben (blauer Pfeil), Kabel durch das <code>-Y</code> Seitenfenster an der Wange nach oben führen und mit <code>4× M2 × 8</code> sichern.",
-        ],
+        "warn": [("info", "Hülsen passen nur vor dem Gelenk darüber")],
     },
     {
-        "num": "08",
         "chapter": "legs",
-        "chapter_label": "1 · Beine · inkl. Kabelführung",
-        "repeat": "2× BAUEN · LINKS + RECHTS GESPIEGELT",
-        "title": "Bein-Cover P15 von oben aufschieben (vor Knie-Montage)",
-        "subtitle": "Die geschlossenen Matte-PLA-Hülsen umschließen Box-Spine und 5264-Buskabel — sie müssen vor dem Verschrauben der Gelenke aufgeschoben werden.",
-        "img": "img/step_08.png",
-        "parts": [("P15", "2×", "Leg Cover Sleeve (Matte PLA)")],
-        "hardware": ["Optional: schmaler Streifen Schaumband"],
-        "actions": [
-            "Das <code>5264</code>-Buskabel (hellblau) eng an die hintere <code>-Y</code>-Wange von <strong>P05</strong> anlegen (frei von der oberen Lagerbohrung).",
-            "Erste Hülse <strong>P15_leg_cover</strong> (gold) senkrecht von oben über die Clevis auf <strong>P05_shin</strong> schieben (blauer Pfeil).",
-            "Dasselbe für <strong>P04_thigh</strong> wiederholen und die zweite <strong>P15</strong>-Hülse von oben aufschieben.",
+        "title": "Knie",
+        "frames": [
+            ("knee_plug", "Unteres Kabel zuerst einstecken"),
+            ("knee_join", "Oberschenkel in die Gabel setzen"),
+            ("knee_screws", "Vier Schrauben über Kreuz", {"H14": 4}),
+            ("knee_bearing", "Lager von außen, Flansch außen", {"H01": 1}),
         ],
-        "warn": "Diesen Schritt nicht überspringen — nach dem Verschrauben des Knie- und Hüftgelenks lässt sich die geschlossene Hülse P15 nicht mehr aufschieben! Hinweis: P15 hat keine Rastnasen; falls die Hülse nach unten rutscht, innen mit einem kleinen Streifen doppelseitigem Klebeband fixieren.",
     },
     {
-        "num": "09",
         "chapter": "legs",
-        "chapter_label": "1 · Beine · inkl. Kabelführung",
-        "repeat": "2× BAUEN · LINKS + RECHTS GESPIEGELT",
-        "title": "Kniegelenk koppeln (P05 → P04) & Knie-Kabelschlaufe stecken",
-        "subtitle": "Unter- und Oberschenkel werden verbunden und die beiden unteren Servos mit einer flexiblen Service-Schlaufe verdrahtet.",
-        "img": "img/step_09.png",
-        "parts": [("P05", "1×", "Unterschenkel + Cover + Fuß")],
-        "hardware": ["4× M3 × 8 SHCS", "5264 Stecker ID 5→4 (bzw. 10→9)"],
-        "actions": [
-            "Obere Clevis von <strong>P05_shin</strong> über das Knie-Servo in <strong>P04_thigh</strong> setzen (blauer Pfeil) und mit <code>4× M3 × 8</code> (grüner Pfeil) am Knie-Horn festschrauben.",
-            "<strong>Kabel-Verbindung:</strong> Das von unten kommende <code>5264</code>-Kabel (ID 5 / ID 10) mit einer sanften <strong>Biegeschlaufe</strong> (hellblau) an Port 2 des Knie-Servos (ID 4 / ID 9) anstecken.",
-            "Knie stromlos über <code>0° bis +110°</code> schwenken: Das Kabel darf bei <code>110°</code> weder spannen noch im Gelenkspalt einklemmen.",
+        "title": "Hüftservo",
+        "notes": {"E01": "ID 3 · rechts 8"},
+        "frames": [
+            ("hip_servo", "Servo unter den Sattel"),
+            ("hip_m2_window", "Zwei Schrauben, Steckerseite", {"H15": 2}),
+            ("hip_m2_horn", "Zwei Schrauben, Hornseite", {"H15": 2}),
         ],
     },
     {
-        "num": "10",
         "chapter": "legs",
-        "chapter_label": "1 · Beine",
-        "repeat": "2× BAUEN · LINKS + RECHTS GESPIEGELT",
-        "title": "Hüft-Pitch-Sattel P03: Lager & Hip-Pitch-Servo einsetzen",
-        "subtitle": "P03 (Hip-Roll-zu-Pitch-Sattel) trägt das horizontale Hip-Pitch-Servo und das hintere Roll-Gegenlager.",
-        "img": "img/step_10.png",
-        "parts": [
-            ("P03", "1×", "P03 (Hip-Roll-zu-Pitch-Sattel)"),
-            ("servo", "1×", "ID 3 (L) / ID 8 (R)"),
-        ],
-        "hardware": ["4× M2 × 8", "1× MF105ZZ Lager"],
-        "actions": [
-            "Stützreste im Servo-Sattel von <strong>P03_hip_roll_bracket</strong> sauber entfernen.",
-            "<code>1× MF105ZZ</code> Lager (grün) in die hintere Roll-Lasche von <strong>P03</strong> pressen.",
-            "<strong>STS3215</strong> (ID 3 links / ID 8 rechts) horizontal von unten in <strong>P03</strong> einsetzen (blauer Pfeil, Servokörper zeigt nach hinten <code>-X</code>) und mit <code>4× M2 × 8</code> verschrauben.",
+        "title": "Hüfte ans Bein",
+        "carry": ["A14"],
+        "frames": [
+            ("hip_plug", "Beide Kabel einstecken"),
+            ("hip_join", "Hüfte in die Gabel setzen"),
+            ("hip_screws", "Vier Schrauben über Kreuz", {"H14": 4}),
+            ("hip_bearing", "Lager von außen, Flansch außen", {"H01": 1}),
         ],
     },
     {
-        "num": "11",
-        "chapter": "legs",
-        "chapter_label": "1 · Beine · inkl. Kabelführung",
-        "repeat": "2× BAUEN · LINKS + RECHTS GESPIEGELT",
-        "title": "Bein an Hüft-Pitch-Sattel P03 koppeln & Kabel stecken",
-        "subtitle": "Das Bein wird an der Hüft-Pitch-Achse befestigt und direkt mit dem Hip-Pitch-Servo verdrahtet.",
-        "img": "img/step_11.png",
-        "parts": [("P03", "1×", "Hüft-Pitch-Einheit")],
-        "hardware": ["4× M3 × 8 SHCS", "5264 Stecker ID 4→3 (bzw. 9→8)"],
-        "actions": [
-            "Die <strong>P03</strong>-Einheit von oben in die obere Clevis von <strong>P04_thigh</strong> einsetzen (blauer Pfeil) und mit <code>4× M3 × 8</code> (grüner Pfeil) am Pitch-Horn verschrauben.",
-            "<strong>Kabel-Verbindung:</strong> Das aus dem Oberschenkel kommende <code>5264</code>-Kabel (ID 4 / ID 9) mit Bewegungsschlaufe (<code>±60°</code> Pitch-Bereich) an das Hip-Pitch-Servo (ID 3 / ID 8) stecken.",
-        ],
-    },
-    {
-        "num": "12",
-        "chapter": "legs",
-        "chapter_label": "1 · Beine · KABEL-CHECK",
-        "repeat": "2× PRÜFEN · LINKS + RECHTS",
-        "title": "Bein-Kabelbaum prüfen & freies Roll-Anschlusskabel stecken",
-        "subtitle": "Bein-Baugruppe bis P03 ist komplett. P02 wird bewusst erst am Becken verschraubt, damit alle Yaw-Schrauben zugänglich bleiben.",
-        "img": "img/step_12.png",
-        "parts": [("P03", "1×", "Bein-Baugruppe L / R (bis P03)")],
-        "hardware": ["1× 5264 Kabel ID 3→2 (~80 mm)", "Mini-Kabelbinder"],
-        "actions": [
-            "An Port 2 des Hip-Pitch-Servos (ID 3 / ID 8) ein <code>~80 mm</code> langes <code>5264</code>-Kabel anstecken und nach oben bereitlegen (korall Pfeil) — es verbindet sich in Schritt 16 mit dem Hip-Roll-Servo (ID 2 / ID 7).",
-            "<strong>Bewegungstest:</strong> Sprunggelenk, Knie und Hip-Pitch von Hand durchbewegen. Die gesamte hellblaue Kabeltrasse muss an jeder Position frei und ohne Zug laufen.",
-            "Beide fertigen Beine (bis <strong>P03</strong>) spiegelbildlich nebeneinander legen (Füße <code>+X</code> nach vorn, Kabeltrassen jeweils auf der Innenseite).",
-        ],
-        "tip": "Warum endet das Bein-Kapitel bei P03? In P02 sitzen die 4 Yaw-Schrauben direkt über dem Roll-Servo — daher verschrauben wir das leere P02 zuerst am Becken (Schritt 15) und setzen das Roll-Servo danach ein (Schritt 16).",
-    },
-    # ================= CHAPTER 2: PELVIS & MARRIAGE =================
-    {
-        "num": "13",
         "chapter": "pelvis",
-        "chapter_label": "2 · Becken & Hochzeit",
-        "title": "Beide Hip-Yaw-Servos (ID 1 & 6) in P01 einsetzen & Hörner aufstecken",
-        "subtitle": "Die Hüft-Yaw-Servos sitzen Welle-nach-unten im Becken. Die 25T-Hörner werden anschließend von unten auf den Vielzahn-Zapfen gesetzt.",
-        "img": "img/step_13.png",
-        "parts": [
-            ("P01", "1×", "Pelvis Base (mit Inserts)"),
-            ("servo", "2×", "ID 1 (L) & ID 6 (R)"),
+        "title": "Drehservos",
+        "carry": ["P01"],
+        "notes": {"E01": "ID 1 links · 6 rechts"},
+        "frames": [
+            ("yaw_servo", "Servos einsetzen, Horn unten"),
+            ("yaw_screws", "Zwei Schrauben je Servo", {"H15": 4}),
         ],
-        "hardware": ["8× M2 × 8", "2× 25T-Horn + Mittelschraube"],
-        "actions": [
-            "<strong>STS3215 ID 1</strong> (links, <code>+Y</code>) und <strong>ID 6</strong> (rechts, <code>-Y</code>) mit der <strong>Welle nach unten</strong> in die Taschen von <strong>P01_pelvis_base</strong> einsetzen (blaue Pfeile).",
-            "Beide Servos <strong>von unten</strong> durch die Bodenplatte mit je <code>4× M2 × 8</code> verschrauben.",
-            "Erst danach die beiden 25T-Hörner (<code>Ø19.2 mm</code>) <strong>unterhalb der P01-Bodenplatte</strong> direkt auf den durch die <code>Ø13 mm</code> Bohrung ragenden Vielzahn-Zapfen (Position <code>2048</code>) aufsetzen und mit der Mittelschraube sichern.",
-        ],
-        "warn": "WARN · O52 offen: Der Servo-Zapfen ragt laut Datenblatt 3.0 mm vor, die P01-Bodenplatte ist 4.0 mm dick. Vor der Montage an Servo #1 prüfen, ob der Zapfen sauber in das 25T-Horn greift oder ob eine 1 mm Senkung in P01 erforderlich ist!",
     },
     {
-        "num": "14",
         "chapter": "pelvis",
-        "chapter_label": "2 · Becken & Hochzeit",
-        "title": "Druckkappen P01c auf die Yaw-Servos schrauben",
-        "subtitle": "Die beiden Kappen verschrauben sich in die 4 blauen M3-Inserts aus Schritt 02 und leiten Landestöße auf Druck ins Becken.",
-        "img": "img/step_14.png",
-        "parts": [("P01c", "2×", "Yaw Servo Cap (L+R)")],
-        "hardware": ["4× M3 × 12 SHCS"],
-        "actions": [
-            "Linke und rechte (gespiegelte) <strong>P01c_yaw_servo_cap</strong> (gold) oben auf die hohen Boss-Säulen über den Yaw-Servos legen (blaue Pfeile).",
-            "Mit je <code>2× M3 × 12</code> in die M3-Inserts festschrauben, bis die Kappe satt auf der Servo-Oberseite aufliegt.",
+        "title": "Kappen",
+        "frames": [
+            ("yaw_cap", "Kappen auflegen"),
+            ("yaw_cap_screws", "Vier Schrauben", {"H14": 4}),
         ],
-        "tip": "Die oberen Aussparungen in P01c lassen die 5264-Stecker der Yaw-Servos frei zugänglich.",
     },
     {
-        "num": "15",
         "chapter": "pelvis",
-        "chapter_label": "2 · Becken & Hochzeit",
-        "title": "Leere Hüft-Käfige P02 zuerst an die P01 Yaw-Hörner schrauben",
-        "subtitle": "Solange noch kein Roll-Servo in P02 sitzt, sind alle 4 Yaw-Schrauben von unten frei mit dem Inbus erreichbar.",
-        "img": "img/step_15.png",
-        "parts": [("P02", "2×", "P02 (Hip-Yaw-zu-Roll-Käfig, leer)")],
-        "hardware": ["8× M3 × 8 SHCS"],
-        "actions": [
-            "Linken (<code>+Y</code>) und rechten (<code>-Y</code>, gespiegelten) <strong>P02_hip_yaw_bracket</strong> (gold, noch <strong>ohne</strong> Roll-Servo) von unten auf die beiden Hip-Yaw-Hörner ausrichten (blaue Pfeile).",
-            "Die offenen U-Käfige zeigen nach innen zur Robotermitte, die Vorderseiten nach <code>+X</code>.",
-            "Jede Seite von unten mit <code>4× M3 × 8</code> über Kreuz am 25T-Yaw-Horn festschrauben.",
+        "title": "Hüftkäfige",
+        "frames": [
+            ("cage_join", "Leere Käfige von unten ansetzen"),
+            ("cage_screws", "Vier Schrauben je Seite", {"H14": 8}),
         ],
-        "tip": "Durch diese Reihenfolge (erst P02 leer verschrauben, dann Roll-Servo einsetzen) bleibt jeder Schraubenkopf voll zugänglich.",
     },
     {
-        "num": "16",
         "chapter": "pelvis",
-        "chapter_label": "2 · Becken & Hochzeit · inkl. Kabelführung",
-        "title": "Hochzeit: Roll-Servos in P02, Beine (P03) koppeln & Buskabel durch P01",
-        "subtitle": "Jetzt ziehen die Roll-Servos ein, beide Beine werden gekoppelt und die Buskabel durch die P01 cable_pass-Schlitze nach oben geführt.",
-        "img": "img/step_16.png",
-        "parts": [
-            ("servo", "2×", "ID 2 (L) & ID 7 (R) Roll"),
-            ("P03", "2×", "Komplettes Bein L + R"),
-        ],
-        "hardware": [
-            "8× M2 × 8",
-            "8× M3 × 8 SHCS",
-            "2× 5264 Kabel (~100 mm) ID 2→1",
-            "2× 5264 Mainboard-Lead (~120 mm)",
-        ],
-        "actions": [
-            "Je ein <code>~100 mm</code> <code>5264</code>-Kabel an Port 1 der Roll-Servos (<strong>ID 2</strong> links / <strong>ID 7</strong> rechts) stecken, dann beide Servos (gold) in die verschraubten <strong>P02</strong>-Käfige einschieben und mit je <code>4× M2 × 8</code> sichern.",
-            "Beide Beine (<strong>P03</strong>-Sattel) von unten auf die Roll-Hörner und die hinteren <code>MF105ZZ</code>-Lager setzen (blaue Pfeile, Fußspitzen nach <code>+X</code>) und mit je <code>4× M3 × 8</code> an den vorderen Roll-Laschen verschrauben.",
-            "Das freie <code>~80 mm</code> Kabel von Hip-Pitch (ID 3/8) an Port 2 des Roll-Servos (ID 2/7) stecken (Spiel für <code>-25°/+35°</code> Roll lassen).",
-            "<strong>Kabel-Durchführung P01:</strong> Das <code>~100 mm</code> Kabel vom Roll-Servo (hellblau links, grün rechts) durch den jeweiligen <code>cable_pass</code>-Schlitz in <strong>P01</strong> (<code>y = ±60, x = 24..36 mm</code>) nach oben fädeln und mit ca. <strong>25 mm Bewegungsspiel</strong> (für <code>-20°/+35°</code> Yaw) an <strong>ID 1</strong> bzw. <strong>ID 6</strong> stecken. An Port 2 von ID 1 &amp; ID 6 je ein <code>~120 mm</code> Mainboard-Kabel anstecken.",
-        ],
-        "warn": "Am cable_pass-Schlitz genügend Spiel für die volle Yaw-Drehung (-20° bis +35°) lassen, damit kein Zug auf den 5264-Steckern entsteht!",
-    },
-    # ================= CHAPTER 3: ELECTRONICS CORE =================
-    {
-        "num": "17",
-        "chapter": "elec",
-        "chapter_label": "3 · Elektronik-Kern",
-        "title": "Elektronik-Träger P07 auf das Becken schrauben",
-        "subtitle": "P07 verschraubt sich durch 4 Werkzeug-Zugangsbohrungen im Deck direkt in die 4 goldenen M3-Inserts von P01.",
-        "img": "img/step_17.png",
-        "parts": [("P07", "1×", "Stack Carrier (mit 4 Inserts)")],
-        "hardware": ["4× M3 × 12 SHCS", "Inbus 2.5 mm"],
-        "actions": [
-            "Die beiden nach oben gelegten Buskabel (<code>BUS_L</code> &amp; <code>BUS_R</code>) außen an den Seitenträgern von <strong>P07</strong> vorbeiführen.",
-            "<strong>P07_stack_carrier</strong> (gold) von oben auf die 4 zentralen Boss-Säulen <code>(±28, ±30)</code> von <strong>P01</strong> setzen (Display-Rahmen nach vorn <code>+X</code>).",
-            "Die <code>4× M3 × 12</code> Schrauben in die Füße einsetzen und mit dem <strong>2.5 mm Inbus senkrecht von oben durch die 4 Ø4.5 mm Zugangsbohrungen im P07-Deck</strong> in die M3-Inserts festziehen.",
+        "title": "Rollservos",
+        "notes": {"E01": "ID 2 links · 7 rechts"},
+        "frames": [
+            ("roll_servo", "Kabel einstecken, Servo einschieben"),
+            ("roll_screws_front", "Je zwei Schrauben vorn", {"H15": 4}),
+            ("roll_screws_back", "Je zwei Schrauben hinten", {"H15": 4}),
+            ("cable_pass", "Buskabel durch den Schlitz"),
         ],
     },
     {
-        "num": "18",
-        "chapter": "elec",
-        "chapter_label": "3 · Elektronik-Kern",
-        "title": "Mainboard (60×90 mm) montieren & ESP32-S31 aufstecken",
-        "subtitle": "Das 4-Layer-Mainboard sitzt auf den 4 grünen M3-Inserts von P07 — mit USB-C nach hinten zur Service-Klappe.",
-        "img": "img/step_18.png",
-        "parts": [("mainboard", "1×", "60×90 mm 4-Layer PCB")],
-        "hardware": ["4× M3 × 8 SHCS", "ESP32-S31-DevKitC-3"],
-        "actions": [
-            "4-Layer <code>60 × 90 mm</code> <strong>Mainboard</strong> (grün) auf das <code>50 × 80 mm</code> Raster von <strong>P07</strong> auflegen.",
-            "<strong>Orientierung prüfen (korall Pfeil):</strong> Die USB-C-Buchsen zeigen nach <strong>hinten (-X)</strong> zur Heckklappe.",
-            "Mit <code>4× M3 × 8</code> in die 4 M3-Inserts von <strong>P07</strong> handfest verschrauben.",
-            "<strong>ESP32-S31-DevKitC-3</strong> exakt ausgerichtet und gerade in die beiden 31-Pin-Buchsenleisten (<code>J_DEVKIT_A / B</code>) eindrücken (USB-C ebenfalls nach <code>-X</code>).",
-        ],
-        "warn": "Alle 62 Pins vor dem Eindrücken optisch prüfen! Verkehrt herum oder versetzt aufgesteckt wird das ESP32-S31-DevKit zerstört.",
-    },
-    {
-        "num": "19",
-        "chapter": "elec",
-        "chapter_label": "3 · Elektronik-Kern · inkl. Kabelführung",
-        "title": '2.0" IPS-Display verschrauben & 8-Pin PH2.0-Kabel verlegen',
-        "subtitle": "Das Display wird mit 4× M2.5 am Front-Rahmen von P07 befestigt und über die Oberkante sauber mit dem Mainboard verbunden.",
-        "img": "img/step_19.png",
-        "parts": [("mainboard", "1×", '2.0" ST7789V IPS LCD')],
-        "hardware": ["8-Pin PH2.0 Kabel", "4× M2.5 × 8 + Muttern"],
-        "actions": [
-            'Das 8-polige <code>PH2.0</code>-Kabel (korall) zuerst hinten am <strong>2.0" ST7789V Display</strong> anstecken (Pinfolge: <code>VCC, GND, DIN, CLK, CS, DC, RST, BL</code>).',
-            "Display (gold) in Richtung des blauen Pfeils am Front-Rahmen von <strong>P07</strong> anlegen und mit <code>4× M2.5 × 8</code> (+ M2.5 Muttern) an den 4 <code>Ø2.7 mm</code> Eckbohrungen befestigen.",
-            "<strong>Kabelführung:</strong> Das <code>PH2.0</code>-Kabel im Bogen sauber <strong>über die Oberkante des P07-Rahmens</strong> direkt auf den Display-Header des Mainboards stecken (nicht durch den Sichtausschnitt führen, kein Überstand nach vorn für Schale <code>P08a</code>).",
+        "chapter": "pelvis",
+        "title": "Beine ans Becken",
+        "carry": ["A10"],
+        "frames": [
+            ("legs_join", "Beine ansetzen, Zehen vorn"),
+            ("legs_screws", "Vier Schrauben je Seite", {"H14": 8}),
+            ("legs_bearing", "Lager von hinten, Flansch außen", {"H01": 2}),
         ],
     },
     {
-        "num": "20",
-        "chapter": "elec",
-        "chapter_label": "3 · Elektronik-Kern · inkl. Kabelführung",
-        "title": "Ohren-Brücke P07b, Mikro-Servos & Ohren-Kabel montieren",
-        "subtitle": "P07b wird von unten durch den äußeren P07-Deckrand direkt in die beiden M3-Inserts aus Schritt 03 verschraubt.",
-        "img": "img/step_20.png",
-        "parts": [("P07b", "1×", "Ear Servo Bridge (mit 2 Inserts)")],
-        "hardware": ["2× M3 × 10 SHCS", "2× DM-S0020 Mikro-Servo"],
-        "actions": [
-            "<strong>P07b_ear_bridge</strong> (gold) auf die äußeren Deck-Kanten von <strong>P07</strong> (<code>y = ±48.5 mm</code>, komplett außerhalb des Mainboards) aufsetzen (blaue Pfeile).",
-            "<strong>Von unten</strong> durch die beiden <code>Ø3.4 mm</code> Durchgangsbohrungen im P07-Deck mit <code>2× M3 × 10</code> fest in die beiden M3-Inserts von <strong>P07b</strong> verschrauben.",
-            "Beide <strong>DM-S0020</strong> Mikro-Servos (korall) bei <code>y = ±28 mm</code> montieren und die beiden 3-adrigen Kabel (hellblau) an den Außenstegen von <strong>P07b</strong> nach unten zu <code>J_EAR_L</code> (GPIO 44) bzw. <code>J_EAR_R</code> (GPIO 45) führen.",
-        ],
-        "warn": "WARN · O59 offen: Die exakte Baugröße und Schraubbohrung der DM-S0020 Mikro-Servos ist noch UNVERIFIED (O59) — nach Ankunft vermessen und ggf. Servo-Sitze auf P07b anpassen.",
+        "chapter": "torso",
+        "title": "Ohrenbrücke",
+        "carry": ["P07", "P07b"],
+        "frames": [("bridge_join", "Brücke aufsetzen, zwei Schrauben", {"H14": 2})],
+        "warn": [("info", "Später kommst du nicht mehr heran")],
     },
     {
-        "num": "21",
-        "chapter": "elec",
-        "chapter_label": "3 · Elektronik-Kern · VERKABELUNG",
-        "title": "Komplette Torso-Verkabelung & Zugentlastung",
-        "subtitle": "Alle Bus-, Power- und Signalkabel werden angeschlossen, gebündelt und für die Schalenmontage zugentlastet.",
-        "svg": WIRING_SVG,
-        "parts": [("mainboard", "1×", "Verkabelter Torso-Kern")],
-        "hardware": [
-            "XT60 Loop-Key 18 AWG",
-            "Deans→XT60 Adapter (D16)",
-            "BUS_L & BUS_R",
-            "Mini-Kabelbinder",
+        "chapter": "torso",
+        "title": "Träger",
+        "frames": [
+            ("carrier_join", "Träger aufsetzen, Rahmen vorn"),
+            ("carrier_screws", "Schrauben durch die Öffnungen", {"H14": 4}),
         ],
-        "actions": [
-            "<strong>BUS_L (hellblau):</strong> Linkes Bein (IDs <strong>1–5</strong>) auf den <code>BUS_L</code>-Header des Mainboards stecken.",
-            "<strong>BUS_R (grün):</strong> Rechtes Bein (IDs <strong>6–10</strong>) auf den <code>BUS_R</code>-Header des Mainboards stecken.",
-            "<strong>Power-Harness (18 AWG):</strong> Den <code>XT60</code>-Loop-Key-Kabelbaum vom hinteren <code>VSERVO</code>-Anschluss sauber unter <strong>P07</strong> nach hinten (<code>-X</code>) verlegen. Für den <code>3S 2200 mAh OVONIC</code> Akku den <strong>Deans-zu-XT60 Adapter (D16)</strong> bereitlegen.",
-            "Alle losen Kabelschlaufen mit Mini-Kabelbindern an den Streben von <strong>P07</strong> zugentlasten und überstehende Enden bündig abschneiden.",
-        ],
-        "warn": "Polung am 18 AWG Power-Eingang doppelt prüfen (+12 V rot / GND schwarz)! Der XT60 Loop-Key bleibt bis zum kontrollierten Bench-Test (Schritt 22) abgezogen.",
+        "tools": ["Langer Kreuz PH1"],
+        "warn": [("info", "Passt nur in einer Richtung")],
     },
     {
-        "num": "22",
-        "chapter": "elec",
-        "chapter_label": "3 · Elektronik-Kern · STOP & TEST",
-        "title": "Open-Core-Funktionstest (Pflicht-Gate vor Schalen-Schluss)",
-        "subtitle": "Solange noch alles offen liegt, prüfen wir Elektronik, Sensoren und alle 12 Servos auf dem Bench-Ständer.",
-        "img": "img/step_22.png",
-        "parts": [("mainboard", "1×", "Offener Roboter auf P11-Ständer")],
-        "hardware": [
-            "P11a + P11b Bench-Ständer",
-            "USB-C Datenkabel",
-            "12 V Netzteil (3 A Limit, XT60)",
+        "chapter": "torso",
+        "title": "Platine",
+        "carry": ["A40"],
+        "frames": [
+            ("board_join", "Blauer Elko zeigt nach hinten"),
+            ("board_screws", "Vier Schrauben", {"H14": 4}),
+            ("devkit_join", "DevKit gerade eindrücken"),
         ],
-        "actions": [
-            "Roboter sicher auf dem <strong>Bench-Ständer (P11a + P11b)</strong> einspannen, sodass beide Beine frei hängen.",
-            '<strong>Test 1 — Nur USB-C (ohne 12 V, Loop-Key gezogen):</strong> Firmware auf <code>ESP32-S31</code> flashen → <code>2.0" LCD</code> aktiv, <code>LSM6DSV16X</code> IMU liefert 1 kHz Daten, <code>SERVO_EN</code> bleibt aus (Beine schlaff).',
-            "<strong>Test 2 — 12 V Labornetzteil (3 A Strombegrenzung):</strong> Labornetzteil per XT60-Adapter an den Akku-Eingang anschließen und <strong>XT60 Loop-Key für den Test einstecken</strong>. <code>INA226</code> (2 mΩ Shunt) Spannung/Strom prüfen, Bus-Ping auf <code>BUS_L (1–5)</code> &amp; <code>BUS_R (6–10)</code> → <strong>10/10 OK</strong>.",
-            "<strong>Test 3 — Neutralpose &amp; Ohren:</strong> Neutralpose anfahren (<code>Hip -15° · Knee +30° · Ankle -15°</code>) und beide <code>DM-S0020</code> Ohren auf 0° prüfen. Danach Loop-Key wieder abziehen und 12 V trennen.",
-        ],
-        "warn": "Hardware-Sicherheit: Servos im Test nur frei hängend auf dem Bench-Ständer (P11) und mit 3 A Strombegrenzung bewegen. Finger aus allen Gelenkspalten halten!",
+        "warn": [("stop", "3V3 auf A.1, sonst DevKit defekt")],
     },
-    # ================= CHAPTER 4: SHELL & FINALE =================
     {
-        "num": "23",
+        "chapter": "torso",
+        "title": "Display",
+        "frames": [
+            ("lcd_plug", "Kabel hinten einstecken"),
+            ("lcd_join", "Display von vorn ansetzen"),
+            ("lcd_screws", "Vier Schrauben von hinten", {"H02": 4}),
+            ("lcd_cable", "Kabel seitlich zur Platine führen"),
+        ],
+        "warn": [("info", "Pin 1 an beiden Enden vergleichen")],
+    },
+    {
+        "chapter": "torso",
+        "title": "Ohrservos",
+        "stop": "Ohraufnahme erst am Originalservo prüfen",
+        "frames": [("ear_servo", "Servos von oben einsetzen")],
+        "warn": [("info", "J_DBG ist kein Servoanschluss")],
+    },
+    {
+        "chapter": "torso",
+        "title": "Kabel",
+        "stop": "Kabelbaum nicht freigegeben, nichts anlöten",
+        "frames": [
+            (
+                top("C_BULK", ("J_BUS_L", "J_BUS_R"), LABELS),
+                "Links BUS_L, rechts BUS_R",
+            ),
+            (top("C_BULK", POWER, NO_POWER, RED), "Diese Flächen bleiben frei"),
+        ],
+        "warn": [("battery", "Akku getrennt lassen, nicht quetschen oder anstechen")],
+    },
+    {
+        "chapter": "torso",
+        "title": "Rohbau",
+        "stop": "Ständer fehlt, Roboter stromlos lassen",
+        "frames": [("robot_open", "Hier endet der Aufbau")],
+        "warn": [("info", "P11 trägt nur ein einzelnes Bein")],
+    },
+    {
         "chapter": "shell",
-        "chapter_label": "4 · Bunny-Schale & Finale",
-        "title": "Zweifarbige Bunny-Ohren (P10 + P10i) zusammensetzen",
-        "subtitle": "Die pastellrosa Inlays werden bündig in die cremefarbenen Ohrenschalen eingesetzt.",
-        "img": "img/step_23.png",
-        "parts": [
-            ("P10", "2×", "Outer Ear (Matte PLA)"),
-            ("P10i", "2×", "Inner Ear Pink (Matte PLA)"),
-        ],
-        "hardware": ["Optional: 1 Tropfen CA-Kleber"],
-        "actions": [
-            "Pastellrosa <strong>P10i_ear_inner</strong> (korall) von vorn bündig in die Aussparung der cremefarbenen <strong>P10_ear</strong> Außenschale drücken (blaue Pfeile).",
-            "Für das zweite Ohr spiegelbildlich wiederholen. Bei leichtem Spiel mit einem winzigen Punkt Sekundenkleber fixieren.",
+        "title": "Ohren",
+        "frames": [("ear_inlay", "Rosa Inlay eindrücken, zweimal")],
+        "tools": ["Sekundenkleber"],
+    },
+    {
+        "chapter": "shell",
+        "title": "Arme",
+        "carry": ["P08a"],
+        "frames": [("arm", "Zapfen durchstecken bis Klick, zweimal")],
+        "warn": [("info", "Lösen: Zapfen innen zusammendrücken")],
+    },
+    {
+        "chapter": "shell",
+        "title": "Schale",
+        "stop": "Erst nach bestandenem Test schließen",
+        "carry": ["P08b", "A51"],
+        "frames": [
+            ("shell_front", "Frontschale aufsetzen"),
+            ("shell_rear", "Heckschale aufsetzen"),
+            ("shell_screws", "Vier Schrauben von unten", {"H14": 4}),
+            ("ears_join", "Ohren aufstecken"),
         ],
     },
     {
-        "num": "24",
         "chapter": "shell",
-        "chapter_label": "4 · Bunny-Schale & Finale",
-        "title": "Zweiteilige Schale (P08a + P08b) verschrauben & Ohren aufsetzen",
-        "subtitle": "Front- und Heckschale verschrauben sich an den 4 inneren Bodenlaschen direkt in die 4 Eck-Inserts von P01 (Darstellung ohne Beine).",
-        "img": "img/step_24.png",
-        "parts": [
-            ("P08a", "1×", "Shell Front (Matte PLA)"),
-            ("P08b", "1×", "Shell Rear (Matte PLA)"),
-            ("P10", "2×", "Fertige Ohren"),
+        "title": "Schwanz und Klappe",
+        "stop": "Akku und Loop-Key bleiben draußen",
+        "carry": ["P14"],
+        "frames": [
+            ("tail_join", "Schwanz von innen anschrauben", {"H14": 1}),
+            ("hatch_join", "Klappe hinten aufsetzen"),
         ],
-        "hardware": ["4× M3 × 8 SHCS", "Ohren-Montage (nach O59)"],
-        "actions": [
-            "<strong>P08a_shell_front</strong> (gold) von vorn (<code>+X</code>, blauer Pfeil) über den Display-Rahmen schieben (prüfen, dass das <code>PH2.0</code>-Kabel frei liegt) und die beiden vorderen Bodenlaschen mit <code>2× M3 × 8</code> in die vorderen <strong>P01</strong>-Eck-Inserts <code>(+48, ±66)</code> schrauben.",
-            "<strong>P08b_shell_rear</strong> von hinten (<code>-X</code>, blauer Pfeil) an der Trennfuge (<code>x = 0</code>) schließen und die beiden hinteren Bodenlaschen mit <code>2× M3 × 8</code> in <code>(-48, ±66)</code> sichern.",
-            "Beide Ohren (<strong>P10 + P10i</strong>) von oben durch die Schalen-Öffnungen über den zentrierten <code>DM-S0020</code>-Wellen ausrichten (grüne Pfeile, <code>12°</code> nach außen geneigt).",
-        ],
-        "warn": "WARN · O59 offen: P10_ear erhält die exakte Servohorn-Aufnahme erst nach Vermessung der DM-S0020 Hörner (O59).",
-    },
-    {
-        "num": "25",
-        "chapter": "shell",
-        "chapter_label": "4 · Bunny-Schale & Finale",
-        "title": "Passive Pfoten-Arme P12 seitlich montieren",
-        "subtitle": "Die Pfoten schwingen leichtgängig an einer M3×16 Achsschraube durch die Ø3.4 mm Bohrungen von P08a — die Innenmutter wird vor dem Akku durch die Heckklappe gegengehalten.",
-        "img": "img/step_25.png",
-        "parts": [("P12", "2×", "Passive Paw Arm (Matte PLA)")],
-        "hardware": ["2× M3 × 16 SHCS", "2× Nylon-Scheibe", "2× M3 Nyloc-Mutter"],
-        "actions": [
-            "Beide <strong>P12_arm</strong> (gold) links und rechts an die beiden <code>Ø3.4 mm</code> Achsbohrungen von <strong>P08a</strong> (<code>x = 6 mm, z = 22 mm</code>) anlegen (blaue Pfeile, <code>28°</code> nach vorn geneigt).",
-            "Von außen jeweils <code>1× M3 × 16</code> durch den Arm (<code>8.5 mm</code> Restwand unter der Senkung), Nylon-Scheibe und die <code>2.0 mm</code> Schalenwand führen.",
-            "<strong>Innenmutter vor dem Akku montieren:</strong> Die <code>M3</code>-Nyloc-Mutter durch die noch offene <code>54 × 40 mm</code> Heckklappe im Schalen-Inneren gegenhalten und nur so weit anziehen, dass der Arm spielfrei, aber noch leicht beweglich bleibt.",
-        ],
-    },
-    {
-        "num": "26",
-        "chapter": "shell",
-        "chapter_label": "4 · Bunny-Schale & Finale",
-        "title": "Watte-Schwanz, 3S-LiPo, Heckklappe & XT60 Loop-Key → Fertig",
-        "subtitle": "Der Watte-Schwanz dient als Griff für die Heckklappe. Der XT60 Loop-Key wird als allerletztes auf dem Bench-Ständer gesteckt.",
-        "img": "img/step_26.png",
-        "parts": [
-            ("battery", "1×", "3S 2200 mAh LiPo + Deans→XT60"),
-            ("P08c", "1×", "Rear Hatch (Matte PLA)"),
-            ("P14", "1×", "Cotton-Tail (mit Insert)"),
-        ],
-        "hardware": [
-            "1× M3 × 10 SHCS",
-            "Klettband (Akku)",
-            "XT60 Loop-Key (außen zugänglich)",
-        ],
-        "actions": [
-            "<strong>P14_tail</strong> (korall) von innen durch die zentrale Bohrung von <strong>P08c_rear_hatch</strong> (gold) mit <code>1× M3 × 10</code> in das PLA-Insert schrauben (grüner Pfeil).",
-            "Roboter auf den <strong>P11 Bench-Ständer</strong> stellen (Beine frei). Geladenen <strong>3S 2200 mAh LiPo</strong> (gelb) von hinten in den <code>108 × 36 mm</code> Schacht von <strong>P01</strong> unterhalb von <strong>P07</strong> einschieben (blauer Pfeil) und mit Klettband sichern.",
-            "Akku über den <code>Deans→XT60</code> Adapter an den Power-Harness stecken und die <strong>P08c</strong> Heckklappe schließen — darauf achten, dass der <strong>XT60 Loop-Key von außen am Heck greifbar bleibt</strong>.",
-            "Erst wenn alles geprüft ist und die Beine frei hängen, den <strong>XT60 Loop-Key als allerletzten Schritt einstecken</strong>.",
-        ],
-        "warn": "Not-Aus-Regel: Der XT60 Loop-Key muss auch bei geschlossener Heckklappe sofort von außen greifbar sein, damit der 12 V Servo-Stromkreis im Fehlerfall physisch in unter 1 Sekunde getrennt werden kann!",
-        "tip": "B.U.N.N.Y. Prototype 1 (1634.0 g · 373.5 mm Krone · 10+2 DoF) ist komplett aufgebaut und bereit für den ersten Stand-Test.",
+        "warn": [("battery", "Akku nicht kurzschließen, quetschen oder anstechen")],
     },
 ]
+for index, item in enumerate(STEPS, 1):
+    item["num"] = str(index)
+
+DRIVERS = {"H02": "Inbus 1,5", "H14": "Kreuz PH1", "H15": "Kreuz PH0"}
+ICONS = {
+    "stop": f'<path d="M15 3H33L45 15V33L33 45H15L3 33V15Z" fill="{RED}"/><path d="M24 12V27M24 34V36" stroke="#fff" stroke-width="5" stroke-linecap="round"/>',
+    "heat": f'<path d="M24 3L46 43H2Z" fill="{GOLD}" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/><path d="M17 36C13 31 21 28 17 22M25 36C21 31 29 28 25 20M33 36C29 31 35 29 32 25" stroke="{INK}" stroke-width="3" fill="none"/>',
+    "battery": f'<rect x="4" y="13" width="36" height="24" rx="4" fill="#fff" stroke="{RED}" stroke-width="4"/><path d="M43 20V30" stroke="{RED}" stroke-width="5"/><path d="M12 25H20M16 21V29M26 25H34" stroke="{INK}" stroke-width="3"/><path d="M5 45L43 5" stroke="{RED}" stroke-width="5"/>',
+    "info": f'<circle cx="24" cy="24" r="21" fill="{BLUE}"/><path d="M24 22V35M24 13V14" stroke="#fff" stroke-width="5" stroke-linecap="round"/>',
+}
 
 
-def render_bom_cards() -> str:
-    cards = []
-    for code, name, qty, mat, mass, plate in BOM_PARTS:
-        mat_cls = "badge-petg" if "PETG" in mat else "badge-pla"
-        cards.append(f"""
-        <div class="bom-card">
-          <div class="bom-thumb">
-            <img src="img/thumb_{code}.png" alt="{code} {name}" />
-            <span class="bom-qty">{qty}</span>
-          </div>
-          <div class="bom-info">
-            <div class="bom-head">
-              <span class="mono bom-id">{code}</span>
-              <span class="mat-badge {mat_cls}">{mat}</span>
-            </div>
-            <div class="bom-name">{name}</div>
-            <div class="bom-meta mono">{mass} · {plate}</div>
-          </div>
-        </div>""")
-    return "\n".join(cards)
+def icon(kind: str) -> str:
+    return (
+        f'<svg class="icon" viewBox="0 0 48 48" aria-hidden="true">{ICONS[kind]}</svg>'
+    )
 
 
-def render_step_card(s: dict) -> str:
+def step_parts(s: dict) -> list[tuple[str, int]]:
+    """New parts from the BOM, then parts carried over from earlier steps."""
+    sides = 2 if s["chapter"] == "legs" else 1
+    items = s.get("extra", [])[:]
+    for pn, total in BOM.step(s["num"]):
+        qty, rest = divmod(total, sides)
+        if rest:
+            raise ValueError(f"step {s['num']}: {pn} is not even per leg")
+        items.append((pn, qty))
+    carried = [
+        (pn, QTY[pn] // (2 if s["chapter"] == "legs" else 1))
+        for pn in s.get("carry", [])
+    ]
+    items.sort(key=lambda item: item[0][0] == "H")
+    return carried + items
+
+
+def shown(frame: tuple) -> dict[str, int]:
+    return frame[2] if len(frame) > 2 else {}
+
+
+def lint() -> list[str]:
+    """Text stays short, BOM and frames agree on every fastener and step."""
+    issues = []
+    known = {s["num"] for s in STEPS}
+    for line, _ in [*BOM.usage(ROBOT), *BOM.usage("A90")]:
+        if line.get("step", "1") not in known:
+            issues.append(f"{line['pn']}: unknown step {line['step']}")
+    for s in STEPS:
+        where = f"step {s['num']}"
+        texts = [(f[1], 6) for f in s["frames"]]
+        texts += [(text, 8) for _, text in s.get("warn", [])]
+        texts += [(s["stop"], 8)] if "stop" in s else []
+        issues += [
+            f"{where}: more than {limit} words in {text!r}"
+            for text, limit in texts
+            if len(text.split()) > limit
+        ]
+        need = {pn: qty for pn, qty in step_parts(s) if pn[0] == "H"}
+        drawn: dict[str, int] = {}
+        for frame in s["frames"]:
+            for pn, qty in shown(frame).items():
+                drawn[pn] = drawn.get(pn, 0) + qty * s.get("times", 1)
+        if need != drawn:
+            issues.append(f"{where}: BOM has {need}, frames show {drawn}")
+    return issues
+
+
+def picture(source: str, label: str) -> str:
+    if source.startswith("<svg"):
+        return source
+    return f'<img src="img/{source}.png" alt="{escape(label)}" loading="lazy">'
+
+
+def render_step(s: dict) -> str:
     num = s["num"]
-    repeat_html = (
-        f'<span class="repeat-badge">⟲ {s["repeat"]}</span>' if s.get("repeat") else ""
+    parts = "".join(
+        f"""<li><a href="parts.html#{pn}">{f'<img src="{src}" alt="">' if (src := image(pn)) else f"<i>{escape(BOM.parts[pn]['name'])}</i>"}</a>
+        <b>{qty}×</b><span>{pn}{f"<br>{escape(size)}" if (size := BOM.parts[pn]["name"]) and size.startswith("M") and pn[0] == "H" else ""}{f"<br>{escape(s['notes'][pn])}" if pn in s.get("notes", {}) else ""}</span></li>"""
+        for pn, qty in step_parts(s)
     )
-
-    parts_items = []
-    for code, qty, label in s.get("parts", []):
-        parts_items.append(f"""
-          <div class="part-pill">
-            <img src="img/thumb_{code}.png" alt="{label}" />
-            <div class="part-pill-text">
-              <span class="part-qty">{qty}</span>
-              <span class="part-code mono">{code if code != "servo" else "STS3215"}</span>
-              <span class="part-label">{label}</span>
-            </div>
-          </div>""")
-
-    hw_chips = "".join(
-        f'<span class="hw-chip mono">{h}</span>' for h in s.get("hardware", [])
+    tools = dict.fromkeys(
+        [DRIVERS[pn] for f in s["frames"] for pn in shown(f) if pn in DRIVERS]
+        + s.get("tools", [])
     )
-
-    media_html = ""
-    if s.get("svg"):
-        media_html = f'<div class="step-visual svg-stage">{s["svg"]}</div>'
-    elif s.get("img"):
-        media_html = f'<div class="step-visual"><img src="{s["img"]}" alt="Schritt {num}: {s["title"]}" /></div>'
-
-    actions_html = "\n".join(f"<li>{a}</li>" for a in s["actions"])
-
-    callouts = []
-    if s.get("warn"):
-        callouts.append(
-            f'<div class="callout callout-warn"><strong>⚠️ ACHTUNG</strong><span>{s["warn"]}</span></div>'
-        )
-    if s.get("tip"):
-        callouts.append(
-            f'<div class="callout callout-tip"><strong>💡 PRO-TIPP</strong><span>{s["tip"]}</span></div>'
-        )
-
-    return f"""
-    <article class="step-card" id="step-{num}" data-step="{num}" data-chapter="{s["chapter"]}">
-      <header class="step-header">
-        <div class="step-num-wrap">
-          <div class="step-number">{num}</div>
-          <div>
-            <div class="step-chapter mono">{s["chapter_label"]}</div>
-            <h2 class="step-title">{s["title"]}</h2>
-            <p class="step-sub">{s["subtitle"]}</p>
-          </div>
-        </div>
-        <div class="step-header-right">
-          {repeat_html}
-          <label class="done-toggle" title="Schritt als erledigt markieren">
-            <input type="checkbox" class="step-check" data-step="{num}"/>
-            <span class="done-box">✓ Erledigt</span>
-          </label>
-        </div>
-      </header>
-
-      <div class="step-body">
-        <aside class="parts-tray">
-          <div class="tray-title mono">TEILE FÜR SCHRITT {num}</div>
-          <div class="parts-grid">
-            {"".join(parts_items)}
-          </div>
-          <div class="hw-list">
-            {hw_chips}
-          </div>
-        </aside>
-
-        <div class="step-main">
-          {media_html}
-        </div>
-      </div>
-
-      <div class="step-instructions">
-        <ol class="action-list">
-          {actions_html}
-        </ol>
-        {"".join(callouts)}
-      </div>
+    tool_row = (
+        f'<p class="tools">{"".join(f"<span>{t}</span>" for t in tools)}</p>'
+        if tools
+        else ""
+    )
+    frames = "".join(
+        f"""<figure><span class="n">{i}</span>{picture(f[0], f[1])}
+        {"".join(f'<span class="use"><img src="{image(pn)}" alt="{pn}">{qty}×</span>' for pn, qty in shown(f).items())}
+        <figcaption>{escape(f[1])}</figcaption></figure>"""
+        for i, f in enumerate(s["frames"], 1)
+    )
+    stop = (
+        f'<p class="stop">{icon("stop")}{escape(s["stop"])}</p>' if "stop" in s else ""
+    )
+    warn = "".join(f"<li>{icon(k)}{escape(t)}</li>" for k, t in s.get("warn", []))
+    legs = s["chapter"] == "legs"
+    repeat = '<b class="twice">2×<small>links + rechts</small></b>' if legs else ""
+    if s.get("times"):
+        repeat += f'<b class="twice blue">{s["times"]}×<small>je Bein</small></b>'
+    checks = "".join(
+        f'<label><input type="checkbox" data-key="{num}{side[:1]}">{side or "Fertig"}</label>'
+        for side in (("links", "rechts") if legs else ("",))
+    )
+    count = len(s["frames"])
+    return f"""<article class="step{" halt" if stop else ""}" id="step-{num}">
+      <header><strong>{num}</strong><h3>{escape(s["title"])}</h3>{repeat}</header>
+      {stop}{f'<ul class="parts">{parts}</ul>' if parts else ""}
+      <div class="frames c{count}{" tall" if s["frames"][0][0].startswith("<svg") else ""}">{frames}</div>
+      <footer>{f'<ul class="warn">{warn}</ul>' if warn else ""}{tool_row}<div class="done">{checks}</div></footer>
     </article>"""
 
 
-def build_html() -> str:
-    total = len(STEPS)
-    chapters = [
-        (
-            "prep",
-            "0 · Vorbereitung & Gewindeeinsätze",
-            "Servos IDs 1–10 zentrieren + alle M3 Heat-Set Inserts sauber einpressen",
-        ),
-        (
-            "legs",
-            "1 · Beine & interne Kabelführung (2× L + R)",
-            "Spiegelbildlicher Aufbau beider Beine bis P03 inkl. 5264-Kabel & Service-Loops",
-        ),
-        (
-            "pelvis",
-            "2 · Becken & Bein-Hochzeit",
-            "Hip-Yaw-Servos, Druckkappen, leeres P02 zuerst verschrauben, dann Roll-Servos & Beine",
-        ),
-        (
-            "elec",
-            "3 · Elektronik-Kern & Verkabelung",
-            "Stack Carrier, Mainboard, Display, Ohren-Servos, Kabelbaum & Open-Core-Test",
-        ),
-        (
-            "shell",
-            "4 · Bunny-Schale & Finale",
-            "Zweifarbige Ohren, Zweiteilige Schale, Pfoten-Arme, 3S-LiPo & Watte-Schwanz",
-        ),
-    ]
+STYLE = """
+:root{--ink:#22182C;--gold:#FFB703;--blue:#0077E6;--red:#D7263D;--line:#DDD8D0;--bg:#F1EEE8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.35 Sora,system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+a{color:inherit} img,svg{display:block;max-width:100%} ul{list-style:none;margin:0;padding:0} p{margin:0}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:20px;padding:10px 20px;background:#fff;border-bottom:3px solid var(--ink)}
+.bar svg{height:26px;width:auto} .bar nav{display:flex;gap:6px;flex:1;overflow-x:auto} .bar a{white-space:nowrap;text-decoration:none;font-weight:700;font-size:15px;padding:6px 10px}
+.bar output{font-weight:800;white-space:nowrap}
+main{max-width:1180px;margin:0 auto;padding:20px}
+.cover,.step,.sheet{background:#fff;border-radius:20px;padding:28px;margin:0 0 24px;scroll-margin-top:70px}
+.cover{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center}
+.cover h1{font-size:clamp(38px,6vw,68px);line-height:1;margin:0 0 6px;letter-spacing:-.03em}
+.cover>img{width:100%;max-height:800px;object-fit:contain}
+.cover h2{font-size:18px;margin:22px 0 8px}
+.kit{display:flex;flex-wrap:wrap;gap:10px} .kit li{width:104px;text-align:center;font-size:13px;font-weight:700} .kit svg{width:72px;height:72px;margin:0 auto 4px}
+.go{display:inline-block;margin-top:24px;background:var(--gold);padding:14px 26px;border-radius:40px;font-weight:800;text-decoration:none}
+.halts a{display:flex;align-items:center;gap:10px;padding:5px 0;text-decoration:none;font-size:16px;font-weight:600}
+.icon{width:38px;height:38px;flex:none}
+.chapter{font-size:40px;margin:44px 0 16px;letter-spacing:-.02em}
+.step{position:relative} .step.halt{box-shadow:inset 0 0 0 5px var(--red)}
+.step header{display:flex;align-items:center;gap:20px;margin-bottom:14px}
+.step header strong{font-size:76px;line-height:1;font-weight:800;letter-spacing:-.04em} .step h3{font-size:24px;margin:0;flex:1}
+.twice{background:var(--gold);border-radius:14px;padding:6px 14px;font-size:32px;line-height:1;text-align:center} .twice small{display:block;font-size:12px;margin-top:3px} .twice.blue{background:var(--blue);color:#fff}
+.stop{display:flex;align-items:center;gap:12px;background:var(--red);color:#fff;font-weight:800;font-size:21px;padding:10px 16px;border-radius:12px;margin-bottom:14px} .stop .icon path:first-child{stroke:#fff;stroke-width:3}
+.parts{display:inline-flex;flex-wrap:wrap;gap:6px 18px;border:3px solid var(--ink);border-radius:14px;padding:12px 16px;margin-bottom:18px;background:#EAF3FC}
+.parts li{display:grid;grid-template-columns:auto auto;column-gap:6px;align-items:end;justify-content:start} .parts a{grid-column:1/3} .parts img{width:104px;height:84px;object-fit:contain;mix-blend-mode:multiply}
+.parts i{display:flex;align-items:center;justify-content:center;width:104px;height:84px;font:700 13px/1.2 Sora,sans-serif;text-align:center;overflow-wrap:anywhere}
+.parts b{font-size:24px;line-height:1;align-self:start} .parts span{font-size:12px;line-height:1.25;font-weight:600;color:#5A4F64}
+.frames{display:grid;grid-template-columns:1fr 1fr;gap:18px} .frames.c1{grid-template-columns:1fr} .frames.c1 :is(figure>img,figure>svg){height:min(620px,72vw)}
+.frames.c3 figure:first-child,.frames.c5 figure:first-child{grid-column:1/3}
+figure{position:relative;margin:0;border:2px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+figure>img,figure>svg{width:100%;height:min(410px,60vw);object-fit:contain;cursor:zoom-in;padding:6px}
+figcaption{padding:10px 16px 14px;font-weight:700;font-size:19px;text-align:center}
+.n{position:absolute;left:10px;top:10px;z-index:1;width:42px;height:42px;border-radius:50%;background:var(--ink);color:#fff;font-weight:800;font-size:22px;display:grid;place-items:center}
+.use{position:absolute;right:10px;top:10px;z-index:1;display:flex;align-items:center;background:#EAF3FC;border:2px solid var(--ink);border-radius:10px;padding:2px 10px 2px 2px;font-weight:800;font-size:22px} .use~.use{top:72px} .use~.use~.use{top:134px} .use img{width:64px;height:50px;object-fit:contain;mix-blend-mode:multiply}
+.step footer{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin-top:18px}
+.warn{display:flex;flex-wrap:wrap;gap:8px 22px} .warn li{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
+.tools{display:flex;gap:6px;flex-wrap:wrap} .tools span{border:2px solid var(--ink);border-radius:8px;padding:3px 10px;font-size:14px;font-weight:700}
+.done{margin-left:auto;display:flex;gap:18px} .done label{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px;cursor:pointer} .done input{width:30px;height:30px;accent-color:#00A859}
+dialog{border:0;border-radius:16px;padding:12px;max-width:96vw;max-height:96vh;background:#fff} dialog::backdrop{background:#22182Ccc} dialog :is(img,svg){width:min(92vw,1200px);height:88vh;object-fit:contain}
+@media(max-width:700px){main{padding:10px}.cover,.step,.sheet{padding:16px;border-radius:14px}.cover,.frames{grid-template-columns:1fr}.frames figure:first-child{grid-column:auto!important}.cover>img{order:-1;max-height:60vh}
+ .step header strong{font-size:58px}.step h3{font-size:19px}.step header{gap:12px}.frames :is(figure>img,figure>svg){height:74vw!important}.bar nav{display:none}.bar{justify-content:space-between}}
+@media print{@page{size:A4;margin:9mm}body{background:#fff;font-size:12pt}.bar,.done,.go,.chapter{display:none}main{max-width:none;padding:0}
+ .cover,.step{height:277mm;margin:0;padding:0;border-radius:0;break-after:page;break-inside:avoid;overflow:hidden}.step{display:flex;flex-direction:column}.step.halt{box-shadow:none}.parts{align-self:flex-start}
+ .step:last-of-type{break-after:auto}.frames{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr)}.frames.c2:not(.tall){grid-template-columns:1fr}figure{display:flex;flex-direction:column;min-height:0}figure>img,figure>svg,.frames.c1 :is(figure>img,figure>svg){flex:1;min-height:0;height:0}}
+"""
 
-    steps_sections = []
-    for ch_id, ch_title, ch_desc in chapters:
-        ch_steps = [s for s in STEPS if s["chapter"] == ch_id]
-        steps_html = "\n".join(render_step_card(s) for s in ch_steps)
-        steps_sections.append(f"""
-        <section class="chapter-section" id="ch-{ch_id}">
-          <div class="chapter-banner">
-            <div class="signal-dots">
-              <span class="dot dot-yellow"></span>
-              <span class="dot dot-green"></span>
-              <span class="dot dot-blue"></span>
-            </div>
-            <div>
-              <h2 class="chapter-heading">{ch_title}</h2>
-              <p class="chapter-desc">{ch_desc}</p>
-            </div>
-            <span class="chapter-count mono">{len(ch_steps)} Schritte</span>
-          </div>
-          {steps_html}
-        </section>""")
+PARTS_STYLE = """
+.sheet h2{font-size:28px;margin:0 0 14px} .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{border:2px solid var(--line);border-radius:12px;padding:10px;font-size:14px;scroll-margin-top:80px} .card:target{border-color:var(--blue);background:#EAF3FC} .card img{width:100%;height:100px;object-fit:contain} .card b{font-size:22px} .card a{display:inline-block;background:var(--ink);color:#fff;border-radius:6px;padding:1px 8px;margin:4px 4px 0 0;font-weight:700;text-decoration:none}
+.register{font:14px/1.4 system-ui,sans-serif} details{border:1px solid var(--line);border-radius:10px;margin:8px 0;background:#fff} summary{cursor:pointer;padding:10px;font-weight:700} .fit-scroll{overflow-x:auto} table{border-collapse:collapse;width:100%;font-size:13px} td,th{text-align:left;padding:6px 9px;border-top:1px solid var(--line)}
+.tree{margin:0;border:0} .tree-row{display:grid;grid-template-columns:40px 44px minmax(0,1fr) 160px 200px;gap:10px;padding:7px 10px;border-top:1px solid var(--line);font-weight:400;font-size:13px} summary.tree-row{background:#EAF3FC} summary.tree-row b::after{content:" ▸"} .tree[open]>summary b::after{content:" ▾"} .tree-body{margin-left:20px;border-left:3px solid #BCD2E8} .tree-row small{display:block;color:#5A4F64;overflow-wrap:anywhere}
+.kind{font-size:11px;padding:1px 7px;border-radius:9px;background:#E6E6EA} .kind-generic{background:#D5F2E2} .kind-exact{background:#FFE7AD}
+@media(max-width:760px){.tree-row{grid-template-columns:32px 40px minmax(0,1fr)} :is(.tree-cost,.tree-links){grid-column:3} .tree-body{margin-left:6px}}
+@media print{.sheet{break-inside:auto}.card{break-inside:avoid}}
+"""
 
+SCRIPT = """
+const KEY='bunny_manual_done',boxes=[...document.querySelectorAll('.done input')],steps=[...document.querySelectorAll('.step')];
+let done;try{done=new Set(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch{done=new Set()}
+function sync(){boxes.forEach(b=>b.checked=done.has(b.dataset.key));
+ const open=steps.filter(s=>[...s.querySelectorAll('.done input')].some(b=>!b.checked));
+ document.querySelector('output').textContent=(steps.length-open.length)+' / '+steps.length;
+ if(open.length)document.querySelector('.go').href='#'+open[0].id}
+boxes.forEach(b=>b.onchange=()=>{b.checked?done.add(b.dataset.key):done.delete(b.dataset.key);try{localStorage.setItem(KEY,JSON.stringify([...done]))}catch{}sync()});sync();
+const zoom=document.querySelector('dialog');
+document.querySelectorAll('figure>img,figure>svg').forEach(e=>{e.tabIndex=0;e.onclick=()=>{const c=e.cloneNode(true);c.removeAttribute('tabindex');zoom.replaceChildren(c);zoom.showModal()};e.onkeydown=k=>{if(k.key==='Enter')e.onclick()}});
+zoom.onclick=()=>zoom.close();
+addEventListener('beforeprint',()=>document.querySelectorAll('img').forEach(i=>i.loading='eager'));
+"""
+
+KIT = [
+    (
+        "Inbus 1,5 · 2 · 2,5",
+        '<path d="M20 12V50Q20 60 30 60H60" fill="none" stroke-width="8"/>',
+    ),
+    (
+        "Lötkolben",
+        '<path d="M8 64L26 46M26 46L34 38L42 46L34 54ZM40 40L64 16" fill="none" stroke-width="7"/>',
+    ),
+    (
+        "Multimeter",
+        '<rect x="18" y="8" width="36" height="56" rx="6" fill="none" stroke-width="5"/><path d="M26 20H46M36 50L42 40" stroke-width="6"/>',
+    ),
+    (
+        "Seitenschneider",
+        '<path d="M26 8L38 32L50 64M46 8L34 32L22 64" fill="none" stroke-width="7"/>',
+    ),
+    (
+        "USB-TTL-Adapter",
+        '<rect x="22" y="26" width="28" height="36" rx="4" fill="none" stroke-width="5"/><path d="M28 26V10H44V26" fill="none" stroke-width="5"/>',
+    ),
+    (
+        "Kleber",
+        '<path d="M28 64V34L34 22V10H38V22L44 34V64Z" fill="none" stroke-width="5"/>',
+    ),
+]
+
+
+def page(title: str, style: str, body: str) -> str:
     return f"""<!DOCTYPE html>
-<html lang="de">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>B.U.N.N.Y. v1.3 · 26-Schritte Bauanleitung · TRMK</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
-  <style>
-    :root {{
-      /* TRMK Alpine Signal Pop Palette */
-      --trmk-bg: #F7F6F2;
-      --trmk-surface: #FFFFFF;
-      --trmk-ink: #22182C;
-      --trmk-muted: #554A61;
-      --trmk-border: rgba(34, 24, 44, 0.12);
-
-      --trmk-yellow: #FFB703;
-      --trmk-blue: #0077E6;
-      --trmk-green: #00A859;
-      --trmk-coral: #FF5D8F;
-      --trmk-sky: #00A6FB;
-
-      --trmk-gradient: linear-gradient(120deg, #FFB703 0%, #FF5D8F 52%, #00A6FB 100%);
-      --trmk-gradient-soft: linear-gradient(120deg, rgba(255,183,3,0.14) 0%, rgba(255,93,143,0.12) 52%, rgba(0,166,251,0.14) 100%);
-
-      --font-display: 'Sora', system-ui, -apple-system, sans-serif;
-      --font-body: 'Inter', system-ui, -apple-system, sans-serif;
-      --font-mono: 'Fira Code', ui-monospace, SFMono-Regular, monospace;
-
-      --radius-card: 20px;
-      --radius-pill: 999px;
-      --shadow-card: 0 6px 24px rgba(34, 24, 44, 0.06);
-    }}
-
-    * {{ box-sizing: border-box; }}
-    html {{ scroll-behavior: smooth; }}
-
-    body {{
-      margin: 0;
-      background: var(--trmk-bg);
-      color: var(--trmk-ink);
-      font-family: var(--font-body);
-      line-height: 1.58;
-      -webkit-font-smoothing: antialiased;
-    }}
-
-    code, .mono {{ font-family: var(--font-mono); }}
-    code {{
-      background: rgba(34, 24, 44, 0.06);
-      padding: 2px 6px;
-      border-radius: 6px;
-      font-size: 0.9em;
-      font-weight: 500;
-    }}
-
-    .container {{
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 0 24px;
-    }}
-
-    header.topbar {{
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      backdrop-filter: blur(14px);
-      background: rgba(247, 246, 242, 0.92);
-      border-bottom: 1px solid var(--trmk-border);
-    }}
-    .topbar-inner {{
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      height: 66px;
-      gap: 16px;
-    }}
-    .brand-lockup {{
-      display: inline-flex;
-      align-items: center;
-      gap: 12px;
-      text-decoration: none;
-      color: var(--trmk-ink);
-    }}
-    .brand-lockup svg {{ height: 28px; width: auto; }}
-    .pill-tag {{
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: var(--radius-pill);
-      background: var(--trmk-gradient-soft);
-      border: 1px solid var(--trmk-border);
-    }}
-    .nav-pills {{
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }}
-    .nav-pills a {{
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--trmk-muted);
-      text-decoration: none;
-      padding: 6px 12px;
-      border-radius: var(--radius-pill);
-      transition: all 0.15s ease;
-    }}
-    .nav-pills a:hover {{
-      background: rgba(34, 24, 44, 0.07);
-      color: var(--trmk-ink);
-    }}
-    .top-actions {{
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }}
-    .progress-pill {{
-      font-family: var(--font-mono);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 6px 12px;
-      border-radius: var(--radius-pill);
-      background: var(--trmk-surface);
-      border: 1.5px solid var(--trmk-border);
-    }}
-    .btn-print {{
-      font-family: var(--font-display);
-      font-size: 12.5px;
-      font-weight: 700;
-      background: var(--trmk-ink);
-      color: #F7F6F2;
-      border: none;
-      padding: 8px 14px;
-      border-radius: var(--radius-pill);
-      cursor: pointer;
-    }}
-    .btn-print:hover {{ opacity: 0.9; }}
-    .progress-track {{
-      height: 3px;
-      background: rgba(34, 24, 44, 0.08);
-      width: 100%;
-    }}
-    .progress-bar {{
-      height: 100%;
-      width: 0%;
-      background: var(--trmk-gradient);
-      transition: width 0.25s ease;
-    }}
-
-    .hero {{
-      padding: 48px 0 40px;
-      border-bottom: 1px solid var(--trmk-border);
-    }}
-    .hero-grid {{
-      display: grid;
-      grid-template-columns: 1.05fr 0.95fr;
-      gap: 36px;
-      align-items: center;
-    }}
-    .hero-eyebrow {{
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 5px 12px;
-      border-radius: var(--radius-pill);
-      background: var(--trmk-surface);
-      border: 1.5px solid var(--trmk-border);
-      margin-bottom: 14px;
-    }}
-    h1 {{
-      font-family: var(--font-display);
-      font-weight: 800;
-      font-size: clamp(2.1rem, 4.1vw, 3.2rem);
-      line-height: 1.06;
-      letter-spacing: -0.03em;
-      margin: 0 0 14px;
-    }}
-    .gradient-text {{
-      background: var(--trmk-gradient);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-    }}
-    .hero-lead {{
-      font-size: 1.05rem;
-      color: var(--trmk-muted);
-      margin: 0 0 22px;
-      max-width: 54ch;
-    }}
-    .spec-strip {{
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-      margin-bottom: 22px;
-    }}
-    .spec-box {{
-      background: var(--trmk-surface);
-      border: 1.5px solid var(--trmk-border);
-      border-radius: 14px;
-      padding: 12px 14px;
-    }}
-    .spec-val {{
-      font-family: var(--font-display);
-      font-weight: 800;
-      font-size: 1.15rem;
-      color: var(--trmk-ink);
-    }}
-    .spec-lbl {{
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      color: var(--trmk-muted);
-      margin-top: 2px;
-    }}
-    .hero-card {{
-      background: var(--trmk-surface);
-      border: 2px solid var(--trmk-ink);
-      border-radius: 24px;
-      padding: 14px;
-      box-shadow: 10px 10px 0 rgba(34, 24, 44, 0.08);
-    }}
-    .hero-card img {{
-      width: 100%;
-      height: auto;
-      display: block;
-      border-radius: 14px;
-      background: var(--trmk-bg);
-    }}
-
-    .preflight-grid {{
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 20px;
-      margin: 28px 0;
-    }}
-    .info-panel {{
-      background: var(--trmk-surface);
-      border: 1.5px solid var(--trmk-border);
-      border-radius: var(--radius-card);
-      padding: 20px 24px;
-      box-shadow: var(--shadow-card);
-    }}
-    .panel-title {{
-      font-family: var(--font-display);
-      font-weight: 800;
-      font-size: 1rem;
-      margin: 0 0 12px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }}
-    .legend-list {{
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }}
-    .legend-item {{
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 12.8px;
-      font-weight: 500;
-    }}
-    .swatch {{
-      width: 18px;
-      height: 18px;
-      border-radius: 6px;
-      border: 2px solid var(--trmk-ink);
-      flex-shrink: 0;
-    }}
-    .tool-tags {{
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }}
-    .tool-tag {{
-      font-size: 12.5px;
-      font-weight: 500;
-      padding: 6px 11px;
-      border-radius: 10px;
-      background: var(--trmk-bg);
-      border: 1px solid var(--trmk-border);
-    }}
-
-    .section-block {{ margin: 36px 0; }}
-    .section-title {{
-      font-family: var(--font-display);
-      font-weight: 800;
-      font-size: 1.45rem;
-      letter-spacing: -0.02em;
-      margin: 0 0 14px;
-    }}
-    .gauge-svg, .diagram-svg {{ width: 100%; height: auto; display: block; }}
-    .bom-grid {{
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-      gap: 14px;
-    }}
-    .bom-card {{
-      background: var(--trmk-surface);
-      border: 1.5px solid var(--trmk-border);
-      border-radius: 16px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-    }}
-    .bom-thumb {{
-      position: relative;
-      background: var(--trmk-bg);
-      padding: 8px;
-      height: 112px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }}
-    .bom-thumb img {{ max-width: 100%; max-height: 100%; object-fit: contain; }}
-    .bom-qty {{
-      position: absolute;
-      top: 8px;
-      left: 8px;
-      font-family: var(--font-display);
-      font-weight: 800;
-      font-size: 12px;
-      background: var(--trmk-ink);
-      color: #F7F6F2;
-      padding: 2px 8px;
-      border-radius: var(--radius-pill);
-    }}
-    .bom-info {{ padding: 10px 12px 12px; }}
-    .bom-head {{
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      margin-bottom: 4px;
-    }}
-    .bom-id {{ font-weight: 700; font-size: 13px; }}
-    .mat-badge {{
-      font-family: var(--font-mono);
-      font-size: 10px;
-      font-weight: 600;
-      padding: 2px 7px;
-      border-radius: var(--radius-pill);
-    }}
-    .badge-petg {{ background: rgba(0, 119, 230, 0.12); color: #005BB5; }}
-    .badge-pla {{ background: rgba(255, 183, 3, 0.22); color: #22182C; }}
-    .bom-name {{ font-weight: 600; font-size: 13px; }}
-    .bom-meta {{ font-size: 10.5px; color: var(--trmk-muted); margin-top: 2px; }}
-    .bench-note {{
-      margin-top: 14px;
-      padding: 12px 16px;
-      border-radius: 14px;
-      background: var(--trmk-surface);
-      border: 1.5px dashed var(--trmk-border);
-      font-size: 0.9rem;
-      color: var(--trmk-muted);
-    }}
-
-    .chapter-section {{ margin: 48px 0; }}
-    .chapter-banner {{
-      display: flex;
-      align-items: center;
-      gap: 18px;
-      background: var(--trmk-ink);
-      color: #F7F6F2;
-      padding: 20px 26px;
-      border-radius: var(--radius-card);
-      margin-bottom: 24px;
-    }}
-    .signal-dots {{ display: flex; gap: 7px; }}
-    .dot {{ width: 12px; height: 12px; border-radius: 50%; }}
-    .dot-yellow {{ background: var(--trmk-yellow); }}
-    .dot-green {{ background: var(--trmk-green); }}
-    .dot-blue {{ background: var(--trmk-blue); }}
-    .chapter-heading {{
-      font-family: var(--font-display);
-      font-weight: 800;
-      font-size: 1.35rem;
-      margin: 0;
-      letter-spacing: -0.02em;
-    }}
-    .chapter-desc {{ margin: 2px 0 0; font-size: 0.92rem; color: rgba(247, 246, 242, 0.76); }}
-    .chapter-count {{
-      margin-left: auto;
-      font-size: 12px;
-      padding: 5px 12px;
-      border-radius: var(--radius-pill);
-      background: rgba(247, 246, 242, 0.12);
-      white-space: nowrap;
-    }}
-
-    .step-card {{
-      background: var(--trmk-surface);
-      border: 2px solid var(--trmk-border);
-      border-radius: 24px;
-      padding: 24px 28px 28px;
-      margin-bottom: 28px;
-      box-shadow: var(--shadow-card);
-      transition: border-color 0.2s ease;
-    }}
-    .step-card.is-done {{
-      border-color: var(--trmk-green);
-      box-shadow: 0 0 0 2px rgba(0, 168, 89, 0.16);
-    }}
-    .step-header {{
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 16px;
-      padding-bottom: 18px;
-      border-bottom: 1.5px solid var(--trmk-border);
-    }}
-    .step-num-wrap {{ display: flex; align-items: flex-start; gap: 18px; }}
-    .step-number {{
-      font-family: var(--font-display);
-      font-weight: 800;
-      font-size: 2.3rem;
-      line-height: 1;
-      min-width: 68px;
-      height: 68px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: var(--trmk-ink);
-      color: var(--trmk-yellow);
-      border-radius: 16px;
-      flex-shrink: 0;
-      letter-spacing: -0.03em;
-    }}
-    .step-chapter {{
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--trmk-blue);
-      margin-bottom: 3px;
-    }}
-    .step-title {{
-      font-family: var(--font-display);
-      font-weight: 800;
-      font-size: 1.32rem;
-      line-height: 1.2;
-      margin: 0 0 4px;
-      letter-spacing: -0.02em;
-    }}
-    .step-sub {{ margin: 0; font-size: 0.93rem; color: var(--trmk-muted); }}
-    .step-header-right {{
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 8px;
-      flex-shrink: 0;
-    }}
-    .repeat-badge {{
-      font-family: var(--font-display);
-      font-weight: 800;
-      font-size: 11.5px;
-      padding: 6px 12px;
-      border-radius: var(--radius-pill);
-      background: var(--trmk-yellow);
-      color: var(--trmk-ink);
-      border: 2px solid var(--trmk-ink);
-      white-space: nowrap;
-    }}
-    .done-toggle {{ cursor: pointer; user-select: none; }}
-    .done-toggle input {{ display: none; }}
-    .done-box {{
-      display: inline-block;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 6px 12px;
-      border-radius: var(--radius-pill);
-      border: 1.5px solid var(--trmk-border);
-      color: var(--trmk-muted);
-      background: var(--trmk-bg);
-      transition: all 0.15s ease;
-    }}
-    .done-toggle input:checked + .done-box {{
-      background: var(--trmk-green);
-      border-color: var(--trmk-green);
-      color: #22182C;
-    }}
-
-    .step-body {{
-      display: grid;
-      grid-template-columns: 245px 1fr;
-      gap: 20px;
-      margin-top: 20px;
-      align-items: stretch;
-    }}
-    .parts-tray {{
-      background: var(--trmk-bg);
-      border: 2px solid var(--trmk-ink);
-      border-radius: 16px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }}
-    .tray-title {{
-      font-size: 10.5px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      color: var(--trmk-ink);
-      border-bottom: 1.5px solid rgba(34, 24, 44, 0.14);
-      padding-bottom: 6px;
-    }}
-    .parts-grid {{ display: flex; flex-direction: column; gap: 10px; }}
-    .part-pill {{
-      background: var(--trmk-surface);
-      border: 1.5px solid var(--trmk-border);
-      border-radius: 12px;
-      padding: 8px 10px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }}
-    .part-pill img {{
-      width: 58px;
-      height: 46px;
-      object-fit: contain;
-      background: var(--trmk-bg);
-      border-radius: 8px;
-      flex-shrink: 0;
-    }}
-    .part-pill-text {{ display: flex; flex-direction: column; line-height: 1.25; }}
-    .part-qty {{ font-family: var(--font-display); font-weight: 800; font-size: 14px; color: var(--trmk-blue); }}
-    .part-code {{ font-size: 11.5px; font-weight: 700; color: var(--trmk-ink); }}
-    .part-label {{ font-size: 11px; color: var(--trmk-muted); }}
-    .hw-list {{
-      margin-top: auto;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      padding-top: 8px;
-      border-top: 1px dashed rgba(34, 24, 44, 0.18);
-    }}
-    .hw-chip {{
-      font-size: 10.5px;
-      font-weight: 600;
-      padding: 4px 8px;
-      border-radius: 8px;
-      background: var(--trmk-surface);
-      border: 1px solid var(--trmk-border);
-      color: var(--trmk-ink);
-    }}
-
-    .step-visual {{
-      background: var(--trmk-bg);
-      border: 1.5px solid var(--trmk-border);
-      border-radius: 16px;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 360px;
-    }}
-    .step-visual img {{ width: 100%; height: auto; display: block; }}
-    .svg-stage {{ padding: 10px; }}
-
-    .step-instructions {{
-      margin-top: 20px;
-      padding-top: 18px;
-      border-top: 1.5px solid var(--trmk-border);
-    }}
-    .action-list {{
-      margin: 0;
-      padding-left: 22px;
-      display: grid;
-      gap: 8px;
-      font-size: 0.96rem;
-    }}
-    .action-list li::marker {{
-      font-family: var(--font-display);
-      font-weight: 800;
-      color: var(--trmk-blue);
-    }}
-    .callout {{
-      margin-top: 14px;
-      padding: 12px 16px;
-      border-radius: 12px;
-      display: flex;
-      gap: 12px;
-      align-items: baseline;
-      font-size: 0.9rem;
-    }}
-    .callout strong {{
-      font-family: var(--font-display);
-      font-size: 11.5px;
-      letter-spacing: 0.04em;
-      white-space: nowrap;
-    }}
-    .callout-warn {{
-      background: rgba(255, 93, 143, 0.12);
-      border-left: 4px solid var(--trmk-coral);
-      color: var(--trmk-ink);
-    }}
-    .callout-warn strong {{ color: var(--trmk-ink); }}
-    .callout-tip {{
-      background: rgba(0, 168, 89, 0.10);
-      border-left: 4px solid var(--trmk-green);
-      color: var(--trmk-ink);
-    }}
-    .callout-tip strong {{ color: var(--trmk-ink); }}
-
-    footer.manual-footer {{
-      margin: 56px 0 40px;
-      padding: 28px;
-      background: var(--trmk-ink);
-      color: #F7F6F2;
-      border-radius: 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 20px;
-      flex-wrap: wrap;
-    }}
-    .footer-brand {{ display: flex; align-items: center; gap: 14px; }}
-    .footer-brand svg {{ width: 44px; height: 44px; }}
-
-    @media (max-width: 900px) {{
-      .hero-grid, .preflight-grid, .step-body {{ grid-template-columns: 1fr; }}
-      .spec-strip {{ grid-template-columns: repeat(2, 1fr); }}
-      .nav-pills {{ display: none; }}
-    }}
-
-    @page {{
-      size: A4 portrait;
-      margin: 12mm;
-    }}
-
-    @media print {{
-      body {{ background: #FFFFFF; }}
-      header.topbar, .done-toggle {{ display: none !important; }}
-      .step-card {{
-        break-inside: avoid;
-        page-break-inside: avoid;
-        box-shadow: none;
-        border: 1.5px solid #22182C;
-      }}
-      .chapter-banner {{
-        break-after: avoid;
-        page-break-after: avoid;
-      }}
-      * {{
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-      }}
-    }}
-  </style>
-</head>
-<body>
-
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <a class="brand-lockup" href="#top">
-        {TRMK_WORDMARK_SVG}
-        <span class="pill-tag">B.U.N.N.Y. · v1.3</span>
-      </a>
-      <nav class="nav-pills" aria-label="Kapitel">
-        <a href="#bom">Teileliste</a>
-        <a href="#ch-prep">0 · Prep &amp; Inserts</a>
-        <a href="#ch-legs">1 · Beine</a>
-        <a href="#ch-pelvis">2 · Becken</a>
-        <a href="#ch-elec">3 · Core &amp; Kabel</a>
-        <a href="#ch-shell">4 · Schale</a>
-      </nav>
-      <div class="top-actions">
-        <span class="progress-pill" id="progressText">0 / {total} fertig</span>
-        <button class="btn-print" onclick="window.print()">PDF drucken</button>
-      </div>
-    </div>
-    <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
-  </header>
-
-  <main class="container" id="top">
-
-    <section class="hero">
-      <div class="hero-grid">
-        <div>
-          <div class="hero-eyebrow">
-            <span class="dot dot-yellow"></span>
-            <span>PROTOTYPE 1 · STEP-BY-STEP ASSEMBLY MANUAL</span>
-          </div>
-          <h1>B.U.N.N.Y. <span class="gradient-text">Bauanleitung</span></h1>
-          <p class="hero-lead">
-            Jeder einzelne Bauschritt, alle M3 Heat-Set Inserts, jede 5264-Kabelführung und jeder Funktionstest — visuell geführt wie eine LEGO-Technic-Anleitung im TRMK Alpine-Signal-Pop-System.
-          </p>
-          <div class="spec-strip">
-            <div class="spec-box">
-              <div class="spec-val">1634 g</div>
-              <div class="spec-lbl">GESAMTMASSE</div>
-            </div>
-            <div class="spec-box">
-              <div class="spec-val">373.5 mm</div>
-              <div class="spec-lbl">KRONE (458 OHR)</div>
-            </div>
-            <div class="spec-box">
-              <div class="spec-val">19× M3</div>
-              <div class="spec-lbl">HEAT-SET INSERTS</div>
-            </div>
-            <div class="spec-box">
-              <div class="spec-val">{total} Schritte</div>
-              <div class="spec-lbl">5 BAUGRUPPEN</div>
-            </div>
-          </div>
-        </div>
-        <div class="hero-card">
-          <img src="img/hero_bunny.png" alt="B.U.N.N.Y. Prototype 1 Fertiges Modell" />
-        </div>
-      </div>
-
-      <div class="preflight-grid">
-        <div class="info-panel">
-          <h3 class="panel-title">🎨 Farblegende der 3D-Ansichten</h3>
-          <div class="legend-list">
-            <div class="legend-item"><span class="swatch" style="background:#FFB703"></span><span><strong>Marigold:</strong> Neues Teil / Carrier-Inserts</span></div>
-            <div class="legend-item"><span class="swatch" style="background:#0077E6"></span><span><strong>Cobalt-Pfeil:</strong> Füge- &amp; Montagerichtung</span></div>
-            <div class="legend-item"><span class="swatch" style="background:#00A6FB"></span><span><strong>Sky-Linie:</strong> 5264-Buskabel &amp; Routing</span></div>
-            <div class="legend-item"><span class="swatch" style="background:#00A859"></span><span><strong>Emerald:</strong> Lager, Mainboard, P07-Inserts</span></div>
-            <div class="legend-item"><span class="swatch" style="background:#FF5D8F"></span><span><strong>Coral:</strong> EPDM, PH2.0-Kabel, Tail/Eck-Inserts</span></div>
-          </div>
-        </div>
-        <div class="info-panel">
-          <h3 class="panel-title">🛠️ Werkzeug-Checkliste</h3>
-          <div class="tool-tags">
-            <span class="tool-tag">Inbus 1.5 mm (M2)</span>
-            <span class="tool-tag">Kugelkopf-Inbus 2.5 mm (M3)</span>
-            <span class="tool-tag">Lötkolben + M3 Insert-Spitze</span>
-            <span class="tool-tag">USB-TTL Servo-Adapter</span>
-            <span class="tool-tag">12 V Labornetzteil (3 A)</span>
-            <span class="tool-tag">Seitenschneider &amp; Pinzette</span>
-            <span class="tool-tag">Klettband &amp; Mini-Kabelbinder</span>
-            <span class="tool-tag">P11a/P11b Bench-Ständer</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section-block" id="gauge">
-      <h2 class="section-title">Schrauben, Inserts &amp; Normteile auf einen Blick</h2>
-      {SCREW_GAUGE_SVG}
-    </section>
-
-    <section class="section-block" id="bom">
-      <h2 class="section-title">3D-Druckteile-Inventar (17 Bauteile · Bambu Lab P1S)</h2>
-      <div class="bom-grid">
-        {render_bom_cards()}
-      </div>
-      <div class="bench-note">
-        <strong>Werkstatt-Hilfsmittel (Platte <code>petg_25_bench</code>):</strong> Zusätzlich <code>1× P11a_bench_clamp</code> + <code>1× P11b_bench_leg_mount</code> (PETG 4w/25%) auf einem 2020-Aluprofil für den sicheren Open-Core-Test in Schritt 22 und die Inbetriebnahme in Schritt 26 bereitlegen.
-      </div>
-    </section>
-
-    {"".join(steps_sections)}
-
-    <footer class="manual-footer">
-      <div class="footer-brand">
-        {TRMK_CHIP_SVG}
-        <div>
-          <div style="font-family:var(--font-display);font-weight:800;font-size:1.05rem;">B.U.N.N.Y. · Bipedal Unit with Native Neural Yield</div>
-          <div class="mono" style="font-size:12px;color:rgba(247,246,242,0.72);">Single source of truth: config/bunny.json (v1.3) · Styled with TRMK Brand Kit · Reviewed by Claude Opus</div>
-        </div>
-      </div>
-      <div class="mono" style="font-size:12px;color:#FFB703;">{total} / {total} SCHRITTE · READY FOR STAND TEST</div>
-    </footer>
-
-  </main>
-
-  <script>
-    (function() {{
-      const KEY = 'bunny_assembly_v13_26_done';
-      const checks = Array.from(document.querySelectorAll('.step-check'));
-      const bar = document.getElementById('progressBar');
-      const txt = document.getElementById('progressText');
-
-      function load() {{
-        try {{ return new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); }}
-        catch {{ return new Set(); }}
-      }}
-      function save(set) {{
-        try {{ localStorage.setItem(KEY, JSON.stringify(Array.from(set))); }} catch {{}}
-      }}
-      const done = load();
-
-      function sync() {{
-        let count = 0;
-        checks.forEach(cb => {{
-          const card = cb.closest('.step-card');
-          const isDone = done.has(cb.dataset.step);
-          cb.checked = isDone;
-          if (card) card.classList.toggle('is-done', isDone);
-          if (isDone) count++;
-        }});
-        const pct = Math.round((count / checks.length) * 100);
-        bar.style.width = pct + '%';
-        txt.textContent = count + ' / ' + checks.length + ' fertig';
-      }}
-
-      checks.forEach(cb => {{
-        cb.addEventListener('change', () => {{
-          if (cb.checked) done.add(cb.dataset.step);
-          else done.delete(cb.dataset.step);
-          save(done);
-          sync();
-        }});
-      }});
-      sync();
-    }})();
-  </script>
-</body>
-</html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<style>{style}</style></head><body>{body}</body></html>
 """
 
 
+def build_manual() -> str:
+    sections = []
+    for key, title in CHAPTERS.items():
+        cards = "\n".join(render_step(s) for s in STEPS if s["chapter"] == key)
+        sections.append(f'<h2 class="chapter" id="{key}">{title}</h2>{cards}')
+    kit = "".join(
+        f'<li><svg viewBox="0 0 72 72" stroke="{INK}" stroke-linecap="round" stroke-linejoin="round">{shape}</svg>{name}</li>'
+        for name, shape in KIT
+    )
+    halts = "".join(
+        f'<li><a href="#step-{s["num"]}">{icon("stop")}<b>{s["num"]}</b>{escape(s["stop"])}</a></li>'
+        for s in STEPS
+        if "stop" in s
+    )
+    nav = "".join(f'<a href="#{k}">{t}</a>' for k, t in CHAPTERS.items())
+    return page(
+        "B.U.N.N.Y. Bauanleitung",
+        STYLE,
+        f"""<div class="bar"><a href="#top">{TRMK_WORDMARK_SVG}</a><nav>{nav}<a href="parts.html">Teile</a></nav><output></output></div>
+<main id="top"><section class="cover"><div><h1>B.U.N.N.Y.</h1><p>{len(STEPS)} Schritte</p>
+<h2>Werkzeug</h2><ul class="kit">{kit}</ul><h2>Hier noch anhalten</h2><ul class="halts">{halts}</ul>
+<a class="go" href="#step-1">Los geht’s</a></div><img src="img/robot.png" alt="Fertiger Roboter"></section>
+{"".join(sections)}</main><dialog></dialog><script>{SCRIPT}</script>""",
+    )
+
+
+def part_card(pn: str, qty: int) -> str:
+    steps = dict.fromkeys(
+        line["step"]
+        for root in (ROBOT, "A90")
+        for line, _ in BOM.usage(root)
+        if line["pn"] == pn and "step" in line
+    )
+    links = "".join(f'<a href="index.html#step-{n}">{n}</a>' for n in steps)
+    src = image(pn)
+    return f"""<div class="card" id="{pn}">{f'<img src="{src}" alt="" loading="lazy">' if src else ""}<b>{qty}×</b> {pn}<br>{escape(BOM.parts[pn]["name"])}<br>{links}</div>"""
+
+
+def build_parts() -> str:
+    bench = BOM.totals("A90")
+    groups = {
+        "Baugruppen": [pn for pn in QTY if pn[0] == "A" and pn != ROBOT],
+        "Druckteile": [pn for pn in QTY if pn[0] == "P"],
+        "Schrauben und Kleinteile": [pn for pn in QTY if pn[0] in "HM"],
+        "Elektronik": [pn for pn in QTY if pn[0] == "E"],
+        "Platine, von Hand gelötet": [pn for pn, _ in BOARD_PARTS],
+        "Kabel und Strom": [pn for pn in QTY if pn[0] == "W"],
+    }
+    sheets = "".join(
+        f'<section class="sheet"><h2>{title}</h2><div class="grid">{"".join(part_card(pn, QTY[pn]) for pn in sorted(pns))}</div></section>'
+        for title, pns in groups.items()
+    )
+    bench_cards = "".join(
+        part_card(pn, qty) for pn, qty in sorted(bench.items()) if pn not in QTY
+    )
+    return page(
+        "B.U.N.N.Y. Teile",
+        STYLE + PARTS_STYLE,
+        f"""<div class="bar"><a href="index.html">{TRMK_WORDMARK_SVG}</a><nav><a href="index.html">Bauanleitung</a><a href="#order">Einkauf</a></nav></div>
+<main>{sheets}<section class="sheet"><h2>Prüfstand für ein Bein</h2><div class="grid">{bench_cards}</div></section>
+<section class="sheet register" id="order"><h2>Stückliste und Einkauf</h2>{structure_tree()}{material_register()}</section>
+<section class="sheet"><h2>Platinenbelegung</h2>{WIRING_SVG}</section></main>""",
+    )
+
+
+BOARD_PARTS = [
+    item
+    for s in STEPS
+    if s["chapter"] == "board"
+    for item in BOM.step(s["num"])
+    if item[0][0] == "B"
+]
+
+
 def main() -> None:
-    OUT_HTML.parent.mkdir(parents=True, exist_ok=True)
-    OUT_HTML.write_text(build_html(), encoding="utf-8")
-    print(f"wrote {OUT_HTML.relative_to(ROOT)} ({OUT_HTML.stat().st_size // 1024} KB)")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--check", action="store_true", help="compare the pages on disk, write nothing"
+    )
+    args = parser.parse_args()
+    if issues := lint():
+        parser.error("\n".join(issues))
+    pages = {"index.html": build_manual(), "parts.html": build_parts()}
+    ids = {name: re.findall(r' id="([^"]+)"', html) for name, html in pages.items()}
+    for name, html in pages.items():
+        if len(set(ids[name])) != len(ids[name]):
+            parser.error(f"{name}: duplicate HTML ids")
+        for src in set(re.findall(r'(?:src|href)="(img/[^"]+)"', html)):
+            if not (OUT_DIR / src).is_file():
+                parser.error(f"{name}: missing {src}")
+        for target, key in re.findall(r'href="([a-z.]*)#([^"]+)"', html):
+            if key not in ids[target or name] and key != "top":
+                parser.error(f"{name}: dead link {target}#{key}")
+        path = OUT_DIR / name
+        if not args.check:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(html, encoding="utf-8")
+        elif not path.is_file() or path.read_text(encoding="utf-8") != html:
+            parser.error(f"outdated {path}")
+    print(f"{'checked' if args.check else 'wrote'} {len(STEPS)} steps in {OUT_DIR}")
 
 
 if __name__ == "__main__":

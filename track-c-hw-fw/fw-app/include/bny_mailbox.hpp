@@ -10,17 +10,17 @@ template <typename T> class Mailbox {
    public:
     struct Snapshot {
         T value{};
-        uint32_t version = 0; // number of publishes; 0 = never published
+        std::uint32_t version = 0; // number of publishes; 0 = never published
     };
 
     void publish(const T& value) {
-        const std::lock_guard<std::mutex> guard(mutex_);
+        const std::lock_guard guard(mutex_);
         snapshot_.value = value;
         ++snapshot_.version;
     }
 
     [[nodiscard]] Snapshot load_snapshot() const {
-        const std::lock_guard<std::mutex> guard(mutex_);
+        const std::lock_guard guard(mutex_);
         return snapshot_;
     }
 

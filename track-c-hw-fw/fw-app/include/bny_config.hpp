@@ -2,7 +2,7 @@
 // Observation layout (matches track-b-sim/bunny_env.py _obs, segments tile 0..44) and typed views of the
 // generated constants in bny_config_gen.hpp.
 #include "bny_config_gen.hpp"
-#include "bny_policy.h"
+#include "bny_policy.hpp"
 #include "bny_units.hpp"
 #include <array>
 #include <cstddef>
@@ -10,24 +10,24 @@
 
 namespace bny::cfg {
 
-inline constexpr int kBaseObservationCount = 45;
-inline constexpr int kActionCount = 10;
-inline constexpr int kDefaultHistoryLength = 3;
+inline constexpr std::size_t kBaseObservationCount = kPolicyObservationCount;
+inline constexpr std::size_t kActionCount = kPolicyActionCount;
+inline constexpr std::size_t kStackedObservationCount = kBaseObservationCount * kDefaultHistoryLength;
 
-inline constexpr int kObservationVelocityCommandIndex = 6;      // m/s, m/s, rad/s
-inline constexpr int kObservationJointPositionIndex = 9;        // q - q0, 10 joints
-inline constexpr int kObservationJointVelocityIndex = 19;       // qd
-inline constexpr int kObservationLastActionIndex = 29;          // previous filtered action
-inline constexpr int kObservationCommandHeightOffsetIndex = 41; // cmd_dh; bounce 42, spare 43/44 follow
+inline constexpr std::size_t kObservationGravityDirectionIndex = 0;
+inline constexpr std::size_t kObservationAngularVelocityIndex = kObservationGravityDirectionIndex + 3;
+inline constexpr std::size_t kObservationVelocityCommandIndex = kObservationAngularVelocityIndex + 3;
+inline constexpr std::size_t kObservationJointPositionIndex = kObservationVelocityCommandIndex + 3;
+inline constexpr std::size_t kObservationJointVelocityIndex = kObservationJointPositionIndex + kActionCount;
+inline constexpr std::size_t kObservationLastActionIndex = kObservationJointVelocityIndex + kActionCount;
+inline constexpr std::size_t kObservationGaitPhaseSineIndex = kObservationLastActionIndex + kActionCount;
+inline constexpr std::size_t kObservationGaitPhaseCosineIndex = kObservationGaitPhaseSineIndex + 1;
+inline constexpr std::size_t kObservationCommandHeightOffsetIndex = kObservationGaitPhaseCosineIndex + 1;
+inline constexpr std::size_t kObservationCommandBounceIndex = kObservationCommandHeightOffsetIndex + 1;
+inline constexpr std::size_t kObservationSpareIndex = kObservationCommandBounceIndex + 1;
 
-static_assert(kObservationJointPositionIndex == kObservationVelocityCommandIndex + 3);
-static_assert(kObservationJointVelocityIndex == kObservationJointPositionIndex + kActionCount);
-static_assert(kObservationLastActionIndex == kObservationJointVelocityIndex + kActionCount);
-static_assert(kObservationCommandHeightOffsetIndex == kObservationLastActionIndex + kActionCount + 2); // gait sin/cos
-static_assert(kObservationCommandHeightOffsetIndex + 4 == kBaseObservationCount);
-static_assert(kBaseObservationCount == (int)BNY_OBS_BASE_DIM);
-static_assert(kActionCount == (int)BNY_ACT_DIM);
-static_assert(kDefaultHistoryLength <= (int)BNY_MAX_HISTORY);
+static_assert(kObservationSpareIndex + 2 == kBaseObservationCount);
+static_assert(kDefaultHistoryLength > 0 && kDefaultHistoryLength <= kMaxHistory);
 
 } // namespace bny::cfg
 
@@ -46,14 +46,23 @@ consteval JointAngles make_neutral_pose() {
 }
 inline constexpr JointAngles kNeutralPose = make_neutral_pose();
 
-consteval bny_action_map_t make_action_map() {
-    bny_action_map_t map{};
+constexpr bool within_joint_limits(const JointAngles& pose) {
+    for (std::size_t i = 0; i < pose.size(); ++i) {
+        const auto& limits = kJointLimitRad[i];
+        if (!(limits[0] <= pose[i].value && pose[i].value <= limits[1])) return false;
+    }
+    return true;
+}
+static_assert(within_joint_limits(kNeutralPose));
+
+consteval ActionMap make_action_map() {
+    ActionMap map{};
     for (std::size_t i = 0; i < kActionCount; ++i)
         map.scale[i] = kActionScaleRad[i];
     map.filter_new = kActionFilterNew;
     return map;
 }
-inline constexpr bny_action_map_t kActionMap = make_action_map();
+inline constexpr ActionMap kActionMap = make_action_map();
 
 } // namespace cfg
 } // namespace bny

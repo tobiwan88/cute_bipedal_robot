@@ -30,9 +30,11 @@ enum class InaReg : std::uint8_t {
 inline constexpr I2cAddress kInaAddress{0x40}; // A0 = A1 = GND on the mainboard
 inline constexpr std::uint16_t kInaManufacturerId = 0x5449;
 inline constexpr std::uint16_t kInaDieId = 0x2260;
-// Config register: RST = 0 (no reset), AVG = 000 (1 sample),
-// VBUSCT = VSHCT = 011 (588 us), MODE = 111 (shunt + bus, continuous).
-inline constexpr std::uint16_t kInaConfigDefault = 0x019F;
+// Config register: AVG = 1 sample, VBUSCT = VSHCT = 588 us, MODE = shunt + bus, continuous.
+inline constexpr std::uint16_t kInaConversion588us = 0b011;
+inline constexpr std::uint16_t kInaModeShuntBusContinuous = 0b111;
+inline constexpr std::uint16_t kInaConfigDefault =
+    static_cast<std::uint16_t>(kInaConversion588us << 6 | kInaConversion588us << 3 | kInaModeShuntBusContinuous);
 inline constexpr float kInaBusVoltsPerLsb = 0.00125f;
 inline constexpr float kInaShuntVoltsPerLsb = 2.5e-6f;
 inline constexpr float kInaPowerPerCurrentLsb = 25.0f; // power LSB = 25 * current LSB
@@ -40,7 +42,7 @@ inline constexpr float kInaPowerPerCurrentLsb = 25.0f; // power LSB = 25 * curre
 struct InaConfig {
     I2cAddress address{kInaAddress};
     Amps full_scale_current{16.0f}; // calibration is scaled for this full-scale current
-    Ohms shunt_resistance{0.002f};  // e.g. 0.002 on the mainboard
+    Ohms shunt_resistance{0.002f};
 
     bool operator==(const InaConfig&) const = default;
 };

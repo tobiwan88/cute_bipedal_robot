@@ -66,7 +66,67 @@ def mjcf_mass_g(path):
     )
 
 
+def check_idler(cfg):
+    bearing = cfg["idler_bearing"]
+    servo = cfg["servo_sts3215"]
+    near("idler nominal diameter", servo["rear_pin_d"], bearing["bore"], 0)
+    m = servo["measured"]
+    local = servo["axis_case_height"]
+    total = servo["rear_boss_h"] + local + servo["horn_projection"]
+    near(
+        "ST3215 pin to horn",
+        total,
+        m["pin_to_horn"],
+        0,
+        "individual offsets unresolved",
+    )
+    near(
+        "ST3215 max housing",
+        local + m["rear_pad"][2] + m["front_pad_rise"],
+        m["max_housing_thickness"],
+        0,
+        "check pad heights relative to A/B",
+    )
+    lands = m["mount_land_span"]
+    opening = lands + 2 * cfg["print"]["clearance"]
+    row(
+        "WARN" if lands >= opening else "OK",
+        "P04-P05 mounting lands",
+        f"measured {lands:.2f} mm vs opening {opening:.2f} mm, clearance {opening - lands:+.2f} mm",
+    )
+    near(
+        "ST3215 axis from end",
+        m["axis_from_end_approx"],
+        servo["axis_from_shaft_end"],
+        0,
+        "fixture datum pending",
+    )
+    # The recessed flange seats from outside after pin insertion.
+    foot = cfg["foot"]
+    face = m["pin_to_horn"] / 2
+    local_half = (
+        m["pin_to_horn"] - servo["rear_boss_h"] - servo["horn_projection"]
+    ) / 2
+    inner = local_half + foot["bearing_servo_gap"]
+    overlap = max(0, min(face, inner + bearing["width"]) - max(local_half, inner))
+    near("fork pin engagement", overlap, bearing["width"], 0)
+    disc = cfg["disc_fork"]
+    length = cfg["fasteners"]["m3_length"]
+    for parts, screw, grip in (
+        ("P02-P06 horn", length, cfg["joint_fork"]["horn_grip"]),
+        ("P17 drive disc", length, disc["drive_grip"]),
+        ("P17 idler disc", disc["idler_screw_length"], disc["idler_grip"]),
+    ):
+        thread = screw - grip
+        row(
+            "OK" if 0 < thread <= servo["horn_thickness"] else "WARN",
+            f"{parts} screws",
+            f"grip {grip:.2f} mm, nominal thread engagement {thread:.2f} mm",
+        )
+
+
 def check(cfg, req, mjcf=None):
+    check_idler(cfg)
     vs = req["vertical_stack_mm"]
     s = stack(cfg["legs"])
     for k in (

@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <expected>
 #include <span>
+#include <string_view>
 
 namespace bny {
 
@@ -21,7 +22,39 @@ enum class BusError : std::uint8_t {
     BadEcho,         // half-duplex bus: received bytes differ from what was sent
     ServoError,      // servo answered with error bits (see BusFailure::servo_error)
     InvalidArgument, // bad config/lengths caught before touching the bus
+    NotReady,        // No new sensor sample yet.
+    DriverInit,      // ESP-IDF driver or GPIO setup failed before any transfer
 };
+
+constexpr std::string_view to_string(BusError error) {
+    switch (error) {
+    case BusError::Timeout:
+        return "timeout";
+    case BusError::Nack:
+        return "nack";
+    case BusError::ShortTransfer:
+        return "short-transfer";
+    case BusError::BadAddress:
+        return "bad-address";
+    case BusError::BadId:
+        return "bad-id";
+    case BusError::BadHeader:
+        return "bad-header";
+    case BusError::BadChecksum:
+        return "bad-checksum";
+    case BusError::BadEcho:
+        return "bad-echo";
+    case BusError::ServoError:
+        return "servo-error";
+    case BusError::InvalidArgument:
+        return "invalid-argument";
+    case BusError::NotReady:
+        return "not-ready";
+    case BusError::DriverInit:
+        return "driver-init";
+    }
+    return "unknown";
+}
 
 struct BusFailure {
     BusError kind = BusError::Timeout;
@@ -57,6 +90,7 @@ template <typename T>
 concept UartBus = requires(T& bus, std::span<const std::byte> tx, std::span<std::byte> rx, Microseconds timeout) {
     { bus.write(tx) } -> std::same_as<BusResult<void>>;
     { bus.read(rx, timeout) } -> std::same_as<BusResult<std::size_t>>;
+    { bus.discard_input() } -> std::same_as<void>;
 };
 
 } // namespace bny
